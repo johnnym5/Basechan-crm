@@ -15,11 +15,15 @@ export interface UserProfile {
   email: string;
   name: string;
   role: UserRole;
+  isAdmin?: boolean;
+  isCounselor?: boolean;
+  isStudent?: boolean;
+  isFinance?: boolean;
   phoneNumber?: string;
   notifications?: NotificationPrefs;
   isActive?: boolean;
   createdAt: Timestamp;
-  studentId?: string; // Links a user of role 'student' to a student record
+  studentId?: string; 
 }
 
 export type StaffProfile = UserProfile;
@@ -99,7 +103,7 @@ export interface AppConfig {
     EUR: number;
   };
   countries: {
-    [countryName: string]: string[]; // Array of mandatory document names
+    [countryName: string]: string[]; 
   };
   integrations: {
     whatsappKey: string;

@@ -72,7 +72,9 @@ import {
   Users2,
   FileSpreadsheet,
   CheckSquare,
-  Square
+  Square,
+  ArrowRight,
+  Copy
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -80,6 +82,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Progress } from "@/components/ui/progress";
 import { 
   Table, 
   TableBody, 
@@ -396,11 +399,11 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
   const [students, setStudents] = useState<Student[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [isImportOpen, setIsImportOpen] = useState(false);
+  const [importWorkbook, setImportWorkbook] = useState<Record<string, any[]> | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const { toast } = useToast();
   const { profile, isAdmin, isStudent, isFinance } = useAuth();
   
-  // Modal states
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [isLogOpen, setIsLogOpen] = useState(false);
@@ -433,133 +436,90 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
     });
   }, [isAdmin, isStudent, isFinance, profile]);
 
-  const createAuditLog = async (action: string, targetId?: string, details?: string) => {
-    if (!profile) return;
-    await addDoc(collection(db, "logs"), {
-      userId: profile.uid,
-      userName: profile.name,
-      action,
-      targetId,
-      details,
-      timestamp: Timestamp.now()
-    });
-  };
-
-  const handleSaveStudent = async () => {
-    if (!formStudent.name || !formStudent.email) return;
-    
-    if (selectedStudent) {
-      await updateDoc(doc(db, "students", selectedStudent.id), {
-        ...formStudent,
-        lastContacted: Timestamp.now()
-      });
-      await createAuditLog("UPDATE_STUDENT", selectedStudent.id, `Updated profile for ${formStudent.name}`);
-      toast({ title: "Record Updated" });
-    } else {
-      const docRef = await addDoc(collection(db, "students"), {
-        ...formStudent,
-        lastContacted: Timestamp.now(),
-        counselorId: profile?.uid || "anonymous",
-        counselorName: profile?.name || "Staff",
-        documents: [
-          { name: 'Passport', status: 'Pending', updatedAt: Timestamp.now() },
-          { name: 'Transcript', status: 'Pending', updatedAt: Timestamp.now() },
-          { name: 'WAEC/NECO Result', status: 'Pending', updatedAt: Timestamp.now() },
-          { name: 'Personal Statement', status: 'Pending', updatedAt: Timestamp.now() }
-        ],
-        timeline: [{
-          id: 'initial-entry',
-          type: 'Note',
-          content: `Student lead captured via ${formStudent.source}`,
-          staffName: profile?.name || 'System',
-          createdAt: Timestamp.now()
-        }]
-      });
-      await createAuditLog("CREATE_STUDENT", docRef.id, `Lead captured for ${formStudent.name}`);
-      toast({ title: "Lead Captured Successfully" });
-    }
-    
-    setIsAddOpen(false);
-    setIsEditOpen(false);
-    setFormStudent({ name: "", email: "", country: "", status: "Prospect", source: "Instagram", course: "", cgpa: "" });
-    setSelectedStudent(null);
-  };
-
-  const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     const reader = new FileReader();
-    reader.onload = async (evt) => {
+    reader.onload = (evt) => {
       try {
         const bstr = evt.target?.result;
         const wb = XLSX.read(bstr, { type: 'binary' });
-        const batch = writeBatch(db);
-        let totalImported = 0;
+        const workbookData: Record<string, any[]> = {};
 
         wb.SheetNames.forEach(sheetName => {
           const ws = wb.Sheets[sheetName];
-          const rawData = XLSX.utils.sheet_to_json(ws) as any[];
-          if (rawData.length === 0) return;
-
-          // Fuzzy header mapping
-          const firstRow = rawData[0];
-          const headers = Object.keys(firstRow);
-          const mappedHeaders: Record<string, string> = {};
-
-          headers.forEach(h => {
-            const lowerH = h.toLowerCase().trim();
-            for (const [key, variants] of Object.entries(FUZZY_HEADER_MAP)) {
-              if (variants.includes(lowerH)) {
-                mappedHeaders[h] = key;
-                break;
-              }
-            }
-          });
-
-          rawData.forEach((row) => {
-            const newDocRef = doc(collection(db, "students"));
-            const studentData: any = {
-              name: "Imported Student",
-              email: "",
-              country: "Unknown",
-              status: "Prospect",
-              source: "Website",
-              course: "",
-              cgpa: "",
-              lastContacted: Timestamp.now(),
-              counselorId: profile?.uid || "imported",
-              counselorName: profile?.name || "System Import",
-              isArchived: false,
-              timeline: [{
-                id: 'import',
-                type: 'Note',
-                content: `Record imported from sheet: ${sheetName}`,
-                staffName: profile?.name || 'System',
-                createdAt: Timestamp.now()
-              }]
-            };
-
-            Object.entries(row).forEach(([rawHeader, value]) => {
-              const mappedKey = mappedHeaders[rawHeader];
-              if (mappedKey) {
-                studentData[mappedKey] = value;
-              }
-            });
-
-            batch.set(newDocRef, studentData);
-            totalImported++;
-          });
+          workbookData[sheetName] = XLSX.utils.sheet_to_json(ws);
         });
 
-        await batch.commit();
-        toast({ title: "Import Successful", description: `${totalImported} records added across all sheets.` });
-        setIsImportOpen(false);
+        setImportWorkbook(workbookData);
       } catch (err: any) {
-        toast({ variant: "destructive", title: "Import Failed", description: err.message });
+        toast({ variant: "destructive", title: "Parsing Failed", description: err.message });
       }
     };
     reader.readAsBinaryString(file);
+  };
+
+  const handleImportSheet = async (sheetName: string) => {
+    if (!importWorkbook || !importWorkbook[sheetName]) return;
+    const rawData = importWorkbook[sheetName];
+    if (rawData.length === 0) return;
+
+    const firstRow = rawData[0];
+    const headers = Object.keys(firstRow);
+    const mappedHeaders: Record<string, string> = {};
+
+    headers.forEach(h => {
+      const lowerH = h.toLowerCase().trim();
+      for (const [key, variants] of Object.entries(FUZZY_HEADER_MAP)) {
+        if (variants.includes(lowerH)) {
+          mappedHeaders[h] = key;
+          break;
+        }
+      }
+    });
+
+    const batch = writeBatch(db);
+    rawData.forEach((row) => {
+      const newDocRef = doc(collection(db, "students"));
+      const studentData: any = {
+        name: "Imported Student",
+        email: "",
+        country: "Unknown",
+        status: "Prospect",
+        source: "Website",
+        course: "",
+        cgpa: "",
+        lastContacted: Timestamp.now(),
+        counselorId: profile?.uid || "imported",
+        counselorName: profile?.name || "System Import",
+        isArchived: false,
+        timeline: [{
+          id: 'import',
+          type: 'Note',
+          content: `Record imported from sheet: ${sheetName}`,
+          staffName: profile?.name || 'System',
+          createdAt: Timestamp.now()
+        }]
+      };
+
+      Object.entries(row).forEach(([rawHeader, value]) => {
+        const mappedKey = mappedHeaders[rawHeader];
+        if (mappedKey) {
+          studentData[mappedKey] = value;
+        }
+      });
+
+      batch.set(newDocRef, studentData);
+    });
+
+    await batch.commit();
+    toast({ title: "Import Successful", description: `${rawData.length} records added from ${sheetName}.` });
+    
+    // Remove sheet from workbook
+    const updated = { ...importWorkbook };
+    delete updated[sheetName];
+    setImportWorkbook(Object.keys(updated).length > 0 ? updated : null);
   };
 
   const handleExport = () => {
@@ -604,10 +564,6 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
     toast({ title: "Batch Status Updated", description: `${selectedIds.length} records moved to ${newStatus}.` });
   };
 
-  const getInitials = (name: string) => {
-    return name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'S';
-  };
-
   const filtered = students.filter(s => {
     const search = searchTerm.toLowerCase();
     const nameStr = (s.name || "").toString().toLowerCase();
@@ -622,6 +578,10 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
     } else {
       setSelectedIds(filtered.map(s => s.id));
     }
+  };
+
+  const getInitials = (name: string) => {
+    return name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'S';
   };
 
   return (
@@ -670,18 +630,72 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
       )}
 
       {/* Import Modal */}
-      <Dialog open={isImportOpen} onOpenChange={setIsImportOpen}>
-        <DialogContent className="dark:bg-slate-900 dark:border-slate-800 rounded-2xl">
-          <DialogHeader><DialogTitle>Advanced Bulk Import</DialogTitle></DialogHeader>
-          <div className="py-8 flex flex-col items-center justify-center border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl bg-slate-50 dark:bg-slate-950/50">
-            <Upload className="w-12 h-12 text-slate-300 mb-4" />
-            <p className="text-sm font-medium text-slate-500 mb-2">Upload Excel Workbook</p>
-            <p className="text-[10px] text-slate-400 mb-6 uppercase font-bold">Scanning all sheets with fuzzy headers</p>
-            <Input type="file" accept=".xlsx, .csv" onChange={handleImport} className="max-w-xs cursor-pointer" />
-          </div>
-          <div className="text-[10px] text-slate-400 uppercase font-bold text-center">
-            Supported Headers: Name, Email, Country, Status, Source, Course, CGPA
-          </div>
+      <Dialog open={isImportOpen} onOpenChange={(v) => { setIsImportOpen(v); if(!v) setImportWorkbook(null); }}>
+        <DialogContent className="max-w-5xl dark:bg-slate-950 dark:border-slate-900 rounded-3xl p-8 border-slate-200 bg-slate-50 overflow-y-auto max-h-[90vh]">
+          <DialogHeader className="mb-8">
+            <DialogTitle className="text-2xl font-black uppercase tracking-tight text-slate-900 dark:text-white">Excel Asset Terminal</DialogTitle>
+            <DialogDescription className="text-slate-500 font-bold uppercase tracking-widest text-[10px]">Deep scanning workbook for mapped CRM entities</DialogDescription>
+          </DialogHeader>
+
+          {!importWorkbook ? (
+            <div className="py-20 flex flex-col items-center justify-center border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-3xl bg-white dark:bg-slate-900/50 shadow-inner">
+              <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center mb-6">
+                <Upload className="w-10 h-10 text-primary" />
+              </div>
+              <p className="text-lg font-black text-slate-900 dark:text-white uppercase mb-1">Load Workbook</p>
+              <p className="text-[10px] text-slate-400 mb-8 uppercase font-bold tracking-[0.2em]">XLSX, XLS, or CSV Supported</p>
+              <div className="relative group">
+                <Input type="file" accept=".xlsx, .xls, .csv" onChange={handleFileChange} className="max-w-xs cursor-pointer h-14 bg-slate-900 text-white border-none rounded-2xl pl-12 pt-4" />
+                <ArrowRight className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-primary" />
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-in zoom-in-95 duration-500">
+              {Object.entries(importWorkbook).map(([sheetName, records]) => (
+                <Card key={sheetName} className="bg-white dark:bg-slate-900 border-none shadow-2xl rounded-3xl overflow-hidden relative group">
+                  <div className="p-6 space-y-6">
+                    <div className="flex justify-between items-start">
+                      <div className="space-y-1">
+                        <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">{sheetName}</h4>
+                        <div className="flex items-center gap-2">
+                           <p className="text-4xl font-black tracking-tighter text-slate-900 dark:text-white leading-none">{records.length}</p>
+                           <div className="bg-slate-100 dark:bg-slate-800 p-1.5 rounded-lg">
+                             <Copy className="w-4 h-4 text-slate-400" />
+                           </div>
+                        </div>
+                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Asset Records</p>
+                      </div>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400"><MoreVertical className="w-4 h-4" /></Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent>
+                          <DropdownMenuItem onClick={() => setImportWorkbook(prev => {
+                            const n = {...prev}; delete n[sheetName]; return n;
+                          })}>Discard Sheet</DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+
+                    <div className="space-y-2 pt-2 border-t border-slate-50 dark:border-slate-800">
+                       <div className="flex justify-between text-[8px] font-black uppercase text-slate-400 tracking-widest">
+                         <span>Verification</span>
+                         <span>0 / {records.length}</span>
+                       </div>
+                       <Progress value={0} className="h-1 bg-slate-100 dark:bg-slate-800" />
+                    </div>
+
+                    <Button 
+                      onClick={() => handleImportSheet(sheetName)}
+                      className="w-full h-14 bg-slate-900 dark:bg-black hover:bg-primary hover:text-white transition-all duration-300 rounded-2xl flex items-center justify-center gap-3 font-black uppercase tracking-widest text-[10px] group/btn"
+                    >
+                      View Records <ArrowRight className="w-4 h-4 transition-transform group-hover/btn:translate-x-1" />
+                    </Button>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          )}
         </DialogContent>
       </Dialog>
 
@@ -792,7 +806,7 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
         </Table>
       </Card>
       
-      {/* Modals */}
+      {/* Detail & Log Modals */}
       <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
         <DialogContent className="dark:bg-slate-900 sm:max-w-[500px]">
           <DialogHeader><DialogTitle>Document Center: {selectedStudent?.name}</DialogTitle></DialogHeader>
@@ -883,6 +897,33 @@ function UserManagementView() {
     });
   }, []);
 
+  const handleRoleUpdate = async (uid: string, newRole: UserRole) => {
+    const userRef = doc(db, "users", uid);
+    
+    // Clear all boolean flags first
+    const updatePayload: any = {
+      role: newRole,
+      isAdmin: false,
+      isCounselor: false,
+      isStudent: false,
+      isFinance: false,
+      isSuperAdmin: false
+    };
+
+    // Set specific flag based on selected role
+    if (newRole === 'admin') updatePayload.isAdmin = true;
+    if (newRole === 'superadmin') {
+      updatePayload.isAdmin = true;
+      updatePayload.isSuperAdmin = true;
+    }
+    if (newRole === 'counselor') updatePayload.isCounselor = true;
+    if (newRole === 'student') updatePayload.isStudent = true;
+    if (newRole === 'finance') updatePayload.isFinance = true;
+
+    await updateDoc(userRef, updatePayload);
+    toast({ title: "Permissions Synchronized" });
+  };
+
   const getInitials = (name: string) => {
     return name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'U';
   };
@@ -901,7 +942,7 @@ function UserManagementView() {
           <TableHeader className="bg-slate-50 dark:bg-slate-800/50">
             <TableRow>
               <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4">User Details</TableHead>
-              <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4">Role</TableHead>
+              <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4">Current Terminal Access</TableHead>
               <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4">Status</TableHead>
               <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4 text-right">Actions</TableHead>
             </TableRow>
@@ -921,7 +962,19 @@ function UserManagementView() {
                   </div>
                 </TableCell>
                 <TableCell className="px-6 py-5">
-                  <Badge variant="outline" className="uppercase font-bold text-[9px]">{u.role}</Badge>
+                   <Select value={u.role} onValueChange={(v: UserRole) => handleRoleUpdate(u.uid, v)}>
+                     <SelectTrigger className="w-[180px] h-9 text-[10px] font-bold uppercase tracking-widest rounded-xl border-slate-200 dark:border-slate-800">
+                       <SelectValue />
+                     </SelectTrigger>
+                     <SelectContent>
+                       <SelectItem value="user">Normal User</SelectItem>
+                       <SelectItem value="student">Student Tracker</SelectItem>
+                       <SelectItem value="counselor">Counselor Terminal</SelectItem>
+                       <SelectItem value="finance">Finance Hub</SelectItem>
+                       <SelectItem value="admin">Admin Level</SelectItem>
+                       {isSuperAdmin && <SelectItem value="superadmin">Super Admin Access</SelectItem>}
+                     </SelectContent>
+                   </Select>
                 </TableCell>
                 <TableCell className="px-6 py-5">
                    <Badge className={cn("text-[9px] uppercase font-bold", u.isActive !== false ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700")}>
@@ -932,17 +985,12 @@ function UserManagementView() {
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button variant="outline" size="sm" className="h-9 gap-3 uppercase text-[10px] font-bold rounded-xl px-4">
-                        Manage <MoreVertical className="w-4 h-4" />
+                        System <MoreVertical className="w-4 h-4" />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-56">
-                      <DropdownMenuItem onClick={() => updateDoc(doc(db, "users", u.uid), { role: 'admin' })}>Set as Admin</DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => updateDoc(doc(db, "users", u.uid), { role: 'counselor' })}>Set as Counselor</DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => updateDoc(doc(db, "users", u.uid), { role: 'finance' })}>Set as Finance</DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => updateDoc(doc(db, "users", u.uid), { role: 'student' })}>Set as Student</DropdownMenuItem>
-                      {(isSuperAdmin || profile?.email === 'jegbase@gmail.com') && <DropdownMenuItem onClick={() => updateDoc(doc(db, "users", u.uid), { role: 'superadmin' })}>Set as Super Admin</DropdownMenuItem>}
                       <DropdownMenuItem onClick={() => updateDoc(doc(db, "users", u.uid), { isActive: u.isActive === false })} className={cn(u.isActive !== false ? "text-red-500" : "text-emerald-500")}>
-                        {u.isActive !== false ? "Disable" : "Enable"}
+                        {u.isActive !== false ? "Disable Terminal" : "Restore Terminal"}
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
@@ -1064,11 +1112,9 @@ function POFView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAddOpen
     const s = students.find(st => st.id === r.studentId);
     if (!s) return false;
     
-    // Auth filtering
     const hasAccess = isAdmin || s.counselorId === profile?.uid || s.email === profile?.email;
     if (!hasAccess) return false;
 
-    // Search filtering
     const search = searchTerm.toLowerCase();
     const nameStr = (s.name || "").toString().toLowerCase();
     return nameStr.includes(search);
@@ -1129,7 +1175,6 @@ function POFView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAddOpen
 function AnalyticsView() {
   const { isAdmin, isFinance, profile } = useAuth();
   const [data, setData] = useState({ total: 0, distribution: [] as any[], sourceData: [] as any[], moneyInPipeline: 0, funnel: [] as any[], revenueProjection: 0, counselorPerf: [] as any[] });
-  const COLORS = ['#2463eb', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'];
 
   useEffect(() => {
     let q;
