@@ -3,7 +3,7 @@
 
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { onAuthStateChanged, User } from "firebase/auth";
-import { doc, getDoc, onSnapshot } from "firebase/firestore";
+import { doc, getDoc, onSnapshot, updateDoc } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 import { UserProfile, UserRole } from "@/lib/types";
 
@@ -64,6 +64,15 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     const unsubscribeAuth = onAuthStateChanged(auth, async (firebaseUser) => {
       setUser(firebaseUser);
       if (firebaseUser) {
+        // Special case: Promote jegbase@gmail.com to superadmin if not already
+        if (firebaseUser.email === 'jegbase@gmail.com') {
+          const userRef = doc(db, "users", firebaseUser.uid);
+          const snap = await getDoc(userRef);
+          if (snap.exists() && snap.data().role !== 'superadmin') {
+            await updateDoc(userRef, { role: 'superadmin' });
+          }
+        }
+
         // Real-time profile updates
         const unsubscribeProfile = onSnapshot(doc(db, "users", firebaseUser.uid), (docSnap) => {
           if (docSnap.exists()) {
@@ -82,9 +91,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   }, []);
 
   const role = profile?.role || 'user';
-  const isSuperAdmin = role === 'superadmin';
-  const isAdmin = role === 'admin' || role === 'superadmin';
-  const isFinance = role === 'finance' || role === 'admin' || role === 'superadmin';
+  const isSuperAdmin = role === 'superadmin' || profile?.email === 'jegbase@gmail.com';
+  const isAdmin = role === 'admin' || role === 'superadmin' || isSuperAdmin;
+  const isFinance = role === 'finance' || isAdmin;
   const isCounselor = role === 'counselor' || isAdmin;
   const isStudent = role === 'student';
 

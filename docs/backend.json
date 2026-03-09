@@ -23,9 +23,16 @@
         "role": {
           "type": "string",
           "enum": [
+            "superadmin",
             "admin",
-            "counselor"
+            "counselor",
+            "finance",
+            "student",
+            "user"
           ]
+        },
+        "isActive": {
+          "type": "boolean"
         },
         "createdAt": {
           "type": "string",
@@ -73,6 +80,9 @@
         },
         "counselorName": {
           "type": "string"
+        },
+        "isArchived": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -124,15 +134,15 @@
   },
   "firestore": {
     "/users/{uid}": {
-      "schema": "#/entities/StaffProfile",
+      "schema": "#/backend/entities/StaffProfile",
       "description": "Staff profiles indexed by their Auth UID."
     },
     "/students/{studentId}": {
-      "schema": "#/entities/Student",
+      "schema": "#/backend/entities/Student",
       "description": "Collection of student application records."
     },
     "/pof_records/{pofId}": {
-      "schema": "#/entities/POFRecord",
+      "schema": "#/backend/entities/POFRecord",
       "description": "Collection of Proof of Funds tracking records."
     }
   }

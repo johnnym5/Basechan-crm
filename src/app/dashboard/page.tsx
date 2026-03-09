@@ -809,6 +809,7 @@ function UserManagementView() {
                       <DropdownMenuItem onClick={() => updateDoc(doc(db, "users", u.uid), { role: 'counselor' })}>Set as Counselor</DropdownMenuItem>
                       <DropdownMenuItem onClick={() => updateDoc(doc(db, "users", u.uid), { role: 'finance' })}>Set as Finance</DropdownMenuItem>
                       <DropdownMenuItem onClick={() => updateDoc(doc(db, "users", u.uid), { role: 'student' })}>Set as Student</DropdownMenuItem>
+                      {isSuperAdmin && <DropdownMenuItem onClick={() => updateDoc(doc(db, "users", u.uid), { role: 'superadmin' })}>Set as Super Admin</DropdownMenuItem>}
                       <DropdownMenuItem onClick={() => updateDoc(doc(db, "users", u.uid), { isActive: u.isActive === false })} className={cn(u.isActive !== false ? "text-red-500" : "text-emerald-500")}>
                         {u.isActive !== false ? "Disable" : "Enable"}
                       </DropdownMenuItem>
