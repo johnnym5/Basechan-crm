@@ -46,6 +46,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { Wallet, CheckCircle2, AlertCircle, Edit2, TrendingUp } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 export default function POFPage() {
   const [pofRecords, setPofRecords] = useState<(POFRecord & { studentName: string })[]>([]);

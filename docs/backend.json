@@ -1,0 +1,133 @@
+{
+  "entities": {
+    "StaffProfile": {
+      "title": "Staff Profile",
+      "description": "Information about agency staff members.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string",
+          "format": "email"
+        },
+        "name": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "admin",
+            "counselor"
+          ]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "name",
+        "role"
+      ]
+    },
+    "Student": {
+      "title": "Student",
+      "description": "Student prospect or applicant record.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string",
+          "format": "email"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Prospect",
+            "Applied",
+            "Visa",
+            "Travelled"
+          ]
+        },
+        "lastContacted": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "country": {
+          "type": "string"
+        },
+        "counselorId": {
+          "type": "string"
+        },
+        "counselorName": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "email",
+        "status",
+        "country",
+        "counselorId"
+      ]
+    },
+    "POFRecord": {
+      "title": "Proof of Funds Record",
+      "description": "Financial tracking for a student's proof of funds.",
+      "type": "object",
+      "properties": {
+        "studentId": {
+          "type": "string"
+        },
+        "requiredAmount": {
+          "type": "number"
+        },
+        "currentBalance": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Pending",
+            "Verified"
+          ]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "studentId",
+        "requiredAmount",
+        "currentBalance",
+        "status"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password"
+    ]
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": "#/entities/StaffProfile",
+      "description": "Staff profiles indexed by their Auth UID."
+    },
+    "/students/{studentId}": {
+      "schema": "#/entities/Student",
+      "description": "Collection of student application records."
+    },
+    "/pof_records/{pofId}": {
+      "schema": "#/entities/POFRecord",
+      "description": "Collection of Proof of Funds tracking records."
+    }
+  }
+}
