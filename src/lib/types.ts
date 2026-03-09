@@ -1,14 +1,14 @@
 
 import { Timestamp } from "firebase/firestore";
 
-export type UserRole = 'admin' | 'counselor';
+export type UserRole = 'superadmin' | 'admin' | 'counselor' | 'finance' | 'student' | 'user';
 
 export interface NotificationPrefs {
   email: boolean;
   inApp: boolean;
 }
 
-export interface StaffProfile {
+export interface UserProfile {
   id: string;
   uid: string;
   username: string;
@@ -20,7 +20,12 @@ export interface StaffProfile {
   notifications?: NotificationPrefs;
   isActive?: boolean;
   createdAt: Timestamp;
+  studentId?: string; // Links a user of role 'student' to a student record
 }
+
+// Re-export StaffProfile as UserProfile for backward compatibility if needed, 
+// but preferred to use UserProfile.
+export type StaffProfile = UserProfile;
 
 export type StudentStatus = 'Prospect' | 'Applied' | 'Visa' | 'Travelled';
 

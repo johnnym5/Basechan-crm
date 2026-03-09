@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -53,18 +54,20 @@ export default function SignupPage() {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
 
+      // Every user starts as a normal 'user' role
       await setDoc(doc(db, "users", user.uid), {
         uid: user.uid,
         username: username.toLowerCase(),
         name,
         email,
-        role: "counselor",
+        role: "user",
+        isActive: true,
         createdAt: Timestamp.now(),
       });
 
       toast({
         title: "Account created",
-        description: "Welcome to BSIhub! Your staff account is ready.",
+        description: "Welcome to BSIhub! Your account is pending role assignment by an admin.",
       });
       
       router.push("/dashboard");
@@ -80,15 +83,15 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
-      <Card className="w-full max-w-md shadow-2xl border-none">
+    <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-black p-4">
+      <Card className="w-full max-w-md shadow-2xl border-none dark:bg-slate-900">
         <CardHeader className="space-y-4 text-center">
           <div className="mx-auto w-16 h-16 bg-primary rounded-2xl flex items-center justify-center shadow-lg transform -rotate-6">
             <Building2 className="text-primary-foreground w-10 h-10" />
           </div>
           <div>
-            <CardTitle className="text-3xl font-bold text-slate-900">Join BSIhub</CardTitle>
-            <CardDescription className="text-slate-500 font-medium">Create your staff account</CardDescription>
+            <CardTitle className="text-3xl font-bold text-slate-900 dark:text-white">Join BSIhub</CardTitle>
+            <CardDescription className="text-slate-500 font-medium">Create your terminal account</CardDescription>
           </div>
         </CardHeader>
         <CardContent>
@@ -101,7 +104,7 @@ export default function SignupPage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
-                className="h-12 border-slate-200 focus:ring-secondary/20"
+                className="h-12 border-slate-200 dark:border-slate-800 dark:bg-slate-800 focus:ring-secondary/20"
               />
             </div>
             <div className="space-y-2">
@@ -112,19 +115,19 @@ export default function SignupPage() {
                 value={username}
                 onChange={(e) => setUsername(e.target.value.replace(/\s/g, ""))}
                 required
-                className="h-12 border-slate-200 focus:ring-secondary/20"
+                className="h-12 border-slate-200 dark:border-slate-800 dark:bg-slate-800 focus:ring-secondary/20"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="email">Staff Email</Label>
+              <Label htmlFor="email">Email Address</Label>
               <Input 
                 id="email" 
                 type="email" 
-                placeholder="staff@basechan.com" 
+                placeholder="user@example.com" 
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="h-12 border-slate-200 focus:ring-secondary/20"
+                className="h-12 border-slate-200 dark:border-slate-800 dark:bg-slate-800 focus:ring-secondary/20"
               />
             </div>
             <div className="space-y-2">
@@ -135,7 +138,7 @@ export default function SignupPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="h-12 border-slate-200 focus:ring-secondary/20"
+                className="h-12 border-slate-200 dark:border-slate-800 dark:bg-slate-800 focus:ring-secondary/20"
               />
             </div>
             <div className="space-y-2">
@@ -146,7 +149,7 @@ export default function SignupPage() {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 required
-                className="h-12 border-slate-200 focus:ring-secondary/20"
+                className="h-12 border-slate-200 dark:border-slate-800 dark:bg-slate-800 focus:ring-secondary/20"
               />
             </div>
             <Button 

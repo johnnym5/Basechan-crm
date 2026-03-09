@@ -10,7 +10,8 @@ import {
   Building2,
   Settings,
   ShieldCheck,
-  UserCircle
+  UserCircle,
+  Users2
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { auth } from "@/lib/firebase";
@@ -25,19 +26,23 @@ const navItems = [
   { id: "students", name: "Student CRM", icon: Users },
   { id: "pof", name: "POF Tracker", icon: WalletCards },
   { id: "reports", name: "Analytics", icon: FileText },
+  { id: "users", name: "User Directory", icon: Users2, adminOnly: true },
   { id: "admin", name: "Admin Center", icon: ShieldCheck, adminOnly: true },
   { id: "settings", name: "Settings", icon: Settings },
 ];
 
 export function SidebarNav() {
-  const { profile, isAdmin } = useAuth();
+  const { profile, isAdmin, isSuperAdmin } = useAuth();
   const { activeTab, setActiveTab } = useTab();
 
   const handleLogout = () => {
     signOut(auth);
   };
 
-  const filteredNavItems = navItems.filter(item => !item.adminOnly || isAdmin);
+  const filteredNavItems = navItems.filter(item => {
+    if (item.adminOnly) return isAdmin;
+    return true;
+  });
 
   return (
     <div className="hidden md:flex flex-col h-full bg-sidebar text-sidebar-foreground w-64 fixed left-0 top-0 z-40 border-r border-sidebar-border/30">

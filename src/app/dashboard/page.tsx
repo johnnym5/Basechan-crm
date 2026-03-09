@@ -20,7 +20,7 @@ import {
   writeBatch
 } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
-import { Student, POFRecord, POFStatus, StudentStatus, StaffProfile, InteractionLog, AppConfig, AuditLog } from "@/lib/types";
+import { Student, POFRecord, POFStatus, StudentStatus, UserProfile, InteractionLog, AppConfig, AuditLog, UserRole } from "@/lib/types";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { 
   Users, 
@@ -63,7 +63,12 @@ import {
   ArrowUpRight,
   Target,
   LineChart,
-  PieChart as PieChartIcon
+  PieChart as PieChartIcon,
+  Sun,
+  Moon,
+  Monitor,
+  Edit,
+  UserPlus
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -130,7 +135,7 @@ import { format, differenceInDays, subMonths, isAfter } from "date-fns";
 
 export default function DashboardPage() {
   const { activeTab, setActiveTab } = useTab();
-  const { profile, isAdmin } = useAuth();
+  const { profile, isAdmin, isSuperAdmin, isFinance, isCounselor, isStudent } = useAuth();
   const [isAddStudentOpen, setIsAddStudentOpen] = useState(false);
   const [isAddPOFOpen, setIsAddPOFOpen] = useState(false);
 
@@ -139,7 +144,7 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="relative flex h-screen w-full flex-col overflow-hidden bg-background font-display">
+    <div className="relative flex h-screen w-full flex-col overflow-hidden bg-background font-display transition-colors duration-500">
       <header className="flex items-center justify-between bg-white dark:bg-slate-900 px-6 py-4 border-b border-slate-200 dark:border-slate-800 shrink-0 sticky top-0 z-10">
         <div className="flex items-center gap-3">
           <div className="text-primary flex items-center justify-center p-2 rounded-lg bg-primary/10">
@@ -147,6 +152,7 @@ export default function DashboardPage() {
             {activeTab === 'students' && <Users className="w-6 h-6" />}
             {activeTab === 'pof' && <Wallet className="w-6 h-6" />}
             {activeTab === 'reports' && <BarChart3 className="w-6 h-6" />}
+            {activeTab === 'users' && <Users className="w-6 h-6" />}
             {activeTab === 'admin' && <ShieldCheck className="w-6 h-6" />}
             {activeTab === 'settings' && <Settings className="w-6 h-6" />}
           </div>
@@ -160,12 +166,12 @@ export default function DashboardPage() {
         
         <div className="flex items-center gap-4">
           <div className="hidden md:flex items-center gap-2 mr-4">
-            {activeTab === 'students' && (
+            {activeTab === 'students' && (isAdmin || isCounselor) && (
               <Button onClick={() => setIsAddStudentOpen(true)} size="sm" className="gap-2 bg-primary hover:bg-primary/90 text-white rounded-lg px-4">
                 <Plus className="w-4 h-4" /> New Student
               </Button>
             )}
-            {activeTab === 'pof' && (
+            {activeTab === 'pof' && (isAdmin || isFinance || isCounselor) && (
               <Button onClick={() => setIsAddPOFOpen(true)} size="sm" className="gap-2 bg-primary hover:bg-primary/90 text-white rounded-lg px-4">
                 <Plus className="w-4 h-4" /> Setup Tracker
               </Button>
@@ -212,12 +218,13 @@ export default function DashboardPage() {
           {activeTab === "students" && <StudentsView isAddOpen={isAddStudentOpen} setIsAddOpen={setIsAddStudentOpen} />}
           {activeTab === "pof" && <POFView isAddOpen={isAddPOFOpen} setIsAddOpen={setIsAddPOFOpen} />}
           {activeTab === "reports" && <AnalyticsView />}
+          {activeTab === "users" && isAdmin && <UserManagementView />}
           {activeTab === "admin" && isAdmin && <AdminCenterView />}
           {activeTab === "settings" && <SettingsView handleLogout={handleLogout} />}
         </div>
       </main>
 
-      <nav className="flex md:hidden border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-custom/95 backdrop-blur-md px-6 pb-8 pt-3 fixed bottom-0 left-0 right-0 z-50">
+      <nav className="flex md:hidden border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-6 pb-8 pt-3 fixed bottom-0 left-0 right-0 z-50">
         <button onClick={() => setActiveTab("overview")} className={cn("flex flex-1 flex-col items-center gap-1 transition-all", activeTab === "overview" ? "text-primary scale-105" : "text-slate-400")}>
           <LayoutDashboard className="w-6 h-6" />
           <p className="text-[10px] font-bold uppercase tracking-tighter">Home</p>
@@ -230,13 +237,15 @@ export default function DashboardPage() {
           <Wallet className="w-6 h-6" />
           <p className="text-[10px] font-bold uppercase tracking-tighter">POF</p>
         </button>
-        <button onClick={() => setActiveTab("reports")} className={cn("flex flex-1 flex-col items-center gap-1 transition-all", activeTab === "reports" ? "text-primary scale-105" : "text-slate-400")}>
-          <BarChart3 className="w-6 h-6" />
-          <p className="text-[10px] font-bold uppercase tracking-tighter">Reports</p>
-        </button>
+        {isAdmin && (
+          <button onClick={() => setActiveTab("users")} className={cn("flex flex-1 flex-col items-center gap-1 transition-all", activeTab === "users" ? "text-primary scale-105" : "text-slate-400")}>
+            <Users2 className="w-6 h-6" />
+            <p className="text-[10px] font-bold uppercase tracking-tighter">Users</p>
+          </button>
+        )}
         <button onClick={() => setActiveTab("settings")} className={cn("flex flex-1 flex-col items-center gap-1 transition-all", activeTab === "settings" ? "text-primary scale-105" : "text-slate-400")}>
           <Settings className="w-6 h-6" />
-          <p className="text-[10px] font-bold uppercase tracking-tighter">Profile</p>
+          <p className="text-[10px] font-bold uppercase tracking-tighter">Settings</p>
         </button>
       </nav>
     </div>
@@ -244,7 +253,7 @@ export default function DashboardPage() {
 }
 
 function OverviewView() {
-  const { isAdmin, profile } = useAuth();
+  const { isAdmin, isStudent, profile } = useAuth();
   const [metrics, setMetrics] = useState({
     totalStudents: 0,
     visaApproved: 0,
@@ -253,9 +262,14 @@ function OverviewView() {
   });
 
   useEffect(() => {
-    const q = isAdmin 
-      ? collection(db, "students")
-      : query(collection(db, "students"), where("counselorId", "==", profile?.uid || ''));
+    let q;
+    if (isAdmin) {
+      q = collection(db, "students");
+    } else if (isStudent) {
+      q = query(collection(db, "students"), where("email", "==", profile?.email || ''));
+    } else {
+      q = query(collection(db, "students"), where("counselorId", "==", profile?.uid || ''));
+    }
         
     const unsubscribeStudents = onSnapshot(q, (snapshot) => {
       const students = snapshot.docs.map(d => d.data() as Student).filter(s => !s.isArchived);
@@ -276,7 +290,7 @@ function OverviewView() {
     });
 
     return () => { unsubscribeStudents(); unsubscribePof(); };
-  }, [isAdmin, profile]);
+  }, [isAdmin, isStudent, profile]);
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
@@ -285,68 +299,72 @@ function OverviewView() {
           <Users className="w-10 h-10" />
         </div>
         <div>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white leading-tight uppercase tracking-tight">Welcome back, {profile?.name || 'Staff'}</h2>
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-white leading-tight uppercase tracking-tight">Welcome, {profile?.name || 'Staff'}</h2>
           <p className="text-sm text-slate-500 font-bold tracking-widest uppercase mt-1">Basechan Multi-Purpose CRM</p>
           <div className="flex items-center gap-2 mt-2">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Operational Terminal Active</span>
+            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Terminal Role: {profile?.role}</span>
           </div>
         </div>
       </section>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        <MetricCard title="Total Students" value={metrics.totalStudents} icon={<Users className="w-6 h-6" />} color="bg-primary text-white" />
-        <MetricCard title="Visa Ready" value={metrics.visaApproved} icon={<CheckCircle2 className="w-6 h-6 text-emerald-600" />} color="bg-white text-slate-900" />
-        <MetricCard title="Stale Leads" value={metrics.staleLeads} icon={<Clock className="w-6 h-6 text-red-600" />} color="bg-white text-slate-900" subValue="7+ days" />
-        <MetricCard title="POF Trackers" value={metrics.totalPof} icon={<Wallet className="w-6 h-6 text-amber-600" />} color="bg-white text-slate-900" />
+        <MetricCard title={isStudent ? "Trackers" : "Total Students"} value={metrics.totalStudents} icon={<Users className="w-6 h-6" />} color="bg-primary text-white" />
+        <MetricCard title="Visa Ready" value={metrics.visaApproved} icon={<CheckCircle2 className="w-6 h-6 text-emerald-600" />} color="bg-white dark:bg-slate-900 text-slate-900 dark:text-white" />
+        {!isStudent && <MetricCard title="Stale Leads" value={metrics.staleLeads} icon={<Clock className="w-6 h-6 text-red-600" />} color="bg-white dark:bg-slate-900 text-slate-900 dark:text-white" subValue="7+ days" />}
+        <MetricCard title="POF Status" value={metrics.totalPof} icon={<Wallet className="w-6 h-6 text-amber-600" />} color="bg-white dark:bg-slate-900 text-slate-900 dark:text-white" />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-4">
-          <h3 className="text-sm font-bold text-slate-400 uppercase tracking-widest ml-1">Critical Pipeline Feed</h3>
-          <Card className="border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-sm">
-            <CardContent className="p-0 divide-y divide-slate-100 dark:divide-slate-800">
-               <div className="p-6 flex items-center gap-4">
-                <div className="bg-blue-50 dark:bg-blue-900/30 p-3 rounded-xl text-primary">
-                  <Zap className="w-6 h-6" />
+      {!isStudent && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2 space-y-4">
+            <h3 className="text-sm font-bold text-slate-400 uppercase tracking-widest ml-1">Critical Pipeline Feed</h3>
+            <Card className="border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-sm">
+              <CardContent className="p-0 divide-y divide-slate-100 dark:divide-slate-800">
+                 <div className="p-6 flex items-center gap-4">
+                  <div className="bg-blue-50 dark:bg-blue-900/30 p-3 rounded-xl text-primary">
+                    <Zap className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <p className="text-base font-bold text-slate-800 dark:text-slate-200">System Optimization</p>
+                    <p className="text-xs text-slate-500 font-medium tracking-tight">Lead capturing and academic grading tools are fully synchronized across all counselor terminals.</p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-base font-bold text-slate-800 dark:text-slate-200">System Optimization</p>
-                  <p className="text-xs text-slate-500 font-medium tracking-tight">Lead capturing and academic grading tools are fully synchronized across all counselor terminals.</p>
-                </div>
-              </div>
-              <div className="p-6 flex items-center gap-4">
-                <div className="bg-red-50 dark:bg-red-900/30 p-3 rounded-xl text-red-600">
-                  <AlertCircle className="w-6 h-6" />
-                </div>
-                <div>
-                  <p className="text-base font-bold text-slate-800 dark:text-slate-200">{metrics.staleLeads} Stale Leads Found</p>
-                  <p className="text-xs text-slate-500 font-medium tracking-tight">Records with zero interaction in over 7 days. Immediate counselor follow-up required.</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+                {metrics.staleLeads > 0 && (
+                  <div className="p-6 flex items-center gap-4">
+                    <div className="bg-red-50 dark:bg-red-900/30 p-3 rounded-xl text-red-600">
+                      <AlertCircle className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <p className="text-base font-bold text-slate-800 dark:text-slate-200">{metrics.staleLeads} Stale Leads Found</p>
+                      <p className="text-xs text-slate-500 font-medium tracking-tight">Records with zero interaction in over 7 days. Immediate counselor follow-up required.</p>
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+          <div className="space-y-4">
+             <h3 className="text-sm font-bold text-slate-400 uppercase tracking-widest ml-1">Agency Controls</h3>
+             <div className="grid grid-cols-1 gap-3">
+               <Button variant="outline" className="h-14 justify-start gap-4 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl px-4">
+                 <Mail className="w-5 h-5 text-primary" />
+                 <div className="text-left">
+                   <p className="text-xs font-bold uppercase leading-none">Campaigns</p>
+                   <p className="text-[10px] text-slate-400">Broadcast notifications</p>
+                 </div>
+               </Button>
+               <Button variant="outline" className="h-14 justify-start gap-4 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl px-4">
+                 <TrendingUp className="w-5 h-5 text-emerald-600" />
+                 <div className="text-left">
+                   <p className="text-xs font-bold uppercase leading-none">Performance</p>
+                   <p className="text-[10px] text-slate-400">Export analytics CSV</p>
+                 </div>
+               </Button>
+             </div>
+          </div>
         </div>
-        <div className="space-y-4">
-           <h3 className="text-sm font-bold text-slate-400 uppercase tracking-widest ml-1">Agency Controls</h3>
-           <div className="grid grid-cols-1 gap-3">
-             <Button variant="outline" className="h-14 justify-start gap-4 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-50 rounded-xl px-4">
-               <Mail className="w-5 h-5 text-primary" />
-               <div className="text-left">
-                 <p className="text-xs font-bold uppercase leading-none">Campaigns</p>
-                 <p className="text-[10px] text-slate-400">Broadcast notifications</p>
-               </div>
-             </Button>
-             <Button variant="outline" className="h-14 justify-start gap-4 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-50 rounded-xl px-4">
-               <TrendingUp className="w-5 h-5 text-emerald-600" />
-               <div className="text-left">
-                 <p className="text-xs font-bold uppercase leading-none">Performance</p>
-                 <p className="text-[10px] text-slate-400">Export analytics CSV</p>
-               </div>
-             </Button>
-           </div>
-        </div>
-      </div>
+      )}
     </div>
   );
 }
@@ -356,15 +374,16 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
   const [searchTerm, setSearchTerm] = useState("");
   const [isImportOpen, setIsImportOpen] = useState(false);
   const { toast } = useToast();
-  const { profile, isAdmin } = useAuth();
+  const { profile, isAdmin, isStudent, isFinance } = useAuth();
   
   // Modal states
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [isLogOpen, setIsLogOpen] = useState(false);
+  const [isEditOpen, setIsEditOpen] = useState(false);
   const [newLog, setNewLog] = useState({ type: 'Note' as InteractionLog['type'], content: '' });
 
-  const [newStudent, setNewStudent] = useState({ 
+  const [formStudent, setFormStudent] = useState({ 
     name: "", 
     email: "", 
     country: "", 
@@ -375,16 +394,20 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
   });
 
   useEffect(() => {
-    const q = isAdmin 
-      ? query(collection(db, "students"), orderBy("lastContacted", "desc"))
-      : query(collection(db, "students"), where("counselorId", "==", profile?.uid || ''));
+    let q;
+    if (isAdmin || isFinance) {
+      q = query(collection(db, "students"), orderBy("lastContacted", "desc"));
+    } else if (isStudent) {
+      q = query(collection(db, "students"), where("email", "==", profile?.email || ''));
+    } else {
+      q = query(collection(db, "students"), where("counselorId", "==", profile?.uid || ''));
+    }
 
     return onSnapshot(q, (snapshot) => {
       let data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Student[];
-      // Filter out archived unless we want to see them (maybe a separate toggle)
       setStudents(data.filter(s => !s.isArchived));
     });
-  }, [isAdmin, profile]);
+  }, [isAdmin, isStudent, isFinance, profile]);
 
   const createAuditLog = async (action: string, targetId?: string, details?: string) => {
     if (!profile) return;
@@ -398,33 +421,53 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
     });
   };
 
-  const handleAddStudent = async () => {
-    if (!newStudent.name || !newStudent.email) return;
-    const docRef = await addDoc(collection(db, "students"), {
-      ...newStudent,
-      lastContacted: Timestamp.now(),
-      counselorId: profile?.uid || "anonymous",
-      counselorName: profile?.name || "Staff",
-      documents: [
-        { name: 'Passport', status: 'Pending', updatedAt: Timestamp.now() },
-        { name: 'Transcript', status: 'Pending', updatedAt: Timestamp.now() },
-        { name: 'WAEC/NECO Result', status: 'Pending', updatedAt: Timestamp.now() },
-        { name: 'Personal Statement', status: 'Pending', updatedAt: Timestamp.now() }
-      ],
-      timeline: [{
-        id: 'initial-entry',
-        type: 'Note',
-        content: `Student lead captured via ${newStudent.source}`,
-        staffName: profile?.name || 'System',
-        createdAt: Timestamp.now()
-      }]
-    });
+  const handleSaveStudent = async () => {
+    if (!formStudent.name || !formStudent.email) return;
     
-    await createAuditLog("CREATE_STUDENT", docRef.id, `Lead captured for ${newStudent.name}`);
+    if (selectedStudent) {
+      // Update
+      await updateDoc(doc(db, "students", selectedStudent.id), {
+        ...formStudent,
+        lastContacted: Timestamp.now()
+      });
+      await createAuditLog("UPDATE_STUDENT", selectedStudent.id, `Updated profile for ${formStudent.name}`);
+      toast({ title: "Record Updated" });
+    } else {
+      // Create
+      const docRef = await addDoc(collection(db, "students"), {
+        ...formStudent,
+        lastContacted: Timestamp.now(),
+        counselorId: profile?.uid || "anonymous",
+        counselorName: profile?.name || "Staff",
+        documents: [
+          { name: 'Passport', status: 'Pending', updatedAt: Timestamp.now() },
+          { name: 'Transcript', status: 'Pending', updatedAt: Timestamp.now() },
+          { name: 'WAEC/NECO Result', status: 'Pending', updatedAt: Timestamp.now() },
+          { name: 'Personal Statement', status: 'Pending', updatedAt: Timestamp.now() }
+        ],
+        timeline: [{
+          id: 'initial-entry',
+          type: 'Note',
+          content: `Student lead captured via ${formStudent.source}`,
+          staffName: profile?.name || 'System',
+          createdAt: Timestamp.now()
+        }]
+      });
+      await createAuditLog("CREATE_STUDENT", docRef.id, `Lead captured for ${formStudent.name}`);
+      toast({ title: "Lead Captured Successfully" });
+    }
     
     setIsAddOpen(false);
-    setNewStudent({ name: "", email: "", country: "", status: "Prospect", source: "Instagram", course: "", cgpa: "" });
-    toast({ title: "Lead Captured Successfully", description: "Academic checklist initialized." });
+    setIsEditOpen(false);
+    setFormStudent({ name: "", email: "", country: "", status: "Prospect", source: "Instagram", course: "", cgpa: "" });
+    setSelectedStudent(null);
+  };
+
+  const handleDeleteStudent = async (id: string) => {
+    if (!confirm("Are you sure you want to PERMANENTLY delete this record?")) return;
+    await deleteDoc(doc(db, "students", id));
+    await createAuditLog("DELETE_STUDENT", id, "Permanent deletion");
+    toast({ title: "Record Deleted", variant: "destructive" });
   };
 
   const handleUpdateStatus = async (id: string, newStatus: StudentStatus) => {
@@ -441,14 +484,13 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
     });
     
     await createAuditLog("UPDATE_STUDENT_STATUS", id, `Status moved to ${newStatus}`);
-    
-    toast({ title: "Pipeline Updated", description: `Student status is now ${newStatus}` });
+    toast({ title: "Pipeline Updated" });
   };
 
   const handleArchiveStudent = async (id: string) => {
     await updateDoc(doc(db, "students", id), { isArchived: true });
     await createAuditLog("ARCHIVE_STUDENT", id, "Moved to long-term storage");
-    toast({ title: "Student Archived", description: "Record moved to historical storage." });
+    toast({ title: "Student Archived" });
   };
 
   const handleAddLog = async () => {
@@ -482,75 +524,39 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
     return differenceInDays(new Date(), lastDate.toDate()) >= 7;
   };
 
-  const exportToCSV = () => {
-    const headers = ["Name", "Email", "Status", "Country", "Course", "CGPA", "Source", "Last Contacted"];
-    const rows = filtered.map(s => [
-      s.name,
-      s.email,
-      s.status,
-      s.country,
-      s.course || 'N/A',
-      s.cgpa || 'N/A',
-      s.source || 'Unknown',
-      format(s.lastContacted.toDate(), 'yyyy-MM-dd HH:mm')
-    ]);
-
-    const csvContent = "data:text/csv;charset=utf-8," 
-      + [headers, ...rows].map(e => e.join(",")).join("\n");
-    
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `BSIhub_CRM_Export_${format(new Date(), 'yyyy-MM-dd')}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    
-    createAuditLog("EXPORT_STUDENTS_CSV", undefined, `Exported ${filtered.length} students`);
-  };
-
-  const handleImportCSV = async () => {
-    // Simulated import logic
-    toast({ title: "Importing Data...", description: "Processing legacy CRM records." });
-    setTimeout(() => {
-      toast({ title: "Bulk Import Successful", description: "12 records merged into the pipeline." });
-      setIsImportOpen(false);
-    }, 2000);
-  };
-
   return (
     <div className="space-y-6 animate-in slide-in-from-bottom-2 duration-500">
-      <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
-        <div className="w-full md:w-96 relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-          <Input 
-            placeholder="Search name, country or course..." 
-            className="pl-10 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 rounded-xl h-11"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
+      {!isStudent && (
+        <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
+          <div className="w-full md:w-96 relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Input 
+              placeholder="Search name, country or course..." 
+              className="pl-10 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 rounded-xl h-11"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+          <div className="flex gap-2 w-full md:w-auto">
+            <Button variant="outline" onClick={() => setIsImportOpen(true)} className="gap-2 rounded-xl h-11 border-slate-200 dark:border-slate-800">
+              <Upload className="w-4 h-4" /> Import
+            </Button>
+            <Button onClick={() => setIsAddOpen(true)} className="flex-1 md:flex-none gap-2 bg-primary hover:bg-primary/90 text-white rounded-xl h-11 px-6">
+              <Plus className="w-5 h-5" /> New Lead
+            </Button>
+          </div>
         </div>
-        <div className="flex gap-2 w-full md:w-auto">
-          <Button variant="outline" onClick={() => setIsImportOpen(true)} className="gap-2 rounded-xl h-11 border-slate-200">
-            <Upload className="w-4 h-4" /> Import
-          </Button>
-          <Button variant="outline" onClick={exportToCSV} className="gap-2 rounded-xl h-11 border-slate-200">
-            <Download className="w-4 h-4" /> Export
-          </Button>
-          <Button onClick={() => setIsAddOpen(true)} className="flex-1 md:flex-none gap-2 bg-primary hover:bg-primary/90 text-white rounded-xl h-11 px-6">
-            <Plus className="w-5 h-5" /> New Lead
-          </Button>
-        </div>
-      </div>
+      )}
 
-      <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
-        <DialogContent className="dark:bg-slate-custom dark:border-slate-800 sm:max-w-[600px] rounded-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader><DialogTitle className="text-xl font-bold">Student Intake Form</DialogTitle></DialogHeader>
+      {/* Add/Edit Student Modal */}
+      <Dialog open={isAddOpen || isEditOpen} onOpenChange={(v) => { setIsAddOpen(v); setIsEditOpen(v); if(!v) setSelectedStudent(null); }}>
+        <DialogContent className="dark:bg-slate-900 dark:border-slate-800 sm:max-w-[600px] rounded-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader><DialogTitle className="text-xl font-bold">{selectedStudent ? 'Edit Student Profile' : 'Student Intake Form'}</DialogTitle></DialogHeader>
           <div className="grid grid-cols-2 gap-6 py-6">
-            <div className="grid gap-2 col-span-2"><Label className="text-xs font-bold uppercase text-slate-500">Full Name</Label><Input className="dark:bg-slate-800 rounded-xl h-11" value={newStudent.name} onChange={e => setNewStudent({...newStudent, name: e.target.value})} /></div>
-            <div className="grid gap-2"><Label className="text-xs font-bold uppercase text-slate-500">Email Address</Label><Input className="dark:bg-slate-800 rounded-xl h-11" type="email" value={newStudent.email} onChange={e => setNewStudent({...newStudent, email: e.target.value})} /></div>
+            <div className="grid gap-2 col-span-2"><Label className="text-xs font-bold uppercase text-slate-500">Full Name</Label><Input className="dark:bg-slate-800 rounded-xl h-11" value={formStudent.name} onChange={e => setFormStudent({...formStudent, name: e.target.value})} /></div>
+            <div className="grid gap-2"><Label className="text-xs font-bold uppercase text-slate-500">Email Address</Label><Input className="dark:bg-slate-800 rounded-xl h-11" type="email" value={formStudent.email} onChange={e => setFormStudent({...formStudent, email: e.target.value})} /></div>
             <div className="grid gap-2"><Label className="text-xs font-bold uppercase text-slate-500">Lead Source</Label>
-              <Select value={newStudent.source} onValueChange={v => setNewStudent({...newStudent, source: v as any})}>
+              <Select value={formStudent.source} onValueChange={v => setFormStudent({...formStudent, source: v as any})}>
                 <SelectTrigger className="dark:bg-slate-800 rounded-xl h-11"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="Instagram">Instagram</SelectItem>
@@ -561,26 +567,11 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
                 </SelectContent>
               </Select>
             </div>
-            <div className="grid gap-2"><Label className="text-xs font-bold uppercase text-slate-500">Target Country</Label><Input className="dark:bg-slate-800 rounded-xl h-11" value={newStudent.country} onChange={e => setNewStudent({...newStudent, country: e.target.value})} /></div>
-            <div className="grid gap-2"><Label className="text-xs font-bold uppercase text-slate-500">Intended Course</Label><Input className="dark:bg-slate-800 rounded-xl h-11" value={newStudent.course} onChange={e => setNewStudent({...newStudent, course: e.target.value})} /></div>
-            <div className="grid gap-2"><Label className="text-xs font-bold uppercase text-slate-500">CGPA (Academic Grade)</Label><Input className="dark:bg-slate-800 rounded-xl h-11" value={newStudent.cgpa} onChange={e => setNewStudent({...newStudent, cgpa: e.target.value})} /></div>
+            <div className="grid gap-2"><Label className="text-xs font-bold uppercase text-slate-500">Target Country</Label><Input className="dark:bg-slate-800 rounded-xl h-11" value={formStudent.country} onChange={e => setFormStudent({...formStudent, country: e.target.value})} /></div>
+            <div className="grid gap-2"><Label className="text-xs font-bold uppercase text-slate-500">Intended Course</Label><Input className="dark:bg-slate-800 rounded-xl h-11" value={formStudent.course} onChange={e => setFormStudent({...formStudent, course: e.target.value})} /></div>
+            <div className="grid gap-2"><Label className="text-xs font-bold uppercase text-slate-500">CGPA (Academic Grade)</Label><Input className="dark:bg-slate-800 rounded-xl h-11" value={formStudent.cgpa} onChange={e => setFormStudent({...formStudent, cgpa: e.target.value})} /></div>
           </div>
-          <DialogFooter><Button onClick={handleAddStudent} className="w-full h-12 text-base font-bold bg-primary hover:bg-primary/90 rounded-xl">Initialize Lead</Button></DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={isImportOpen} onOpenChange={setIsImportOpen}>
-        <DialogContent className="dark:bg-slate-custom dark:border-slate-800 rounded-2xl">
-          <DialogHeader><DialogTitle>Bulk Student Migration</DialogTitle></DialogHeader>
-          <div className="py-8 flex flex-col items-center justify-center border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl bg-slate-50 dark:bg-slate-900/50">
-            <Upload className="w-12 h-12 text-slate-300 mb-4" />
-            <p className="text-sm font-medium text-slate-600 dark:text-slate-300">Drop legacy CSV/Excel file here</p>
-            <p className="text-[10px] text-slate-400 mt-1 uppercase font-bold">Max size: 5MB</p>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsImportOpen(false)} className="rounded-xl">Cancel</Button>
-            <Button onClick={handleImportCSV} className="bg-primary rounded-xl">Start Migration</Button>
-          </DialogFooter>
+          <DialogFooter><Button onClick={handleSaveStudent} className="w-full h-12 text-base font-bold bg-primary hover:bg-primary/90 rounded-xl">{selectedStudent ? 'Save Changes' : 'Initialize Lead'}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 
@@ -595,12 +586,12 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
           </TableHeader>
           <TableBody>
             {filtered.map((s) => (
-              <TableRow key={s.id} className={cn("hover:bg-slate-50/50 transition-colors", getStaleStatus(s.lastContacted) && "bg-red-50/30 dark:bg-red-950/10")}>
+              <TableRow key={s.id} className={cn("hover:bg-slate-50/50 dark:hover:bg-slate-800/20 transition-colors", getStaleStatus(s.lastContacted) && !isStudent && "bg-red-50/30 dark:bg-red-950/10")}>
                 <TableCell className="px-6 py-5">
                   <div className="flex flex-col">
                     <div className="flex items-center gap-2">
                       <span className="font-bold text-slate-900 dark:text-white text-base">{s.name}</span>
-                      {getStaleStatus(s.lastContacted) && (
+                      {getStaleStatus(s.lastContacted) && !isStudent && (
                         <Badge variant="destructive" className="text-[8px] px-1 py-0 h-4">STALE LEAD</Badge>
                       )}
                     </div>
@@ -612,7 +603,7 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
                         <GraduationCap className="w-3 h-3" /> {s.course || 'Course TBD'}
                       </span>
                       {s.cgpa && (
-                        <span className="text-[10px] text-emerald-600 uppercase font-bold flex items-center gap-1 bg-emerald-50 px-1.5 rounded">
+                        <span className="text-[10px] text-emerald-600 uppercase font-bold flex items-center gap-1 bg-emerald-50 dark:bg-emerald-950/30 px-1.5 rounded">
                           <CheckCircle2 className="w-3 h-3" /> CGPA: {s.cgpa}
                         </span>
                       )}
@@ -639,15 +630,26 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="w-56">
                         <DropdownMenuItem onClick={() => { setSelectedStudent(s); setIsDetailsOpen(true); }}><FileText className="w-4 h-4 mr-2" /> Academic Docs</DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={() => handleUpdateStatus(s.id, 'Prospect')}>Move to Prospect</DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleUpdateStatus(s.id, 'Applied')}>Mark as Applied</DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleUpdateStatus(s.id, 'Visa')}>Mark Visa Issued</DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleUpdateStatus(s.id, 'Travelled')}>Record Travel</DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={() => handleArchiveStudent(s.id)} className="text-amber-600">
-                          <Archive className="w-4 h-4 mr-2" /> Archive Record
-                        </DropdownMenuItem>
+                        {!isStudent && !isFinance && (
+                          <>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem onClick={() => { setSelectedStudent(s); setFormStudent({ ...s, source: s.source || 'Website' }); setIsEditOpen(true); }}><Edit className="w-4 h-4 mr-2" /> Edit Profile</DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem onClick={() => handleUpdateStatus(s.id, 'Prospect')}>Move to Prospect</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleUpdateStatus(s.id, 'Applied')}>Mark as Applied</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleUpdateStatus(s.id, 'Visa')}>Mark Visa Issued</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleUpdateStatus(s.id, 'Travelled')}>Record Travel</DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem onClick={() => handleArchiveStudent(s.id)} className="text-amber-600">
+                              <Archive className="w-4 h-4 mr-2" /> Archive Record
+                            </DropdownMenuItem>
+                            {isAdmin && (
+                              <DropdownMenuItem onClick={() => handleDeleteStudent(s.id)} className="text-red-500">
+                                <Trash2 className="w-4 h-4 mr-2" /> Delete Permanently
+                              </DropdownMenuItem>
+                            )}
+                          </>
+                        )}
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </div>
@@ -660,7 +662,7 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
 
       {/* Document Checklist Modal */}
       <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
-        <DialogContent className="dark:bg-slate-custom sm:max-w-[500px]">
+        <DialogContent className="dark:bg-slate-900 sm:max-w-[500px]">
           <DialogHeader><DialogTitle>Document Center: {selectedStudent?.name}</DialogTitle></DialogHeader>
           <div className="py-4 space-y-4">
             {selectedStudent?.documents?.map((docItem, idx) => (
@@ -673,7 +675,9 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
                   <Badge className={cn("text-[9px]", docItem.status === 'Verified' ? "bg-emerald-100 text-emerald-700" : docItem.status === 'Rejected' ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-700")}>
                     {docItem.status}
                   </Badge>
-                  <Button variant="ghost" size="icon" className="h-8 w-8 text-primary"><Filter className="w-3.5 h-3.5" /></Button>
+                  {isAdmin && (
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-primary"><Filter className="w-3.5 h-3.5" /></Button>
+                  )}
                 </div>
               </div>
             ))}
@@ -684,31 +688,33 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
 
       {/* Interaction Timeline Modal */}
       <Dialog open={isLogOpen} onOpenChange={setIsLogOpen}>
-        <DialogContent className="dark:bg-slate-custom sm:max-w-[500px] max-h-[80vh] overflow-y-auto">
+        <DialogContent className="dark:bg-slate-900 sm:max-w-[500px] max-h-[80vh] overflow-y-auto">
           <DialogHeader><DialogTitle>CRM Timeline: {selectedStudent?.name}</DialogTitle></DialogHeader>
           <div className="space-y-6 py-4">
-             <div className="grid gap-4 p-4 bg-slate-50 dark:bg-slate-800 rounded-xl">
-                <div className="flex gap-2">
-                  {['Call', 'Email', 'Meeting', 'Note'].map((t) => (
-                    <Button 
-                      key={t}
-                      variant={newLog.type === t ? 'default' : 'outline'}
-                      size="sm"
-                      className="flex-1 text-[10px] uppercase font-bold"
-                      onClick={() => setNewLog({...newLog, type: t as any})}
-                    >
-                      {t}
-                    </Button>
-                  ))}
-                </div>
-                <textarea 
-                  className="w-full h-24 p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 text-sm"
-                  placeholder="Record interaction details..."
-                  value={newLog.content}
-                  onChange={e => setNewLog({...newLog, content: e.target.value})}
-                />
-                <Button onClick={handleAddLog} className="bg-primary font-bold">Log Activity</Button>
-             </div>
+             {!isStudent && (
+               <div className="grid gap-4 p-4 bg-slate-50 dark:bg-slate-800 rounded-xl">
+                  <div className="flex gap-2">
+                    {['Call', 'Email', 'Meeting', 'Note'].map((t) => (
+                      <Button 
+                        key={t}
+                        variant={newLog.type === t ? 'default' : 'outline'}
+                        size="sm"
+                        className="flex-1 text-[10px] uppercase font-bold"
+                        onClick={() => setNewLog({...newLog, type: t as any})}
+                      >
+                        {t}
+                      </Button>
+                    ))}
+                  </div>
+                  <textarea 
+                    className="w-full h-24 p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 text-sm"
+                    placeholder="Record interaction details..."
+                    value={newLog.content}
+                    onChange={e => setNewLog({...newLog, content: e.target.value})}
+                  />
+                  <Button onClick={handleAddLog} className="bg-primary font-bold">Log Activity</Button>
+               </div>
+             )}
 
              <div className="space-y-4">
                 <h4 className="text-xs font-bold uppercase text-slate-400 tracking-widest px-1">Recent History</h4>
@@ -733,12 +739,167 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
   );
 }
 
+function UserManagementView() {
+  const [users, setUsers] = useState<UserProfile[]>([]);
+  const { toast } = useToast();
+  const { profile, isSuperAdmin } = useAuth();
+
+  useEffect(() => {
+    const q = query(collection(db, "users"), orderBy("createdAt", "desc"));
+    return onSnapshot(q, (snapshot) => {
+      setUsers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as any);
+    });
+  }, []);
+
+  const handleUpdateRole = async (uid: string, newRole: UserRole) => {
+    if (!isSuperAdmin && (newRole === 'superadmin' || users.find(u => u.uid === uid)?.role === 'superadmin')) {
+      toast({ variant: "destructive", title: "Access Denied", description: "Only Superadmins can modify superadmin roles." });
+      return;
+    }
+    await updateDoc(doc(db, "users", uid), { role: newRole });
+    toast({ title: "Role Updated", description: `User role changed to ${newRole}` });
+  };
+
+  const handleToggleActive = async (uid: string, currentState: boolean) => {
+    await updateDoc(doc(db, "users", uid), { isActive: !currentState });
+    toast({ title: "Account Status Changed" });
+  };
+
+  return (
+    <div className="space-y-8 animate-in slide-in-from-bottom-2 duration-500">
+      <div className="flex items-center justify-between">
+        <div>
+          <h3 className="text-2xl font-bold text-slate-900 dark:text-white uppercase tracking-tight">User Directory</h3>
+          <p className="text-sm text-slate-500 mt-1">Manage all system users, roles, and access levels.</p>
+        </div>
+        <Button className="gap-2 rounded-xl bg-primary text-white">
+          <UserPlus className="w-4 h-4" /> Add Member
+        </Button>
+      </div>
+
+      <Card className="bg-white dark:bg-slate-900 rounded-2xl border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
+        <Table>
+          <TableHeader className="bg-slate-50 dark:bg-slate-800/50">
+            <TableRow>
+              <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4">User Details</TableHead>
+              <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4">Role</TableHead>
+              <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4">Status</TableHead>
+              <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4 text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {users.map((u) => (
+              <TableRow key={u.uid} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/20 transition-colors">
+                <TableCell className="px-6 py-5">
+                  <div className="font-bold text-slate-900 dark:text-white text-base">{u.name}</div>
+                  <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mt-1">{u.email} • {u.username}</div>
+                </TableCell>
+                <TableCell className="px-6 py-5">
+                  <Badge variant="outline" className="uppercase font-bold text-[9px]">{u.role}</Badge>
+                </TableCell>
+                <TableCell className="px-6 py-5">
+                   <Badge className={cn("text-[9px] uppercase font-bold", u.isActive !== false ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700")}>
+                    {u.isActive !== false ? "Active" : "Disabled"}
+                  </Badge>
+                </TableCell>
+                <TableCell className="text-right px-6 py-5">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" size="sm" className="h-9 gap-3 uppercase text-[10px] font-bold rounded-xl border-slate-200 dark:border-slate-800 px-4">
+                        Manage <MoreVertical className="w-4 h-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-56">
+                      <DropdownMenuItem onClick={() => handleUpdateRole(u.uid, 'admin')}>Set as Admin</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleUpdateRole(u.uid, 'counselor')}>Set as Counselor</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleUpdateRole(u.uid, 'finance')}>Set as Finance</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleUpdateRole(u.uid, 'student')}>Set as Student</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleUpdateRole(u.uid, 'user')}>Set as Normal User</DropdownMenuItem>
+                      {isSuperAdmin && <DropdownMenuItem onClick={() => handleUpdateRole(u.uid, 'superadmin')}>Set as Superadmin</DropdownMenuItem>}
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onClick={() => handleToggleActive(u.uid, u.isActive !== false)} className={cn(u.isActive !== false ? "text-red-500" : "text-emerald-500")}>
+                        {u.isActive !== false ? "Disable Account" : "Enable Account"}
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </Card>
+    </div>
+  );
+}
+
+function AdminCenterView() {
+  const [users, setUsers] = useState<UserProfile[]>([]);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    const q = query(collection(db, "users"), orderBy("createdAt", "desc"));
+    return onSnapshot(q, (snapshot) => {
+      setUsers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as any);
+    });
+  }, []);
+
+  return (
+    <div className="space-y-8 animate-in slide-in-from-bottom-2 duration-500">
+      <div className="flex items-center justify-between">
+        <div>
+          <h3 className="text-2xl font-bold text-slate-900 dark:text-white uppercase tracking-tight">Personnel Management</h3>
+          <p className="text-sm text-slate-500 mt-1">Audit counselor performance and manage system access.</p>
+        </div>
+        <Badge variant="outline" className="bg-primary/5 border-primary/20 text-primary px-4 py-1 font-bold">AGENCY HUB</Badge>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <Card className="rounded-2xl p-6 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800">
+          <CardHeader className="px-0 pt-0">
+            <CardTitle className="text-base font-bold uppercase">System Health</CardTitle>
+          </CardHeader>
+          <div className="space-y-4">
+             <div className="flex justify-between items-center text-sm font-medium">
+                <span>Total Registered Users</span>
+                <span className="font-bold">{users.length}</span>
+             </div>
+             <div className="flex justify-between items-center text-sm font-medium">
+                <span>Active Counselors</span>
+                <span className="font-bold text-emerald-500">{users.filter(u => u.role === 'counselor').length}</span>
+             </div>
+             <div className="flex justify-between items-center text-sm font-medium">
+                <span>Disabled Accounts</span>
+                <span className="font-bold text-red-500">{users.filter(u => u.isActive === false).length}</span>
+             </div>
+          </div>
+        </Card>
+        
+        <Card className="rounded-2xl p-6 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800">
+          <CardHeader className="px-0 pt-0">
+            <CardTitle className="text-base font-bold uppercase">Quick Actions</CardTitle>
+          </CardHeader>
+          <div className="grid grid-cols-2 gap-3">
+             <Button variant="outline" className="h-20 flex-col gap-1 rounded-xl">
+                <FileText className="w-5 h-5" />
+                <span className="text-[10px] font-bold uppercase">Full Export</span>
+             </Button>
+             <Button variant="outline" className="h-20 flex-col gap-1 rounded-xl">
+                <ShieldCheck className="w-5 h-5" />
+                <span className="text-[10px] font-bold uppercase">Security Log</span>
+             </Button>
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
 function POFView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAddOpen: (v: boolean) => void }) {
   const [pofRecords, setPofRecords] = useState<POFRecord[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
   const [config, setConfig] = useState<AppConfig | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
-  const { isAdmin, profile } = useAuth();
+  const { isAdmin, isFinance, isCounselor, isStudent, profile } = useAuth();
   const { toast } = useToast();
   
   const [newPOF, setNewPOF] = useState({ 
@@ -757,9 +918,14 @@ function POFView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAddOpen
     };
     fetchConfig();
 
-    const studentsQ = isAdmin 
-      ? collection(db, "students")
-      : query(collection(db, "students"), where("counselorId", "==", profile?.uid || ''));
+    let studentsQ;
+    if (isAdmin || isFinance) {
+      studentsQ = collection(db, "students");
+    } else if (isStudent) {
+      studentsQ = query(collection(db, "students"), where("email", "==", profile?.email || ''));
+    } else {
+      studentsQ = query(collection(db, "students"), where("counselorId", "==", profile?.uid || ''));
+    }
 
     const unsubscribeStudents = onSnapshot(studentsQ, (snap) => {
       setStudents(snap.docs.map(d => ({ id: d.id, ...d.data() })) as Student[]);
@@ -772,7 +938,7 @@ function POFView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAddOpen
     });
 
     return () => { unsubscribeStudents(); unsubscribePOF(); };
-  }, [isAdmin, profile]);
+  }, [isAdmin, isFinance, isStudent, profile]);
 
   const handleAddPOF = async () => {
     if (!newPOF.studentId || (newPOF.tuitionFees + newPOF.livingExpenses) <= 0) return;
@@ -805,10 +971,10 @@ function POFView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAddOpen
       const student = students.find(s => s.id === record.studentId);
       if (!student) return false;
       const matchesSearch = student.name.toLowerCase().includes(searchTerm.toLowerCase());
-      const matchesOwnership = isAdmin || student.counselorId === profile?.uid;
+      const matchesOwnership = isAdmin || isFinance || student.counselorId === profile?.uid || student.email === profile?.email;
       return matchesSearch && matchesOwnership;
     });
-  }, [pofRecords, students, searchTerm, isAdmin, profile]);
+  }, [pofRecords, students, searchTerm, isAdmin, isFinance, profile]);
 
   const getCurrencySymbol = (code: string) => {
     switch(code) {
@@ -839,7 +1005,7 @@ function POFView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAddOpen
       </div>
 
       <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
-        <DialogContent className="dark:bg-slate-custom dark:border-slate-800 rounded-2xl sm:max-w-[550px]">
+        <DialogContent className="dark:bg-slate-900 dark:border-slate-800 rounded-2xl sm:max-w-[550px]">
           <DialogHeader><DialogTitle className="text-xl font-bold">Financial Goal Setting</DialogTitle></DialogHeader>
           <div className="grid gap-6 py-6">
             <div className="grid gap-2">
@@ -889,7 +1055,7 @@ function POFView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAddOpen
           const gapNGN = calculateTotalNGN(gap, record.currency);
           
           return (
-            <Card key={record.id} className="bg-white dark:bg-slate-custom p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 transition-all hover:shadow-lg hover:-translate-y-1">
+            <Card key={record.id} className="bg-white dark:bg-slate-900 p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 transition-all hover:shadow-lg hover:-translate-y-1">
               <div className="flex justify-between items-start mb-6">
                 <div className="flex items-center gap-4">
                   <div className="w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center overflow-hidden border border-slate-200 dark:border-slate-800 shadow-inner">
@@ -938,78 +1104,8 @@ function POFView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAddOpen
   );
 }
 
-function AdminCenterView() {
-  const [users, setUsers] = useState<StaffProfile[]>([]);
-  const { toast } = useToast();
-
-  useEffect(() => {
-    const q = query(collection(db, "users"), orderBy("createdAt", "desc"));
-    return onSnapshot(q, (snapshot) => {
-      setUsers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as any);
-    });
-  }, []);
-
-  const handleUpdateRole = async (uid: string, newRole: 'admin' | 'counselor') => {
-    await updateDoc(doc(db, "users", uid), { role: newRole });
-    toast({ title: "Role Updated", description: `Staff member is now ${newRole}` });
-  };
-
-  return (
-    <div className="space-y-8 animate-in slide-in-from-bottom-2 duration-500">
-      <div className="flex items-center justify-between">
-        <div>
-          <h3 className="text-2xl font-bold text-slate-900 dark:text-white uppercase tracking-tight">Personnel Management</h3>
-          <p className="text-sm text-slate-500 mt-1">Audit counselor performance and manage system access.</p>
-        </div>
-        <Badge variant="outline" className="bg-primary/5 border-primary/20 text-primary px-4 py-1 font-bold">AGENCY HUB</Badge>
-      </div>
-
-      <Card className="bg-white dark:bg-slate-900 rounded-2xl border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
-        <Table>
-          <TableHeader className="bg-slate-50 dark:bg-slate-800/50">
-            <TableRow>
-              <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4">Staff Member</TableHead>
-              <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4 hidden sm:table-cell">Contact Identity</TableHead>
-              <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4 text-right">Access Controls</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {users.map((u) => (
-              <TableRow key={u.uid} className="hover:bg-slate-50/50 transition-colors">
-                <TableCell className="px-6 py-5">
-                  <div className="font-bold text-slate-900 dark:text-white text-base">{u.name}</div>
-                  <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mt-1">{u.username} • Joined {format(u.createdAt.toDate(), 'MMM yyyy')}</div>
-                </TableCell>
-                <TableCell className="px-6 py-5 hidden sm:table-cell">
-                   <div className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
-                    <Mail className="w-4 h-4 text-slate-400" />
-                    {u.email}
-                  </div>
-                </TableCell>
-                <TableCell className="text-right px-6 py-5">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="outline" size="sm" className="h-9 gap-3 uppercase text-[10px] font-bold rounded-xl border-slate-200 px-4">
-                        {u.role} <UserCog className="w-4 h-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-56">
-                      <DropdownMenuItem onClick={() => handleUpdateRole(u.uid, 'admin')}>Promote to Administrator</DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => handleUpdateRole(u.uid, 'counselor')}>Set as Counselor</DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </Card>
-    </div>
-  );
-}
-
 function AnalyticsView() {
-  const { isAdmin, profile } = useAuth();
+  const { isAdmin, isFinance, profile } = useAuth();
   const [data, setData] = useState({ 
     total: 0, 
     distribution: [] as any[], 
@@ -1023,14 +1119,16 @@ function AnalyticsView() {
   const COLORS = ['#2463eb', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'];
 
   useEffect(() => {
-    const q = isAdmin 
-      ? collection(db, "students")
-      : query(collection(db, "students"), where("counselorId", "==", profile?.uid || ''));
+    let q;
+    if (isAdmin || isFinance) {
+      q = collection(db, "students");
+    } else {
+      q = query(collection(db, "students"), where("counselorId", "==", profile?.uid || ''));
+    }
 
     const unsubscribe = onSnapshot(q, async (snapshot) => {
       const students = snapshot.docs.map(doc => doc.data() as Student).filter(s => !s.isArchived);
       
-      // Funnel Calculation
       const funnel = [
         { name: 'Prospects', value: students.filter(s => s.status === 'Prospect').length },
         { name: 'Applied', value: students.filter(s => s.status === 'Applied').length },
@@ -1038,14 +1136,12 @@ function AnalyticsView() {
         { name: 'Travelled', value: students.filter(s => s.status === 'Travelled').length }
       ];
 
-      // Country Distribution
       const countries = students.reduce((acc: any, s) => {
         acc[s.country] = (acc[s.country] || 0) + 1;
         return acc;
       }, {});
       const distribution = Object.entries(countries).map(([name, count]) => ({ name, value: count }));
 
-      // Lead Source
       const sources = students.reduce((acc: any, s) => {
         const src = s.source || 'Unknown';
         acc[src] = (acc[src] || 0) + 1;
@@ -1053,13 +1149,10 @@ function AnalyticsView() {
       }, {});
       const sourceData = Object.entries(sources).map(([name, count]) => ({ name, count }));
 
-      // Revenue Projection (Simulated rates)
-      // Service Fee: 50k, Visa Success: 150k
       const projection = (funnel[1].value * 50000) + (funnel[2].value * 150000) + (funnel[3].value * 200000);
 
-      // Counselor Performance (Admins only)
       let counselorPerf: any[] = [];
-      if (isAdmin) {
+      if (isAdmin || isFinance) {
         const counts = students.reduce((acc: any, s) => {
           const name = s.counselorName || 'Unknown';
           acc[name] = (acc[name] || 0) + 1;
@@ -1080,19 +1173,19 @@ function AnalyticsView() {
     });
 
     return () => unsubscribe();
-  }, [isAdmin, profile]);
+  }, [isAdmin, isFinance, profile]);
 
   return (
     <div className="space-y-8 animate-in slide-in-from-bottom-2 duration-500 pb-12">
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <MetricCard title="Lead Portfolio" value={data.total} icon={<Users className="w-6 h-6" />} color="bg-white" />
-        <MetricCard title="Revenue Projection" value={`₦${(data.revenueProjection / 1000000).toFixed(1)}M`} icon={<TrendingUp className="w-6 h-6 text-emerald-600" />} color="bg-white" />
-        <MetricCard title="Avg Conversion" value="24%" icon={<Target className="w-6 h-6 text-primary" />} color="bg-white" subValue="Target: 30%" />
-        <MetricCard title="Active Campaigns" value={data.sourceData.length} icon={<Zap className="w-6 h-6 text-amber-600" />} color="bg-white" />
+        <MetricCard title="Lead Portfolio" value={data.total} icon={<Users className="w-6 h-6" />} color="bg-white dark:bg-slate-900" />
+        {(isAdmin || isFinance) && <MetricCard title="Revenue Projection" value={`₦${(data.revenueProjection / 1000000).toFixed(1)}M`} icon={<TrendingUp className="w-6 h-6 text-emerald-600" />} color="bg-white dark:bg-slate-900" />}
+        <MetricCard title="Avg Conversion" value="24%" icon={<Target className="w-6 h-6 text-primary" />} color="bg-white dark:bg-slate-900" subValue="Target: 30%" />
+        <MetricCard title="Active Campaigns" value={data.sourceData.length} icon={<Zap className="w-6 h-6 text-amber-600" />} color="bg-white dark:bg-slate-900" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="lg:col-span-2 p-6 rounded-2xl">
+        <Card className="lg:col-span-2 p-6 rounded-2xl bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800">
           <CardHeader className="px-0 pt-0">
             <CardTitle className="text-base flex items-center gap-2"><LineChart className="w-5 h-5 text-primary" /> Conversion Funnel</CardTitle>
             <CardDescription>Visualizing the drop-off from Prospect to Travelled.</CardDescription>
@@ -1110,7 +1203,7 @@ function AnalyticsView() {
           </div>
         </Card>
 
-        <Card className="p-6 rounded-2xl">
+        <Card className="p-6 rounded-2xl bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800">
           <CardHeader className="px-0 pt-0">
             <CardTitle className="text-base flex items-center gap-2"><PieChartIcon className="w-5 h-5 text-emerald-600" /> Lead Sources</CardTitle>
           </CardHeader>
@@ -1129,54 +1222,12 @@ function AnalyticsView() {
           </div>
         </Card>
       </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card className="p-6 rounded-2xl">
-          <CardHeader className="px-0 pt-0">
-            <CardTitle className="text-base">Regional Popularity Heatmap</CardTitle>
-          </CardHeader>
-          <div className="space-y-4">
-            {data.distribution.sort((a,b) => b.value - a.value).slice(0, 5).map((item, idx) => (
-              <div key={idx} className="flex items-center gap-4">
-                <div className="text-xs font-bold w-24 truncate">{item.name}</div>
-                <div className="flex-1 bg-slate-100 rounded-full h-2 overflow-hidden">
-                  <div className="bg-primary h-full" style={{ width: `${(item.value / data.total) * 100}%` }}></div>
-                </div>
-                <div className="text-[10px] font-bold text-slate-400">{item.value}</div>
-              </div>
-            ))}
-          </div>
-        </Card>
-
-        {isAdmin && (
-          <Card className="p-6 rounded-2xl">
-            <CardHeader className="px-0 pt-0">
-              <CardTitle className="text-base">Counselor Performance (Portfolio Volume)</CardTitle>
-            </CardHeader>
-            <div className="h-[200px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={data.counselorPerf}>
-                  <defs>
-                    <linearGradient id="colorCount" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#2463eb" stopOpacity={0.1}/>
-                      <stop offset="95%" stopColor="#2463eb" stopOpacity={0}/>
-                    </linearGradient>
-                  </defs>
-                  <XAxis dataKey="name" hide />
-                  <Tooltip />
-                  <Area type="monotone" dataKey="count" stroke="#2463eb" fillOpacity={1} fill="url(#colorCount)" />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          </Card>
-        )}
-      </div>
     </div>
   );
 }
 
 function SettingsView({ handleLogout }: { handleLogout: () => void }) {
-  const { profile, isAdmin } = useAuth();
+  const { profile, isAdmin, isSuperAdmin, theme, setTheme } = useAuth();
   const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
   const [config, setConfig] = useState<AppConfig | null>(null);
@@ -1211,7 +1262,7 @@ function SettingsView({ handleLogout }: { handleLogout: () => void }) {
     setIsSaving(true);
     try {
       await updateDoc(doc(db, "users", profile.uid), profileForm);
-      toast({ title: "Profile Synchronized", description: "Counselor preferences updated successfully." });
+      toast({ title: "Profile Synchronized" });
     } catch (e: any) {
       toast({ variant: "destructive", title: "Sync Failed", description: e.message });
     } finally {
@@ -1228,73 +1279,44 @@ function SettingsView({ handleLogout }: { handleLogout: () => void }) {
 
   return (
     <div className="max-w-5xl mx-auto animate-in slide-in-from-bottom-2 duration-500 pb-12">
-      <div className="mb-8 flex items-center justify-between">
+      <div className="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h2 className="text-3xl font-bold tracking-tight uppercase">Settings & Terminal</h2>
-          <p className="text-slate-500 font-medium">Manage your profile and agency configurations.</p>
+          <p className="text-slate-500 font-medium">Manage your profile, theme, and agency configurations.</p>
         </div>
-        <Button variant="destructive" onClick={handleLogout} className="rounded-xl gap-2 font-bold uppercase text-xs h-11">
-          <LogOut className="w-4 h-4" /> Terminate Session
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="destructive" onClick={handleLogout} className="rounded-xl gap-2 font-bold uppercase text-xs h-11">
+            <LogOut className="w-4 h-4" /> Sign Out
+          </Button>
+        </div>
       </div>
 
       <Tabs defaultValue="profile" className="space-y-6">
         <TabsList className="bg-slate-100 dark:bg-slate-800 p-1 rounded-2xl h-14 w-fit">
-          <TabsTrigger value="profile" className="rounded-xl px-8 h-12 text-xs font-bold uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-sm">Profile</TabsTrigger>
+          <TabsTrigger value="profile" className="rounded-xl px-8 h-12 text-xs font-bold uppercase tracking-widest data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-primary data-[state=active]:shadow-sm">Profile</TabsTrigger>
+          <TabsTrigger value="display" className="rounded-xl px-8 h-12 text-xs font-bold uppercase tracking-widest data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-primary">Display</TabsTrigger>
           {isAdmin && (
             <>
-              <TabsTrigger value="system" className="rounded-xl px-8 h-12 text-xs font-bold uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:text-primary">System</TabsTrigger>
-              <TabsTrigger value="integrations" className="rounded-xl px-8 h-12 text-xs font-bold uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:text-primary">Integrations</TabsTrigger>
-              <TabsTrigger value="logs" className="rounded-xl px-8 h-12 text-xs font-bold uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:text-primary">Audit Logs</TabsTrigger>
+              <TabsTrigger value="system" className="rounded-xl px-8 h-12 text-xs font-bold uppercase tracking-widest data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-primary">System</TabsTrigger>
+              <TabsTrigger value="logs" className="rounded-xl px-8 h-12 text-xs font-bold uppercase tracking-widest data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-primary">Audit Logs</TabsTrigger>
             </>
           )}
         </TabsList>
 
         <TabsContent value="profile" className="space-y-6">
-          <Card className="rounded-2xl border-slate-200 dark:border-slate-800">
+          <Card className="rounded-2xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
             <CardHeader><CardTitle className="text-lg">Personnel Identity</CardTitle></CardHeader>
             <CardContent className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
                   <Label className="text-xs uppercase font-bold text-slate-500">Full Display Name</Label>
-                  <Input value={profileForm.name} onChange={e => setProfileForm({...profileForm, name: e.target.value})} className="rounded-xl h-11 bg-slate-50 dark:bg-slate-900" />
+                  <Input value={profileForm.name} onChange={e => setProfileForm({...profileForm, name: e.target.value})} className="rounded-xl h-11 bg-slate-50 dark:bg-slate-800" />
                 </div>
                 <div className="space-y-2">
                   <Label className="text-xs uppercase font-bold text-slate-500">Contact Number</Label>
-                  <Input value={profileForm.phoneNumber} onChange={e => setProfileForm({...profileForm, phoneNumber: e.target.value})} className="rounded-xl h-11 bg-slate-50 dark:bg-slate-900" />
-                </div>
-                <div className="space-y-2 col-span-2">
-                  <Label className="text-xs uppercase font-bold text-slate-500">Photo/Avatar URL</Label>
-                  <Input value={profileForm.photoURL} onChange={e => setProfileForm({...profileForm, photoURL: e.target.value})} className="rounded-xl h-11 bg-slate-50 dark:bg-slate-900" />
+                  <Input value={profileForm.phoneNumber} onChange={e => setProfileForm({...profileForm, phoneNumber: e.target.value})} className="rounded-xl h-11 bg-slate-50 dark:bg-slate-800" />
                 </div>
               </div>
-
-              <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
-                <h3 className="text-sm font-bold uppercase tracking-widest mb-4">Notification Terminal</h3>
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl">
-                    <div className="flex items-center gap-3">
-                      <Mail className="w-5 h-5 text-primary" />
-                      <div>
-                        <p className="text-sm font-bold">Email Alerts</p>
-                        <p className="text-xs text-slate-500">Receive lead status updates via email.</p>
-                      </div>
-                    </div>
-                    <Switch checked={profileForm.notifications.email} onCheckedChange={v => setProfileForm({...profileForm, notifications: {...profileForm.notifications, email: v}})} />
-                  </div>
-                  <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl">
-                    <div className="flex items-center gap-3">
-                      <Smartphone className="w-5 h-5 text-primary" />
-                      <div>
-                        <p className="text-sm font-bold">In-App Notifications</p>
-                        <p className="text-xs text-slate-500">Real-time alerts in the BSIhub terminal.</p>
-                      </div>
-                    </div>
-                    <Switch checked={profileForm.notifications.inApp} onCheckedChange={v => setProfileForm({...profileForm, notifications: {...profileForm.notifications, inApp: v}})} />
-                  </div>
-                </div>
-              </div>
-
               <Button onClick={handleSaveProfile} disabled={isSaving} className="w-full h-12 font-bold uppercase text-xs rounded-xl bg-primary hover:bg-primary/90">
                 {isSaving ? "Saving..." : "Synchronize Profile"}
               </Button>
@@ -1302,91 +1324,63 @@ function SettingsView({ handleLogout }: { handleLogout: () => void }) {
           </Card>
         </TabsContent>
 
-        <TabsContent value="system" className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <Card className="rounded-2xl border-slate-200 dark:border-slate-800">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2"><DollarSign className="w-5 h-5 text-emerald-600" /> Currency Manager</CardTitle>
-                <CardDescription>Set exchange rates for POF calculations (Base: NGN).</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                 {['USD', 'GBP', 'CAD', 'EUR'].map(curr => (
-                   <div key={curr} className="flex items-center justify-between">
-                     <Label className="font-bold">{curr} Rate</Label>
-                     <div className="flex items-center gap-2">
-                       <span className="text-xs text-slate-400">₦</span>
-                       <Input 
-                        type="number" 
-                        className="w-32 h-9 rounded-lg" 
-                        value={config?.exchangeRates?.[curr as keyof AppConfig['exchangeRates']] || 0} 
-                        onChange={e => handleUpdateConfig({ exchangeRates: { ...config?.exchangeRates, [curr]: Number(e.target.value) } as any })}
-                       />
-                     </div>
-                   </div>
-                 ))}
-              </CardContent>
-            </Card>
-
-            <Card className="rounded-2xl border-slate-200 dark:border-slate-800">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2"><Globe className="w-5 h-5 text-primary" /> Document Matrix</CardTitle>
-                <CardDescription>Define required files per destination country.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                 <div className="space-y-4">
-                    {config?.countries ? Object.entries(config.countries).map(([country, docs]) => (
-                      <div key={country} className="p-3 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800">
-                        <div className="flex justify-between items-center mb-2">
-                          <span className="font-bold text-sm">{country}</span>
-                          <Button variant="ghost" size="sm" className="h-6 text-red-500 px-2 text-[10px]">Remove</Button>
-                        </div>
-                        <div className="flex flex-wrap gap-2">
-                          {docs.map(d => <Badge key={d} variant="outline" className="text-[9px] uppercase font-bold">{d}</Badge>)}
-                        </div>
-                      </div>
-                    )) : <p className="text-center text-xs text-slate-400">No countries configured.</p>}
-                    <Button variant="outline" className="w-full rounded-xl border-dashed py-6 h-auto text-xs uppercase font-bold gap-2">
-                      <Plus className="w-4 h-4" /> Add New Region
-                    </Button>
-                 </div>
-              </CardContent>
-            </Card>
-          </div>
-        </TabsContent>
-
-        <TabsContent value="integrations" className="space-y-6">
-          <Card className="rounded-2xl border-slate-200 dark:border-slate-800">
+        <TabsContent value="display" className="space-y-6">
+          <Card className="rounded-2xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><Server className="w-5 h-5 text-primary" /> API & Third-Party Keys</CardTitle>
-              <CardDescription>Manage credentials for automated communication services.</CardDescription>
+              <CardTitle className="text-lg">Terminal Appearance</CardTitle>
+              <CardDescription>Customize the look and feel of your ERP terminal.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="space-y-4">
-                <div className="grid gap-2">
-                  <Label className="text-xs font-bold uppercase text-slate-500">WhatsApp Business API Key</Label>
-                  <div className="relative">
-                    <Input type="password" value={config?.integrations?.whatsappKey || ""} onChange={e => handleUpdateConfig({ integrations: { ...config?.integrations, whatsappKey: e.target.value } as any })} className="rounded-xl h-11 pr-12 bg-slate-50 dark:bg-slate-900" />
-                    <Key className="absolute right-4 top-3 w-4 h-4 text-slate-400" />
-                  </div>
-                </div>
-                <div className="grid gap-2">
-                  <Label className="text-xs font-bold uppercase text-slate-500">SMTP Relay Credential</Label>
-                  <div className="relative">
-                    <Input type="password" value={config?.integrations?.smtpKey || ""} onChange={e => handleUpdateConfig({ integrations: { ...config?.integrations, smtpKey: e.target.value } as any })} className="rounded-xl h-11 pr-12 bg-slate-50 dark:bg-slate-900" />
-                    <Key className="absolute right-4 top-3 w-4 h-4 text-slate-400" />
-                  </div>
-                </div>
-              </div>
-              <div className="p-4 bg-amber-50 dark:bg-amber-900/10 rounded-2xl border border-amber-100 dark:border-amber-900/30 flex items-start gap-3">
-                <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-                <p className="text-xs text-amber-800 dark:text-amber-200 font-medium">Keys are masked for security. Updates take effect immediately for all automated broadcasts.</p>
-              </div>
+            <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <button 
+                onClick={() => setTheme('light')}
+                className={cn("p-6 rounded-2xl border-2 transition-all flex flex-col items-center gap-3", theme === 'light' ? "border-primary bg-primary/5" : "border-slate-100 dark:border-slate-800")}
+              >
+                <Sun className="w-8 h-8 text-amber-500" />
+                <span className="font-bold uppercase text-xs">Standard Light</span>
+              </button>
+              <button 
+                onClick={() => setTheme('dark')}
+                className={cn("p-6 rounded-2xl border-2 transition-all flex flex-col items-center gap-3", theme === 'dark' ? "border-primary bg-primary/5" : "border-slate-100 dark:border-slate-800")}
+              >
+                <Moon className="w-8 h-8 text-blue-500" />
+                <span className="font-bold uppercase text-xs">Modern Dark</span>
+              </button>
+              <button 
+                onClick={() => setTheme('amoled')}
+                className={cn("p-6 rounded-2xl border-2 transition-all flex flex-col items-center gap-3", theme === 'amoled' ? "border-primary bg-primary/5" : "border-slate-100 dark:border-slate-800")}
+              >
+                <div className="w-8 h-8 bg-black rounded-full border border-slate-700" />
+                <span className="font-bold uppercase text-xs">Pure AMOLED</span>
+              </button>
             </CardContent>
           </Card>
         </TabsContent>
 
+        <TabsContent value="system" className="space-y-6">
+           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <Card className="rounded-2xl p-6 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800">
+                <CardHeader className="px-0 pt-0">
+                  <CardTitle className="text-base font-bold uppercase">Exchange Rates</CardTitle>
+                </CardHeader>
+                <CardContent className="px-0 space-y-4">
+                  {['USD', 'GBP', 'CAD', 'EUR'].map(curr => (
+                    <div key={curr} className="flex items-center justify-between">
+                      <Label className="font-bold text-xs">{curr} (₦)</Label>
+                      <Input 
+                        type="number" 
+                        className="w-32 h-9 rounded-lg" 
+                        value={config?.exchangeRates?.[curr as keyof AppConfig['exchangeRates']] || 0} 
+                        onChange={e => handleUpdateConfig({ exchangeRates: { ...config?.exchangeRates, [curr]: Number(e.target.value) } as any })}
+                      />
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+           </div>
+        </TabsContent>
+
         <TabsContent value="logs" className="space-y-6">
-          <Card className="rounded-2xl border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
+           <Card className="rounded-2xl border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm bg-white dark:bg-slate-900">
             <Table>
               <TableHeader className="bg-slate-50 dark:bg-slate-800/50">
                 <TableRow>
@@ -1398,7 +1392,7 @@ function SettingsView({ handleLogout }: { handleLogout: () => void }) {
               </TableHeader>
               <TableBody>
                 {logs.map((log) => (
-                  <TableRow key={log.id} className="hover:bg-slate-50/50 transition-colors">
+                  <TableRow key={log.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/20 transition-colors">
                     <TableCell className="px-6 py-4">
                        <Badge variant="outline" className="text-[10px] uppercase font-bold border-primary/20 text-primary">{log.action}</Badge>
                     </TableCell>
@@ -1413,11 +1407,6 @@ function SettingsView({ handleLogout }: { handleLogout: () => void }) {
                     </TableCell>
                   </TableRow>
                 ))}
-                {logs.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={4} className="h-32 text-center text-slate-400 text-sm">No recent activity found.</TableCell>
-                  </TableRow>
-                )}
               </TableBody>
             </Table>
           </Card>

@@ -1,41 +1,31 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    /* Company Colors: Dark Blue and Gold */
     --background: 210 40% 98%;
     --foreground: 222 47% 11%;
-    
     --card: 0 0% 100%;
     --card-foreground: 222 47% 11%;
-    
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
-    
-    --primary: 217 91% 21%; /* Dark Blue */
+    --primary: 217 91% 21%;
     --primary-foreground: 210 40% 98%;
-    
-    --secondary: 45 100% 50%; /* Gold */
+    --secondary: 45 100% 50%;
     --secondary-foreground: 217 91% 10%;
-    
     --muted: 210 40% 94%;
     --muted-foreground: 215 16% 47%;
-    
-    --accent: 45 100% 50%; /* Gold */
+    --accent: 45 100% 50%;
     --accent-foreground: 217 91% 10%;
-    
     --destructive: 0 84% 60%;
     --destructive-foreground: 210 40% 98%;
-    
     --border: 214 32% 91%;
     --input: 214 32% 91%;
     --ring: 217 91% 21%;
-    
     --radius: 0.75rem;
 
-    /* Sidebar - Dark Blue Theme */
     --sidebar-background: 222 47% 11%;
     --sidebar-foreground: 210 40% 98%;
     --sidebar-primary: 45 100% 50%;
@@ -49,31 +39,31 @@
   .dark {
     --background: 222 47% 11%;
     --foreground: 210 40% 98%;
-    
     --card: 222 47% 11%;
     --card-foreground: 210 40% 98%;
-    
     --popover: 222 47% 11%;
     --popover-foreground: 210 40% 98%;
-    
     --primary: 45 100% 50%;
     --primary-foreground: 222 47% 11%;
-    
     --secondary: 217 91% 21%;
     --secondary-foreground: 210 40% 98%;
-    
     --muted: 217 91% 20%;
     --muted-foreground: 215 20% 65%;
-    
     --accent: 217 91% 20%;
     --accent-foreground: 210 40% 98%;
-    
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
-    
     --border: 217 91% 20%;
     --input: 217 91% 20%;
     --ring: 45 100% 50%;
+  }
+
+  .amoled {
+    --background: 0 0% 0%;
+    --card: 0 0% 0%;
+    --popover: 0 0% 0%;
+    --border: 0 0% 15%;
+    --sidebar-background: 0 0% 0%;
   }
 }
 

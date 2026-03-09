@@ -1,16 +1,23 @@
+
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { onAuthStateChanged, User } from "firebase/auth";
-import { doc, getDoc } from "firebase/firestore";
+import { doc, getDoc, onSnapshot } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
-import { StaffProfile } from "@/lib/types";
+import { UserProfile, UserRole } from "@/lib/types";
 
 interface AuthContextType {
   user: User | null;
-  profile: StaffProfile | null;
+  profile: UserProfile | null;
   loading: boolean;
   isAdmin: boolean;
+  isSuperAdmin: boolean;
+  isFinance: boolean;
+  isCounselor: boolean;
+  isStudent: boolean;
+  theme: 'light' | 'dark' | 'amoled';
+  setTheme: (theme: 'light' | 'dark' | 'amoled') => void;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -18,35 +25,82 @@ const AuthContext = createContext<AuthContextType>({
   profile: null,
   loading: true,
   isAdmin: false,
+  isSuperAdmin: false,
+  isFinance: false,
+  isCounselor: false,
+  isStudent: false,
+  theme: 'light',
+  setTheme: () => {},
 });
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
-  const [profile, setProfile] = useState<StaffProfile | null>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [theme, setThemeState] = useState<'light' | 'dark' | 'amoled'>('light');
+
+  const setTheme = (newTheme: 'light' | 'dark' | 'amoled') => {
+    setThemeState(newTheme);
+    localStorage.setItem('bsihub-theme', newTheme);
+    const root = window.document.documentElement;
+    root.classList.remove('light', 'dark', 'amoled');
+    if (newTheme === 'dark' || newTheme === 'amoled') {
+      root.classList.add('dark');
+    }
+    if (newTheme === 'amoled') {
+      root.classList.add('amoled');
+    }
+  };
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      setUser(user);
-      if (user) {
-        const docRef = doc(db, "users", user.uid);
-        const docSnap = await getDoc(docRef);
-        if (docSnap.exists()) {
-          setProfile({ id: docSnap.id, ...docSnap.data() } as any);
-        }
+    // Check saved theme
+    const savedTheme = localStorage.getItem('bsihub-theme') as any;
+    if (savedTheme) {
+      setTheme(savedTheme);
+    } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      setTheme('dark');
+    }
+
+    const unsubscribeAuth = onAuthStateChanged(auth, async (firebaseUser) => {
+      setUser(firebaseUser);
+      if (firebaseUser) {
+        // Real-time profile updates
+        const unsubscribeProfile = onSnapshot(doc(db, "users", firebaseUser.uid), (docSnap) => {
+          if (docSnap.exists()) {
+            setProfile({ id: docSnap.id, ...docSnap.data() } as UserProfile);
+          }
+          setLoading(false);
+        });
+        return () => unsubscribeProfile();
       } else {
         setProfile(null);
+        setLoading(false);
       }
-      setLoading(false);
     });
 
-    return () => unsubscribe();
+    return () => unsubscribeAuth();
   }, []);
 
-  const isAdmin = profile?.role === 'admin';
+  const role = profile?.role || 'user';
+  const isSuperAdmin = role === 'superadmin';
+  const isAdmin = role === 'admin' || role === 'superadmin';
+  const isFinance = role === 'finance' || role === 'admin' || role === 'superadmin';
+  const isCounselor = role === 'counselor' || isAdmin;
+  const isStudent = role === 'student';
 
   return (
-    <AuthContext.Provider value={{ user, profile, loading, isAdmin }}>
+    <AuthContext.Provider value={{ 
+      user, 
+      profile, 
+      loading, 
+      isAdmin, 
+      isSuperAdmin, 
+      isFinance, 
+      isCounselor, 
+      isStudent,
+      theme,
+      setTheme 
+    }}>
       {!loading && children}
     </AuthContext.Provider>
   );
