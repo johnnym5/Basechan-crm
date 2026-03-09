@@ -9,7 +9,8 @@ import {
   FileText,
   Building2,
   Settings,
-  ShieldCheck
+  ShieldCheck,
+  UserCircle
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { auth } from "@/lib/firebase";
@@ -19,10 +20,10 @@ import { useTab } from "@/context/TabContext";
 import { Button } from "@/components/ui/button";
 
 const navItems = [
-  { id: "overview", name: "Dashboard", icon: LayoutDashboard },
+  { id: "overview", name: "Overview", icon: LayoutDashboard },
   { id: "students", name: "Student CRM", icon: Users },
   { id: "pof", name: "POF Tracker", icon: WalletCards },
-  { id: "reports", name: "Reports", icon: FileText },
+  { id: "reports", name: "Analytics", icon: FileText },
   { id: "admin", name: "Admin Center", icon: ShieldCheck, adminOnly: true },
   { id: "settings", name: "Settings", icon: Settings },
 ];
@@ -39,17 +40,18 @@ export function SidebarNav() {
 
   return (
     <div className="hidden md:flex flex-col h-full bg-sidebar text-sidebar-foreground w-64 fixed left-0 top-0 z-40 border-r border-sidebar-border/30">
-      <div className="p-6 flex items-center gap-3">
-        <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shadow-lg border border-white/10">
-          <Building2 className="text-secondary w-6 h-6" />
+      <div className="p-8 flex items-center gap-3">
+        <div className="w-12 h-12 bg-primary rounded-2xl flex items-center justify-center shadow-lg border border-white/10 transform -rotate-3">
+          <Building2 className="text-secondary w-7 h-7" />
         </div>
         <div>
-          <h1 className="text-xl font-bold tracking-tight">BSIhub</h1>
-          <p className="text-[10px] uppercase tracking-widest text-sidebar-foreground/50">Basechan Intl.</p>
+          <h1 className="text-2xl font-black tracking-tighter leading-none">BSIhub</h1>
+          <p className="text-[10px] uppercase font-bold tracking-[0.2em] text-sidebar-foreground/40 mt-1">Enterprise</p>
         </div>
       </div>
 
-      <nav className="flex-1 px-4 py-6 space-y-1">
+      <nav className="flex-1 px-4 py-8 space-y-2">
+        <div className="px-4 mb-4 text-[10px] font-bold uppercase tracking-[0.3em] text-sidebar-foreground/20">Main Terminal</div>
         {filteredNavItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
@@ -59,36 +61,41 @@ export function SidebarNav() {
               key={item.id}
               onClick={() => setActiveTab(item.id)}
               className={cn(
-                "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all duration-200 group uppercase tracking-tighter",
+                "w-full flex items-center gap-4 px-4 py-4 rounded-2xl text-xs font-bold transition-all duration-300 group uppercase tracking-widest relative overflow-hidden",
                 isActive 
-                  ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-lg shadow-primary/20" 
+                  ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-2xl shadow-primary/40 scale-105 z-10" 
                   : "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground opacity-60 hover:opacity-100"
               )}
             >
-              <Icon className={cn("w-5 h-5", !isActive && "text-sidebar-foreground/60 group-hover:text-sidebar-accent-foreground")} />
+              <Icon className={cn("w-5 h-5 transition-transform duration-300 group-hover:scale-110", !isActive && "text-sidebar-foreground/60 group-hover:text-sidebar-accent-foreground")} />
               {item.name}
+              {isActive && (
+                <div className="absolute right-0 top-0 bottom-0 w-1 bg-white/20"></div>
+              )}
             </button>
           );
         })}
       </nav>
 
-      <div className="p-6 mt-auto border-t border-sidebar-border/30">
-        <div className="mb-6 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-secondary flex items-center justify-center text-sm font-bold text-primary shadow-inner">
+      <div className="p-6 mt-auto border-t border-sidebar-border/30 bg-black/10">
+        <div className="mb-8 flex items-center gap-4 p-2">
+          <div className="w-11 h-11 rounded-2xl bg-secondary flex items-center justify-center text-sm font-bold text-primary shadow-xl border-2 border-white/10">
             {profile?.name?.charAt(0) || 'U'}
           </div>
           <div className="overflow-hidden">
-            <p className="text-sm font-bold truncate">{profile?.name || "Staff Member"}</p>
-            <p className="text-[10px] text-sidebar-foreground/40 font-bold uppercase tracking-widest">{profile?.role}</p>
+            <p className="text-sm font-bold truncate leading-none mb-1">{profile?.name || "User"}</p>
+            <Badge variant="outline" className="text-[8px] border-white/10 text-white/40 uppercase font-black px-1.5 py-0">
+              {profile?.role}
+            </Badge>
           </div>
         </div>
         <Button 
           variant="ghost" 
           onClick={handleLogout}
-          className="w-full justify-start gap-3 text-sidebar-foreground/60 hover:text-red-400 hover:bg-red-400/10 font-bold text-xs uppercase tracking-widest"
+          className="w-full justify-start gap-4 text-sidebar-foreground/40 hover:text-red-400 hover:bg-red-400/10 font-bold text-[10px] uppercase tracking-widest h-12 rounded-xl transition-colors"
         >
           <LogOut className="w-5 h-5" />
-          Logout
+          Terminate Session
         </Button>
       </div>
     </div>
