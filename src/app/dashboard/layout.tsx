@@ -2,9 +2,8 @@
 
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { SidebarNav } from "@/components/dashboard/SidebarNav";
-import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -18,8 +17,9 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
 
   if (loading) {
     return (
-      <div className="h-screen w-screen flex items-center justify-center bg-background">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
+      <div className="h-screen w-screen flex flex-col items-center justify-center bg-slate-950">
+        <div className="w-16 h-16 border-4 border-primary border-t-secondary rounded-full animate-spin"></div>
+        <p className="mt-4 text-slate-500 font-bold uppercase tracking-widest text-xs">Initializing BSIhub...</p>
       </div>
     );
   }
@@ -27,13 +27,11 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   if (!user) return null;
 
   return (
-    <div className="min-h-screen flex bg-background">
-      <SidebarNav />
-      <div className="flex-1 flex flex-col">
-        <DashboardHeader />
-        <main className="p-8 ml-64 overflow-y-auto max-h-[calc(100vh-80px)]">
-          {children}
-        </main>
+    <div className="min-h-screen flex bg-slate-50">
+      {/* Desktop Sidebar is hidden on mobile via CSS classes inside SidebarNav */}
+      <SidebarNav activeTab="overview" onTabChange={() => {}} /> 
+      <div className="flex-1 flex flex-col md:ml-64 relative">
+        {children}
       </div>
     </div>
   );

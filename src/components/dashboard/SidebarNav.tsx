@@ -6,7 +6,9 @@ import {
   WalletCards, 
   LogOut, 
   FileText,
-  Building2
+  Building2,
+  PieChart,
+  Settings
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { auth } from "@/lib/firebase";
@@ -16,8 +18,8 @@ import { Button } from "@/components/ui/button";
 
 const navItems = [
   { id: "overview", name: "Dashboard", icon: LayoutDashboard },
-  { id: "students", name: "Students", icon: Users },
-  { id: "pof", name: "Proof of Funds", icon: WalletCards },
+  { id: "students", name: "Student CRM", icon: Users },
+  { id: "pof", name: "POF Tracker", icon: WalletCards },
   { id: "reports", name: "Reports", icon: FileText },
 ];
 
@@ -34,7 +36,7 @@ export function SidebarNav({ activeTab, onTabChange }: SidebarNavProps) {
   };
 
   return (
-    <div className="flex flex-col h-full bg-sidebar text-sidebar-foreground w-64 fixed left-0 top-0 z-40">
+    <div className="hidden md:flex flex-col h-full bg-sidebar text-sidebar-foreground w-64 fixed left-0 top-0 z-40">
       <div className="p-6 flex items-center gap-3">
         <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shadow-lg border border-white/10">
           <Building2 className="text-secondary w-6 h-6" />
@@ -55,10 +57,10 @@ export function SidebarNav({ activeTab, onTabChange }: SidebarNavProps) {
               key={item.id}
               onClick={() => onTabChange(item.id)}
               className={cn(
-                "w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-bsi group",
+                "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-bsi group uppercase tracking-tighter",
                 isActive 
-                  ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-md" 
-                  : "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                  ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-lg shadow-primary/20" 
+                  : "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground opacity-60 hover:opacity-100"
               )}
             >
               <Icon className={cn("w-5 h-5", !isActive && "text-sidebar-foreground/60 group-hover:text-sidebar-accent-foreground")} />
@@ -68,20 +70,20 @@ export function SidebarNav({ activeTab, onTabChange }: SidebarNavProps) {
         })}
       </nav>
 
-      <div className="p-4 mt-auto border-t border-sidebar-border">
-        <div className="mb-4 px-4 flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center text-xs font-bold text-primary">
+      <div className="p-6 mt-auto border-t border-sidebar-border/30">
+        <div className="mb-6 flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-secondary flex items-center justify-center text-sm font-bold text-primary shadow-inner">
             {profile?.name?.charAt(0) || 'U'}
           </div>
           <div className="overflow-hidden">
-            <p className="text-sm font-medium truncate">{profile?.name || "Staff Member"}</p>
-            <p className="text-xs text-sidebar-foreground/50 capitalize">{profile?.role}</p>
+            <p className="text-sm font-bold truncate">{profile?.name || "Staff Member"}</p>
+            <p className="text-[10px] text-sidebar-foreground/40 font-bold uppercase tracking-widest">{profile?.role}</p>
           </div>
         </div>
         <Button 
           variant="ghost" 
           onClick={handleLogout}
-          className="w-full justify-start gap-3 text-sidebar-foreground/70 hover:text-red-400 hover:bg-red-400/10"
+          className="w-full justify-start gap-3 text-sidebar-foreground/60 hover:text-red-400 hover:bg-red-400/10 font-bold text-xs uppercase tracking-widest"
         >
           <LogOut className="w-5 h-5" />
           Logout

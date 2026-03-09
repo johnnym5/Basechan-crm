@@ -4,7 +4,7 @@
 
 @layer base {
   :root {
-    /* Base Colors: Dark Blue and Gold */
+    /* Company Colors: Dark Blue and Gold */
     --background: 210 40% 98%;
     --foreground: 222 47% 11%;
     
@@ -18,20 +18,20 @@
     --primary-foreground: 210 40% 98%;
     
     --secondary: 45 100% 50%; /* Gold */
-    --secondary-foreground: 222 47% 11%;
+    --secondary-foreground: 217 91% 10%;
     
     --muted: 210 40% 94%;
     --muted-foreground: 215 16% 47%;
     
     --accent: 45 100% 50%; /* Gold */
-    --accent-foreground: 222 47% 11%;
+    --accent-foreground: 217 91% 10%;
     
     --destructive: 0 84% 60%;
     --destructive-foreground: 210 40% 98%;
     
     --border: 214 32% 91%;
     --input: 214 32% 91%;
-    --ring: 45 100% 50%; /* Gold Ring */
+    --ring: 217 91% 21%;
     
     --radius: 0.75rem;
 
@@ -44,13 +44,6 @@
     --sidebar-accent-foreground: 210 40% 98%;
     --sidebar-border: 217 91% 15%;
     --sidebar-ring: 45 100% 50%;
-
-    /* Chart Colors */
-    --chart-1: 217 91% 21%;
-    --chart-2: 45 100% 50%;
-    --chart-3: 222 47% 30%;
-    --chart-4: 45 100% 70%;
-    --chart-5: 210 40% 90%;
   }
 
   .dark {
@@ -95,4 +88,12 @@
 
 .transition-bsi {
   @apply transition-all duration-300 ease-in-out;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
