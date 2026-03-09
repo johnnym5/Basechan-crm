@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -38,7 +37,6 @@ export default function SignupPage() {
 
     setLoading(true);
     try {
-      // Check if username is already taken
       const usernameQuery = query(collection(db, "users"), where("username", "==", username.toLowerCase()));
       const usernameSnap = await getDocs(usernameQuery);
       
@@ -55,7 +53,6 @@ export default function SignupPage() {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
 
-      // Create staff profile in Firestore
       await setDoc(doc(db, "users", user.uid), {
         uid: user.uid,
         username: username.toLowerCase(),
@@ -87,7 +84,7 @@ export default function SignupPage() {
       <Card className="w-full max-w-md shadow-2xl border-none">
         <CardHeader className="space-y-4 text-center">
           <div className="mx-auto w-16 h-16 bg-primary rounded-2xl flex items-center justify-center shadow-lg transform -rotate-6">
-            <Building2 className="text-white w-10 h-10" />
+            <Building2 className="text-primary-foreground w-10 h-10" />
           </div>
           <div>
             <CardTitle className="text-3xl font-bold text-slate-900">Join BSIhub</CardTitle>
@@ -104,7 +101,7 @@ export default function SignupPage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
-                className="h-12 border-slate-200 focus:ring-primary/20"
+                className="h-12 border-slate-200 focus:ring-secondary/20"
               />
             </div>
             <div className="space-y-2">
@@ -115,7 +112,7 @@ export default function SignupPage() {
                 value={username}
                 onChange={(e) => setUsername(e.target.value.replace(/\s/g, ""))}
                 required
-                className="h-12 border-slate-200 focus:ring-primary/20"
+                className="h-12 border-slate-200 focus:ring-secondary/20"
               />
             </div>
             <div className="space-y-2">
@@ -127,7 +124,7 @@ export default function SignupPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="h-12 border-slate-200 focus:ring-primary/20"
+                className="h-12 border-slate-200 focus:ring-secondary/20"
               />
             </div>
             <div className="space-y-2">
@@ -138,7 +135,7 @@ export default function SignupPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="h-12 border-slate-200 focus:ring-primary/20"
+                className="h-12 border-slate-200 focus:ring-secondary/20"
               />
             </div>
             <div className="space-y-2">
@@ -149,7 +146,7 @@ export default function SignupPage() {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 required
-                className="h-12 border-slate-200 focus:ring-primary/20"
+                className="h-12 border-slate-200 focus:ring-secondary/20"
               />
             </div>
             <Button 

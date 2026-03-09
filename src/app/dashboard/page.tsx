@@ -13,11 +13,6 @@ import {
   CheckCircle2,
   Clock
 } from "lucide-react";
-import { 
-  ChartContainer, 
-  ChartTooltip, 
-  ChartTooltipContent 
-} from "@/components/ui/chart";
 import { Bar, BarChart, XAxis, YAxis, ResponsiveContainer, CartesianGrid, Tooltip } from "recharts";
 import { formatDistanceToNow } from "date-fns";
 
@@ -36,7 +31,6 @@ export default function DashboardPage() {
 
   useEffect(() => {
     const fetchDashboardData = async () => {
-      // Fetch Metrics
       const studentSnap = await getDocs(collection(db, "students"));
       const pofSnap = await getDocs(collection(db, "pof_records"));
       
@@ -52,7 +46,6 @@ export default function DashboardPage() {
         verifiedPof: pof.filter(p => p.status === 'Verified').length
       });
 
-      // Fetch Recent Activity (Last 5 student updates)
       const activityQuery = query(
         collection(db, "students"), 
         orderBy("lastContacted", "desc"), 
@@ -98,7 +91,7 @@ export default function DashboardPage() {
           value={metrics.visa} 
           icon={<Send className="w-6 h-6" />}
           description="In progress applications"
-          color="bg-amber-100 text-amber-600"
+          color="bg-secondary/10 text-secondary"
         />
         <MetricCard 
           title="Successful Travels" 
@@ -134,7 +127,7 @@ export default function DashboardPage() {
                   cursor={{fill: '#f8fafc'}}
                   contentStyle={{borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)'}}
                 />
-                <Bar dataKey="value" fill="#4D38BF" radius={[4, 4, 0, 0]} barSize={40} />
+                <Bar dataKey="value" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} barSize={40} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>

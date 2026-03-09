@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -25,7 +24,6 @@ export default function LoginPage() {
     e.preventDefault();
     setLoading(true);
     try {
-      // Find the email associated with the username
       const usernameQuery = query(collection(db, "users"), where("username", "==", username.toLowerCase()));
       const usernameSnap = await getDocs(usernameQuery);
 
@@ -36,7 +34,6 @@ export default function LoginPage() {
       const staffData = usernameSnap.docs[0].data();
       const email = staffData.email;
 
-      // Sign in with the retrieved email
       await signInWithEmailAndPassword(auth, email, password);
       router.push("/dashboard");
     } catch (error: any) {
@@ -55,7 +52,7 @@ export default function LoginPage() {
       <Card className="w-full max-w-md shadow-2xl border-none">
         <CardHeader className="space-y-4 text-center">
           <div className="mx-auto w-16 h-16 bg-primary rounded-2xl flex items-center justify-center shadow-lg transform -rotate-6">
-            <Building2 className="text-white w-10 h-10" />
+            <Building2 className="text-primary-foreground w-10 h-10" />
           </div>
           <div>
             <CardTitle className="text-3xl font-bold text-slate-900">BSIhub</CardTitle>
@@ -73,7 +70,7 @@ export default function LoginPage() {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 required
-                className="h-12 border-slate-200 focus:ring-primary/20"
+                className="h-12 border-slate-200 focus:ring-secondary/20"
               />
             </div>
             <div className="space-y-2">
@@ -86,7 +83,7 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="h-12 border-slate-200 focus:ring-primary/20"
+                className="h-12 border-slate-200 focus:ring-secondary/20"
               />
             </div>
             <Button 
