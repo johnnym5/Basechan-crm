@@ -8,7 +8,8 @@ import {
   LogOut, 
   FileText,
   Building2,
-  Settings
+  Settings,
+  ShieldCheck
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { auth } from "@/lib/firebase";
@@ -22,16 +23,19 @@ const navItems = [
   { id: "students", name: "Student CRM", icon: Users },
   { id: "pof", name: "POF Tracker", icon: WalletCards },
   { id: "reports", name: "Reports", icon: FileText },
+  { id: "admin", name: "Admin Center", icon: ShieldCheck, adminOnly: true },
   { id: "settings", name: "Settings", icon: Settings },
 ];
 
 export function SidebarNav() {
-  const { profile } = useAuth();
+  const { profile, isAdmin } = useAuth();
   const { activeTab, setActiveTab } = useTab();
 
   const handleLogout = () => {
     signOut(auth);
   };
+
+  const filteredNavItems = navItems.filter(item => !item.adminOnly || isAdmin);
 
   return (
     <div className="hidden md:flex flex-col h-full bg-sidebar text-sidebar-foreground w-64 fixed left-0 top-0 z-40 border-r border-sidebar-border/30">
@@ -46,7 +50,7 @@ export function SidebarNav() {
       </div>
 
       <nav className="flex-1 px-4 py-6 space-y-1">
-        {navItems.map((item) => {
+        {filteredNavItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
 

@@ -12,10 +12,11 @@ import {
   doc,
   Timestamp,
   addDoc,
-  limit
+  where,
+  deleteDoc
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { Student, POFRecord, POFStatus, StudentStatus } from "@/lib/types";
+import { Student, POFRecord, POFStatus, StudentStatus, StaffProfile } from "@/lib/types";
 import { Card, CardContent } from "@/components/ui/card";
 import { 
   Users, 
@@ -31,14 +32,16 @@ import {
   Bell,
   Zap,
   Mail,
-  MapPin
+  MapPin,
+  ShieldCheck,
+  UserCog,
+  Trash2,
+  Globe
 } from "lucide-react";
-import { format } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Progress } from "@/components/ui/progress";
 import { 
   Table, 
   TableBody, 
@@ -55,6 +58,20 @@ import {
   DialogTrigger,
   DialogFooter
 } from "@/components/ui/dialog";
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuTrigger,
+  DropdownMenuSeparator
+} from "@/components/ui/dropdown-menu";
+import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
+} from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/context/AuthContext";
 import { useTab } from "@/context/TabContext";
@@ -64,7 +81,7 @@ import { auth } from "@/lib/firebase";
 
 export default function DashboardPage() {
   const { activeTab, setActiveTab } = useTab();
-  const { profile } = useAuth();
+  const { profile, isAdmin } = useAuth();
 
   const handleLogout = () => {
     signOut(auth);
@@ -72,7 +89,6 @@ export default function DashboardPage() {
 
   return (
     <div className="relative flex h-screen w-full flex-col overflow-hidden bg-background-light dark:bg-background-dark font-display max-w-md mx-auto border-x border-slate-200 dark:border-slate-800 shadow-2xl">
-      {/* Global Header */}
       <header className="flex items-center justify-between bg-white dark:bg-slate-custom px-4 py-3 border-b border-slate-200 dark:border-slate-800 shrink-0 sticky top-0 z-10">
         <div className="flex items-center gap-3">
           <div className="text-primary flex items-center justify-center p-2 rounded-lg bg-primary/10">
@@ -80,6 +96,7 @@ export default function DashboardPage() {
             {activeTab === 'students' && <Users className="w-6 h-6" />}
             {activeTab === 'pof' && <Wallet className="w-6 h-6" />}
             {activeTab === 'reports' && <BarChart3 className="w-6 h-6" />}
+            {activeTab === 'admin' && <ShieldCheck className="w-6 h-6" />}
             {activeTab === 'settings' && <Settings className="w-6 h-6" />}
           </div>
           <div>
@@ -104,10 +121,10 @@ export default function DashboardPage() {
         {activeTab === "students" && <StudentsView />}
         {activeTab === "pof" && <POFView />}
         {activeTab === "reports" && <AnalyticsView />}
+        {activeTab === "admin" && isAdmin && <AdminCenterView />}
         {activeTab === "settings" && <SettingsView handleLogout={handleLogout} />}
       </main>
 
-      {/* Mobile Bottom Navigation */}
       <nav className="flex border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-custom/95 backdrop-blur-md px-4 pb-8 pt-3 fixed bottom-0 left-0 right-0 z-50 max-w-md mx-auto">
         <button onClick={() => setActiveTab("overview")} className={cn("flex flex-1 flex-col items-center gap-1 transition-all", activeTab === "overview" ? "text-primary scale-105" : "text-slate-400")}>
           <LayoutDashboard className="w-6 h-6" />
@@ -125,16 +142,19 @@ export default function DashboardPage() {
           <BarChart3 className="w-6 h-6" />
           <p className="text-[10px] font-bold uppercase tracking-tighter">Reports</p>
         </button>
-        <button onClick={() => setActiveTab("settings")} className={cn("flex flex-1 flex-col items-center gap-1 transition-all", activeTab === "settings" ? "text-primary scale-105" : "text-slate-400")}>
-          <Settings className="w-6 h-6" />
-          <p className="text-[10px] font-bold uppercase tracking-tighter">Settings</p>
-        </button>
+        {isAdmin && (
+          <button onClick={() => setActiveTab("admin")} className={cn("flex flex-1 flex-col items-center gap-1 transition-all", activeTab === "admin" ? "text-primary scale-105" : "text-slate-400")}>
+            <ShieldCheck className="w-6 h-6" />
+            <p className="text-[10px] font-bold uppercase tracking-tighter">Admin</p>
+          </button>
+        )}
       </nav>
     </div>
   );
 }
 
 function OverviewView() {
+  const { isAdmin, profile } = useAuth();
   const [metrics, setMetrics] = useState({
     totalStudents: 0,
     visaApproved: 0,
@@ -143,7 +163,11 @@ function OverviewView() {
 
   useEffect(() => {
     const fetchData = async () => {
-      const studentSnap = await getDocs(collection(db, "students"));
+      const q = isAdmin 
+        ? collection(db, "students")
+        : query(collection(db, "students"), where("counselorId", "==", profile?.uid));
+        
+      const studentSnap = await getDocs(q);
       const students = studentSnap.docs.map(d => d.data());
       const uniqueCountries = new Set(students.map(s => s.country)).size;
 
@@ -154,7 +178,7 @@ function OverviewView() {
       });
     };
     fetchData();
-  }, []);
+  }, [isAdmin, profile]);
 
   return (
     <div className="p-4 space-y-6">
@@ -164,7 +188,7 @@ function OverviewView() {
         </div>
         <div>
           <h2 className="text-lg font-bold text-slate-900 dark:text-white leading-tight uppercase">Operational Hub</h2>
-          <p className="text-xs text-slate-500 font-bold tracking-widest">SYSTEM ONLINE</p>
+          <p className="text-xs text-slate-500 font-bold tracking-widest">SYSTEM ONLINE - {isAdmin ? 'ADMIN' : 'COUNSELOR'}</p>
           <div className="flex items-center gap-1.5 mt-1">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Secure Connection</span>
@@ -201,16 +225,19 @@ function StudentsView() {
   const [students, setStudents] = useState<Student[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const { toast } = useToast();
-  const { profile } = useAuth();
+  const { profile, isAdmin } = useAuth();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [newStudent, setNewStudent] = useState({ name: "", email: "", country: "", status: "Prospect" as StudentStatus });
 
   useEffect(() => {
-    const q = query(collection(db, "students"), orderBy("lastContacted", "desc"));
+    const q = isAdmin 
+      ? query(collection(db, "students"), orderBy("lastContacted", "desc"))
+      : query(collection(db, "students"), where("counselorId", "==", profile?.uid), orderBy("lastContacted", "desc"));
+
     return onSnapshot(q, (snapshot) => {
       setStudents(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Student[]);
     });
-  }, []);
+  }, [isAdmin, profile]);
 
   const handleAddStudent = async () => {
     if (!newStudent.name || !newStudent.email) return;
@@ -223,6 +250,20 @@ function StudentsView() {
     setIsDialogOpen(false);
     setNewStudent({ name: "", email: "", country: "", status: "Prospect" });
     toast({ title: "Record Created" });
+  };
+
+  const handleUpdateStatus = async (id: string, newStatus: StudentStatus) => {
+    await updateDoc(doc(db, "students", id), {
+      status: newStatus,
+      lastContacted: Timestamp.now()
+    });
+    toast({ title: "Status Updated" });
+  };
+
+  const handleDeleteStudent = async (id: string) => {
+    if (!isAdmin) return;
+    await deleteDoc(doc(db, "students", id));
+    toast({ title: "Record Deleted" });
   };
 
   const filtered = students.filter(s => 
@@ -275,7 +316,9 @@ function StudentsView() {
                 <TableRow key={s.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
                   <TableCell>
                     <div className="font-bold text-slate-900 dark:text-white text-sm">{s.name}</div>
-                    <div className="text-[10px] text-slate-400 uppercase font-medium">{s.country}</div>
+                    <div className="text-[10px] text-slate-400 uppercase font-medium">
+                      {s.country} {isAdmin && `• ${s.counselorName || 'Unassigned'}`}
+                    </div>
                   </TableCell>
                   <TableCell>
                     <Badge className={cn("text-[10px] font-bold uppercase tracking-wide", getStatusClass(s.status))}>
@@ -283,7 +326,25 @@ function StudentsView() {
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button variant="ghost" size="icon" className="text-slate-400"><MoreVertical className="w-4 h-4" /></Button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="text-slate-400"><MoreVertical className="w-4 h-4" /></Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => handleUpdateStatus(s.id, 'Prospect')}>Set Prospect</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleUpdateStatus(s.id, 'Applied')}>Set Applied</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleUpdateStatus(s.id, 'Visa')}>Set Visa</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleUpdateStatus(s.id, 'Travelled')}>Set Travelled</DropdownMenuItem>
+                        {isAdmin && (
+                          <>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem className="text-red-500" onClick={() => handleDeleteStudent(s.id)}>
+                              <Trash2 className="w-4 h-4 mr-2" /> Delete
+                            </DropdownMenuItem>
+                          </>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </TableCell>
                 </TableRow>
               ))}
@@ -299,14 +360,27 @@ function POFView() {
   const [pofRecords, setPofRecords] = useState<any[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
+  const { isAdmin, profile } = useAuth();
 
   useEffect(() => {
-    getDocs(collection(db, "students")).then(snap => setStudents(snap.docs.map(d => ({ id: d.id, ...d.data() })) as Student[]));
-    const q = query(collection(db, "pof_records"), orderBy("updatedAt", "desc"));
-    return onSnapshot(q, (snapshot) => {
-      setPofRecords(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+    const studentsQ = isAdmin 
+      ? collection(db, "students")
+      : query(collection(db, "students"), where("counselorId", "==", profile?.uid));
+
+    getDocs(studentsQ).then(snap => setStudents(snap.docs.map(d => ({ id: d.id, ...d.data() })) as Student[]));
+
+    const pofQ = query(collection(db, "pof_records"), orderBy("updatedAt", "desc"));
+    return onSnapshot(pofQ, (snapshot) => {
+      const records = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      // Filter records client-side if not admin based on pre-fetched students
+      if (!isAdmin) {
+        const myStudentIds = new Set(students.map(s => s.id));
+        setPofRecords(records.filter((r: any) => myStudentIds.has(r.studentId)));
+      } else {
+        setPofRecords(records);
+      }
     });
-  }, []);
+  }, [isAdmin, profile, students.length]);
 
   const filteredRecords = useMemo(() => {
     return pofRecords.filter(record => {
@@ -325,7 +399,7 @@ function POFView() {
           </div>
           <input 
             className="w-full bg-transparent border-none focus:ring-0 text-sm placeholder:text-slate-400 dark:text-slate-100 px-3" 
-            placeholder="Search records..." 
+            placeholder="Search financial records..." 
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -370,7 +444,10 @@ function POFView() {
                 <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
                   <div className="bg-primary h-full rounded-full transition-all duration-1000" style={{ width: `${percent}%` }}></div>
                 </div>
-                <div className="flex justify-end pt-1">
+                <div className="flex justify-between pt-1">
+                  <span className="text-slate-400 text-[9px] uppercase font-bold">
+                    {isAdmin && student ? `Assigned to: ${student.counselorName}` : ''}
+                  </span>
                   <span className="text-primary text-[10px] font-bold bg-primary/10 px-2 py-0.5 rounded-md">{percent}% COMPLETE</span>
                 </div>
               </div>
@@ -382,37 +459,148 @@ function POFView() {
   );
 }
 
-function AnalyticsView() {
-  const [data, setData] = useState({ total: 0, readiness: 0, completed: 0, pending: 0 });
+function AdminCenterView() {
+  const [users, setUsers] = useState<StaffProfile[]>([]);
+  const { toast } = useToast();
 
   useEffect(() => {
-    const q = query(collection(db, "students"));
+    const q = query(collection(db, "users"), orderBy("createdAt", "desc"));
     return onSnapshot(q, (snapshot) => {
+      setUsers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as any);
+    });
+  }, []);
+
+  const handleUpdateRole = async (uid: string, newRole: 'admin' | 'counselor') => {
+    await updateDoc(doc(db, "users", uid), { role: newRole });
+    toast({ title: "Role Updated" });
+  };
+
+  const handleToggleStatus = async (uid: string, currentStatus: boolean) => {
+    await updateDoc(doc(db, "users", uid), { isActive: !currentStatus });
+    toast({ title: `Staff ${!currentStatus ? 'Activated' : 'Disabled'}` });
+  };
+
+  return (
+    <div className="p-4 space-y-6">
+      <div className="flex items-center justify-between">
+        <h3 className="text-lg font-bold text-slate-900 dark:text-white uppercase tracking-tight">Staff Management</h3>
+        <Badge variant="outline" className="bg-primary/5 border-primary/20 text-primary">ADMIN PRIVILEGES</Badge>
+      </div>
+
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader className="bg-slate-50 dark:bg-slate-800">
+              <TableRow>
+                <TableHead className="text-xs font-bold uppercase">Staff Member</TableHead>
+                <TableHead className="text-xs font-bold uppercase">Role</TableHead>
+                <TableHead className="text-right"></TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {users.map((u) => (
+                <TableRow key={u.uid} className="hover:bg-slate-50/50 transition-colors">
+                  <TableCell>
+                    <div className="font-bold text-slate-900 dark:text-white text-sm">{u.name}</div>
+                    <div className="text-[10px] text-slate-400 font-medium">{u.email}</div>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={u.role === 'admin' ? 'default' : 'secondary'} className="text-[9px] uppercase font-bold">
+                      {u.role}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="text-slate-400"><UserCog className="w-4 h-4" /></Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => handleUpdateRole(u.uid, 'admin')}>Promote to Admin</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleUpdateRole(u.uid, 'counselor')}>Set as Counselor</DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onClick={() => handleToggleStatus(u.uid, u.isActive ?? true)}>
+                          {u.isActive === false ? 'Enable Account' : 'Disable Account'}
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AnalyticsView() {
+  const { isAdmin, profile } = useAuth();
+  const [data, setData] = useState({ total: 0, readiness: 0, globalPOF: 0, distribution: [] as any[] });
+
+  useEffect(() => {
+    const q = isAdmin 
+      ? collection(db, "students")
+      : query(collection(db, "students"), where("counselorId", "==", profile?.uid));
+
+    return onSnapshot(q, async (snapshot) => {
       const students = snapshot.docs.map(doc => doc.data() as Student);
       const readyCount = students.filter(s => s.status !== 'Prospect').length;
+      
+      const countries = students.reduce((acc: any, s) => {
+        acc[s.country] = (acc[s.country] || 0) + 1;
+        return acc;
+      }, {});
+
+      const distribution = Object.entries(countries)
+        .sort((a: any, b: any) => b[1] - a[1])
+        .slice(0, 5)
+        .map(([name, count]) => ({ name, count, percent: students.length > 0 ? Math.round((Number(count) / students.length) * 100) : 0 }));
+
+      // Global POF Calculation
+      const pofSnap = await getDocs(collection(db, "pof_records"));
+      const pofRecords = pofSnap.docs.map(d => d.data() as POFRecord);
+      const totalRequired = pofRecords.reduce((acc, r) => acc + r.requiredAmount, 0);
+      const totalCurrent = pofRecords.reduce((acc, r) => acc + r.currentBalance, 0);
+      const globalPOF = totalRequired > 0 ? Math.round((totalCurrent / totalRequired) * 100) : 0;
+
       setData({
         total: students.length,
         readiness: students.length > 0 ? Math.round((readyCount / students.length) * 100) : 0,
-        completed: readyCount,
-        pending: students.length - readyCount
+        globalPOF: isAdmin ? globalPOF : 0,
+        distribution
       });
     });
-  }, []);
+  }, [isAdmin, profile]);
 
   return (
     <div className="p-4 space-y-6">
       <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-xl p-6 shadow-sm">
         <div className="flex items-center justify-between mb-2">
-          <p className="text-slate-500 text-xs font-bold uppercase tracking-widest">Global Enrollment</p>
+          <p className="text-slate-500 text-xs font-bold uppercase tracking-widest">{isAdmin ? 'GLOBAL' : 'PERSONAL'} ENROLLMENT</p>
           <BarChart3 className="w-5 h-5 text-primary" />
         </div>
         <div className="flex items-baseline gap-3">
           <p className="text-slate-900 dark:text-slate-100 text-4xl font-extrabold">{data.total}</p>
-          <div className="flex items-center text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase">
-            Live
-          </div>
+          <div className="flex items-center text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase">Live</div>
         </div>
       </div>
+
+      {isAdmin && (
+        <div className="bg-primary p-6 rounded-xl text-white shadow-lg shadow-primary/20">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-xs font-bold uppercase tracking-widest opacity-80">Portfolio Funding Status</h3>
+            <Wallet className="w-5 h-5 opacity-80" />
+          </div>
+          <div className="flex items-baseline gap-2 mb-4">
+            <span className="text-4xl font-extrabold">{data.globalPOF}%</span>
+            <span className="text-xs font-bold opacity-60">AGGREGATED</span>
+          </div>
+          <div className="w-full bg-white/20 h-2 rounded-full overflow-hidden">
+            <div className="bg-white h-full rounded-full transition-all duration-1000" style={{ width: `${data.globalPOF}%` }}></div>
+          </div>
+        </div>
+      )}
 
       <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-xl p-6 shadow-sm text-center">
         <h3 className="text-slate-900 dark:text-slate-100 text-sm font-bold uppercase tracking-tight mb-6">Submission Readiness</h3>
@@ -425,6 +613,25 @@ function AnalyticsView() {
             <span className="text-3xl font-bold text-slate-900 dark:text-white">{data.readiness}%</span>
             <span className="text-[10px] text-slate-500 font-bold uppercase tracking-tighter">Target</span>
           </div>
+        </div>
+      </div>
+
+      <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-xl p-6 shadow-sm">
+        <h3 className="text-slate-900 dark:text-slate-100 text-sm font-bold uppercase tracking-tight mb-4">Top Destinations</h3>
+        <div className="space-y-4">
+          {data.distribution.map((item) => (
+            <div key={item.name} className="space-y-1.5">
+              <div className="flex justify-between text-[10px] font-bold uppercase">
+                <span className="text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                  <Globe className="w-3 h-3 text-primary" /> {item.name}
+                </span>
+                <span className="text-slate-400">{item.count} Students ({item.percent}%)</span>
+              </div>
+              <div className="w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                <div className="bg-primary h-full rounded-full" style={{ width: `${item.percent}%` }}></div>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     </div>
