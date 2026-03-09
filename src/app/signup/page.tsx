@@ -1,0 +1,148 @@
+"use client";
+
+import { useState } from "react";
+import { createUserWithEmailAndPassword } from "firebase/auth";
+import { doc, setDoc, Timestamp } from "firebase/firestore";
+import { auth, db } from "@/lib/firebase";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Building2, ArrowRight } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import Link from "next/link";
+
+export default function SignupPage() {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const router = useRouter();
+  const { toast } = useToast();
+
+  const handleSignup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (password !== confirmPassword) {
+      toast({
+        variant: "destructive",
+        title: "Passwords do not match",
+        description: "Please ensure your passwords match exactly.",
+      });
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      const user = userCredential.user;
+
+      // Create staff profile in Firestore
+      await setDoc(doc(db, "users", user.uid), {
+        uid: user.uid,
+        name,
+        email,
+        role: "counselor", // Default role for new signups
+        createdAt: Timestamp.now(),
+      });
+
+      toast({
+        title: "Account created",
+        description: "Welcome to BSIhub! Your staff account is ready.",
+      });
+      
+      router.push("/dashboard");
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Signup failed",
+        description: error.message || "Could not create your account. Please try again.",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
+      <Card className="w-full max-w-md shadow-2xl border-none">
+        <CardHeader className="space-y-4 text-center">
+          <div className="mx-auto w-16 h-16 bg-primary rounded-2xl flex items-center justify-center shadow-lg transform -rotate-6">
+            <Building2 className="text-white w-10 h-10" />
+          </div>
+          <div>
+            <CardTitle className="text-3xl font-bold text-slate-900">Join BSIhub</CardTitle>
+            <CardDescription className="text-slate-500 font-medium">Create your staff account</CardDescription>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSignup} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="name">Full Name</Label>
+              <Input 
+                id="name" 
+                placeholder="John Doe" 
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+                className="h-12 border-slate-200 focus:ring-primary/20"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="email">Staff Email</Label>
+              <Input 
+                id="email" 
+                type="email" 
+                placeholder="staff@basechan.com" 
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                className="h-12 border-slate-200 focus:ring-primary/20"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="password">Password</Label>
+              <Input 
+                id="password" 
+                type="password" 
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                className="h-12 border-slate-200 focus:ring-primary/20"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="confirmPassword">Confirm Password</Label>
+              <Input 
+                id="confirmPassword" 
+                type="password" 
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                required
+                className="h-12 border-slate-200 focus:ring-primary/20"
+              />
+            </div>
+            <Button 
+              type="submit" 
+              className="w-full h-12 text-lg font-semibold bg-primary hover:bg-primary/90 transition-bsi shadow-lg shadow-primary/25"
+              disabled={loading}
+            >
+              {loading ? "Creating Account..." : "Sign Up"}
+              {!loading && <ArrowRight className="ml-2 w-5 h-5" />}
+            </Button>
+          </form>
+        </CardContent>
+        <CardFooter className="flex flex-col gap-4 text-center">
+          <p className="text-sm text-slate-500">
+            Already have an account?{" "}
+            <Link href="/login" className="text-primary font-semibold hover:underline">
+              Sign In
+            </Link>
+          </p>
+        </CardFooter>
+      </Card>
+    </div>
+  );
+}

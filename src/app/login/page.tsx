@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Building2, ArrowRight } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import Link from "next/link";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -85,6 +86,12 @@ export default function LoginPage() {
           </form>
         </CardContent>
         <CardFooter className="flex flex-col gap-4 text-center">
+          <p className="text-sm text-slate-500">
+            Don't have an account?{" "}
+            <Link href="/signup" className="text-primary font-semibold hover:underline">
+              Sign Up
+            </Link>
+          </p>
           <p className="text-sm text-slate-400">
             Secure access for authorized personnel only. 
           </p>
