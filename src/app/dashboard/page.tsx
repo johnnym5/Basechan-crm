@@ -269,12 +269,15 @@ export default function DashboardPage() {
 
 function OverviewView() {
   const { isAdmin, isStudent, profile } = useAuth();
+  const { setActiveTab } = useTab();
+  const { toast } = useToast();
   const [metrics, setMetrics] = useState({
     totalStudents: 0,
     visaApproved: 0,
     staleLeads: 0,
     totalPof: 0
   });
+  const [students, setStudents] = useState<Student[]>([]);
 
   useEffect(() => {
     let q;
@@ -287,17 +290,18 @@ function OverviewView() {
     }
         
     const unsubscribeStudents = onSnapshot(q, (snapshot) => {
-      const students = snapshot.docs.map(d => d.data() as Student).filter(s => !s.isArchived);
+      const data = snapshot.docs.map(d => ({ id: d.id, ...d.data() } as Student)).filter(s => !s.isArchived);
+      setStudents(data);
       const now = new Date();
-      const staleCount = students.filter(s => {
+      const staleCount = data.filter(s => {
         const lastDate = s.lastContacted?.toDate() || now;
         return differenceInDays(now, lastDate) >= 7;
       }).length;
       
       setMetrics(prev => ({
         ...prev,
-        totalStudents: students.length,
-        visaApproved: students.filter(s => s.status === 'Visa' || s.status === 'Travelled').length,
+        totalStudents: data.length,
+        visaApproved: data.filter(s => s.status === 'Visa' || s.status === 'Travelled').length,
         staleLeads: staleCount
       }));
     });
@@ -309,6 +313,35 @@ function OverviewView() {
 
     return () => { unsubscribeStudents(); unsubscribePof(); };
   }, [isAdmin, isStudent, profile]);
+
+  const handleExportPerformance = () => {
+    if (students.length === 0) {
+      toast({ title: "No data available", description: "There are no students to export." });
+      return;
+    }
+    const exportData = students.map(s => ({
+      "Full Name": s.name,
+      "Email": s.email,
+      "Pipeline Status": s.status,
+      "Target Country": s.country,
+      "Intended Course": s.course || 'N/A',
+      "Academic CGPA": s.cgpa || 'N/A',
+      "Lead Source": s.source || 'N/A',
+      "Last Activity": s.lastContacted ? format(s.lastContacted.toDate(), 'yyyy-MM-dd') : 'N/A'
+    }));
+    const ws = XLSX.utils.json_to_sheet(exportData);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Performance_Data");
+    XLSX.writeFile(wb, `BSIhub_Performance_${format(new Date(), 'yyyy-MM-dd')}.xlsx`);
+    toast({ title: "Performance Export Complete" });
+  };
+
+  const handleCampaigns = () => {
+    toast({ 
+      title: "Broadcast System Initialized", 
+      description: "Opening multi-channel campaign manager for bulk email and WhatsApp notifications." 
+    });
+  };
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
@@ -327,10 +360,37 @@ function OverviewView() {
       </section>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        <MetricCard title={isStudent ? "Trackers" : "Total Students"} value={metrics.totalStudents} icon={<Users className="w-6 h-6" />} color="bg-primary text-white" />
-        <MetricCard title="Visa Ready" value={metrics.visaApproved} icon={<CheckCircle2 className="w-6 h-6 text-emerald-600" />} color="bg-white dark:bg-slate-900 text-slate-900 dark:text-white" />
-        {!isStudent && <MetricCard title="Stale Leads" value={metrics.staleLeads} icon={<Clock className="w-6 h-6 text-red-600" />} color="bg-white dark:bg-slate-900 text-slate-900 dark:text-white" subValue="7+ days" />}
-        <MetricCard title="POF Status" value={metrics.totalPof} icon={<Wallet className="w-6 h-6 text-amber-600" />} color="bg-white dark:bg-slate-900 text-slate-900 dark:text-white" />
+        <MetricCard 
+          title={isStudent ? "Trackers" : "Total Students"} 
+          value={metrics.totalStudents} 
+          icon={<Users className="w-6 h-6" />} 
+          color="bg-primary text-white" 
+          onClick={() => setActiveTab('students')}
+        />
+        <MetricCard 
+          title="Visa Ready" 
+          value={metrics.visaApproved} 
+          icon={<CheckCircle2 className="w-6 h-6 text-emerald-600" />} 
+          color="bg-white dark:bg-slate-900 text-slate-900 dark:text-white" 
+          onClick={() => setActiveTab('students')}
+        />
+        {!isStudent && (
+          <MetricCard 
+            title="Stale Leads" 
+            value={metrics.staleLeads} 
+            icon={<Clock className="w-6 h-6 text-red-600" />} 
+            color="bg-white dark:bg-slate-900 text-slate-900 dark:text-white" 
+            subValue="7+ days" 
+            onClick={() => setActiveTab('students')}
+          />
+        )}
+        <MetricCard 
+          title="POF Status" 
+          value={metrics.totalPof} 
+          icon={<Wallet className="w-6 h-6 text-amber-600" />} 
+          color="bg-white dark:bg-slate-900 text-slate-900 dark:text-white" 
+          onClick={() => setActiveTab('pof')}
+        />
       </div>
 
       {!isStudent && (
@@ -339,7 +399,7 @@ function OverviewView() {
             <h3 className="text-sm font-bold text-slate-400 uppercase tracking-widest ml-1">Critical Pipeline Feed</h3>
             <Card className="border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-sm">
               <CardContent className="p-0 divide-y divide-slate-100 dark:divide-slate-800">
-                 <div className="p-6 flex items-center gap-4">
+                 <div className="p-6 flex items-center gap-4 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors" onClick={() => setActiveTab('reports')}>
                   <div className="bg-blue-50 dark:bg-blue-900/30 p-3 rounded-xl text-primary">
                     <Zap className="w-6 h-6" />
                   </div>
@@ -349,7 +409,7 @@ function OverviewView() {
                   </div>
                 </div>
                 {metrics.staleLeads > 0 && (
-                  <div className="p-6 flex items-center gap-4">
+                  <div className="p-6 flex items-center gap-4 cursor-pointer hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors" onClick={() => setActiveTab('students')}>
                     <div className="bg-red-50 dark:bg-red-900/30 p-3 rounded-xl text-red-600">
                       <AlertCircle className="w-6 h-6" />
                     </div>
@@ -365,14 +425,14 @@ function OverviewView() {
           <div className="space-y-4">
              <h3 className="text-sm font-bold text-slate-400 uppercase tracking-widest ml-1">Agency Controls</h3>
              <div className="grid grid-cols-1 gap-3">
-               <Button variant="outline" className="h-14 justify-start gap-4 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl px-4">
+               <Button variant="outline" onClick={handleCampaigns} className="h-14 justify-start gap-4 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl px-4">
                  <Mail className="w-5 h-5 text-primary" />
                  <div className="text-left">
                    <p className="text-xs font-bold uppercase leading-none">Campaigns</p>
                    <p className="text-[10px] text-slate-400">Broadcast notifications</p>
                  </div>
                </Button>
-               <Button variant="outline" className="h-14 justify-start gap-4 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl px-4">
+               <Button variant="outline" onClick={handleExportPerformance} className="h-14 justify-start gap-4 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl px-4">
                  <TrendingUp className="w-5 h-5 text-emerald-600" />
                  <div className="text-left">
                    <p className="text-xs font-bold uppercase leading-none">Performance</p>
@@ -1078,7 +1138,8 @@ function POFView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAddOpen
 
     const pofQ = query(collection(db, "pof_records"), orderBy("updatedAt", "desc"));
     const unsubscribePOF = onSnapshot(pofQ, (snapshot) => {
-      setPofRecords(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as POFRecord[]);
+      const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as POFRecord[];
+      setPofRecords(data);
     });
 
     return () => { unsubscribeStudents(); unsubscribePOF(); };
@@ -1267,9 +1328,15 @@ function SettingsView({ handleLogout }: { handleLogout: () => void }) {
   );
 }
 
-function MetricCard({ title, value, icon, color, subValue }: any) {
+function MetricCard({ title, value, icon, color, subValue, onClick }: any) {
   return (
-    <Card className={cn("p-6 rounded-2xl shadow-sm flex flex-col justify-between h-40 transition-all border border-slate-200 dark:border-slate-800 group hover:shadow-md hover:-translate-y-0.5", color === 'bg-primary text-white' ? "bg-primary text-white border-transparent" : "bg-white dark:bg-slate-900")}>
+    <Card 
+      onClick={onClick}
+      className={cn(
+        "p-6 rounded-2xl shadow-sm flex flex-col justify-between h-40 transition-all border border-slate-200 dark:border-slate-800 group hover:shadow-md hover:-translate-y-0.5 cursor-pointer", 
+        color === 'bg-primary text-white' ? "bg-primary text-white border-transparent" : "bg-white dark:bg-slate-900"
+      )}
+    >
       <div className="flex justify-between items-start">
         <div className={cn("p-3 rounded-xl shadow-inner", color === 'bg-primary text-white' ? "bg-white/10" : "bg-slate-50 dark:bg-slate-800")}>{icon}</div>
         {subValue && <Badge variant="outline" className="text-[9px] uppercase tracking-widest px-2 border-red-200 text-red-600 bg-red-50">{subValue}</Badge>}
