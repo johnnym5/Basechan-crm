@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { collection, getDocs, query, where } from "firebase/firestore";
+import { collection, getDocs, query, orderBy, limit } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { 
@@ -11,14 +11,15 @@ import {
   Wallet, 
   TrendingUp, 
   CheckCircle2,
-  AlertCircle
+  Clock
 } from "lucide-react";
 import { 
   ChartContainer, 
   ChartTooltip, 
   ChartTooltipContent 
 } from "@/components/ui/chart";
-import { Bar, BarChart, XAxis, YAxis, ResponsiveContainer, CartesianGrid, Tooltip, Legend } from "recharts";
+import { Bar, BarChart, XAxis, YAxis, ResponsiveContainer, CartesianGrid, Tooltip } from "recharts";
+import { formatDistanceToNow } from "date-fns";
 
 export default function DashboardPage() {
   const [metrics, setMetrics] = useState({
@@ -30,10 +31,12 @@ export default function DashboardPage() {
     verifiedPof: 0
   });
 
+  const [recentActivities, setRecentActivities] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchMetrics = async () => {
+    const fetchDashboardData = async () => {
+      // Fetch Metrics
       const studentSnap = await getDocs(collection(db, "students"));
       const pofSnap = await getDocs(collection(db, "pof_records"));
       
@@ -48,10 +51,23 @@ export default function DashboardPage() {
         totalPof: pof.length,
         verifiedPof: pof.filter(p => p.status === 'Verified').length
       });
+
+      // Fetch Recent Activity (Last 5 student updates)
+      const activityQuery = query(
+        collection(db, "students"), 
+        orderBy("lastContacted", "desc"), 
+        limit(5)
+      );
+      const activitySnap = await getDocs(activityQuery);
+      setRecentActivities(activitySnap.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      })));
+
       setLoading(false);
     };
 
-    fetchMetrics();
+    fetchDashboardData();
   }, []);
 
   const chartData = [
@@ -61,7 +77,11 @@ export default function DashboardPage() {
     { name: 'Travelled', value: metrics.travelled },
   ];
 
-  if (loading) return null;
+  if (loading) return (
+    <div className="flex items-center justify-center h-full">
+      <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-primary"></div>
+    </div>
+  );
 
   return (
     <div className="space-y-8 animate-in fade-in duration-700">
@@ -71,7 +91,6 @@ export default function DashboardPage() {
           value={metrics.totalStudents} 
           icon={<Users className="w-6 h-6" />}
           description="Active prospects & applicants"
-          trend="+12%"
           color="bg-primary/10 text-primary"
         />
         <MetricCard 
@@ -79,7 +98,6 @@ export default function DashboardPage() {
           value={metrics.visa} 
           icon={<Send className="w-6 h-6" />}
           description="In progress applications"
-          trend="+5%"
           color="bg-amber-100 text-amber-600"
         />
         <MetricCard 
@@ -87,7 +105,6 @@ export default function DashboardPage() {
           value={metrics.travelled} 
           icon={<Plane className="w-6 h-6" />}
           description="Life-changing journeys"
-          trend="+18%"
           color="bg-emerald-100 text-emerald-600"
         />
         <MetricCard 
@@ -95,7 +112,6 @@ export default function DashboardPage() {
           value={`${metrics.verifiedPof}/${metrics.totalPof}`} 
           icon={<Wallet className="w-6 h-6" />}
           description="Verified financial proof"
-          trend="84%"
           color="bg-blue-100 text-blue-600"
         />
       </div>
@@ -130,26 +146,21 @@ export default function DashboardPage() {
           </CardHeader>
           <CardContent className="p-0">
             <div className="divide-y">
-              <ActivityItem 
-                icon={<CheckCircle2 className="w-4 h-4 text-emerald-500" />}
-                title="John Doe Visa Issued"
-                time="2 hours ago"
-              />
-              <ActivityItem 
-                icon={<AlertCircle className="w-4 h-4 text-amber-500" />}
-                title="Jane Smith POF Pending"
-                time="5 hours ago"
-              />
-              <ActivityItem 
-                icon={<Users className="w-4 h-4 text-primary" />}
-                title="New Student Prospect"
-                time="1 day ago"
-              />
-              <ActivityItem 
-                icon={<Plane className="w-4 h-4 text-blue-500" />}
-                title="Samuel Travelled to UK"
-                time="2 days ago"
-              />
+              {recentActivities.length === 0 ? (
+                <div className="p-8 text-center text-slate-400 text-sm">
+                  <Clock className="w-8 h-8 mx-auto mb-2 opacity-20" />
+                  No recent activity recorded
+                </div>
+              ) : (
+                recentActivities.map((activity) => (
+                  <ActivityItem 
+                    key={activity.id}
+                    icon={<CheckCircle2 className="w-4 h-4 text-emerald-500" />}
+                    title={`${activity.name} status: ${activity.status}`}
+                    time={formatDistanceToNow(activity.lastContacted.toDate(), { addSuffix: true })}
+                  />
+                ))
+              )}
             </div>
           </CardContent>
         </Card>
@@ -158,7 +169,7 @@ export default function DashboardPage() {
   );
 }
 
-function MetricCard({ title, value, icon, description, trend, color }: any) {
+function MetricCard({ title, value, icon, description, color }: any) {
   return (
     <Card className="border-slate-200 shadow-sm hover:shadow-md transition-bsi">
       <CardContent className="p-6">
@@ -166,7 +177,6 @@ function MetricCard({ title, value, icon, description, trend, color }: any) {
           <div className={`p-3 rounded-xl ${color}`}>
             {icon}
           </div>
-          <span className="text-xs font-bold text-emerald-500 bg-emerald-50 px-2 py-1 rounded-full">{trend}</span>
         </div>
         <div className="space-y-1">
           <h4 className="text-sm font-medium text-slate-500">{title}</h4>
