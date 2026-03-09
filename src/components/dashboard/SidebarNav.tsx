@@ -18,6 +18,7 @@ import { signOut } from "firebase/auth";
 import { useAuth } from "@/context/AuthContext";
 import { useTab } from "@/context/TabContext";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 
 const navItems = [
   { id: "overview", name: "Overview", icon: LayoutDashboard },
