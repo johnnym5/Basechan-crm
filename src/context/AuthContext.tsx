@@ -65,7 +65,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       setUser(firebaseUser);
       if (firebaseUser) {
         // Special case: Promote jegbase@gmail.com to superadmin if not already
-        if (firebaseUser.email === 'jegbase@gmail.com') {
+        if (firebaseUser.email?.toLowerCase() === 'jegbase@gmail.com') {
           const userRef = doc(db, "users", firebaseUser.uid);
           const snap = await getDoc(userRef);
           if (snap.exists() && snap.data().role !== 'superadmin') {
@@ -91,7 +91,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   }, []);
 
   const role = profile?.role || 'user';
-  const isSuperAdmin = role === 'superadmin' || profile?.email === 'jegbase@gmail.com';
+  const isSuperAdmin = role === 'superadmin' || profile?.email?.toLowerCase() === 'jegbase@gmail.com';
   const isAdmin = role === 'admin' || role === 'superadmin' || isSuperAdmin;
   const isFinance = role === 'finance' || isAdmin;
   const isCounselor = role === 'counselor' || isAdmin;

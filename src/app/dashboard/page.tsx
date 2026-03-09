@@ -70,13 +70,16 @@ import {
   Edit,
   UserPlus,
   Users2,
-  FileSpreadsheet
+  FileSpreadsheet,
+  CheckSquare,
+  Square
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
 import { 
   Table, 
   TableBody, 
@@ -376,10 +379,21 @@ function OverviewView() {
   );
 }
 
+const FUZZY_HEADER_MAP: Record<string, string[]> = {
+  name: ['name', 'full name', 'student name', 'fullname', 'student'],
+  email: ['email', 'email address', 'mail', 'contact'],
+  country: ['country', 'target country', 'destination', 'nation'],
+  status: ['status', 'pipeline', 'stage', 'phase'],
+  source: ['source', 'lead source', 'channel', 'origin'],
+  course: ['course', 'program', 'major', 'study'],
+  cgpa: ['cgpa', 'grade', 'gpa', 'score']
+};
+
 function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAddOpen: (v: boolean) => void }) {
   const [students, setStudents] = useState<Student[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [isImportOpen, setIsImportOpen] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const { toast } = useToast();
   const { profile, isAdmin, isStudent, isFinance } = useAuth();
   
@@ -477,36 +491,66 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
       try {
         const bstr = evt.target?.result;
         const wb = XLSX.read(bstr, { type: 'binary' });
-        const wsname = wb.SheetNames[0];
-        const ws = wb.Sheets[wsname];
-        const data = XLSX.utils.sheet_to_json(ws) as any[];
-
         const batch = writeBatch(db);
-        data.forEach((row) => {
-          const newDocRef = doc(collection(db, "students"));
-          batch.set(newDocRef, {
-            name: row.Name || row.name || "Imported Student",
-            email: row.Email || row.email || "",
-            country: row.Country || row.country || "Unknown",
-            status: (row.Status || row.status || "Prospect") as StudentStatus,
-            source: (row.Source || row.source || "Website") as any,
-            course: row.Course || row.course || "",
-            cgpa: row.CGPA || row.cgpa || "",
-            lastContacted: Timestamp.now(),
-            counselorId: profile?.uid || "imported",
-            counselorName: profile?.name || "System Import",
-            isArchived: false,
-            timeline: [{
-              id: 'import',
-              type: 'Note',
-              content: 'Record imported via Excel/CSV',
-              staffName: profile?.name || 'System',
-              createdAt: Timestamp.now()
-            }]
+        let totalImported = 0;
+
+        wb.SheetNames.forEach(sheetName => {
+          const ws = wb.Sheets[sheetName];
+          const rawData = XLSX.utils.sheet_to_json(ws) as any[];
+          if (rawData.length === 0) return;
+
+          // Fuzzy header mapping
+          const firstRow = rawData[0];
+          const headers = Object.keys(firstRow);
+          const mappedHeaders: Record<string, string> = {};
+
+          headers.forEach(h => {
+            const lowerH = h.toLowerCase().trim();
+            for (const [key, variants] of Object.entries(FUZZY_HEADER_MAP)) {
+              if (variants.includes(lowerH)) {
+                mappedHeaders[h] = key;
+                break;
+              }
+            }
+          });
+
+          rawData.forEach((row) => {
+            const newDocRef = doc(collection(db, "students"));
+            const studentData: any = {
+              name: "Imported Student",
+              email: "",
+              country: "Unknown",
+              status: "Prospect",
+              source: "Website",
+              course: "",
+              cgpa: "",
+              lastContacted: Timestamp.now(),
+              counselorId: profile?.uid || "imported",
+              counselorName: profile?.name || "System Import",
+              isArchived: false,
+              timeline: [{
+                id: 'import',
+                type: 'Note',
+                content: `Record imported from sheet: ${sheetName}`,
+                staffName: profile?.name || 'System',
+                createdAt: Timestamp.now()
+              }]
+            };
+
+            Object.entries(row).forEach(([rawHeader, value]) => {
+              const mappedKey = mappedHeaders[rawHeader];
+              if (mappedKey) {
+                studentData[mappedKey] = value;
+              }
+            });
+
+            batch.set(newDocRef, studentData);
+            totalImported++;
           });
         });
+
         await batch.commit();
-        toast({ title: "Import Successful", description: `${data.length} students added.` });
+        toast({ title: "Import Successful", description: `${totalImported} records added across all sheets.` });
         setIsImportOpen(false);
       } catch (err: any) {
         toast({ variant: "destructive", title: "Import Failed", description: err.message });
@@ -535,6 +579,28 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
     toast({ title: "Export Complete" });
   };
 
+  const handleBatchDelete = async () => {
+    if (selectedIds.length === 0) return;
+    const batch = writeBatch(db);
+    selectedIds.forEach(id => {
+      batch.delete(doc(db, "students", id));
+    });
+    await batch.commit();
+    setSelectedIds([]);
+    toast({ title: "Batch Action Complete", description: `${selectedIds.length} records deleted.` });
+  };
+
+  const handleBatchStatusUpdate = async (newStatus: StudentStatus) => {
+    if (selectedIds.length === 0) return;
+    const batch = writeBatch(db);
+    selectedIds.forEach(id => {
+      batch.update(doc(db, "students", id), { status: newStatus, lastContacted: Timestamp.now() });
+    });
+    await batch.commit();
+    setSelectedIds([]);
+    toast({ title: "Batch Status Updated", description: `${selectedIds.length} records moved to ${newStatus}.` });
+  };
+
   const getInitials = (name: string) => {
     return name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'S';
   };
@@ -544,6 +610,14 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
     s.country.toLowerCase().includes(searchTerm.toLowerCase()) ||
     s.course?.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  const toggleSelectAll = () => {
+    if (selectedIds.length === filtered.length) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(filtered.map(s => s.id));
+    }
+  };
 
   return (
     <div className="space-y-6 animate-in slide-in-from-bottom-2 duration-500">
@@ -559,6 +633,24 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
             />
           </div>
           <div className="flex gap-2 w-full md:w-auto">
+            {selectedIds.length > 0 && (
+              <div className="flex gap-2 animate-in fade-in zoom-in-95 duration-200">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" className="gap-2 rounded-xl h-11 border-primary/50 text-primary">
+                      <CheckSquare className="w-4 h-4" /> Batch Actions ({selectedIds.length})
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent className="w-56">
+                    <DropdownMenuItem onClick={() => handleBatchStatusUpdate('Prospect')}>Move to Prospect</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => handleBatchStatusUpdate('Applied')}>Move to Applied</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => handleBatchStatusUpdate('Visa')}>Mark Visa Issued</DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={handleBatchDelete} className="text-red-500"><Trash2 className="w-4 h-4 mr-2" /> Delete Selected</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            )}
             <Button variant="outline" onClick={handleExport} className="gap-2 rounded-xl h-11 border-slate-200 dark:border-slate-800">
               <Download className="w-4 h-4" /> Export
             </Button>
@@ -575,14 +667,15 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
       {/* Import Modal */}
       <Dialog open={isImportOpen} onOpenChange={setIsImportOpen}>
         <DialogContent className="dark:bg-slate-900 dark:border-slate-800 rounded-2xl">
-          <DialogHeader><DialogTitle>Bulk Student Import</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>Advanced Bulk Import</DialogTitle></DialogHeader>
           <div className="py-8 flex flex-col items-center justify-center border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl bg-slate-50 dark:bg-slate-950/50">
             <Upload className="w-12 h-12 text-slate-300 mb-4" />
-            <p className="text-sm font-medium text-slate-500 mb-6">Upload Excel (.xlsx) or CSV file</p>
+            <p className="text-sm font-medium text-slate-500 mb-2">Upload Excel Workbook</p>
+            <p className="text-[10px] text-slate-400 mb-6 uppercase font-bold">Scanning all sheets with fuzzy headers</p>
             <Input type="file" accept=".xlsx, .csv" onChange={handleImport} className="max-w-xs cursor-pointer" />
           </div>
           <div className="text-[10px] text-slate-400 uppercase font-bold text-center">
-            Fields expected: Name, Email, Country, Status, Source, Course, CGPA
+            Supported Headers: Name, Email, Country, Status, Source, Course, CGPA
           </div>
         </DialogContent>
       </Dialog>
@@ -591,6 +684,14 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
         <Table>
           <TableHeader className="bg-slate-50 dark:bg-slate-800/50">
             <TableRow>
+              {!isStudent && (
+                <TableHead className="w-[40px] px-6">
+                  <Checkbox 
+                    checked={selectedIds.length === filtered.length && filtered.length > 0} 
+                    onCheckedChange={toggleSelectAll} 
+                  />
+                </TableHead>
+              )}
               <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4">Student & Academic Profile</TableHead>
               <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4 hidden md:table-cell">Pipeline Status</TableHead>
               <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4 text-right">Actions</TableHead>
@@ -598,7 +699,18 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
           </TableHeader>
           <TableBody>
             {filtered.map((s) => (
-              <TableRow key={s.id} className={cn("hover:bg-slate-50/50 dark:hover:bg-slate-800/20 transition-colors", differenceInDays(new Date(), s.lastContacted.toDate()) >= 7 && !isStudent && "bg-red-50/30 dark:bg-red-950/10")}>
+              <TableRow key={s.id} className={cn("hover:bg-slate-50/50 dark:hover:bg-slate-800/20 transition-colors", selectedIds.includes(s.id) && "bg-primary/5 dark:bg-primary/10", differenceInDays(new Date(), s.lastContacted.toDate()) >= 7 && !isStudent && "bg-red-50/30 dark:bg-red-950/10")}>
+                {!isStudent && (
+                  <TableCell className="px-6">
+                    <Checkbox 
+                      checked={selectedIds.includes(s.id)} 
+                      onCheckedChange={(checked) => {
+                        if (checked) setSelectedIds([...selectedIds, s.id]);
+                        else setSelectedIds(selectedIds.filter(id => id !== s.id));
+                      }} 
+                    />
+                  </TableCell>
+                )}
                 <TableCell className="px-6 py-5">
                   <div className="flex items-center gap-4">
                     <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xs shrink-0">
@@ -706,16 +818,27 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
                     value={newLog.content}
                     onChange={e => setNewLog({...newLog, content: e.target.value})}
                   />
-                  <Button onClick={async () => {
-                    if (!selectedStudent || !newLog.content) return;
-                    await updateDoc(doc(db, "students", selectedStudent.id), {
-                      timeline: arrayUnion({ id: Math.random().toString(36).substr(2, 9), ...newLog, staffName: profile?.name || "Staff", createdAt: Timestamp.now() }),
-                      lastContacted: Timestamp.now()
-                    });
-                    setNewLog({ type: 'Note', content: '' });
-                    setIsLogOpen(false);
-                    toast({ title: "Interaction Recorded" });
-                  }} className="bg-primary font-bold">Log Activity</Button>
+                  <div className="flex gap-2">
+                    <Select value={newLog.type} onValueChange={(v: any) => setNewLog({...newLog, type: v})}>
+                      <SelectTrigger className="w-[120px]"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Note">Note</SelectItem>
+                        <SelectItem value="Call">Call</SelectItem>
+                        <SelectItem value="Email">Email</SelectItem>
+                        <SelectItem value="Meeting">Meeting</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Button onClick={async () => {
+                      if (!selectedStudent || !newLog.content) return;
+                      await updateDoc(doc(db, "students", selectedStudent.id), {
+                        timeline: arrayUnion({ id: Math.random().toString(36).substr(2, 9), ...newLog, staffName: profile?.name || "Staff", createdAt: Timestamp.now() }),
+                        lastContacted: Timestamp.now()
+                      });
+                      setNewLog({ type: 'Note', content: '' });
+                      setIsLogOpen(false);
+                      toast({ title: "Interaction Recorded" });
+                    }} className="flex-1 bg-primary font-bold">Log Activity</Button>
+                  </div>
                </div>
              )}
              <div className="space-y-4">
