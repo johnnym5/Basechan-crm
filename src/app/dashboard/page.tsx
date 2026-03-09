@@ -153,8 +153,9 @@ export default function DashboardPage() {
     signOut(auth);
   };
 
-  const getInitials = (name: string) => {
-    return name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'U';
+  const getInitials = (name: any) => {
+    const nameStr = String(name || '');
+    return nameStr.split(' ').filter(Boolean).map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'U';
   };
 
   return (
@@ -567,9 +568,9 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
 
   const filtered = students.filter(s => {
     const search = searchTerm.toLowerCase();
-    const nameStr = (s.name || "").toString().toLowerCase();
-    const countryStr = (s.country || "").toString().toLowerCase();
-    const courseStr = (s.course || "").toString().toLowerCase();
+    const nameStr = String(s.name || "").toLowerCase();
+    const countryStr = String(s.country || "").toLowerCase();
+    const courseStr = String(s.course || "").toLowerCase();
     return nameStr.includes(search) || countryStr.includes(search) || courseStr.includes(search);
   });
 
@@ -581,8 +582,9 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
     }
   };
 
-  const getInitials = (name: string) => {
-    return name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'S';
+  const getInitials = (name: any) => {
+    const nameStr = String(name || '');
+    return nameStr.split(' ').filter(Boolean).map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'S';
   };
 
   return (
@@ -925,8 +927,9 @@ function UserManagementView() {
     toast({ title: "Permissions Synchronized" });
   };
 
-  const getInitials = (name: string) => {
-    return name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'U';
+  const getInitials = (name: any) => {
+    const nameStr = String(name || '');
+    return nameStr.split(' ').filter(Boolean).map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'U';
   };
 
   return (
@@ -1105,8 +1108,9 @@ function POFView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAddOpen
     return amount * rate;
   };
 
-  const getInitials = (name: string) => {
-    return name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'S';
+  const getInitials = (name: any) => {
+    const nameStr = String(name || '');
+    return nameStr.split(' ').filter(Boolean).map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'S';
   };
 
   const filteredPof = pofRecords.filter(r => {
@@ -1117,7 +1121,7 @@ function POFView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAddOpen
     if (!hasAccess) return false;
 
     const search = searchTerm.toLowerCase();
-    const nameStr = (s.name || "").toString().toLowerCase();
+    const nameStr = String(s.name || "").toLowerCase();
     return nameStr.includes(search);
   });
 
