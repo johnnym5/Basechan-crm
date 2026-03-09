@@ -65,15 +65,27 @@ export interface Student {
 
 export type POFStatus = 'Pending' | 'Verified';
 
+export interface POFSponsor {
+  id: string;
+  name: string;
+  relationship: string;
+  amount: number;
+  isVerified: boolean;
+}
+
 export interface POFRecord {
   id: string;
   studentId: string;
+  tuitionFees: number;
+  livingExpenses: number;
   requiredAmount: number;
   currentBalance: number;
+  currency: 'GBP' | 'USD' | 'EUR' | 'CAD' | 'NGN';
   status: POFStatus;
   updatedAt: Timestamp;
-  currency?: 'GBP' | 'USD' | 'EUR' | 'CAD' | 'NGN';
-  conversionRate?: number;
+  maturityDate?: Timestamp;
+  sponsors?: POFSponsor[];
+  notes?: string;
 }
 
 export interface AppConfig {

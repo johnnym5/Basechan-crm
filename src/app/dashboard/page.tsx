@@ -55,7 +55,8 @@ import {
   DollarSign,
   Smartphone,
   Server,
-  Key
+  Key,
+  Calendar
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -675,14 +676,29 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
 }
 
 function POFView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAddOpen: (v: boolean) => void }) {
-  const [pofRecords, setPofRecords] = useState<any[]>([]);
+  const [pofRecords, setPofRecords] = useState<POFRecord[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
+  const [config, setConfig] = useState<AppConfig | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const { isAdmin, profile } = useAuth();
   const { toast } = useToast();
-  const [newPOF, setNewPOF] = useState({ studentId: "", requiredAmount: 0, currentBalance: 0, status: "Pending" as POFStatus, currency: 'GBP' as any });
+  
+  const [newPOF, setNewPOF] = useState({ 
+    studentId: "", 
+    tuitionFees: 0, 
+    livingExpenses: 0, 
+    currentBalance: 0, 
+    currency: 'GBP' as POFRecord['currency'],
+    maturityDate: ""
+  });
 
   useEffect(() => {
+    const fetchConfig = async () => {
+      const snap = await getDoc(doc(db, "config", "meta_config"));
+      if (snap.exists()) setConfig(snap.data() as AppConfig);
+    };
+    fetchConfig();
+
     const studentsQ = isAdmin 
       ? collection(db, "students")
       : query(collection(db, "students"), where("counselorId", "==", profile?.uid || ''));
@@ -693,34 +709,37 @@ function POFView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAddOpen
 
     const pofQ = query(collection(db, "pof_records"), orderBy("updatedAt", "desc"));
     const unsubscribePOF = onSnapshot(pofQ, (snapshot) => {
-      const records = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      const records = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as POFRecord[];
       setPofRecords(records);
     });
 
     return () => { unsubscribeStudents(); unsubscribePOF(); };
   }, [isAdmin, profile]);
 
-  const createAuditLog = async (action: string, targetId?: string, details?: string) => {
-    if (!profile) return;
-    await addDoc(collection(db, "logs"), {
-      userId: profile.uid,
-      userName: profile.name,
-      action,
-      targetId,
-      details,
-      timestamp: Timestamp.now()
-    });
-  };
-
   const handleAddPOF = async () => {
-    if (!newPOF.studentId || newPOF.requiredAmount <= 0) return;
-    const docRef = await addDoc(collection(db, "pof_records"), { ...newPOF, updatedAt: Timestamp.now() });
-    
-    await createAuditLog("CREATE_POF_RECORD", docRef.id, `Initialized POF for student ${newPOF.studentId}`);
+    if (!newPOF.studentId || (newPOF.tuitionFees + newPOF.livingExpenses) <= 0) return;
+    const docRef = await addDoc(collection(db, "pof_records"), { 
+      studentId: newPOF.studentId,
+      tuitionFees: newPOF.tuitionFees,
+      livingExpenses: newPOF.livingExpenses,
+      requiredAmount: newPOF.tuitionFees + newPOF.livingExpenses,
+      currentBalance: newPOF.currentBalance,
+      currency: newPOF.currency,
+      status: "Pending",
+      updatedAt: Timestamp.now(),
+      maturityDate: newPOF.maturityDate ? Timestamp.fromDate(new Date(newPOF.maturityDate)) : null,
+      sponsors: []
+    });
     
     setIsAddOpen(false);
-    setNewPOF({ studentId: "", requiredAmount: 0, currentBalance: 0, status: "Pending", currency: 'GBP' });
-    toast({ title: "POF Record Initialized" });
+    setNewPOF({ studentId: "", tuitionFees: 0, livingExpenses: 0, currentBalance: 0, currency: 'GBP', maturityDate: "" });
+    toast({ title: "Financial Tracker Initialized" });
+  };
+
+  const calculateTotalNGN = (amount: number, currency: string) => {
+    if (!config || currency === 'NGN') return amount;
+    const rate = config.exchangeRates[currency as keyof AppConfig['exchangeRates']] || 1;
+    return amount * rate;
   };
 
   const filteredRecords = useMemo(() => {
@@ -757,13 +776,13 @@ function POFView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAddOpen
           />
         </div>
         <div className="flex items-center gap-3 px-4">
-          <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Live Currency Sync Active</div>
+          <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Readiness Engine Active</div>
         </div>
       </div>
 
       <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
-        <DialogContent className="dark:bg-slate-custom dark:border-slate-800 rounded-2xl">
-          <DialogHeader><DialogTitle className="text-xl font-bold">Financial Readiness Setup</DialogTitle></DialogHeader>
+        <DialogContent className="dark:bg-slate-custom dark:border-slate-800 rounded-2xl sm:max-w-[550px]">
+          <DialogHeader><DialogTitle className="text-xl font-bold">Financial Goal Setting</DialogTitle></DialogHeader>
           <div className="grid gap-6 py-6">
             <div className="grid gap-2">
               <Label className="text-xs font-bold uppercase text-slate-500">Select Student</Label>
@@ -779,25 +798,28 @@ function POFView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAddOpen
             <div className="grid grid-cols-2 gap-4">
               <div className="grid gap-2">
                 <Label className="text-xs font-bold uppercase text-slate-500">Destination Currency</Label>
-                <Select value={newPOF.currency} onValueChange={(v) => setNewPOF({...newPOF, currency: v as any})}>
+                <Select value={newPOF.currency} onValueChange={(v: any) => setNewPOF({...newPOF, currency: v})}>
                   <SelectTrigger className="dark:bg-slate-800 rounded-xl h-11"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="GBP">GBP (£)</SelectItem>
                     <SelectItem value="USD">USD ($)</SelectItem>
                     <SelectItem value="EUR">EUR (€)</SelectItem>
                     <SelectItem value="CAD">CAD (C$)</SelectItem>
-                    <SelectItem value="NGN">NGN (₦)</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className="grid gap-2">
-                <Label className="text-xs font-bold uppercase text-slate-500">Required Amount</Label>
-                <Input type="number" className="dark:bg-slate-800 rounded-xl h-11" value={newPOF.requiredAmount} onChange={e => setNewPOF({...newPOF, requiredAmount: Number(e.target.value)})} />
+                <Label className="text-xs font-bold uppercase text-slate-500">Maturity Date (28-Day)</Label>
+                <Input type="date" className="dark:bg-slate-800 rounded-xl h-11" value={newPOF.maturityDate} onChange={e => setNewPOF({...newPOF, maturityDate: e.target.value})} />
               </div>
             </div>
-            <div className="grid gap-2"><Label className="text-xs font-bold uppercase text-slate-500">Current Balance</Label><Input type="number" className="dark:bg-slate-800 rounded-xl h-11" value={newPOF.currentBalance} onChange={e => setNewPOF({...newPOF, currentBalance: Number(e.target.value)})} /></div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-2"><Label className="text-xs font-bold uppercase text-slate-500">Tuition Fees</Label><Input type="number" className="dark:bg-slate-800 rounded-xl h-11" value={newPOF.tuitionFees} onChange={e => setNewPOF({...newPOF, tuitionFees: Number(e.target.value)})} /></div>
+              <div className="grid gap-2"><Label className="text-xs font-bold uppercase text-slate-500">Living Expenses</Label><Input type="number" className="dark:bg-slate-800 rounded-xl h-11" value={newPOF.livingExpenses} onChange={e => setNewPOF({...newPOF, livingExpenses: Number(e.target.value)})} /></div>
+            </div>
+            <div className="grid gap-2"><Label className="text-xs font-bold uppercase text-slate-500">Current Account Balance</Label><Input type="number" className="dark:bg-slate-800 rounded-xl h-11" value={newPOF.currentBalance} onChange={e => setNewPOF({...newPOF, currentBalance: Number(e.target.value)})} /></div>
           </div>
-          <DialogFooter><Button onClick={handleAddPOF} className="w-full h-12 text-base font-bold bg-primary hover:bg-primary/90 rounded-xl">Start POF Tracking</Button></DialogFooter>
+          <DialogFooter><Button onClick={handleAddPOF} className="w-full h-12 text-base font-bold bg-primary hover:bg-primary/90 rounded-xl">Initialize Readiness Tracker</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 
@@ -805,6 +827,8 @@ function POFView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAddOpen
         {filteredRecords.map((record) => {
           const student = students.find(s => s.id === record.studentId);
           const percent = Math.min(Math.round((record.currentBalance / record.requiredAmount) * 100), 100);
+          const gap = record.requiredAmount - record.currentBalance;
+          const gapNGN = calculateTotalNGN(gap, record.currency);
           
           return (
             <Card key={record.id} className="bg-white dark:bg-slate-custom p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 transition-all hover:shadow-lg hover:-translate-y-1">
@@ -828,7 +852,7 @@ function POFView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAddOpen
               
               <div className="space-y-4">
                 <div className="flex justify-between text-[11px] font-bold uppercase tracking-tight text-slate-400">
-                  <span>Funding Gap Progress</span>
+                  <span>Readiness Engine</span>
                   <span className="text-slate-900 dark:text-white">{getCurrencySymbol(record.currency)}{record.currentBalance.toLocaleString()} / {getCurrencySymbol(record.currency)}{record.requiredAmount.toLocaleString()}</span>
                 </div>
                 <div className="w-full bg-slate-100 dark:bg-slate-800 h-2.5 rounded-full overflow-hidden shadow-inner">
@@ -837,12 +861,14 @@ function POFView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAddOpen
                 
                 <div className="grid grid-cols-2 gap-2 mt-4 pt-4 border-t border-slate-50 dark:border-slate-800">
                    <div className="p-2 bg-slate-50 dark:bg-slate-800 rounded-lg">
-                      <p className="text-[8px] uppercase font-bold text-slate-400 mb-1">Local Value (₦)</p>
-                      <p className="text-xs font-bold text-slate-700 dark:text-slate-200">{(record.currentBalance * (record.currency === 'GBP' ? 2000 : record.currency === 'USD' ? 1600 : 1200)).toLocaleString()}</p>
+                      <p className="text-[8px] uppercase font-bold text-slate-400 mb-1">Gap in Naira (₦)</p>
+                      <p className="text-xs font-bold text-red-500">₦{gapNGN.toLocaleString()}</p>
                    </div>
                    <div className="p-2 bg-slate-50 dark:bg-slate-800 rounded-lg">
-                      <p className="text-[8px] uppercase font-bold text-slate-400 mb-1">Status</p>
-                      <p className="text-xs font-bold text-primary">{percent >= 100 ? 'Funding Verified' : percent >= 50 ? 'Deposit Ready' : 'In Collection'}</p>
+                      <p className="text-[8px] uppercase font-bold text-slate-400 mb-1">Maturity Status</p>
+                      <p className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                        {record.maturityDate ? format(record.maturityDate.toDate(), 'MMM d') : 'Date TBD'}
+                      </p>
                    </div>
                 </div>
               </div>
@@ -926,14 +952,14 @@ function AdminCenterView() {
 
 function AnalyticsView() {
   const { isAdmin, profile } = useAuth();
-  const [data, setData] = useState({ total: 0, stale: 0, globalPOF: 0, distribution: [] as any[], sourceData: [] as any[] });
+  const [data, setData] = useState({ total: 0, stale: 0, globalPOF: 0, distribution: [] as any[], sourceData: [] as any[], moneyInPipeline: 0 });
 
   useEffect(() => {
     const q = isAdmin 
       ? collection(db, "students")
       : query(collection(db, "students"), where("counselorId", "==", profile?.uid || ''));
 
-    return onSnapshot(q, async (snapshot) => {
+    const unsubscribe = onSnapshot(q, async (snapshot) => {
       const students = snapshot.docs.map(doc => doc.data() as Student);
       const now = new Date();
       const staleCount = students.filter(s => differenceInDays(now, s.lastContacted.toDate()) >= 7).length;
@@ -958,8 +984,17 @@ function AnalyticsView() {
 
       const pofSnap = await getDocs(collection(db, "pof_records"));
       const pofRecords = pofSnap.docs.map(d => d.data() as POFRecord);
-      const totalRequired = pofRecords.reduce((acc, r) => acc + r.requiredAmount, 0);
-      const totalCurrent = pofRecords.reduce((acc, r) => acc + r.currentBalance, 0);
+      
+      const configSnap = await getDoc(doc(db, "config", "meta_config"));
+      const config = configSnap.data() as AppConfig;
+
+      const calculateNGN = (amt: number, curr: string) => {
+        if (curr === 'NGN' || !config) return amt;
+        return amt * (config.exchangeRates[curr as keyof AppConfig['exchangeRates']] || 1);
+      };
+
+      const totalRequired = pofRecords.reduce((acc, r) => acc + calculateNGN(r.requiredAmount, r.currency), 0);
+      const totalCurrent = pofRecords.reduce((acc, r) => acc + calculateNGN(r.currentBalance, r.currency), 0);
       const globalPOF = totalRequired > 0 ? Math.round((totalCurrent / totalRequired) * 100) : 0;
 
       setData({
@@ -967,9 +1002,12 @@ function AnalyticsView() {
         stale: staleCount,
         globalPOF: globalPOF,
         distribution,
-        sourceData
+        sourceData,
+        moneyInPipeline: totalRequired
       });
     });
+
+    return () => unsubscribe();
   }, [isAdmin, profile]);
 
   return (
@@ -984,18 +1022,18 @@ function AnalyticsView() {
             <p className="text-slate-900 dark:text-slate-100 text-5xl font-extrabold">{data.total}</p>
             <div className="flex items-center text-emerald-600 bg-emerald-50 dark:bg-emerald-900/30 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase border border-emerald-100 dark:border-emerald-800">Operational</div>
           </div>
-          <p className="text-xs text-slate-400 mt-4">Total student profiles currently active in CRM.</p>
+          <p className="text-xs text-slate-400 mt-4">Total active student CRM profiles.</p>
         </div>
 
         <div className="bg-primary p-8 rounded-2xl text-white shadow-xl shadow-primary/20 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-6">
-              <h3 className="text-xs font-bold uppercase tracking-widest opacity-80 text-white">Aggregated Funding Health</h3>
+              <h3 className="text-xs font-bold uppercase tracking-widest opacity-80 text-white">Agency Money Pipeline</h3>
               <div className="p-2 bg-white/10 rounded-lg"><Wallet className="w-5 h-5 opacity-80" /></div>
             </div>
             <div className="flex items-baseline gap-2 mb-6">
-              <span className="text-5xl font-extrabold">{data.globalPOF}%</span>
-              <span className="text-xs font-bold opacity-60">OPTIMAL</span>
+              <span className="text-4xl font-extrabold">₦{data.moneyInPipeline.toLocaleString()}</span>
+              <span className="text-[10px] font-bold opacity-60">TARGET</span>
             </div>
           </div>
           <div className="w-full bg-white/20 h-3 rounded-full overflow-hidden shadow-inner">
@@ -1005,14 +1043,14 @@ function AnalyticsView() {
 
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 shadow-sm">
           <div className="flex items-center justify-between mb-4">
-             <p className="text-slate-500 text-xs font-bold uppercase tracking-widest">Pipeline Hygiene</p>
-             <div className="p-2 bg-red-100 dark:bg-red-900/30 rounded-lg text-red-600"><Clock className="w-5 h-5" /></div>
+             <p className="text-slate-500 text-xs font-bold uppercase tracking-widest">Pipeline Readiness</p>
+             <div className="p-2 bg-amber-100 dark:bg-amber-900/30 rounded-lg text-amber-600"><CheckCircle className="w-5 h-5" /></div>
           </div>
           <div className="flex items-baseline gap-3">
-            <p className="text-slate-900 dark:text-slate-100 text-5xl font-extrabold">{data.stale}</p>
-            <div className="text-xs font-bold text-red-600 uppercase">Stale Leads</div>
+            <p className="text-slate-900 dark:text-slate-100 text-5xl font-extrabold">{data.globalPOF}%</p>
+            <div className="text-xs font-bold text-amber-600 uppercase">Avg Funding</div>
           </div>
-          <p className="text-xs text-slate-400 mt-4">Leads awaiting counselor interaction (7d+ idle).</p>
+          <p className="text-xs text-slate-400 mt-4">Current organizational Proof of Funds readiness.</p>
         </div>
       </div>
 
@@ -1038,7 +1076,7 @@ function AnalyticsView() {
 
         <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 shadow-sm">
           <h3 className="text-slate-900 dark:text-slate-100 text-base font-bold uppercase tracking-tight mb-8 flex items-center gap-3">
-            <TrendingUp className="w-6 h-6 text-emerald-600" /> Lead Sources
+            <TrendingUp className="w-6 h-6 text-emerald-600" /> Lead Performance
           </h3>
           <div className="space-y-6">
             {data.sourceData.map((item) => {
