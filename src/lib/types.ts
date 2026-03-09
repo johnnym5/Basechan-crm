@@ -1,9 +1,11 @@
+
 import { Timestamp } from "firebase/firestore";
 
 export type UserRole = 'admin' | 'counselor';
 
 export interface StaffProfile {
   uid: string;
+  username: string;
   email: string;
   name: string;
   role: UserRole;

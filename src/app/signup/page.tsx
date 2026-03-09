@@ -1,8 +1,9 @@
+
 "use client";
 
 import { useState } from "react";
 import { createUserWithEmailAndPassword } from "firebase/auth";
-import { doc, setDoc, Timestamp } from "firebase/firestore";
+import { doc, setDoc, Timestamp, collection, query, where, getDocs } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,7 @@ import Link from "next/link";
 
 export default function SignupPage() {
   const [name, setName] = useState("");
+  const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -36,15 +38,30 @@ export default function SignupPage() {
 
     setLoading(true);
     try {
+      // Check if username is already taken
+      const usernameQuery = query(collection(db, "users"), where("username", "==", username.toLowerCase()));
+      const usernameSnap = await getDocs(usernameQuery);
+      
+      if (!usernameSnap.empty) {
+        toast({
+          variant: "destructive",
+          title: "Username taken",
+          description: "This username is already in use. Please choose another.",
+        });
+        setLoading(false);
+        return;
+      }
+
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
 
       // Create staff profile in Firestore
       await setDoc(doc(db, "users", user.uid), {
         uid: user.uid,
+        username: username.toLowerCase(),
         name,
         email,
-        role: "counselor", // Default role for new signups
+        role: "counselor",
         createdAt: Timestamp.now(),
       });
 
@@ -86,6 +103,17 @@ export default function SignupPage() {
                 placeholder="John Doe" 
                 value={name}
                 onChange={(e) => setName(e.target.value)}
+                required
+                className="h-12 border-slate-200 focus:ring-primary/20"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="username">Username</Label>
+              <Input 
+                id="username" 
+                placeholder="jdoe88" 
+                value={username}
+                onChange={(e) => setUsername(e.target.value.replace(/\s/g, ""))}
                 required
                 className="h-12 border-slate-200 focus:ring-primary/20"
               />

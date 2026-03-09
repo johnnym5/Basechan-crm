@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "StaffProfile": {
@@ -7,6 +8,10 @@
       "properties": {
         "uid": {
           "type": "string"
+        },
+        "username": {
+          "type": "string",
+          "description": "Unique identifier for login."
         },
         "email": {
           "type": "string",
@@ -29,6 +34,7 @@
       },
       "required": [
         "uid",
+        "username",
         "email",
         "name",
         "role"

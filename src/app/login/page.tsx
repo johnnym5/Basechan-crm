@@ -1,8 +1,10 @@
+
 "use client";
 
 import { useState } from "react";
 import { signInWithEmailAndPassword } from "firebase/auth";
-import { auth } from "@/lib/firebase";
+import { collection, query, where, getDocs } from "firebase/firestore";
+import { auth, db } from "@/lib/firebase";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,7 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 
 export default function LoginPage() {
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const router = useRouter();
@@ -23,6 +25,18 @@ export default function LoginPage() {
     e.preventDefault();
     setLoading(true);
     try {
+      // Find the email associated with the username
+      const usernameQuery = query(collection(db, "users"), where("username", "==", username.toLowerCase()));
+      const usernameSnap = await getDocs(usernameQuery);
+
+      if (usernameSnap.empty) {
+        throw new Error("User not found with that username.");
+      }
+
+      const staffData = usernameSnap.docs[0].data();
+      const email = staffData.email;
+
+      // Sign in with the retrieved email
       await signInWithEmailAndPassword(auth, email, password);
       router.push("/dashboard");
     } catch (error: any) {
@@ -51,13 +65,13 @@ export default function LoginPage() {
         <CardContent>
           <form onSubmit={handleLogin} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="email">Staff Email</Label>
+              <Label htmlFor="username">Username</Label>
               <Input 
-                id="email" 
-                type="email" 
-                placeholder="staff@basechan.com" 
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                id="username" 
+                type="text" 
+                placeholder="Enter your username" 
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
                 required
                 className="h-12 border-slate-200 focus:ring-primary/20"
               />
