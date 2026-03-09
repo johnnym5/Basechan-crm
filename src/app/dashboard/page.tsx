@@ -13,11 +13,12 @@ import {
   addDoc, 
   where, 
   deleteDoc,
-  getDocs
+  getDocs,
+  arrayUnion
 } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
-import { Student, POFRecord, POFStatus, StudentStatus, StaffProfile } from "@/lib/types";
-import { Card, CardContent } from "@/components/ui/card";
+import { Student, POFRecord, POFStatus, StudentStatus, StaffProfile, InteractionLog } from "@/lib/types";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { 
   Users, 
   LayoutDashboard, 
@@ -38,7 +39,16 @@ import {
   Trash2,
   Globe,
   TrendingUp,
-  AlertCircle
+  AlertCircle,
+  Clock,
+  FileText,
+  GraduationCap,
+  MessageSquare,
+  History,
+  Download,
+  PhoneCall,
+  XCircle,
+  Filter
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -79,6 +89,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useTab } from "@/context/TabContext";
 import { cn } from "@/lib/utils";
 import { signOut } from "firebase/auth";
+import { format, differenceInDays } from "date-fns";
 
 export default function DashboardPage() {
   const { activeTab, setActiveTab } = useTab();
@@ -91,7 +102,7 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="relative flex h-screen w-full flex-col overflow-hidden bg-background-light dark:bg-background-dark font-display">
+    <div className="relative flex h-screen w-full flex-col overflow-hidden bg-background font-display">
       <header className="flex items-center justify-between bg-white dark:bg-slate-custom px-6 py-4 border-b border-slate-200 dark:border-slate-800 shrink-0 sticky top-0 z-10">
         <div className="flex items-center gap-3">
           <div className="text-primary flex items-center justify-center p-2 rounded-lg bg-primary/10">
@@ -125,7 +136,7 @@ export default function DashboardPage() {
           </div>
           
           <div className="flex items-center gap-2">
-            <button className="h-10 w-10 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500">
+            <button className="h-10 w-10 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 hover:text-primary transition-colors">
               <Bell className="w-5 h-5" />
             </button>
             <DropdownMenu>
@@ -200,7 +211,7 @@ function OverviewView() {
   const [metrics, setMetrics] = useState({
     totalStudents: 0,
     visaApproved: 0,
-    destinations: 0,
+    staleLeads: 0,
     totalPof: 0
   });
 
@@ -210,13 +221,15 @@ function OverviewView() {
       : query(collection(db, "students"), where("counselorId", "==", profile?.uid || ''));
         
     const unsubscribeStudents = onSnapshot(q, (snapshot) => {
-      const students = snapshot.docs.map(d => d.data());
-      const uniqueCountries = new Set(students.map(s => s.country)).size;
+      const students = snapshot.docs.map(d => d.data() as Student);
+      const now = new Date();
+      const staleCount = students.filter(s => differenceInDays(now, s.lastContacted.toDate()) >= 7).length;
+      
       setMetrics(prev => ({
         ...prev,
         totalStudents: students.length,
         visaApproved: students.filter(s => s.status === 'Visa' || s.status === 'Travelled').length,
-        destinations: uniqueCountries
+        staleLeads: staleCount
       }));
     });
 
@@ -236,7 +249,7 @@ function OverviewView() {
         </div>
         <div>
           <h2 className="text-2xl font-bold text-slate-900 dark:text-white leading-tight uppercase tracking-tight">Welcome back, {profile?.name || 'Staff'}</h2>
-          <p className="text-sm text-slate-500 font-bold tracking-widest uppercase mt-1">Basechan International Dashboard</p>
+          <p className="text-sm text-slate-500 font-bold tracking-widest uppercase mt-1">Basechan International ERP</p>
           <div className="flex items-center gap-2 mt-2">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
             <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">System Live • Real-time Monitoring</span>
@@ -247,7 +260,7 @@ function OverviewView() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         <MetricCard title="Total Students" value={metrics.totalStudents} icon={<Users className="w-6 h-6" />} color="bg-primary text-white" />
         <MetricCard title="Visa Ready" value={metrics.visaApproved} icon={<CheckCircle2 className="w-6 h-6 text-emerald-600" />} color="bg-white text-slate-900" />
-        <MetricCard title="Countries" value={metrics.destinations} icon={<Globe className="w-6 h-6 text-blue-600" />} color="bg-white text-slate-900" />
+        <MetricCard title="Stale Leads" value={metrics.staleLeads} icon={<Clock className="w-6 h-6 text-red-600" />} color="bg-white text-slate-900" subValue="7+ days" />
         <MetricCard title="POF Managed" value={metrics.totalPof} icon={<Wallet className="w-6 h-6 text-amber-600" />} color="bg-white text-slate-900" />
       </div>
 
@@ -255,8 +268,8 @@ function OverviewView() {
         <div className="lg:col-span-2 space-y-4">
           <h3 className="text-sm font-bold text-slate-400 uppercase tracking-widest ml-1">Live Application Feed</h3>
           <Card className="border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-sm">
-            <CardContent className="p-0">
-               <div className="p-6 flex items-center gap-4 border-b border-slate-50 dark:border-slate-800">
+            <CardContent className="p-0 divide-y divide-slate-100 dark:divide-slate-800">
+               <div className="p-6 flex items-center gap-4">
                 <div className="bg-blue-50 dark:bg-blue-900/30 p-3 rounded-xl text-primary">
                   <Zap className="w-6 h-6" />
                 </div>
@@ -306,7 +319,22 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
   const [searchTerm, setSearchTerm] = useState("");
   const { toast } = useToast();
   const { profile, isAdmin } = useAuth();
-  const [newStudent, setNewStudent] = useState({ name: "", email: "", country: "", status: "Prospect" as StudentStatus });
+  
+  // Modal states
+  const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
+  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+  const [isLogOpen, setIsLogOpen] = useState(false);
+  const [newLog, setNewLog] = useState({ type: 'Note' as InteractionLog['type'], content: '' });
+
+  const [newStudent, setNewStudent] = useState({ 
+    name: "", 
+    email: "", 
+    country: "", 
+    status: "Prospect" as StudentStatus,
+    source: "Social Media",
+    course: "",
+    cgpa: ""
+  });
 
   useEffect(() => {
     const q = isAdmin 
@@ -328,11 +356,17 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
       ...newStudent,
       lastContacted: Timestamp.now(),
       counselorId: profile?.uid || "anonymous",
-      counselorName: profile?.name || "Staff"
+      counselorName: profile?.name || "Staff",
+      documents: [
+        { name: 'Passport', status: 'Pending', updatedAt: Timestamp.now() },
+        { name: 'Transcript', status: 'Pending', updatedAt: Timestamp.now() },
+        { name: 'CV', status: 'Pending', updatedAt: Timestamp.now() }
+      ],
+      timeline: []
     });
     setIsAddOpen(false);
-    setNewStudent({ name: "", email: "", country: "", status: "Prospect" });
-    toast({ title: "Record Created" });
+    setNewStudent({ name: "", email: "", country: "", status: "Prospect", source: "Social Media", course: "", cgpa: "" });
+    toast({ title: "Lead Captured Successfully" });
   };
 
   const handleUpdateStatus = async (id: string, newStatus: StudentStatus) => {
@@ -340,19 +374,37 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
       status: newStatus,
       lastContacted: Timestamp.now()
     });
-    toast({ title: "Status Updated" });
+    toast({ title: "Pipeline Updated" });
   };
 
-  const handleDeleteStudent = async (id: string) => {
-    if (!isAdmin) return;
-    await deleteDoc(doc(db, "students", id));
-    toast({ title: "Record Deleted" });
+  const handleAddLog = async () => {
+    if (!selectedStudent || !newLog.content) return;
+    const log: InteractionLog = {
+      id: Math.random().toString(36).substr(2, 9),
+      ...newLog,
+      staffName: profile?.name || "Staff",
+      createdAt: Timestamp.now()
+    };
+
+    await updateDoc(doc(db, "students", selectedStudent.id), {
+      timeline: arrayUnion(log),
+      lastContacted: Timestamp.now()
+    });
+    
+    setNewLog({ type: 'Note', content: '' });
+    setIsLogOpen(false);
+    toast({ title: "Interaction Recorded" });
   };
 
   const filtered = students.filter(s => 
     s.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    s.country.toLowerCase().includes(searchTerm.toLowerCase())
+    s.country.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    s.course?.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  const getStaleStatus = (lastDate: Timestamp) => {
+    return differenceInDays(new Date(), lastDate.toDate()) >= 7;
+  };
 
   return (
     <div className="space-y-6 animate-in slide-in-from-bottom-2 duration-500">
@@ -360,26 +412,44 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
         <div className="w-full md:w-96 relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <Input 
-            placeholder="Search by student name or country..." 
+            placeholder="Search name, country or course..." 
             className="pl-10 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 rounded-xl h-11"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
-        <Button onClick={() => setIsAddOpen(true)} className="w-full md:w-auto gap-2 bg-primary hover:bg-primary/90 text-white rounded-xl h-11 px-6 md:hidden">
-          <Plus className="w-5 h-5" /> New Student
-        </Button>
+        <div className="flex gap-2 w-full md:w-auto">
+          <Button variant="outline" className="flex-1 md:flex-none gap-2 rounded-xl h-11 border-slate-200">
+            <Download className="w-4 h-4" /> Export
+          </Button>
+          <Button onClick={() => setIsAddOpen(true)} className="flex-1 md:flex-none gap-2 bg-primary hover:bg-primary/90 text-white rounded-xl h-11 px-6">
+            <Plus className="w-5 h-5" /> New Lead
+          </Button>
+        </div>
       </div>
 
       <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
-        <DialogContent className="dark:bg-slate-custom dark:border-slate-800 sm:max-w-[500px] rounded-2xl">
-          <DialogHeader><DialogTitle className="text-xl font-bold">Create Student Profile</DialogTitle></DialogHeader>
-          <div className="grid gap-6 py-6">
-            <div className="grid gap-2"><Label className="text-xs font-bold uppercase text-slate-500">Full Name</Label><Input className="dark:bg-slate-800 rounded-xl h-11" value={newStudent.name} onChange={e => setNewStudent({...newStudent, name: e.target.value})} /></div>
+        <DialogContent className="dark:bg-slate-custom dark:border-slate-800 sm:max-w-[600px] rounded-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader><DialogTitle className="text-xl font-bold">New Student Enrollment</DialogTitle></DialogHeader>
+          <div className="grid grid-cols-2 gap-6 py-6">
+            <div className="grid gap-2 col-span-2"><Label className="text-xs font-bold uppercase text-slate-500">Full Name</Label><Input className="dark:bg-slate-800 rounded-xl h-11" value={newStudent.name} onChange={e => setNewStudent({...newStudent, name: e.target.value})} /></div>
             <div className="grid gap-2"><Label className="text-xs font-bold uppercase text-slate-500">Email Address</Label><Input className="dark:bg-slate-800 rounded-xl h-11" type="email" value={newStudent.email} onChange={e => setNewStudent({...newStudent, email: e.target.value})} /></div>
+            <div className="grid gap-2"><Label className="text-xs font-bold uppercase text-slate-500">Lead Source</Label>
+              <Select value={newStudent.source} onValueChange={v => setNewStudent({...newStudent, source: v})}>
+                <SelectTrigger className="dark:bg-slate-800 rounded-xl h-11"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Social Media">Social Media</SelectItem>
+                  <SelectItem value="Referral">Referral</SelectItem>
+                  <SelectItem value="Website">Website</SelectItem>
+                  <SelectItem value="Walk-in">Walk-in</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
             <div className="grid gap-2"><Label className="text-xs font-bold uppercase text-slate-500">Target Country</Label><Input className="dark:bg-slate-800 rounded-xl h-11" value={newStudent.country} onChange={e => setNewStudent({...newStudent, country: e.target.value})} /></div>
+            <div className="grid gap-2"><Label className="text-xs font-bold uppercase text-slate-500">Intended Course</Label><Input className="dark:bg-slate-800 rounded-xl h-11" value={newStudent.course} onChange={e => setNewStudent({...newStudent, course: e.target.value})} /></div>
+            <div className="grid gap-2"><Label className="text-xs font-bold uppercase text-slate-500">CGPA / Grade</Label><Input className="dark:bg-slate-800 rounded-xl h-11" value={newStudent.cgpa} onChange={e => setNewStudent({...newStudent, cgpa: e.target.value})} /></div>
           </div>
-          <DialogFooter><Button onClick={handleAddStudent} className="w-full h-12 text-base font-bold bg-primary hover:bg-primary/90 rounded-xl">Save Record</Button></DialogFooter>
+          <DialogFooter><Button onClick={handleAddStudent} className="w-full h-12 text-base font-bold bg-primary hover:bg-primary/90 rounded-xl">Capture Lead</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 
@@ -387,67 +457,122 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
         <Table>
           <TableHeader className="bg-slate-50 dark:bg-slate-800/50">
             <TableRow>
-              <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4">Student Information</TableHead>
-              <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4 hidden sm:table-cell">Contact</TableHead>
-              <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4 text-right">Operations</TableHead>
+              <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4">Student & Academic</TableHead>
+              <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4 hidden md:table-cell">Last Interaction</TableHead>
+              <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4 text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filtered.map((s) => (
-              <TableRow key={s.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
+              <TableRow key={s.id} className={cn("hover:bg-slate-50/50 transition-colors", getStaleStatus(s.lastContacted) && "bg-red-50/30 dark:bg-red-950/10")}>
                 <TableCell className="px-6 py-5">
-                  <div className="font-bold text-slate-900 dark:text-white text-base">{s.name}</div>
-                  <div className="flex items-center gap-3 mt-1.5">
-                    <Badge className={cn("text-[9px] font-bold uppercase tracking-tight py-0.5 px-2 rounded-full", getStatusClass(s.status))}>
-                      {s.status}
-                    </Badge>
-                    <span className="text-[10px] text-slate-400 uppercase font-bold flex items-center gap-1">
-                      <Globe className="w-3 h-3" /> {s.country}
-                    </span>
+                  <div className="flex flex-col">
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-slate-900 dark:text-white text-base">{s.name}</span>
+                      {getStaleStatus(s.lastContacted) && (
+                        <Badge variant="destructive" className="text-[8px] px-1 py-0 h-4">STALE</Badge>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-3 mt-1.5 flex-wrap">
+                      <Badge className={cn("text-[9px] font-bold uppercase tracking-tight py-0.5 px-2 rounded-full", getStatusClass(s.status))}>
+                        {s.status}
+                      </Badge>
+                      <span className="text-[10px] text-slate-400 uppercase font-bold flex items-center gap-1">
+                        <Globe className="w-3 h-3" /> {s.country}
+                      </span>
+                      <span className="text-[10px] text-primary uppercase font-bold flex items-center gap-1 bg-primary/5 px-1.5 rounded">
+                        <GraduationCap className="w-3 h-3" /> {s.course || 'Unassigned'}
+                      </span>
+                    </div>
                   </div>
                 </TableCell>
-                <TableCell className="px-6 py-5 hidden sm:table-cell">
-                  <div className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
-                    <Mail className="w-4 h-4 text-slate-400" />
-                    {s.email}
+                <TableCell className="px-6 py-5 hidden md:table-cell">
+                  <div className="flex flex-col gap-1">
+                    <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+                      <History className="w-3.5 h-3.5 text-slate-400" />
+                      {format(s.lastContacted.toDate(), 'MMM d, h:mm a')}
+                    </div>
+                    <span className="text-[10px] text-slate-400 uppercase font-medium">Source: {s.source}</span>
                   </div>
                 </TableCell>
                 <TableCell className="text-right px-6 py-5">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="text-slate-400 hover:text-primary hover:bg-primary/5 rounded-full"><MoreVertical className="w-5 h-5" /></Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-48">
-                      <DropdownMenuItem onClick={() => handleUpdateStatus(s.id, 'Prospect')}>Set Prospect</DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => handleUpdateStatus(s.id, 'Applied')}>Set Applied</DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => handleUpdateStatus(s.id, 'Visa')}>Set Visa</DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => handleUpdateStatus(s.id, 'Travelled')}>Set Travelled</DropdownMenuItem>
-                      {isAdmin && (
-                        <>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem className="text-red-500" onClick={() => handleDeleteStudent(s.id)}>
-                            <Trash2 className="w-4 h-4 mr-2" /> Delete
-                          </DropdownMenuItem>
-                        </>
-                      )}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                  <div className="flex items-center justify-end gap-2">
+                    <Button variant="ghost" size="icon" onClick={() => { setSelectedStudent(s); setIsLogOpen(true); }} className="text-slate-400 hover:text-primary rounded-full"><MessageSquare className="w-4 h-4" /></Button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="text-slate-400 hover:text-primary rounded-full"><MoreVertical className="w-5 h-5" /></Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-56">
+                        <DropdownMenuItem onClick={() => { setSelectedStudent(s); setIsDetailsOpen(true); }}><FileText className="w-4 h-4 mr-2" /> View Documents</DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onClick={() => handleUpdateStatus(s.id, 'Prospect')}>Set Prospect</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleUpdateStatus(s.id, 'Applied')}>Set Applied</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleUpdateStatus(s.id, 'Visa')}>Set Visa</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleUpdateStatus(s.id, 'Travelled')}>Set Travelled</DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
                 </TableCell>
               </TableRow>
             ))}
-            {filtered.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={3} className="h-48 text-center text-slate-400">
-                   <div className="flex flex-col items-center gap-3">
-                     <Search className="w-10 h-10 opacity-20" />
-                     <p className="text-sm font-medium">No student records match your search criteria.</p>
-                   </div>
-                </TableCell>
-              </TableRow>
-            )}
           </TableBody>
         </Table>
       </Card>
+
+      {/* Document Checklist Modal */}
+      <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
+        <DialogContent className="dark:bg-slate-custom sm:max-w-[500px]">
+          <DialogHeader><DialogTitle>Document Checklist: {selectedStudent?.name}</DialogTitle></DialogHeader>
+          <div className="py-4 space-y-4">
+            {selectedStudent?.documents?.map((doc, idx) => (
+              <div key={idx} className="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-100 dark:border-slate-800">
+                <div className="flex items-center gap-3">
+                  <FileText className="w-5 h-5 text-slate-400" />
+                  <span className="text-sm font-bold text-slate-700 dark:text-slate-200">{doc.name}</span>
+                </div>
+                <Badge className={cn("text-[9px]", doc.status === 'Verified' ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700")}>
+                  {doc.status}
+                </Badge>
+              </div>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Interaction Logger Modal */}
+      <Dialog open={isLogOpen} onOpenChange={setIsLogOpen}>
+        <DialogContent className="dark:bg-slate-custom sm:max-w-[500px]">
+          <DialogHeader><DialogTitle>Log Interaction: {selectedStudent?.name}</DialogTitle></DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label className="text-xs font-bold uppercase text-slate-500">Type</Label>
+              <div className="flex gap-2">
+                {['Note', 'Call', 'Email', 'Meeting'].map((t) => (
+                  <Button 
+                    key={t}
+                    variant={newLog.type === t ? 'default' : 'outline'}
+                    size="sm"
+                    className="flex-1 text-[10px] uppercase font-bold"
+                    onClick={() => setNewLog({...newLog, type: t as any})}
+                  >
+                    {t}
+                  </Button>
+                ))}
+              </div>
+            </div>
+            <div className="grid gap-2">
+              <Label className="text-xs font-bold uppercase text-slate-500">Details</Label>
+              <textarea 
+                className="w-full h-32 p-3 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-800 text-sm focus:ring-primary/20"
+                placeholder="Briefly describe the interaction..."
+                value={newLog.content}
+                onChange={e => setNewLog({...newLog, content: e.target.value})}
+              />
+            </div>
+          </div>
+          <DialogFooter><Button onClick={handleAddLog} className="w-full h-11 bg-primary font-bold rounded-xl">Log Contact</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -458,7 +583,7 @@ function POFView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAddOpen
   const [searchTerm, setSearchTerm] = useState("");
   const { isAdmin, profile } = useAuth();
   const { toast } = useToast();
-  const [newPOF, setNewPOF] = useState({ studentId: "", requiredAmount: 0, currentBalance: 0, status: "Pending" as POFStatus });
+  const [newPOF, setNewPOF] = useState({ studentId: "", requiredAmount: 0, currentBalance: 0, status: "Pending" as POFStatus, currency: 'GBP' });
 
   useEffect(() => {
     const studentsQ = isAdmin 
@@ -482,8 +607,8 @@ function POFView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAddOpen
     if (!newPOF.studentId || newPOF.requiredAmount <= 0) return;
     await addDoc(collection(db, "pof_records"), { ...newPOF, updatedAt: Timestamp.now() });
     setIsAddOpen(false);
-    setNewPOF({ studentId: "", requiredAmount: 0, currentBalance: 0, status: "Pending" });
-    toast({ title: "Record Tracked" });
+    setNewPOF({ studentId: "", requiredAmount: 0, currentBalance: 0, status: "Pending", currency: 'GBP' });
+    toast({ title: "POF Record Initialized" });
   };
 
   const filteredRecords = useMemo(() => {
@@ -495,6 +620,16 @@ function POFView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAddOpen
       return matchesSearch && matchesOwnership;
     });
   }, [pofRecords, students, searchTerm, isAdmin, profile]);
+
+  const getCurrencySymbol = (code: string) => {
+    switch(code) {
+      case 'GBP': return '£';
+      case 'USD': return '$';
+      case 'EUR': return '€';
+      case 'CAD': return 'C$';
+      default: return '₦';
+    }
+  };
 
   return (
     <div className="space-y-8 animate-in slide-in-from-bottom-2 duration-500">
@@ -516,7 +651,7 @@ function POFView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAddOpen
 
       <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
         <DialogContent className="dark:bg-slate-custom dark:border-slate-800 rounded-2xl">
-          <DialogHeader><DialogTitle className="text-xl font-bold">Setup POF Tracker</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle className="text-xl font-bold">Setup Financial Tracker</DialogTitle></DialogHeader>
           <div className="grid gap-6 py-6">
             <div className="grid gap-2">
               <Label className="text-xs font-bold uppercase text-slate-500">Student</Label>
@@ -529,8 +664,25 @@ function POFView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAddOpen
                 </SelectContent>
               </Select>
             </div>
-            <div className="grid gap-2"><Label className="text-xs font-bold uppercase text-slate-500">Required Amount (₦)</Label><Input type="number" className="dark:bg-slate-800 rounded-xl h-11" value={newPOF.requiredAmount} onChange={e => setNewPOF({...newPOF, requiredAmount: Number(e.target.value)})} /></div>
-            <div className="grid gap-2"><Label className="text-xs font-bold uppercase text-slate-500">Current Balance (₦)</Label><Input type="number" className="dark:bg-slate-800 rounded-xl h-11" value={newPOF.currentBalance} onChange={e => setNewPOF({...newPOF, currentBalance: Number(e.target.value)})} /></div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-2">
+                <Label className="text-xs font-bold uppercase text-slate-500">Currency</Label>
+                <Select value={newPOF.currency} onValueChange={(v) => setNewPOF({...newPOF, currency: v})}>
+                  <SelectTrigger className="dark:bg-slate-800 rounded-xl h-11"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="GBP">GBP (£)</SelectItem>
+                    <SelectItem value="USD">USD ($)</SelectItem>
+                    <SelectItem value="EUR">EUR (€)</SelectItem>
+                    <SelectItem value="CAD">CAD (C$)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid gap-2">
+                <Label className="text-xs font-bold uppercase text-slate-500">Goal Amount</Label>
+                <Input type="number" className="dark:bg-slate-800 rounded-xl h-11" value={newPOF.requiredAmount} onChange={e => setNewPOF({...newPOF, requiredAmount: Number(e.target.value)})} />
+              </div>
+            </div>
+            <div className="grid gap-2"><Label className="text-xs font-bold uppercase text-slate-500">Current Balance</Label><Input type="number" className="dark:bg-slate-800 rounded-xl h-11" value={newPOF.currentBalance} onChange={e => setNewPOF({...newPOF, currentBalance: Number(e.target.value)})} /></div>
           </div>
           <DialogFooter><Button onClick={handleAddPOF} className="w-full h-12 text-base font-bold bg-primary hover:bg-primary/90 rounded-xl">Initialize Tracker</Button></DialogFooter>
         </DialogContent>
@@ -546,11 +698,7 @@ function POFView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAddOpen
               <div className="flex justify-between items-start mb-6">
                 <div className="flex items-center gap-4">
                   <div className="w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center overflow-hidden border border-slate-200 dark:border-slate-800 shadow-inner">
-                    <img 
-                      alt="Profile" 
-                      className="w-full h-full object-cover" 
-                      src={`https://picsum.photos/seed/${record.id}/200`} 
-                    />
+                    <img alt="Profile" className="w-full h-full object-cover" src={`https://picsum.photos/seed/${record.id}/200`} />
                   </div>
                   <div>
                     <h3 className="font-bold text-slate-900 dark:text-white text-base leading-none mb-1.5">{student?.name || "Processing..."}</h3>
@@ -567,15 +715,15 @@ function POFView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAddOpen
               
               <div className="space-y-3">
                 <div className="flex justify-between text-[11px] font-bold uppercase tracking-tight text-slate-400">
-                  <span>Funding Gap</span>
-                  <span className="text-slate-900 dark:text-white">₦{record.currentBalance.toLocaleString()} / ₦{record.requiredAmount.toLocaleString()}</span>
+                  <span>Funding GAP</span>
+                  <span className="text-slate-900 dark:text-white">{getCurrencySymbol(record.currency)}{record.currentBalance.toLocaleString()} / {getCurrencySymbol(record.currency)}{record.requiredAmount.toLocaleString()}</span>
                 </div>
                 <div className="w-full bg-slate-100 dark:bg-slate-800 h-2.5 rounded-full overflow-hidden shadow-inner">
                   <div className="bg-primary h-full rounded-full transition-all duration-700" style={{ width: `${percent}%` }}></div>
                 </div>
                 <div className="flex justify-between pt-2">
-                  <span className="text-slate-400 text-[9px] uppercase font-bold tracking-widest">
-                    {isAdmin && student ? `Assignee: ${student.counselorName}` : 'Basechan Active Tracker'}
+                   <span className="text-slate-400 text-[9px] uppercase font-bold tracking-widest">
+                    Milestone: {percent >= 50 ? 'Deposit Ready' : 'In Progress'}
                   </span>
                   <span className="text-primary text-[10px] font-bold bg-primary/10 px-2.5 py-1 rounded-lg shadow-sm border border-primary/10">{percent}% COMPLETE</span>
                 </div>
@@ -583,12 +731,6 @@ function POFView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAddOpen
             </Card>
           );
         })}
-        {filteredRecords.length === 0 && (
-          <div className="col-span-full text-center py-24 text-slate-400 bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800">
-            <Wallet className="w-16 h-16 mx-auto mb-4 opacity-10" />
-            <p className="text-sm font-medium">No Proof of Funds records matching your portfolio.</p>
-          </div>
-        )}
       </div>
     </div>
   );
@@ -666,7 +808,7 @@ function AdminCenterView() {
 
 function AnalyticsView() {
   const { isAdmin, profile } = useAuth();
-  const [data, setData] = useState({ total: 0, readiness: 0, globalPOF: 0, distribution: [] as any[] });
+  const [data, setData] = useState({ total: 0, stale: 0, globalPOF: 0, distribution: [] as any[], sourceData: [] as any[] });
 
   useEffect(() => {
     const q = isAdmin 
@@ -675,7 +817,8 @@ function AnalyticsView() {
 
     return onSnapshot(q, async (snapshot) => {
       const students = snapshot.docs.map(doc => doc.data() as Student);
-      const readyCount = students.filter(s => s.status !== 'Prospect').length;
+      const now = new Date();
+      const staleCount = students.filter(s => differenceInDays(now, s.lastContacted.toDate()) >= 7).length;
       
       const countries = students.reduce((acc: any, s) => {
         acc[s.country] = (acc[s.country] || 0) + 1;
@@ -687,6 +830,14 @@ function AnalyticsView() {
         .slice(0, 5)
         .map(([name, count]) => ({ name, count, percent: students.length > 0 ? Math.round((Number(count) / students.length) * 100) : 0 }));
 
+      const sources = students.reduce((acc: any, s) => {
+        const src = s.source || 'Unknown';
+        acc[src] = (acc[src] || 0) + 1;
+        return acc;
+      }, {});
+
+      const sourceData = Object.entries(sources).map(([name, count]) => ({ name, count }));
+
       const pofSnap = await getDocs(collection(db, "pof_records"));
       const pofRecords = pofSnap.docs.map(d => d.data() as POFRecord);
       const totalRequired = pofRecords.reduce((acc, r) => acc + r.requiredAmount, 0);
@@ -695,9 +846,10 @@ function AnalyticsView() {
 
       setData({
         total: students.length,
-        readiness: students.length > 0 ? Math.round((readyCount / students.length) * 100) : 0,
-        globalPOF: isAdmin ? globalPOF : 0,
-        distribution
+        stale: staleCount,
+        globalPOF: globalPOF,
+        distribution,
+        sourceData
       });
     });
   }, [isAdmin, profile]);
@@ -717,64 +869,77 @@ function AnalyticsView() {
           <p className="text-xs text-slate-400 mt-4">Active student records in the current session.</p>
         </div>
 
-        {isAdmin && (
-          <div className="bg-primary p-8 rounded-2xl text-white shadow-xl shadow-primary/20 flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="text-xs font-bold uppercase tracking-widest opacity-80 text-white">Portfolio Funding Status</h3>
-                <div className="p-2 bg-white/10 rounded-lg"><Wallet className="w-5 h-5 opacity-80" /></div>
-              </div>
-              <div className="flex items-baseline gap-2 mb-6">
-                <span className="text-5xl font-extrabold">{data.globalPOF}%</span>
-                <span className="text-xs font-bold opacity-60">AGGREGATED</span>
-              </div>
+        <div className="bg-primary p-8 rounded-2xl text-white shadow-xl shadow-primary/20 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-xs font-bold uppercase tracking-widest opacity-80 text-white">Portfolio Funding Status</h3>
+              <div className="p-2 bg-white/10 rounded-lg"><Wallet className="w-5 h-5 opacity-80" /></div>
             </div>
-            <div className="w-full bg-white/20 h-3 rounded-full overflow-hidden shadow-inner">
-              <div className="bg-white h-full rounded-full transition-all duration-1500" style={{ width: `${data.globalPOF}%` }}></div>
+            <div className="flex items-baseline gap-2 mb-6">
+              <span className="text-5xl font-extrabold">{data.globalPOF}%</span>
+              <span className="text-xs font-bold opacity-60">AGGREGATED</span>
             </div>
           </div>
-        )}
+          <div className="w-full bg-white/20 h-3 rounded-full overflow-hidden shadow-inner">
+            <div className="bg-white h-full rounded-full transition-all duration-1500" style={{ width: `${data.globalPOF}%` }}></div>
+          </div>
+        </div>
 
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 shadow-sm text-center flex flex-col items-center">
-          <h3 className="text-slate-900 dark:text-slate-100 text-sm font-bold uppercase tracking-widest mb-6">Submission Readiness</h3>
-          <div className="relative size-44">
-            <svg className="size-full transform -rotate-90" viewBox="0 0 36 36">
-              <circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" strokeWidth="3" className="text-slate-100 dark:text-slate-800" />
-              <circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" strokeWidth="3" strokeDasharray={`${data.readiness}, 100`} strokeLinecap="round" className="text-primary transition-all duration-1500" />
-            </svg>
-            <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span className="text-4xl font-extrabold text-slate-900 dark:text-white">{data.readiness}%</span>
-              <span className="text-[10px] text-slate-500 font-bold uppercase tracking-tighter">Optimal</span>
-            </div>
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 shadow-sm">
+          <div className="flex items-center justify-between mb-4">
+             <p className="text-slate-500 text-xs font-bold uppercase tracking-widest">Pipeline Health</p>
+             <div className="p-2 bg-red-100 dark:bg-red-900/30 rounded-lg text-red-600"><Clock className="w-5 h-5" /></div>
           </div>
+          <div className="flex items-baseline gap-3">
+            <p className="text-slate-900 dark:text-slate-100 text-5xl font-extrabold">{data.stale}</p>
+            <div className="text-xs font-bold text-red-600 uppercase">Stale Leads</div>
+          </div>
+          <p className="text-xs text-slate-400 mt-4">Records requiring follow-up action today.</p>
         </div>
       </div>
 
-      <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 shadow-sm">
-        <h3 className="text-slate-900 dark:text-slate-100 text-base font-bold uppercase tracking-tight mb-8 flex items-center gap-3">
-          <Globe className="w-6 h-6 text-primary" /> Top Student Destinations
-        </h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8">
-          {data.distribution.map((item) => (
-            <div key={item.name} className="space-y-2.5">
-              <div className="flex justify-between text-xs font-bold uppercase tracking-wider">
-                <span className="text-slate-600 dark:text-slate-300 flex items-center gap-2">
-                  <Badge variant="outline" className="px-1.5 py-0 border-slate-200 dark:border-slate-800">RANK</Badge> {item.name}
-                </span>
-                <span className="text-slate-400">{item.count} Students ({item.percent}%)</span>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 shadow-sm">
+          <h3 className="text-slate-900 dark:text-slate-100 text-base font-bold uppercase tracking-tight mb-8 flex items-center gap-3">
+            <Globe className="w-6 h-6 text-primary" /> Top Destinations
+          </h3>
+          <div className="space-y-6">
+            {data.distribution.map((item) => (
+              <div key={item.name} className="space-y-2.5">
+                <div className="flex justify-between text-xs font-bold uppercase tracking-wider">
+                  <span className="text-slate-600 dark:text-slate-300">{item.name}</span>
+                  <span className="text-slate-400">{item.count} Students ({item.percent}%)</span>
+                </div>
+                <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+                  <div className="bg-primary h-full rounded-full transition-all duration-1000" style={{ width: `${item.percent}%` }}></div>
+                </div>
               </div>
-              <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden shadow-inner">
-                <div className="bg-primary h-full rounded-full transition-all duration-1000" style={{ width: `${item.percent}%` }}></div>
-              </div>
-            </div>
-          ))}
-          {data.distribution.length === 0 && (
-            <div className="col-span-full text-center py-12 text-slate-400">
-              No geographical data available for the current selection.
-            </div>
-          )}
-        </div>
-      </Card>
+            ))}
+          </div>
+        </Card>
+
+        <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 shadow-sm">
+          <h3 className="text-slate-900 dark:text-slate-100 text-base font-bold uppercase tracking-tight mb-8 flex items-center gap-3">
+            <TrendingUp className="w-6 h-6 text-emerald-600" /> Lead Sources
+          </h3>
+          <div className="space-y-6">
+            {data.sourceData.map((item) => {
+               const percentage = data.total > 0 ? Math.round((item.count / data.total) * 100) : 0;
+               return (
+                <div key={item.name} className="space-y-2.5">
+                  <div className="flex justify-between text-xs font-bold uppercase tracking-wider">
+                    <span className="text-slate-600 dark:text-slate-300">{item.name}</span>
+                    <span className="text-slate-400">{item.count} Leads</span>
+                  </div>
+                  <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+                    <div className="bg-emerald-500 h-full rounded-full transition-all duration-1000" style={{ width: `${percentage}%` }}></div>
+                  </div>
+                </div>
+               );
+            })}
+          </div>
+        </Card>
+      </div>
     </div>
   );
 }
@@ -840,14 +1005,16 @@ function SettingsView({ handleLogout }: { handleLogout: () => void }) {
   );
 }
 
-function MetricCard({ title, value, icon, color }: any) {
+function MetricCard({ title, value, icon, color, subValue }: any) {
   return (
     <Card className={cn("p-6 rounded-2xl shadow-sm flex flex-col justify-between h-40 transition-all border border-slate-200 dark:border-slate-800 group hover:shadow-md hover:-translate-y-0.5", color === 'bg-primary text-white' ? "bg-primary text-white border-transparent" : "bg-white dark:bg-slate-900")}>
       <div className="flex justify-between items-start">
         <div className={cn("p-3 rounded-xl shadow-inner", color === 'bg-primary text-white' ? "bg-white/10" : "bg-slate-50 dark:bg-slate-800")}>
           {icon}
         </div>
-        <Badge variant="outline" className={cn("text-[9px] uppercase tracking-widest px-2", color === 'bg-primary text-white' ? "border-white/20 text-white/80" : "border-slate-200 dark:border-slate-800")}>Realtime</Badge>
+        {subValue && (
+          <Badge variant="outline" className={cn("text-[9px] uppercase tracking-widest px-2 border-red-200 text-red-600 bg-red-50")}>{subValue}</Badge>
+        )}
       </div>
       <div>
         <div className="text-4xl font-extrabold leading-none tracking-tighter mb-1.5">{value}</div>

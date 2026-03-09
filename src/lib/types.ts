@@ -16,6 +16,20 @@ export interface StaffProfile {
 
 export type StudentStatus = 'Prospect' | 'Applied' | 'Visa' | 'Travelled';
 
+export interface StudentDocument {
+  name: string;
+  status: 'Pending' | 'Verified' | 'Rejected';
+  updatedAt: Timestamp;
+}
+
+export interface InteractionLog {
+  id: string;
+  type: 'Call' | 'Email' | 'Meeting' | 'Note';
+  content: string;
+  staffName: string;
+  createdAt: Timestamp;
+}
+
 export interface Student {
   id: string;
   name: string;
@@ -25,6 +39,11 @@ export interface Student {
   country: string;
   counselorId: string;
   counselorName?: string;
+  source?: string;
+  course?: string;
+  cgpa?: string;
+  documents?: StudentDocument[];
+  timeline?: InteractionLog[];
 }
 
 export type POFStatus = 'Pending' | 'Verified';
@@ -36,11 +55,6 @@ export interface POFRecord {
   currentBalance: number;
   status: POFStatus;
   updatedAt: Timestamp;
-}
-
-export interface DashboardMetrics {
-  totalStudents: number;
-  pendingVisas: number;
-  successfulTravels: number;
-  totalPOFManaged: number;
+  currency?: string; // e.g., GBP, USD, CAD
+  conversionRate?: number;
 }
