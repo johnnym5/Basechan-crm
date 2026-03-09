@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -121,7 +122,7 @@ export default function StudentsPage() {
       s.email,
       s.status,
       s.country,
-      format(s.lastContacted.toDate(), 'yyyy-MM-dd'),
+      s.lastContacted ? format(s.lastContacted.toDate(), 'yyyy-MM-dd') : 'N/A',
       s.counselorName || "Unassigned"
     ]);
 
@@ -137,11 +138,13 @@ export default function StudentsPage() {
     document.body.removeChild(link);
   };
 
-  const filteredStudents = students.filter(s => 
-    s.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    s.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    s.country.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredStudents = students.filter(s => {
+    const search = searchTerm.toLowerCase();
+    const nameStr = (s.name || "").toString().toLowerCase();
+    const emailStr = (s.email || "").toString().toLowerCase();
+    const countryStr = (s.country || "").toString().toLowerCase();
+    return nameStr.includes(search) || emailStr.includes(search) || countryStr.includes(search);
+  });
 
   const getStatusColor = (status: StudentStatus) => {
     switch (status) {
@@ -282,7 +285,7 @@ export default function StudentsPage() {
                 <TableCell>
                   <span className="text-sm text-slate-500 flex items-center gap-1.5">
                     <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                    {format(student.lastContacted.toDate(), 'MMM d, yyyy')}
+                    {student.lastContacted ? format(student.lastContacted.toDate(), 'MMM d, yyyy') : 'N/A'}
                   </span>
                 </TableCell>
                 <TableCell>

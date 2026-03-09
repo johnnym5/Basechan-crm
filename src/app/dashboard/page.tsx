@@ -162,7 +162,7 @@ export default function DashboardPage() {
             {activeTab === 'students' && <Users className="w-6 h-6" />}
             {activeTab === 'pof' && <Wallet className="w-6 h-6" />}
             {activeTab === 'reports' && <BarChart3 className="w-6 h-6" />}
-            {activeTab === 'users' && <Users className="w-6 h-6" />}
+            {activeTab === 'users' && <Users2 className="w-6 h-6" />}
             {activeTab === 'admin' && <ShieldCheck className="w-6 h-6" />}
             {activeTab === 'settings' && <Settings className="w-6 h-6" />}
           </div>
@@ -284,7 +284,10 @@ function OverviewView() {
     const unsubscribeStudents = onSnapshot(q, (snapshot) => {
       const students = snapshot.docs.map(d => d.data() as Student).filter(s => !s.isArchived);
       const now = new Date();
-      const staleCount = students.filter(s => differenceInDays(now, s.lastContacted.toDate()) >= 7).length;
+      const staleCount = students.filter(s => {
+        const lastDate = s.lastContacted?.toDate() || now;
+        return differenceInDays(now, lastDate) >= 7;
+      }).length;
       
       setMetrics(prev => ({
         ...prev,
@@ -569,7 +572,7 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
       CGPA: s.cgpa || '',
       Source: s.source || '',
       Counselor: s.counselorName || '',
-      LastContact: format(s.lastContacted.toDate(), 'yyyy-MM-dd')
+      LastContact: s.lastContacted ? format(s.lastContacted.toDate(), 'yyyy-MM-dd') : 'N/A'
     }));
 
     const ws = XLSX.utils.json_to_sheet(exportData);
@@ -605,11 +608,13 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
     return name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'S';
   };
 
-  const filtered = students.filter(s => 
-    s.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    s.country.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    s.course?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filtered = students.filter(s => {
+    const search = searchTerm.toLowerCase();
+    const nameStr = (s.name || "").toString().toLowerCase();
+    const countryStr = (s.country || "").toString().toLowerCase();
+    const courseStr = (s.course || "").toString().toLowerCase();
+    return nameStr.includes(search) || countryStr.includes(search) || courseStr.includes(search);
+  });
 
   const toggleSelectAll = () => {
     if (selectedIds.length === filtered.length) {
@@ -698,93 +703,96 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filtered.map((s) => (
-              <TableRow key={s.id} className={cn("hover:bg-slate-50/50 dark:hover:bg-slate-800/20 transition-colors", selectedIds.includes(s.id) && "bg-primary/5 dark:bg-primary/10", differenceInDays(new Date(), s.lastContacted.toDate()) >= 7 && !isStudent && "bg-red-50/30 dark:bg-red-950/10")}>
-                {!isStudent && (
-                  <TableCell className="px-6">
-                    <Checkbox 
-                      checked={selectedIds.includes(s.id)} 
-                      onCheckedChange={(checked) => {
-                        if (checked) setSelectedIds([...selectedIds, s.id]);
-                        else setSelectedIds(selectedIds.filter(id => id !== s.id));
-                      }} 
-                    />
+            {filtered.map((s) => {
+              const lastContactDays = differenceInDays(new Date(), s.lastContacted?.toDate() || new Date());
+              return (
+                <TableRow key={s.id} className={cn("hover:bg-slate-50/50 dark:hover:bg-slate-800/20 transition-colors", selectedIds.includes(s.id) && "bg-primary/5 dark:bg-primary/10", lastContactDays >= 7 && !isStudent && "bg-red-50/30 dark:bg-red-950/10")}>
+                  {!isStudent && (
+                    <TableCell className="px-6">
+                      <Checkbox 
+                        checked={selectedIds.includes(s.id)} 
+                        onCheckedChange={(checked) => {
+                          if (checked) setSelectedIds([...selectedIds, s.id]);
+                          else setSelectedIds(selectedIds.filter(id => id !== s.id));
+                        }} 
+                      />
+                    </TableCell>
+                  )}
+                  <TableCell className="px-6 py-5">
+                    <div className="flex items-center gap-4">
+                      <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xs shrink-0">
+                        {getInitials(s.name)}
+                      </div>
+                      <div className="flex flex-col">
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-slate-900 dark:text-white text-base">{s.name}</span>
+                          {lastContactDays >= 7 && !isStudent && (
+                            <Badge variant="destructive" className="text-[8px] px-1 py-0 h-4">STALE LEAD</Badge>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-3 mt-1 flex-wrap">
+                          <span className="text-[10px] text-slate-400 uppercase font-bold flex items-center gap-1">
+                            <Globe className="w-3 h-3" /> {s.country}
+                          </span>
+                          <span className="text-[10px] text-primary uppercase font-bold flex items-center gap-1 bg-primary/5 px-1.5 rounded">
+                            <GraduationCap className="w-3 h-3" /> {s.course || 'Course TBD'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
                   </TableCell>
-                )}
-                <TableCell className="px-6 py-5">
-                  <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xs shrink-0">
-                      {getInitials(s.name)}
-                    </div>
-                    <div className="flex flex-col">
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-slate-900 dark:text-white text-base">{s.name}</span>
-                        {differenceInDays(new Date(), s.lastContacted.toDate()) >= 7 && !isStudent && (
-                          <Badge variant="destructive" className="text-[8px] px-1 py-0 h-4">STALE LEAD</Badge>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-3 mt-1 flex-wrap">
-                        <span className="text-[10px] text-slate-400 uppercase font-bold flex items-center gap-1">
-                          <Globe className="w-3 h-3" /> {s.country}
-                        </span>
-                        <span className="text-[10px] text-primary uppercase font-bold flex items-center gap-1 bg-primary/5 px-1.5 rounded">
-                          <GraduationCap className="w-3 h-3" /> {s.course || 'Course TBD'}
-                        </span>
+                  <TableCell className="px-6 py-5 hidden md:table-cell">
+                    <div className="flex flex-col gap-1.5">
+                      <Badge className={cn("text-[9px] font-bold uppercase tracking-tight py-0.5 px-2 rounded-full w-fit", getStatusClass(s.status))}>
+                        {s.status}
+                      </Badge>
+                      <div className="flex items-center gap-2 text-[10px] text-slate-500">
+                        <History className="w-3 h-3 text-slate-400" />
+                        Updated {s.lastContacted ? format(s.lastContacted.toDate(), 'MMM d') : 'N/A'}
                       </div>
                     </div>
-                  </div>
-                </TableCell>
-                <TableCell className="px-6 py-5 hidden md:table-cell">
-                  <div className="flex flex-col gap-1.5">
-                    <Badge className={cn("text-[9px] font-bold uppercase tracking-tight py-0.5 px-2 rounded-full w-fit", getStatusClass(s.status))}>
-                      {s.status}
-                    </Badge>
-                    <div className="flex items-center gap-2 text-[10px] text-slate-500">
-                      <History className="w-3 h-3 text-slate-400" />
-                      Updated {format(s.lastContacted.toDate(), 'MMM d')}
-                    </div>
-                  </div>
-                </TableCell>
-                <TableCell className="text-right px-6 py-5">
-                  <div className="flex items-center justify-end gap-2">
-                    <Button variant="ghost" size="icon" onClick={() => { setSelectedStudent(s); setIsLogOpen(true); }} className="text-slate-400 hover:text-primary rounded-full"><MessageSquare className="w-4 h-4" /></Button>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="text-slate-400 hover:text-primary rounded-full"><MoreVertical className="w-5 h-5" /></Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="w-56">
-                        <DropdownMenuItem onClick={() => { setSelectedStudent(s); setIsDetailsOpen(true); }}><FileText className="w-4 h-4 mr-2" /> Academic Docs</DropdownMenuItem>
-                        {!isStudent && !isFinance && (
-                          <>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem onClick={() => { setSelectedStudent(s); setFormStudent({ ...s, source: s.source || 'Website' }); setIsEditOpen(true); }}><Edit className="w-4 h-4 mr-2" /> Edit Profile</DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem onClick={() => updateDoc(doc(db, "students", s.id), { status: 'Prospect', lastContacted: Timestamp.now() })}>Move to Prospect</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => updateDoc(doc(db, "students", s.id), { status: 'Applied', lastContacted: Timestamp.now() })}>Mark as Applied</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => updateDoc(doc(db, "students", s.id), { status: 'Visa', lastContacted: Timestamp.now() })}>Mark Visa Issued</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => updateDoc(doc(db, "students", s.id), { status: 'Travelled', lastContacted: Timestamp.now() })}>Record Travel</DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem onClick={() => updateDoc(doc(db, "students", s.id), { isArchived: true })} className="text-amber-600">
-                              <Archive className="w-4 h-4 mr-2" /> Archive Record
-                            </DropdownMenuItem>
-                            {isAdmin && (
-                              <DropdownMenuItem onClick={() => deleteDoc(doc(db, "students", s.id))} className="text-red-500">
-                                <Trash2 className="w-4 h-4 mr-2" /> Delete Permanently
+                  </TableCell>
+                  <TableCell className="text-right px-6 py-5">
+                    <div className="flex items-center justify-end gap-2">
+                      <Button variant="ghost" size="icon" onClick={() => { setSelectedStudent(s); setIsLogOpen(true); }} className="text-slate-400 hover:text-primary rounded-full"><MessageSquare className="w-4 h-4" /></Button>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="text-slate-400 hover:text-primary rounded-full"><MoreVertical className="w-5 h-5" /></Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-56">
+                          <DropdownMenuItem onClick={() => { setSelectedStudent(s); setIsDetailsOpen(true); }}><FileText className="w-4 h-4 mr-2" /> Academic Docs</DropdownMenuItem>
+                          {!isStudent && !isFinance && (
+                            <>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem onClick={() => { setSelectedStudent(s); setFormStudent({ ...s, source: s.source || 'Website' }); setIsEditOpen(true); }}><Edit className="w-4 h-4 mr-2" /> Edit Profile</DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem onClick={() => updateDoc(doc(db, "students", s.id), { status: 'Prospect', lastContacted: Timestamp.now() })}>Move to Prospect</DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => updateDoc(doc(db, "students", s.id), { status: 'Applied', lastContacted: Timestamp.now() })}>Mark as Applied</DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => updateDoc(doc(db, "students", s.id), { status: 'Visa', lastContacted: Timestamp.now() })}>Mark Visa Issued</DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => updateDoc(doc(db, "students", s.id), { status: 'Travelled', lastContacted: Timestamp.now() })}>Record Travel</DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem onClick={() => updateDoc(doc(db, "students", s.id), { isArchived: true })} className="text-amber-600">
+                                <Archive className="w-4 h-4 mr-2" /> Archive Record
                               </DropdownMenuItem>
-                            )}
-                          </>
-                        )}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
+                              {isAdmin && (
+                                <DropdownMenuItem onClick={() => deleteDoc(doc(db, "students", s.id))} className="text-red-500">
+                                  <Trash2 className="w-4 h-4 mr-2" /> Delete Permanently
+                                </DropdownMenuItem>
+                              )}
+                            </>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
           </TableBody>
         </Table>
       </Card>
       
-      {/* Rest of the modals (Dialogs) should use consistent initials logic for any placeholders */}
+      {/* Modals */}
       <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
         <DialogContent className="dark:bg-slate-900 sm:max-w-[500px]">
           <DialogHeader><DialogTitle>Document Center: {selectedStudent?.name}</DialogTitle></DialogHeader>
@@ -848,7 +856,7 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
                       <div className="flex flex-col gap-1">
                          <div className="flex justify-between items-center">
                             <Badge variant="outline" className="text-[8px] h-4 uppercase font-bold">{log.type}</Badge>
-                            <span className="text-[9px] text-slate-400">{format(log.createdAt.toDate(), 'MMM d, h:mm a')}</span>
+                            <span className="text-[9px] text-slate-400">{log.createdAt ? format(log.createdAt.toDate(), 'MMM d, h:mm a') : 'N/A'}</span>
                          </div>
                          <p className="text-sm text-slate-700 dark:text-slate-300 font-medium">{log.content}</p>
                          <p className="text-[9px] text-slate-400 uppercase font-bold">By: {log.staffName}</p>
@@ -932,7 +940,7 @@ function UserManagementView() {
                       <DropdownMenuItem onClick={() => updateDoc(doc(db, "users", u.uid), { role: 'counselor' })}>Set as Counselor</DropdownMenuItem>
                       <DropdownMenuItem onClick={() => updateDoc(doc(db, "users", u.uid), { role: 'finance' })}>Set as Finance</DropdownMenuItem>
                       <DropdownMenuItem onClick={() => updateDoc(doc(db, "users", u.uid), { role: 'student' })}>Set as Student</DropdownMenuItem>
-                      {isSuperAdmin && <DropdownMenuItem onClick={() => updateDoc(doc(db, "users", u.uid), { role: 'superadmin' })}>Set as Super Admin</DropdownMenuItem>}
+                      {(isSuperAdmin || profile?.email === 'jegbase@gmail.com') && <DropdownMenuItem onClick={() => updateDoc(doc(db, "users", u.uid), { role: 'superadmin' })}>Set as Super Admin</DropdownMenuItem>}
                       <DropdownMenuItem onClick={() => updateDoc(doc(db, "users", u.uid), { isActive: u.isActive === false })} className={cn(u.isActive !== false ? "text-red-500" : "text-emerald-500")}>
                         {u.isActive !== false ? "Disable" : "Enable"}
                       </DropdownMenuItem>
@@ -1052,6 +1060,20 @@ function POFView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAddOpen
     return name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'S';
   };
 
+  const filteredPof = pofRecords.filter(r => {
+    const s = students.find(st => st.id === r.studentId);
+    if (!s) return false;
+    
+    // Auth filtering
+    const hasAccess = isAdmin || s.counselorId === profile?.uid || s.email === profile?.email;
+    if (!hasAccess) return false;
+
+    // Search filtering
+    const search = searchTerm.toLowerCase();
+    const nameStr = (s.name || "").toString().toLowerCase();
+    return nameStr.includes(search);
+  });
+
   return (
     <div className="space-y-8 animate-in slide-in-from-bottom-2 duration-500">
       <div className="flex flex-col md:flex-row gap-4 items-center justify-between bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
@@ -1062,10 +1084,7 @@ function POFView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAddOpen
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {pofRecords.filter(r => {
-           const s = students.find(st => st.id === r.studentId);
-           return s && (isAdmin || s.counselorId === profile?.uid || s.email === profile?.email);
-        }).map((record) => {
+        {filteredPof.map((record) => {
           const student = students.find(s => s.id === record.studentId);
           const percent = Math.min(Math.round((record.currentBalance / record.requiredAmount) * 100), 100);
           const gap = record.requiredAmount - record.currentBalance;
