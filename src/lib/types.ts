@@ -3,6 +3,11 @@ import { Timestamp } from "firebase/firestore";
 
 export type UserRole = 'admin' | 'counselor';
 
+export interface NotificationPrefs {
+  email: boolean;
+  inApp: boolean;
+}
+
 export interface StaffProfile {
   id: string;
   uid: string;
@@ -10,6 +15,9 @@ export interface StaffProfile {
   email: string;
   name: string;
   role: UserRole;
+  phoneNumber?: string;
+  photoURL?: string;
+  notifications?: NotificationPrefs;
   isActive?: boolean;
   createdAt: Timestamp;
 }
@@ -66,4 +74,30 @@ export interface POFRecord {
   updatedAt: Timestamp;
   currency?: 'GBP' | 'USD' | 'EUR' | 'CAD' | 'NGN';
   conversionRate?: number;
+}
+
+export interface AppConfig {
+  exchangeRates: {
+    USD: number;
+    GBP: number;
+    CAD: number;
+    EUR: number;
+  };
+  countries: {
+    [countryName: string]: string[]; // Array of mandatory document names
+  };
+  integrations: {
+    whatsappKey: string;
+    smtpKey: string;
+  };
+}
+
+export interface AuditLog {
+  id: string;
+  userId: string;
+  userName: string;
+  action: string;
+  targetId?: string;
+  timestamp: Timestamp;
+  details?: string;
 }

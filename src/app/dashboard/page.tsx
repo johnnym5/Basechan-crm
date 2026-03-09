@@ -14,10 +14,12 @@ import {
   where, 
   deleteDoc,
   getDocs,
-  arrayUnion
+  arrayUnion,
+  setDoc,
+  getDoc
 } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
-import { Student, POFRecord, POFStatus, StudentStatus, StaffProfile, InteractionLog } from "@/lib/types";
+import { Student, POFRecord, POFStatus, StudentStatus, StaffProfile, InteractionLog, AppConfig, AuditLog } from "@/lib/types";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { 
   Users, 
@@ -50,12 +52,16 @@ import {
   XCircle,
   Filter,
   CheckCircle,
-  DollarSign
+  DollarSign,
+  Smartphone,
+  Server,
+  Key
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { 
   Table, 
   TableBody, 
@@ -86,6 +92,12 @@ import {
   SelectTrigger, 
   SelectValue 
 } from "@/components/ui/select";
+import { 
+  Tabs, 
+  TabsContent, 
+  TabsList, 
+  TabsTrigger 
+} from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/context/AuthContext";
 import { useTab } from "@/context/TabContext";
@@ -352,9 +364,21 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
     });
   }, [isAdmin, profile]);
 
+  const createAuditLog = async (action: string, targetId?: string, details?: string) => {
+    if (!profile) return;
+    await addDoc(collection(db, "logs"), {
+      userId: profile.uid,
+      userName: profile.name,
+      action,
+      targetId,
+      details,
+      timestamp: Timestamp.now()
+    });
+  };
+
   const handleAddStudent = async () => {
     if (!newStudent.name || !newStudent.email) return;
-    await addDoc(collection(db, "students"), {
+    const docRef = await addDoc(collection(db, "students"), {
       ...newStudent,
       lastContacted: Timestamp.now(),
       counselorId: profile?.uid || "anonymous",
@@ -373,6 +397,9 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
         createdAt: Timestamp.now()
       }]
     });
+    
+    await createAuditLog("CREATE_STUDENT", docRef.id, `Lead captured for ${newStudent.name}`);
+    
     setIsAddOpen(false);
     setNewStudent({ name: "", email: "", country: "", status: "Prospect", source: "Instagram", course: "", cgpa: "" });
     toast({ title: "Lead Captured Successfully", description: "Academic checklist initialized." });
@@ -390,6 +417,9 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
         createdAt: Timestamp.now()
       })
     });
+    
+    await createAuditLog("UPDATE_STUDENT_STATUS", id, `Status moved to ${newStatus}`);
+    
     toast({ title: "Pipeline Updated", description: `Student status is now ${newStatus}` });
   };
 
@@ -406,6 +436,8 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
       timeline: arrayUnion(log),
       lastContacted: Timestamp.now()
     });
+    
+    await createAuditLog("ADD_STUDENT_LOG", selectedStudent.id, `Added ${newLog.type} log`);
     
     setNewLog({ type: 'Note', content: '' });
     setIsLogOpen(false);
@@ -445,6 +477,8 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    
+    createAuditLog("EXPORT_STUDENTS_CSV", undefined, `Exported ${filtered.length} students`);
   };
 
   return (
@@ -570,15 +604,15 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
         <DialogContent className="dark:bg-slate-custom sm:max-w-[500px]">
           <DialogHeader><DialogTitle>Document Center: {selectedStudent?.name}</DialogTitle></DialogHeader>
           <div className="py-4 space-y-4">
-            {selectedStudent?.documents?.map((doc, idx) => (
+            {selectedStudent?.documents?.map((docItem, idx) => (
               <div key={idx} className="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-100 dark:border-slate-800">
                 <div className="flex items-center gap-3">
                   <FileText className="w-5 h-5 text-slate-400" />
-                  <span className="text-sm font-bold text-slate-700 dark:text-slate-200">{doc.name}</span>
+                  <span className="text-sm font-bold text-slate-700 dark:text-slate-200">{docItem.name}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Badge className={cn("text-[9px]", doc.status === 'Verified' ? "bg-emerald-100 text-emerald-700" : doc.status === 'Rejected' ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-700")}>
-                    {doc.status}
+                  <Badge className={cn("text-[9px]", docItem.status === 'Verified' ? "bg-emerald-100 text-emerald-700" : docItem.status === 'Rejected' ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-700")}>
+                    {docItem.status}
                   </Badge>
                   <Button variant="ghost" size="icon" className="h-8 w-8 text-primary"><Filter className="w-3.5 h-3.5" /></Button>
                 </div>
@@ -666,9 +700,24 @@ function POFView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAddOpen
     return () => { unsubscribeStudents(); unsubscribePOF(); };
   }, [isAdmin, profile]);
 
+  const createAuditLog = async (action: string, targetId?: string, details?: string) => {
+    if (!profile) return;
+    await addDoc(collection(db, "logs"), {
+      userId: profile.uid,
+      userName: profile.name,
+      action,
+      targetId,
+      details,
+      timestamp: Timestamp.now()
+    });
+  };
+
   const handleAddPOF = async () => {
     if (!newPOF.studentId || newPOF.requiredAmount <= 0) return;
-    await addDoc(collection(db, "pof_records"), { ...newPOF, updatedAt: Timestamp.now() });
+    const docRef = await addDoc(collection(db, "pof_records"), { ...newPOF, updatedAt: Timestamp.now() });
+    
+    await createAuditLog("CREATE_POF_RECORD", docRef.id, `Initialized POF for student ${newPOF.studentId}`);
+    
     setIsAddOpen(false);
     setNewPOF({ studentId: "", requiredAmount: 0, currentBalance: 0, status: "Pending", currency: 'GBP' });
     toast({ title: "POF Record Initialized" });
@@ -1015,61 +1064,252 @@ function AnalyticsView() {
 
 function SettingsView({ handleLogout }: { handleLogout: () => void }) {
   const { profile, isAdmin } = useAuth();
-  const { setActiveTab } = useTab();
+  const { toast } = useToast();
+  const [isSaving, setIsSaving] = useState(false);
+  const [config, setConfig] = useState<AppConfig | null>(null);
+  const [logs, setLogs] = useState<AuditLog[]>([]);
+  
+  const [profileForm, setProfileForm] = useState({
+    name: profile?.name || "",
+    phoneNumber: profile?.phoneNumber || "",
+    photoURL: profile?.photoURL || "",
+    notifications: {
+      email: profile?.notifications?.email ?? true,
+      inApp: profile?.notifications?.inApp ?? true,
+    }
+  });
+
+  useEffect(() => {
+    if (isAdmin) {
+      const configRef = doc(db, "config", "meta_config");
+      getDoc(configRef).then(snap => {
+        if (snap.exists()) setConfig(snap.data() as AppConfig);
+      });
+
+      const logsQ = query(collection(db, "logs"), orderBy("timestamp", "desc"), where("timestamp", ">", Timestamp.fromDate(new Date(Date.now() - 7 * 24 * 60 * 60 * 1000))));
+      onSnapshot(logsQ, (snap) => {
+        setLogs(snap.docs.map(d => ({ id: d.id, ...d.data() })) as any);
+      });
+    }
+  }, [isAdmin]);
+
+  const handleSaveProfile = async () => {
+    if (!profile) return;
+    setIsSaving(true);
+    try {
+      await updateDoc(doc(db, "users", profile.uid), profileForm);
+      toast({ title: "Profile Synchronized", description: "Counselor preferences updated successfully." });
+    } catch (e: any) {
+      toast({ variant: "destructive", title: "Sync Failed", description: e.message });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleUpdateConfig = async (updatedConfig: Partial<AppConfig>) => {
+    if (!isAdmin) return;
+    const configRef = doc(db, "config", "meta_config");
+    await setDoc(configRef, updatedConfig, { merge: true });
+    toast({ title: "System Constants Updated" });
+  };
 
   return (
-    <div className="max-w-3xl mx-auto space-y-8 animate-in slide-in-from-bottom-2 duration-500">
-      <section className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
-        <div className="p-10 text-center border-b border-slate-100 dark:border-slate-800 bg-slate-50/30 dark:bg-slate-800/20">
-          <div className="h-28 w-28 rounded-3xl bg-secondary mx-auto flex items-center justify-center text-primary text-4xl font-bold border-4 border-white shadow-xl mb-6 transform -rotate-3 transition-transform hover:rotate-0">
-            {profile?.name?.charAt(0) || 'U'}
-          </div>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white uppercase tracking-tight leading-none mb-2">{profile?.name}</h2>
-          <Badge className="bg-primary/10 text-primary border-primary/20 uppercase font-bold text-[10px] tracking-widest px-4 py-1">
-            {profile?.role}
-          </Badge>
+    <div className="max-w-5xl mx-auto animate-in slide-in-from-bottom-2 duration-500 pb-12">
+      <div className="mb-8 flex items-center justify-between">
+        <div>
+          <h2 className="text-3xl font-bold tracking-tight uppercase">Settings & Terminal</h2>
+          <p className="text-slate-500 font-medium">Manage your profile and agency configurations.</p>
         </div>
-        <div className="p-8 space-y-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div className="flex items-center gap-5 text-slate-600 dark:text-slate-300 p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-800">
-              <div className="p-3 bg-white dark:bg-slate-900 rounded-xl shadow-sm text-primary"><Mail className="w-5 h-5" /></div>
-              <div className="text-sm">
-                <p className="text-[10px] font-bold uppercase text-slate-400 leading-none mb-1">Email Terminal</p>
-                <p className="font-bold text-slate-900 dark:text-white truncate">{profile?.email}</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-5 text-slate-600 dark:text-slate-300 p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-800">
-              <div className="p-3 bg-white dark:bg-slate-900 rounded-xl shadow-sm text-emerald-600"><CheckCircle2 className="w-5 h-5" /></div>
-              <div className="text-sm">
-                <p className="text-[10px] font-bold uppercase text-slate-400 leading-none mb-1">Authentication</p>
-                <p className="font-bold text-slate-900 dark:text-white">Active Personnel</p>
-              </div>
-            </div>
-          </div>
+        <Button variant="destructive" onClick={handleLogout} className="rounded-xl gap-2 font-bold uppercase text-xs h-11">
+          <LogOut className="w-4 h-4" /> Terminate Session
+        </Button>
+      </div>
 
-          <div className="space-y-4 pt-4">
-             <h3 className="text-sm font-bold text-slate-400 uppercase tracking-widest ml-1">Session Controls</h3>
-             <div className="grid grid-cols-1 gap-4">
-                {isAdmin && (
-                  <Button 
-                    variant="outline" 
-                    onClick={() => setActiveTab('admin')} 
-                    className="w-full border-primary/20 text-primary hover:bg-primary/5 uppercase font-bold text-[10px] tracking-widest h-14 rounded-2xl shadow-sm gap-4"
-                  >
-                    <ShieldCheck className="w-6 h-6" /> Management Terminal
-                  </Button>
-                )}
-                <Button 
-                  variant="destructive" 
-                  onClick={handleLogout} 
-                  className="w-full h-14 gap-4 text-sm font-bold uppercase tracking-widest rounded-2xl shadow-xl shadow-red-500/20"
-                >
-                  <LogOut className="w-6 h-6" /> Terminate Session
-                </Button>
-             </div>
+      <Tabs defaultValue="profile" className="space-y-6">
+        <TabsList className="bg-slate-100 dark:bg-slate-800 p-1 rounded-2xl h-14 w-fit">
+          <TabsTrigger value="profile" className="rounded-xl px-8 h-12 text-xs font-bold uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-sm">Profile</TabsTrigger>
+          {isAdmin && (
+            <>
+              <TabsTrigger value="system" className="rounded-xl px-8 h-12 text-xs font-bold uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:text-primary">System</TabsTrigger>
+              <TabsTrigger value="integrations" className="rounded-xl px-8 h-12 text-xs font-bold uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:text-primary">Integrations</TabsTrigger>
+              <TabsTrigger value="logs" className="rounded-xl px-8 h-12 text-xs font-bold uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:text-primary">Audit Logs</TabsTrigger>
+            </>
+          )}
+        </TabsList>
+
+        <TabsContent value="profile" className="space-y-6">
+          <Card className="rounded-2xl border-slate-200 dark:border-slate-800">
+            <CardHeader><CardTitle className="text-lg">Personnel Identity</CardTitle></CardHeader>
+            <CardContent className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <Label className="text-xs uppercase font-bold text-slate-500">Full Display Name</Label>
+                  <Input value={profileForm.name} onChange={e => setProfileForm({...profileForm, name: e.target.value})} className="rounded-xl h-11 bg-slate-50 dark:bg-slate-900" />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-xs uppercase font-bold text-slate-500">Contact Number</Label>
+                  <Input value={profileForm.phoneNumber} onChange={e => setProfileForm({...profileForm, phoneNumber: e.target.value})} className="rounded-xl h-11 bg-slate-50 dark:bg-slate-900" />
+                </div>
+                <div className="space-y-2 col-span-2">
+                  <Label className="text-xs uppercase font-bold text-slate-500">Photo/Avatar URL</Label>
+                  <Input value={profileForm.photoURL} onChange={e => setProfileForm({...profileForm, photoURL: e.target.value})} className="rounded-xl h-11 bg-slate-50 dark:bg-slate-900" />
+                </div>
+              </div>
+
+              <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
+                <h3 className="text-sm font-bold uppercase tracking-widest mb-4">Notification Terminal</h3>
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl">
+                    <div className="flex items-center gap-3">
+                      <Mail className="w-5 h-5 text-primary" />
+                      <div>
+                        <p className="text-sm font-bold">Email Alerts</p>
+                        <p className="text-xs text-slate-500">Receive lead status updates via email.</p>
+                      </div>
+                    </div>
+                    <Switch checked={profileForm.notifications.email} onCheckedChange={v => setProfileForm({...profileForm, notifications: {...profileForm.notifications, email: v}})} />
+                  </div>
+                  <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl">
+                    <div className="flex items-center gap-3">
+                      <Smartphone className="w-5 h-5 text-primary" />
+                      <div>
+                        <p className="text-sm font-bold">In-App Notifications</p>
+                        <p className="text-xs text-slate-500">Real-time alerts in the BSIhub terminal.</p>
+                      </div>
+                    </div>
+                    <Switch checked={profileForm.notifications.inApp} onCheckedChange={v => setProfileForm({...profileForm, notifications: {...profileForm.notifications, inApp: v}})} />
+                  </div>
+                </div>
+              </div>
+
+              <Button onClick={handleSaveProfile} disabled={isSaving} className="w-full h-12 font-bold uppercase text-xs rounded-xl bg-primary hover:bg-primary/90">
+                {isSaving ? "Saving..." : "Synchronize Profile"}
+              </Button>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="system" className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <Card className="rounded-2xl border-slate-200 dark:border-slate-800">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2"><DollarSign className="w-5 h-5 text-emerald-600" /> Currency Manager</CardTitle>
+                <CardDescription>Set exchange rates for POF calculations (Base: NGN).</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                 {['USD', 'GBP', 'CAD', 'EUR'].map(curr => (
+                   <div key={curr} className="flex items-center justify-between">
+                     <Label className="font-bold">{curr} Rate</Label>
+                     <div className="flex items-center gap-2">
+                       <span className="text-xs text-slate-400">₦</span>
+                       <Input 
+                        type="number" 
+                        className="w-32 h-9 rounded-lg" 
+                        value={config?.exchangeRates?.[curr as keyof AppConfig['exchangeRates']] || 0} 
+                        onChange={e => handleUpdateConfig({ exchangeRates: { ...config?.exchangeRates, [curr]: Number(e.target.value) } as any })}
+                       />
+                     </div>
+                   </div>
+                 ))}
+              </CardContent>
+            </Card>
+
+            <Card className="rounded-2xl border-slate-200 dark:border-slate-800">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2"><Globe className="w-5 h-5 text-primary" /> Document Matrix</CardTitle>
+                <CardDescription>Define required files per destination country.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                 <div className="space-y-4">
+                    {config?.countries ? Object.entries(config.countries).map(([country, docs]) => (
+                      <div key={country} className="p-3 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800">
+                        <div className="flex justify-between items-center mb-2">
+                          <span className="font-bold text-sm">{country}</span>
+                          <Button variant="ghost" size="sm" className="h-6 text-red-500 px-2 text-[10px]">Remove</Button>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {docs.map(d => <Badge key={d} variant="outline" className="text-[9px] uppercase font-bold">{d}</Badge>)}
+                        </div>
+                      </div>
+                    )) : <p className="text-center text-xs text-slate-400">No countries configured.</p>}
+                    <Button variant="outline" className="w-full rounded-xl border-dashed py-6 h-auto text-xs uppercase font-bold gap-2">
+                      <Plus className="w-4 h-4" /> Add New Region
+                    </Button>
+                 </div>
+              </CardContent>
+            </Card>
           </div>
-        </div>
-      </section>
+        </TabsContent>
+
+        <TabsContent value="integrations" className="space-y-6">
+          <Card className="rounded-2xl border-slate-200 dark:border-slate-800">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2"><Server className="w-5 h-5 text-primary" /> API & Third-Party Keys</CardTitle>
+              <CardDescription>Manage credentials for automated communication services.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="space-y-4">
+                <div className="grid gap-2">
+                  <Label className="text-xs font-bold uppercase text-slate-500">WhatsApp Business API Key</Label>
+                  <div className="relative">
+                    <Input type="password" value={config?.integrations?.whatsappKey || ""} onChange={e => handleUpdateConfig({ integrations: { ...config?.integrations, whatsappKey: e.target.value } as any })} className="rounded-xl h-11 pr-12 bg-slate-50 dark:bg-slate-900" />
+                    <Key className="absolute right-4 top-3 w-4 h-4 text-slate-400" />
+                  </div>
+                </div>
+                <div className="grid gap-2">
+                  <Label className="text-xs font-bold uppercase text-slate-500">SMTP Relay Credential</Label>
+                  <div className="relative">
+                    <Input type="password" value={config?.integrations?.smtpKey || ""} onChange={e => handleUpdateConfig({ integrations: { ...config?.integrations, smtpKey: e.target.value } as any })} className="rounded-xl h-11 pr-12 bg-slate-50 dark:bg-slate-900" />
+                    <Key className="absolute right-4 top-3 w-4 h-4 text-slate-400" />
+                  </div>
+                </div>
+              </div>
+              <div className="p-4 bg-amber-50 dark:bg-amber-900/10 rounded-2xl border border-amber-100 dark:border-amber-900/30 flex items-start gap-3">
+                <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                <p className="text-xs text-amber-800 dark:text-amber-200 font-medium">Keys are masked for security. Updates take effect immediately for all automated broadcasts.</p>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="logs" className="space-y-6">
+          <Card className="rounded-2xl border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
+            <Table>
+              <TableHeader className="bg-slate-50 dark:bg-slate-800/50">
+                <TableRow>
+                  <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4">Action</TableHead>
+                  <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4">Personnel</TableHead>
+                  <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4">Context</TableHead>
+                  <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4 text-right">Timestamp</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {logs.map((log) => (
+                  <TableRow key={log.id} className="hover:bg-slate-50/50 transition-colors">
+                    <TableCell className="px-6 py-4">
+                       <Badge variant="outline" className="text-[10px] uppercase font-bold border-primary/20 text-primary">{log.action}</Badge>
+                    </TableCell>
+                    <TableCell className="px-6 py-4">
+                       <p className="text-sm font-bold text-slate-900 dark:text-white">{log.userName}</p>
+                    </TableCell>
+                    <TableCell className="px-6 py-4">
+                       <p className="text-xs text-slate-500 italic max-w-xs truncate">{log.details || 'System event recorded'}</p>
+                    </TableCell>
+                    <TableCell className="px-6 py-4 text-right">
+                       <p className="text-xs font-medium text-slate-400">{format(log.timestamp.toDate(), 'MMM d, HH:mm')}</p>
+                    </TableCell>
+                  </TableRow>
+                ))}
+                {logs.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={4} className="h-32 text-center text-slate-400 text-sm">No recent activity found.</TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </Card>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
