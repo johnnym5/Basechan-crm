@@ -16,15 +16,12 @@ export interface UserProfile {
   name: string;
   role: UserRole;
   phoneNumber?: string;
-  photoURL?: string;
   notifications?: NotificationPrefs;
   isActive?: boolean;
   createdAt: Timestamp;
   studentId?: string; // Links a user of role 'student' to a student record
 }
 
-// Re-export StaffProfile as UserProfile for backward compatibility if needed, 
-// but preferred to use UserProfile.
 export type StaffProfile = UserProfile;
 
 export type StudentStatus = 'Prospect' | 'Applied' | 'Visa' | 'Travelled';

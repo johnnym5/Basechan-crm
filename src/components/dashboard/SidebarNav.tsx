@@ -10,7 +10,6 @@ import {
   Building2,
   Settings,
   ShieldCheck,
-  UserCircle,
   Users2
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -32,7 +31,7 @@ const navItems = [
 ];
 
 export function SidebarNav() {
-  const { profile, isAdmin, isSuperAdmin } = useAuth();
+  const { profile, isAdmin } = useAuth();
   const { activeTab, setActiveTab } = useTab();
 
   const handleLogout = () => {
@@ -43,6 +42,10 @@ export function SidebarNav() {
     if (item.adminOnly) return isAdmin;
     return true;
   });
+
+  const getInitials = (name: string) => {
+    return name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'U';
+  };
 
   return (
     <div className="hidden md:flex flex-col h-full bg-sidebar text-sidebar-foreground w-64 fixed left-0 top-0 z-40 border-r border-sidebar-border/30">
@@ -75,9 +78,6 @@ export function SidebarNav() {
             >
               <Icon className={cn("w-5 h-5 transition-transform duration-300 group-hover:scale-110", !isActive && "text-sidebar-foreground/60 group-hover:text-sidebar-accent-foreground")} />
               {item.name}
-              {isActive && (
-                <div className="absolute right-0 top-0 bottom-0 w-1 bg-white/20"></div>
-              )}
             </button>
           );
         })}
@@ -86,7 +86,7 @@ export function SidebarNav() {
       <div className="p-6 mt-auto border-t border-sidebar-border/30 bg-black/10">
         <div className="mb-8 flex items-center gap-4 p-2">
           <div className="w-11 h-11 rounded-2xl bg-secondary flex items-center justify-center text-sm font-bold text-primary shadow-xl border-2 border-white/10">
-            {profile?.name?.charAt(0) || 'U'}
+            {getInitials(profile?.name || 'User')}
           </div>
           <div className="overflow-hidden">
             <p className="text-sm font-bold truncate leading-none mb-1">{profile?.name || "User"}</p>
