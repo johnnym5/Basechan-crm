@@ -30,6 +30,14 @@ export interface InteractionLog {
   createdAt: Timestamp;
 }
 
+export interface PaymentMilestone {
+  id: string;
+  title: string;
+  amount: number;
+  status: 'Paid' | 'Pending';
+  date: Timestamp;
+}
+
 export interface Student {
   id: string;
   name: string;
@@ -39,11 +47,12 @@ export interface Student {
   country: string;
   counselorId: string;
   counselorName?: string;
-  source?: string;
+  source?: 'Instagram' | 'Referral' | 'Website' | 'Walk-in' | 'Facebook';
   course?: string;
   cgpa?: string;
   documents?: StudentDocument[];
   timeline?: InteractionLog[];
+  payments?: PaymentMilestone[];
 }
 
 export type POFStatus = 'Pending' | 'Verified';
@@ -55,6 +64,6 @@ export interface POFRecord {
   currentBalance: number;
   status: POFStatus;
   updatedAt: Timestamp;
-  currency?: string; // e.g., GBP, USD, CAD
+  currency?: 'GBP' | 'USD' | 'EUR' | 'CAD' | 'NGN';
   conversionRate?: number;
 }
