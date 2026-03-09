@@ -104,7 +104,7 @@ export default function DashboardPage() {
           </div>
           <div>
             <h1 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white uppercase">
-              {activeTab === 'overview' ? 'Basechan' : activeTab === 'pof' ? 'POF Manager' : activeTab.toUpperCase()}
+              {activeTab === 'overview' ? 'Basechan' : activeTab === 'pof' ? 'POF Manager' : activeTab === 'reports' ? 'Analytics' : activeTab.toUpperCase()}
             </h1>
             <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest leading-none">International Agency</p>
           </div>
@@ -121,14 +121,28 @@ export default function DashboardPage() {
               <Plus className="w-4 h-4" /> Add
             </Button>
           )}
-          {activeTab === 'overview' && (
-            <Button variant="ghost" size="icon" className="text-slate-400 hover:text-primary">
-              <Bell className="w-5 h-5" />
-            </Button>
-          )}
-          <div className="h-8 w-8 rounded-full bg-secondary flex items-center justify-center text-primary font-bold border-2 border-white shadow-sm">
-            {profile?.name?.charAt(0) || 'U'}
-          </div>
+          
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button className="h-8 w-8 rounded-full bg-secondary flex items-center justify-center text-primary font-bold border-2 border-white shadow-sm hover:scale-105 transition-transform">
+                {profile?.name?.charAt(0) || 'U'}
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuItem onClick={() => setActiveTab('settings')}>
+                <Settings className="w-4 h-4 mr-2" /> Settings
+              </DropdownMenuItem>
+              {isAdmin && (
+                <DropdownMenuItem onClick={() => setActiveTab('admin')}>
+                  <ShieldCheck className="w-4 h-4 mr-2" /> Admin Center
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem className="text-red-500" onClick={handleLogout}>
+                <LogOut className="w-4 h-4 mr-2" /> Sign Out
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </header>
 
@@ -192,7 +206,7 @@ function OverviewView() {
   }, [isAdmin, profile]);
 
   return (
-    <div className="p-4 space-y-6">
+    <div className="p-4 space-y-6 animate-in fade-in duration-500">
       <section className="flex items-center gap-4 bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
         <div className="h-16 w-16 rounded-full bg-primary/10 flex items-center justify-center text-primary">
           <Users className="w-8 h-8" />
@@ -240,12 +254,21 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
   const [newStudent, setNewStudent] = useState({ name: "", email: "", country: "", status: "Prospect" as StudentStatus });
 
   useEffect(() => {
+    // To avoid composite index errors on compound queries, we query without ordering 
+    // and sort client-side for non-admin users.
     const q = isAdmin 
       ? query(collection(db, "students"), orderBy("lastContacted", "desc"))
-      : query(collection(db, "students"), where("counselorId", "==", profile?.uid || ''), orderBy("lastContacted", "desc"));
+      : query(collection(db, "students"), where("counselorId", "==", profile?.uid || ''));
 
     return onSnapshot(q, (snapshot) => {
-      setStudents(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Student[]);
+      let data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Student[];
+      
+      // Client-side sort if Firestore index isn't available
+      if (!isAdmin) {
+        data.sort((a, b) => b.lastContacted.toMillis() - a.lastContacted.toMillis());
+      }
+      
+      setStudents(data);
     });
   }, [isAdmin, profile]);
 
@@ -282,7 +305,7 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
   );
 
   return (
-    <div className="p-4 space-y-4">
+    <div className="p-4 space-y-4 animate-in slide-in-from-bottom-2 duration-500">
       <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
         <DialogContent className="dark:bg-slate-custom dark:border-slate-800">
           <DialogHeader><DialogTitle>Create Student Profile</DialogTitle></DialogHeader>
@@ -297,12 +320,15 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
 
       <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
         <div className="p-3 border-b bg-slate-50/50 dark:bg-slate-800/50">
-          <Input 
-            placeholder="Search students..." 
-            className="bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 rounded-lg h-10"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Input 
+              placeholder="Search students..." 
+              className="pl-10 bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 rounded-lg h-10"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
         </div>
         <div className="overflow-x-auto">
           <Table>
@@ -347,6 +373,11 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
                   </TableCell>
                 </TableRow>
               ))}
+              {filtered.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={2} className="h-32 text-center text-slate-400">No records found.</TableCell>
+                </TableRow>
+              )}
             </TableBody>
           </Table>
         </div>
@@ -400,7 +431,7 @@ function POFView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAddOpen
   }, [pofRecords, students, searchTerm, isAdmin, profile]);
 
   return (
-    <div className="p-4 space-y-6">
+    <div className="p-4 space-y-6 animate-in slide-in-from-bottom-2 duration-500">
       <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
         <DialogContent className="dark:bg-slate-custom dark:border-slate-800">
           <DialogHeader><DialogTitle>Setup POF Tracker</DialogTitle></DialogHeader>
@@ -485,6 +516,12 @@ function POFView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAddOpen
             </Card>
           );
         })}
+        {filteredRecords.length === 0 && (
+          <div className="text-center py-12 text-slate-400">
+            <Wallet className="w-12 h-12 mx-auto mb-3 opacity-20" />
+            <p>No POF records found.</p>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -507,7 +544,7 @@ function AdminCenterView() {
   };
 
   return (
-    <div className="p-4 space-y-6">
+    <div className="p-4 space-y-6 animate-in slide-in-from-bottom-2 duration-500">
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-bold text-slate-900 dark:text-white uppercase tracking-tight">Staff Management</h3>
         <Badge variant="outline" className="bg-primary/5 border-primary/20 text-primary">ADMIN HUB</Badge>
@@ -591,7 +628,7 @@ function AnalyticsView() {
   }, [isAdmin, profile]);
 
   return (
-    <div className="p-4 space-y-6">
+    <div className="p-4 space-y-6 animate-in slide-in-from-bottom-2 duration-500">
       <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-xl p-6 shadow-sm">
         <div className="flex items-center justify-between mb-2">
           <p className="text-slate-500 text-xs font-bold uppercase tracking-widest">{isAdmin ? 'GLOBAL' : 'PERSONAL'} ENROLLMENT</p>
@@ -660,7 +697,7 @@ function SettingsView({ handleLogout }: { handleLogout: () => void }) {
   const { setActiveTab } = useTab();
 
   return (
-    <div className="p-4 space-y-6">
+    <div className="p-4 space-y-6 animate-in slide-in-from-bottom-2 duration-500">
       <section className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
         <div className="p-6 text-center border-b border-slate-100 dark:border-slate-800">
           <div className="h-20 w-20 rounded-full bg-secondary mx-auto flex items-center justify-center text-primary text-3xl font-bold border-4 border-white shadow-lg mb-4">
