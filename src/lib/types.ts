@@ -61,6 +61,7 @@ export interface Student {
   documents?: StudentDocument[];
   timeline?: InteractionLog[];
   payments?: PaymentMilestone[];
+  isArchived?: boolean;
 }
 
 export type POFStatus = 'Pending' | 'Verified';
@@ -101,6 +102,10 @@ export interface AppConfig {
   integrations: {
     whatsappKey: string;
     smtpKey: string;
+  };
+  commissionRates?: {
+    serviceFee: number;
+    visaSuccessFee: number;
   };
 }
 

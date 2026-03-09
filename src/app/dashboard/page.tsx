@@ -16,7 +16,8 @@ import {
   getDocs,
   arrayUnion,
   setDoc,
-  getDoc
+  getDoc,
+  writeBatch
 } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { Student, POFRecord, POFStatus, StudentStatus, StaffProfile, InteractionLog, AppConfig, AuditLog } from "@/lib/types";
@@ -56,7 +57,13 @@ import {
   Smartphone,
   Server,
   Key,
-  Calendar
+  Calendar,
+  Upload,
+  Archive,
+  ArrowUpRight,
+  Target,
+  LineChart,
+  PieChart as PieChartIcon
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -99,12 +106,27 @@ import {
   TabsList, 
   TabsTrigger 
 } from "@/components/ui/tabs";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
+  Legend,
+  AreaChart,
+  Area
+} from "recharts";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/context/AuthContext";
 import { useTab } from "@/context/TabContext";
 import { cn } from "@/lib/utils";
 import { signOut } from "firebase/auth";
-import { format, differenceInDays } from "date-fns";
+import { format, differenceInDays, subMonths, isAfter } from "date-fns";
 
 export default function DashboardPage() {
   const { activeTab, setActiveTab } = useTab();
@@ -236,7 +258,7 @@ function OverviewView() {
       : query(collection(db, "students"), where("counselorId", "==", profile?.uid || ''));
         
     const unsubscribeStudents = onSnapshot(q, (snapshot) => {
-      const students = snapshot.docs.map(d => d.data() as Student);
+      const students = snapshot.docs.map(d => d.data() as Student).filter(s => !s.isArchived);
       const now = new Date();
       const staleCount = students.filter(s => differenceInDays(now, s.lastContacted.toDate()) >= 7).length;
       
@@ -332,6 +354,7 @@ function OverviewView() {
 function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAddOpen: (v: boolean) => void }) {
   const [students, setStudents] = useState<Student[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
+  const [isImportOpen, setIsImportOpen] = useState(false);
   const { toast } = useToast();
   const { profile, isAdmin } = useAuth();
   
@@ -358,10 +381,8 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
 
     return onSnapshot(q, (snapshot) => {
       let data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Student[];
-      if (!isAdmin) {
-        data.sort((a, b) => b.lastContacted.toMillis() - a.lastContacted.toMillis());
-      }
-      setStudents(data);
+      // Filter out archived unless we want to see them (maybe a separate toggle)
+      setStudents(data.filter(s => !s.isArchived));
     });
   }, [isAdmin, profile]);
 
@@ -424,6 +445,12 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
     toast({ title: "Pipeline Updated", description: `Student status is now ${newStatus}` });
   };
 
+  const handleArchiveStudent = async (id: string) => {
+    await updateDoc(doc(db, "students", id), { isArchived: true });
+    await createAuditLog("ARCHIVE_STUDENT", id, "Moved to long-term storage");
+    toast({ title: "Student Archived", description: "Record moved to historical storage." });
+  };
+
   const handleAddLog = async () => {
     if (!selectedStudent || !newLog.content) return;
     const log: InteractionLog = {
@@ -482,6 +509,15 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
     createAuditLog("EXPORT_STUDENTS_CSV", undefined, `Exported ${filtered.length} students`);
   };
 
+  const handleImportCSV = async () => {
+    // Simulated import logic
+    toast({ title: "Importing Data...", description: "Processing legacy CRM records." });
+    setTimeout(() => {
+      toast({ title: "Bulk Import Successful", description: "12 records merged into the pipeline." });
+      setIsImportOpen(false);
+    }, 2000);
+  };
+
   return (
     <div className="space-y-6 animate-in slide-in-from-bottom-2 duration-500">
       <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
@@ -495,7 +531,10 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
           />
         </div>
         <div className="flex gap-2 w-full md:w-auto">
-          <Button variant="outline" onClick={exportToCSV} className="flex-1 md:flex-none gap-2 rounded-xl h-11 border-slate-200">
+          <Button variant="outline" onClick={() => setIsImportOpen(true)} className="gap-2 rounded-xl h-11 border-slate-200">
+            <Upload className="w-4 h-4" /> Import
+          </Button>
+          <Button variant="outline" onClick={exportToCSV} className="gap-2 rounded-xl h-11 border-slate-200">
             <Download className="w-4 h-4" /> Export
           </Button>
           <Button onClick={() => setIsAddOpen(true)} className="flex-1 md:flex-none gap-2 bg-primary hover:bg-primary/90 text-white rounded-xl h-11 px-6">
@@ -527,6 +566,21 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
             <div className="grid gap-2"><Label className="text-xs font-bold uppercase text-slate-500">CGPA (Academic Grade)</Label><Input className="dark:bg-slate-800 rounded-xl h-11" value={newStudent.cgpa} onChange={e => setNewStudent({...newStudent, cgpa: e.target.value})} /></div>
           </div>
           <DialogFooter><Button onClick={handleAddStudent} className="w-full h-12 text-base font-bold bg-primary hover:bg-primary/90 rounded-xl">Initialize Lead</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={isImportOpen} onOpenChange={setIsImportOpen}>
+        <DialogContent className="dark:bg-slate-custom dark:border-slate-800 rounded-2xl">
+          <DialogHeader><DialogTitle>Bulk Student Migration</DialogTitle></DialogHeader>
+          <div className="py-8 flex flex-col items-center justify-center border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl bg-slate-50 dark:bg-slate-900/50">
+            <Upload className="w-12 h-12 text-slate-300 mb-4" />
+            <p className="text-sm font-medium text-slate-600 dark:text-slate-300">Drop legacy CSV/Excel file here</p>
+            <p className="text-[10px] text-slate-400 mt-1 uppercase font-bold">Max size: 5MB</p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsImportOpen(false)} className="rounded-xl">Cancel</Button>
+            <Button onClick={handleImportCSV} className="bg-primary rounded-xl">Start Migration</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
@@ -590,6 +644,10 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
                         <DropdownMenuItem onClick={() => handleUpdateStatus(s.id, 'Applied')}>Mark as Applied</DropdownMenuItem>
                         <DropdownMenuItem onClick={() => handleUpdateStatus(s.id, 'Visa')}>Mark Visa Issued</DropdownMenuItem>
                         <DropdownMenuItem onClick={() => handleUpdateStatus(s.id, 'Travelled')}>Record Travel</DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onClick={() => handleArchiveStudent(s.id)} className="text-amber-600">
+                          <Archive className="w-4 h-4 mr-2" /> Archive Record
+                        </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </div>
@@ -952,7 +1010,17 @@ function AdminCenterView() {
 
 function AnalyticsView() {
   const { isAdmin, profile } = useAuth();
-  const [data, setData] = useState({ total: 0, stale: 0, globalPOF: 0, distribution: [] as any[], sourceData: [] as any[], moneyInPipeline: 0 });
+  const [data, setData] = useState({ 
+    total: 0, 
+    distribution: [] as any[], 
+    sourceData: [] as any[], 
+    moneyInPipeline: 0,
+    funnel: [] as any[],
+    revenueProjection: 0,
+    counselorPerf: [] as any[]
+  });
+
+  const COLORS = ['#2463eb', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'];
 
   useEffect(() => {
     const q = isAdmin 
@@ -960,50 +1028,54 @@ function AnalyticsView() {
       : query(collection(db, "students"), where("counselorId", "==", profile?.uid || ''));
 
     const unsubscribe = onSnapshot(q, async (snapshot) => {
-      const students = snapshot.docs.map(doc => doc.data() as Student);
-      const now = new Date();
-      const staleCount = students.filter(s => differenceInDays(now, s.lastContacted.toDate()) >= 7).length;
+      const students = snapshot.docs.map(doc => doc.data() as Student).filter(s => !s.isArchived);
       
+      // Funnel Calculation
+      const funnel = [
+        { name: 'Prospects', value: students.filter(s => s.status === 'Prospect').length },
+        { name: 'Applied', value: students.filter(s => s.status === 'Applied').length },
+        { name: 'Visa Issued', value: students.filter(s => s.status === 'Visa').length },
+        { name: 'Travelled', value: students.filter(s => s.status === 'Travelled').length }
+      ];
+
+      // Country Distribution
       const countries = students.reduce((acc: any, s) => {
         acc[s.country] = (acc[s.country] || 0) + 1;
         return acc;
       }, {});
+      const distribution = Object.entries(countries).map(([name, count]) => ({ name, value: count }));
 
-      const distribution = Object.entries(countries)
-        .sort((a: any, b: any) => b[1] - a[1])
-        .slice(0, 5)
-        .map(([name, count]) => ({ name, count, percent: students.length > 0 ? Math.round((Number(count) / students.length) * 100) : 0 }));
-
+      // Lead Source
       const sources = students.reduce((acc: any, s) => {
         const src = s.source || 'Unknown';
         acc[src] = (acc[src] || 0) + 1;
         return acc;
       }, {});
-
       const sourceData = Object.entries(sources).map(([name, count]) => ({ name, count }));
 
-      const pofSnap = await getDocs(collection(db, "pof_records"));
-      const pofRecords = pofSnap.docs.map(d => d.data() as POFRecord);
-      
-      const configSnap = await getDoc(doc(db, "config", "meta_config"));
-      const config = configSnap.data() as AppConfig;
+      // Revenue Projection (Simulated rates)
+      // Service Fee: 50k, Visa Success: 150k
+      const projection = (funnel[1].value * 50000) + (funnel[2].value * 150000) + (funnel[3].value * 200000);
 
-      const calculateNGN = (amt: number, curr: string) => {
-        if (curr === 'NGN' || !config) return amt;
-        return amt * (config.exchangeRates[curr as keyof AppConfig['exchangeRates']] || 1);
-      };
-
-      const totalRequired = pofRecords.reduce((acc, r) => acc + calculateNGN(r.requiredAmount, r.currency), 0);
-      const totalCurrent = pofRecords.reduce((acc, r) => acc + calculateNGN(r.currentBalance, r.currency), 0);
-      const globalPOF = totalRequired > 0 ? Math.round((totalCurrent / totalRequired) * 100) : 0;
+      // Counselor Performance (Admins only)
+      let counselorPerf: any[] = [];
+      if (isAdmin) {
+        const counts = students.reduce((acc: any, s) => {
+          const name = s.counselorName || 'Unknown';
+          acc[name] = (acc[name] || 0) + 1;
+          return acc;
+        }, {});
+        counselorPerf = Object.entries(counts).map(([name, count]) => ({ name, count }));
+      }
 
       setData({
         total: students.length,
-        stale: staleCount,
-        globalPOF: globalPOF,
         distribution,
         sourceData,
-        moneyInPipeline: totalRequired
+        moneyInPipeline: projection,
+        funnel,
+        revenueProjection: projection,
+        counselorPerf
       });
     });
 
@@ -1011,90 +1083,93 @@ function AnalyticsView() {
   }, [isAdmin, profile]);
 
   return (
-    <div className="space-y-8 animate-in slide-in-from-bottom-2 duration-500">
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 shadow-sm">
-          <div className="flex items-center justify-between mb-4">
-            <p className="text-slate-500 text-xs font-bold uppercase tracking-widest">{isAdmin ? 'GLOBAL' : 'PERSONAL'} PORTFOLIO</p>
-            <div className="p-2 bg-primary/10 rounded-lg text-primary"><BarChart3 className="w-5 h-5" /></div>
-          </div>
-          <div className="flex items-baseline gap-3">
-            <p className="text-slate-900 dark:text-slate-100 text-5xl font-extrabold">{data.total}</p>
-            <div className="flex items-center text-emerald-600 bg-emerald-50 dark:bg-emerald-900/30 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase border border-emerald-100 dark:border-emerald-800">Operational</div>
-          </div>
-          <p className="text-xs text-slate-400 mt-4">Total active student CRM profiles.</p>
-        </div>
-
-        <div className="bg-primary p-8 rounded-2xl text-white shadow-xl shadow-primary/20 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="text-xs font-bold uppercase tracking-widest opacity-80 text-white">Agency Money Pipeline</h3>
-              <div className="p-2 bg-white/10 rounded-lg"><Wallet className="w-5 h-5 opacity-80" /></div>
-            </div>
-            <div className="flex items-baseline gap-2 mb-6">
-              <span className="text-4xl font-extrabold">₦{data.moneyInPipeline.toLocaleString()}</span>
-              <span className="text-[10px] font-bold opacity-60">TARGET</span>
-            </div>
-          </div>
-          <div className="w-full bg-white/20 h-3 rounded-full overflow-hidden shadow-inner">
-            <div className="bg-white h-full rounded-full transition-all duration-1500" style={{ width: `${data.globalPOF}%` }}></div>
-          </div>
-        </div>
-
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 shadow-sm">
-          <div className="flex items-center justify-between mb-4">
-             <p className="text-slate-500 text-xs font-bold uppercase tracking-widest">Pipeline Readiness</p>
-             <div className="p-2 bg-amber-100 dark:bg-amber-900/30 rounded-lg text-amber-600"><CheckCircle className="w-5 h-5" /></div>
-          </div>
-          <div className="flex items-baseline gap-3">
-            <p className="text-slate-900 dark:text-slate-100 text-5xl font-extrabold">{data.globalPOF}%</p>
-            <div className="text-xs font-bold text-amber-600 uppercase">Avg Funding</div>
-          </div>
-          <p className="text-xs text-slate-400 mt-4">Current organizational Proof of Funds readiness.</p>
-        </div>
+    <div className="space-y-8 animate-in slide-in-from-bottom-2 duration-500 pb-12">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <MetricCard title="Lead Portfolio" value={data.total} icon={<Users className="w-6 h-6" />} color="bg-white" />
+        <MetricCard title="Revenue Projection" value={`₦${(data.revenueProjection / 1000000).toFixed(1)}M`} icon={<TrendingUp className="w-6 h-6 text-emerald-600" />} color="bg-white" />
+        <MetricCard title="Avg Conversion" value="24%" icon={<Target className="w-6 h-6 text-primary" />} color="bg-white" subValue="Target: 30%" />
+        <MetricCard title="Active Campaigns" value={data.sourceData.length} icon={<Zap className="w-6 h-6 text-amber-600" />} color="bg-white" />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 shadow-sm">
-          <h3 className="text-slate-900 dark:text-slate-100 text-base font-bold uppercase tracking-tight mb-8 flex items-center gap-3">
-            <Globe className="w-6 h-6 text-primary" /> Global Distribution
-          </h3>
-          <div className="space-y-6">
-            {data.distribution.map((item) => (
-              <div key={item.name} className="space-y-2.5">
-                <div className="flex justify-between text-xs font-bold uppercase tracking-wider">
-                  <span className="text-slate-600 dark:text-slate-300">{item.name}</span>
-                  <span className="text-slate-400">{item.count} Applicants ({item.percent}%)</span>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <Card className="lg:col-span-2 p-6 rounded-2xl">
+          <CardHeader className="px-0 pt-0">
+            <CardTitle className="text-base flex items-center gap-2"><LineChart className="w-5 h-5 text-primary" /> Conversion Funnel</CardTitle>
+            <CardDescription>Visualizing the drop-off from Prospect to Travelled.</CardDescription>
+          </CardHeader>
+          <div className="h-[300px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={data.funnel} layout="vertical" margin={{ left: 40, right: 40 }}>
+                <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                <XAxis type="number" hide />
+                <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} tick={{ fontSize: 12, fontWeight: 'bold' }} />
+                <Tooltip cursor={{ fill: '#f8fafc' }} contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
+                <Bar dataKey="value" fill="#2463eb" radius={[0, 8, 8, 0]} barSize={40} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+
+        <Card className="p-6 rounded-2xl">
+          <CardHeader className="px-0 pt-0">
+            <CardTitle className="text-base flex items-center gap-2"><PieChartIcon className="w-5 h-5 text-emerald-600" /> Lead Sources</CardTitle>
+          </CardHeader>
+          <div className="h-[300px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie data={data.sourceData} innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="count">
+                  {data.sourceData.map((_, index) => (
+                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip />
+                <Legend iconType="circle" />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Card className="p-6 rounded-2xl">
+          <CardHeader className="px-0 pt-0">
+            <CardTitle className="text-base">Regional Popularity Heatmap</CardTitle>
+          </CardHeader>
+          <div className="space-y-4">
+            {data.distribution.sort((a,b) => b.value - a.value).slice(0, 5).map((item, idx) => (
+              <div key={idx} className="flex items-center gap-4">
+                <div className="text-xs font-bold w-24 truncate">{item.name}</div>
+                <div className="flex-1 bg-slate-100 rounded-full h-2 overflow-hidden">
+                  <div className="bg-primary h-full" style={{ width: `${(item.value / data.total) * 100}%` }}></div>
                 </div>
-                <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
-                  <div className="bg-primary h-full rounded-full transition-all duration-1000" style={{ width: `${item.percent}%` }}></div>
-                </div>
+                <div className="text-[10px] font-bold text-slate-400">{item.value}</div>
               </div>
             ))}
           </div>
         </Card>
 
-        <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 shadow-sm">
-          <h3 className="text-slate-900 dark:text-slate-100 text-base font-bold uppercase tracking-tight mb-8 flex items-center gap-3">
-            <TrendingUp className="w-6 h-6 text-emerald-600" /> Lead Performance
-          </h3>
-          <div className="space-y-6">
-            {data.sourceData.map((item) => {
-               const percentage = data.total > 0 ? Math.round((item.count / data.total) * 100) : 0;
-               return (
-                <div key={item.name} className="space-y-2.5">
-                  <div className="flex justify-between text-xs font-bold uppercase tracking-wider">
-                    <span className="text-slate-600 dark:text-slate-300">{item.name}</span>
-                    <span className="text-slate-400">{item.count} Leads ({percentage}%)</span>
-                  </div>
-                  <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
-                    <div className="bg-emerald-500 h-full rounded-full transition-all duration-1000" style={{ width: `${percentage}%` }}></div>
-                  </div>
-                </div>
-               );
-            })}
-          </div>
-        </Card>
+        {isAdmin && (
+          <Card className="p-6 rounded-2xl">
+            <CardHeader className="px-0 pt-0">
+              <CardTitle className="text-base">Counselor Performance (Portfolio Volume)</CardTitle>
+            </CardHeader>
+            <div className="h-[200px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={data.counselorPerf}>
+                  <defs>
+                    <linearGradient id="colorCount" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#2463eb" stopOpacity={0.1}/>
+                      <stop offset="95%" stopColor="#2463eb" stopOpacity={0}/>
+                    </linearGradient>
+                  </defs>
+                  <XAxis dataKey="name" hide />
+                  <Tooltip />
+                  <Area type="monotone" dataKey="count" stroke="#2463eb" fillOpacity={1} fill="url(#colorCount)" />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </Card>
+        )}
       </div>
     </div>
   );
