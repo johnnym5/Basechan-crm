@@ -22,25 +22,16 @@ import {
   LayoutDashboard, 
   Search,
   CheckCircle2,
-  TrendingUp,
   Wallet,
-  Globe,
   Plus,
   MoreVertical,
-  FileText,
-  PieChart,
-  MapPin,
-  PlusCircle,
   Settings,
   LogOut,
   BarChart3,
   Bell,
-  AlertTriangle,
   Zap,
   Mail,
-  Calendar,
-  Filter,
-  Download
+  MapPin
 } from "lucide-react";
 import { format } from "date-fns";
 import { Badge } from "@/components/ui/badge";
@@ -64,27 +55,15 @@ import {
   DialogTrigger,
   DialogFooter
 } from "@/components/ui/dialog";
-import { 
-  Select, 
-  SelectContent, 
-  SelectItem, 
-  SelectTrigger, 
-  SelectValue 
-} from "@/components/ui/select";
-import { 
-  DropdownMenu, 
-  DropdownMenuContent, 
-  DropdownMenuItem, 
-  DropdownMenuTrigger 
-} from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/context/AuthContext";
+import { useTab } from "@/context/TabContext";
 import { cn } from "@/lib/utils";
 import { signOut } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 
 export default function DashboardPage() {
-  const [activeTab, setActiveTab] = useState("overview");
+  const { activeTab, setActiveTab } = useTab();
   const { profile } = useAuth();
 
   const handleLogout = () => {
@@ -159,7 +138,6 @@ function OverviewView() {
   const [metrics, setMetrics] = useState({
     totalStudents: 0,
     visaApproved: 0,
-    pendingTasks: 42,
     destinations: 0
   });
 
@@ -169,12 +147,11 @@ function OverviewView() {
       const students = studentSnap.docs.map(d => d.data());
       const uniqueCountries = new Set(students.map(s => s.country)).size;
 
-      setMetrics(prev => ({
-        ...prev,
+      setMetrics({
         totalStudents: students.length,
         visaApproved: students.filter(s => s.status === 'Visa' || s.status === 'Travelled').length,
         destinations: uniqueCountries
-      }));
+      });
     };
     fetchData();
   }, []);
@@ -322,7 +299,6 @@ function POFView() {
   const [pofRecords, setPofRecords] = useState<any[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
-  const [filter, setFilter] = useState<"All" | POFStatus>("All");
 
   useEffect(() => {
     getDocs(collection(db, "students")).then(snap => setStudents(snap.docs.map(d => ({ id: d.id, ...d.data() })) as Student[]));
@@ -335,12 +311,10 @@ function POFView() {
   const filteredRecords = useMemo(() => {
     return pofRecords.filter(record => {
       const student = students.find(s => s.id === record.studentId);
-      const matchesSearch = student?.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-                           student?.country.toLowerCase().includes(searchTerm.toLowerCase());
-      const matchesFilter = filter === "All" || record.status === filter;
-      return matchesSearch && matchesFilter;
+      return student?.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+             student?.country.toLowerCase().includes(searchTerm.toLowerCase());
     });
-  }, [pofRecords, students, searchTerm, filter]);
+  }, [pofRecords, students, searchTerm]);
 
   return (
     <div className="p-4 space-y-6">
@@ -356,12 +330,6 @@ function POFView() {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
-        </div>
-        
-        <div className="flex gap-4 overflow-x-auto scrollbar-hide">
-          <button onClick={() => setFilter("All")} className={cn("pb-2 px-1 text-xs font-bold uppercase transition-all", filter === "All" ? "border-b-2 border-primary text-primary" : "text-slate-400")}>All</button>
-          <button onClick={() => setFilter("Pending")} className={cn("pb-2 px-1 text-xs font-bold uppercase transition-all", filter === "Pending" ? "border-b-2 border-primary text-primary" : "text-slate-400")}>Pending</button>
-          <button onClick={() => setFilter("Verified")} className={cn("pb-2 px-1 text-xs font-bold uppercase transition-all", filter === "Verified" ? "border-b-2 border-primary text-primary" : "text-slate-400")}>Verified</button>
         </div>
       </div>
 
@@ -436,7 +404,7 @@ function AnalyticsView() {
       <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-xl p-6 shadow-sm">
         <div className="flex items-center justify-between mb-2">
           <p className="text-slate-500 text-xs font-bold uppercase tracking-widest">Global Enrollment</p>
-          <span className="material-symbols-outlined text-primary">group</span>
+          <BarChart3 className="w-5 h-5 text-primary" />
         </div>
         <div className="flex items-baseline gap-3">
           <p className="text-slate-900 dark:text-slate-100 text-4xl font-extrabold">{data.total}</p>
@@ -457,10 +425,6 @@ function AnalyticsView() {
             <span className="text-3xl font-bold text-slate-900 dark:text-white">{data.readiness}%</span>
             <span className="text-[10px] text-slate-500 font-bold uppercase tracking-tighter">Target</span>
           </div>
-        </div>
-        <div className="mt-8 grid grid-cols-2 gap-4 border-t border-slate-100 dark:border-slate-800 pt-6">
-          <div><p className="text-[10px] text-slate-400 font-bold uppercase mb-1">Processed</p><p className="text-base font-bold text-slate-900 dark:text-white">{data.completed}</p></div>
-          <div className="border-l border-slate-100 dark:border-slate-800"><p className="text-[10px] text-slate-400 font-bold uppercase mb-1">Prospects</p><p className="text-base font-bold text-slate-900 dark:text-white">{data.pending}</p></div>
         </div>
       </div>
     </div>
@@ -488,13 +452,6 @@ function SettingsView({ handleLogout }: { handleLogout: () => void }) {
               <p className="font-medium">{profile?.email}</p>
             </div>
           </div>
-          <div className="flex items-center gap-4 text-slate-600 dark:text-slate-300">
-            <Users className="w-5 h-5 text-slate-400" />
-            <div className="text-sm">
-              <p className="text-[10px] font-bold uppercase text-slate-400 leading-none">Username</p>
-              <p className="font-medium">{profile?.username}</p>
-            </div>
-          </div>
         </div>
       </section>
 
@@ -514,7 +471,7 @@ function MetricCard({ title, value, icon, color }: any) {
     <div className={cn("p-5 rounded-xl shadow-sm flex flex-col justify-between h-32 transition-all border", color === 'bg-primary text-white' ? "border-transparent" : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900")}>
       <div className="flex justify-between items-start">
         <div className={cn("p-2 rounded-lg", color === 'bg-primary text-white' ? "bg-white/10" : "bg-slate-100 dark:bg-slate-800")}>{icon}</div>
-        <Badge variant="outline" className="text-[9px] border-slate-200 dark:border-slate-800 uppercase tracking-tighter">Live Data</Badge>
+        <Badge variant="outline" className="text-[9px] border-slate-200 dark:border-slate-800 uppercase tracking-tighter">Live</Badge>
       </div>
       <div>
         <div className="text-2xl font-bold">{value}</div>

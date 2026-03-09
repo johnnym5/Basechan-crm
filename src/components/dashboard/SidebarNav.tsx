@@ -1,3 +1,4 @@
+
 "use client";
 
 import { 
@@ -7,13 +8,13 @@ import {
   LogOut, 
   FileText,
   Building2,
-  PieChart,
   Settings
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { auth } from "@/lib/firebase";
 import { signOut } from "firebase/auth";
 import { useAuth } from "@/context/AuthContext";
+import { useTab } from "@/context/TabContext";
 import { Button } from "@/components/ui/button";
 
 const navItems = [
@@ -21,22 +22,19 @@ const navItems = [
   { id: "students", name: "Student CRM", icon: Users },
   { id: "pof", name: "POF Tracker", icon: WalletCards },
   { id: "reports", name: "Reports", icon: FileText },
+  { id: "settings", name: "Settings", icon: Settings },
 ];
 
-interface SidebarNavProps {
-  activeTab: string;
-  onTabChange: (id: string) => void;
-}
-
-export function SidebarNav({ activeTab, onTabChange }: SidebarNavProps) {
+export function SidebarNav() {
   const { profile } = useAuth();
+  const { activeTab, setActiveTab } = useTab();
 
   const handleLogout = () => {
     signOut(auth);
   };
 
   return (
-    <div className="hidden md:flex flex-col h-full bg-sidebar text-sidebar-foreground w-64 fixed left-0 top-0 z-40">
+    <div className="hidden md:flex flex-col h-full bg-sidebar text-sidebar-foreground w-64 fixed left-0 top-0 z-40 border-r border-sidebar-border/30">
       <div className="p-6 flex items-center gap-3">
         <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shadow-lg border border-white/10">
           <Building2 className="text-secondary w-6 h-6" />
@@ -55,9 +53,9 @@ export function SidebarNav({ activeTab, onTabChange }: SidebarNavProps) {
           return (
             <button
               key={item.id}
-              onClick={() => onTabChange(item.id)}
+              onClick={() => setActiveTab(item.id)}
               className={cn(
-                "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-bsi group uppercase tracking-tighter",
+                "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all duration-200 group uppercase tracking-tighter",
                 isActive 
                   ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-lg shadow-primary/20" 
                   : "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground opacity-60 hover:opacity-100"

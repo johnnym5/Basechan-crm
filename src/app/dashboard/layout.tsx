@@ -1,9 +1,12 @@
+
 "use client";
 
-import { AuthProvider, useAuth } from "@/context/AuthContext";
+import { AuthProvider } from "@/context/AuthContext";
+import { TabProvider } from "@/context/TabContext";
 import { SidebarNav } from "@/components/dashboard/SidebarNav";
+import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 
 function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -28,8 +31,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen flex bg-slate-50">
-      {/* Desktop Sidebar is hidden on mobile via CSS classes inside SidebarNav */}
-      <SidebarNav activeTab="overview" onTabChange={() => {}} /> 
+      <SidebarNav /> 
       <div className="flex-1 flex flex-col md:ml-64 relative">
         {children}
       </div>
@@ -40,7 +42,9 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
     <AuthProvider>
-      <DashboardLayoutContent>{children}</DashboardLayoutContent>
+      <TabProvider>
+        <DashboardLayoutContent>{children}</DashboardLayoutContent>
+      </TabProvider>
     </AuthProvider>
   );
 }
