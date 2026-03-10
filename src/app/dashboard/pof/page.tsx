@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useMemo, useRef } from "react";
@@ -237,7 +236,7 @@ export default function POFPage() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <Input 
               placeholder="Filter by student..." 
-              className="pl-10 h-11 rounded-xl"
+              className="pl-10 h-11 rounded-xl dark:bg-slate-900 dark:border-slate-800 dark:text-white"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -274,7 +273,7 @@ export default function POFPage() {
                   <div className="flex justify-between items-end">
                     <div className="space-y-1">
                       <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Total Required</p>
-                      <p className="text-lg font-black">{getCurrencySymbol(record.currency)} {record.requiredAmount.toLocaleString()}</p>
+                      <p className="text-lg font-black dark:text-white">{getCurrencySymbol(record.currency)} {record.requiredAmount.toLocaleString()}</p>
                     </div>
                     <p className="text-3xl font-black text-primary">{percent}%</p>
                   </div>
@@ -297,7 +296,7 @@ export default function POFPage() {
                 <div className="pt-2 flex gap-2">
                   <Button 
                     variant="outline" 
-                    className="flex-1 h-12 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2"
+                    className="flex-1 h-12 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2 dark:border-slate-800"
                     onClick={() => {
                       setSelectedRecord(record);
                       fileInputRef.current?.click();
@@ -311,16 +310,16 @@ export default function POFPage() {
                         <History className="w-4 h-4 text-slate-400" />
                       </Button>
                     </DialogTrigger>
-                    <DialogContent className="sm:max-w-md rounded-[2rem] p-8">
+                    <DialogContent className="sm:max-w-md rounded-[2rem] p-8 dark:bg-slate-900 dark:border-slate-800">
                        <DialogHeader>
-                          <DialogTitle className="text-xl font-black uppercase tracking-tight">Transmission History</DialogTitle>
-                          <DialogDescription className="text-[10px] font-bold uppercase tracking-widest">Balance adjustment logs for {student?.name}</DialogDescription>
+                          <DialogTitle className="text-xl font-black uppercase tracking-tight dark:text-white">Transmission History</DialogTitle>
+                          <DialogDescription className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Balance adjustment logs for {student?.name}</DialogDescription>
                        </DialogHeader>
                        <div className="space-y-4 max-h-80 overflow-y-auto pr-2 mt-4">
                           {record.history?.slice().reverse().map((h, i) => (
                             <div key={i} className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800 flex justify-between items-center">
                                <div>
-                                  <p className="text-xs font-black">{getCurrencySymbol(record.currency)} {h.amount.toLocaleString()}</p>
+                                  <p className="text-xs font-black dark:text-white">{getCurrencySymbol(record.currency)} {h.amount.toLocaleString()}</p>
                                   <p className="text-[9px] text-slate-400 font-bold uppercase">{h.updatedBy}</p>
                                </div>
                                <p className="text-[9px] font-black text-slate-400">{format(h.updatedAt.toDate(), 'MMM d, p')}</p>
@@ -338,17 +337,17 @@ export default function POFPage() {
 
       <input 
         type="file" 
-        accept="image/*,.pdf" 
+        accept="image/*,.pdf,.doc,.docx" 
         className="hidden" 
         ref={fileInputRef} 
         onChange={handleFileUpload} 
       />
 
       <Dialog open={isAnalysisOpen} onOpenChange={setIsAnalysisOpen}>
-        <DialogContent className="sm:max-w-[600px] rounded-[2.5rem] p-10">
+        <DialogContent className="sm:max-w-[600px] rounded-[2.5rem] p-10 dark:bg-slate-900 dark:border-slate-800">
           <DialogHeader className="mb-8">
-            <DialogTitle className="text-2xl font-black uppercase tracking-tight">Intelligence Scanner</DialogTitle>
-            <DialogDescription className="text-[10px] font-bold uppercase tracking-widest text-primary">Analyzing bank statement node using GenAI</DialogDescription>
+            <DialogTitle className="text-2xl font-black uppercase tracking-tight dark:text-white">Intelligence Scanner</DialogTitle>
+            <DialogDescription className="text-[10px] font-bold uppercase tracking-widest text-primary">Analyzing document node using GenAI</DialogDescription>
           </DialogHeader>
           
           {analyzing ? (
@@ -361,7 +360,7 @@ export default function POFPage() {
                <div className="grid grid-cols-2 gap-6">
                   <div className="p-6 rounded-[2rem] bg-slate-50 dark:bg-slate-800">
                      <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2">Account Holder</p>
-                     <p className="text-sm font-black">{analysisResult.accountDetails.accountName}</p>
+                     <p className="text-sm font-black dark:text-white">{analysisResult.accountDetails.accountName}</p>
                      <p className="text-[10px] text-slate-400 mt-1 font-bold">{analysisResult.accountDetails.accountNumber}</p>
                   </div>
                   <div className="p-6 rounded-[2rem] bg-primary/10 border-2 border-primary/20">
@@ -376,7 +375,7 @@ export default function POFPage() {
                      {analysisResult.transactions.map((t: BankTransaction, i: number) => (
                        <div key={i} className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 flex justify-between items-center text-[10px]">
                           <div>
-                             <p className="font-black truncate w-40">{t.description}</p>
+                             <p className="font-black truncate w-40 dark:text-white">{t.description}</p>
                              <p className="text-slate-400 font-bold">{t.date}</p>
                           </div>
                           <p className={cn("font-black", t.type === 'credit' ? "text-emerald-600" : "text-red-600")}>
@@ -403,9 +402,9 @@ export default function POFPage() {
       </Dialog>
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="sm:max-w-[550px] rounded-[2.5rem] p-10">
+        <DialogContent className="sm:max-w-[550px] rounded-[2.5rem] p-10 dark:bg-slate-900 dark:border-slate-800">
           <DialogHeader className="mb-8">
-            <DialogTitle className="text-2xl font-black uppercase tracking-tight">Financial Tracker Node</DialogTitle>
+            <DialogTitle className="text-2xl font-black uppercase tracking-tight dark:text-white">Financial Tracker Node</DialogTitle>
             <DialogDescription className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Initialize Proof of Funds pipeline for intake</DialogDescription>
           </DialogHeader>
           <div className="grid gap-8 py-6">
@@ -415,7 +414,7 @@ export default function POFPage() {
                 const s = students.find(x => x.id === v);
                 setNewPOF({...newPOF, studentId: v, linkedUserId: s?.linkedUserId || ""});
               }}>
-                <SelectTrigger className="h-14 rounded-2xl"><SelectValue placeholder="Identify student record..." /></SelectTrigger>
+                <SelectTrigger className="h-14 rounded-2xl dark:bg-slate-900 dark:border-slate-800 dark:text-white"><SelectValue placeholder="Identify student record..." /></SelectTrigger>
                 <SelectContent>{students.map(s => (<SelectItem key={s.id} value={s.id}>{s.name} ({s.email})</SelectItem>))}</SelectContent>
               </Select>
             </div>
@@ -424,7 +423,7 @@ export default function POFPage() {
               <div className="grid gap-3">
                 <Label className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Base Currency</Label>
                 <Select value={newPOF.currency} onValueChange={(v: any) => setNewPOF({...newPOF, currency: v})}>
-                  <SelectTrigger className="h-14 rounded-2xl"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="h-14 rounded-2xl dark:bg-slate-900 dark:border-slate-800 dark:text-white"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="GBP">GBP (£)</SelectItem><SelectItem value="USD">USD ($)</SelectItem>
                     <SelectItem value="EUR">EUR (€)</SelectItem><SelectItem value="CAD">CAD (C$)</SelectItem>
@@ -433,18 +432,18 @@ export default function POFPage() {
               </div>
               <div className="grid gap-3">
                 <Label className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Maturity Deadline</Label>
-                <Input type="date" className="h-14 rounded-2xl" value={newPOF.maturityDate} onChange={e => setNewPOF({...newPOF, maturityDate: e.target.value})} />
+                <Input type="date" className="h-14 rounded-2xl dark:bg-slate-900 dark:border-slate-800 dark:text-white" value={newPOF.maturityDate} onChange={e => setNewPOF({...newPOF, maturityDate: e.target.value})} />
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-6">
               <div className="grid gap-3">
                 <Label className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Tuition Threshold</Label>
-                <Input type="number" className="h-14 rounded-2xl" value={newPOF.tuitionFees} onChange={e => setNewPOF({...newPOF, tuitionFees: Number(e.target.value)})} />
+                <Input type="number" className="h-14 rounded-2xl dark:bg-slate-900 dark:border-slate-800 dark:text-white" value={newPOF.tuitionFees} onChange={e => setNewPOF({...newPOF, tuitionFees: Number(e.target.value)})} />
               </div>
               <div className="grid gap-3">
                 <Label className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Living Allowance</Label>
-                <Input type="number" className="h-14 rounded-2xl" value={newPOF.livingExpenses} onChange={e => setNewPOF({...newPOF, livingExpenses: Number(e.target.value)})} />
+                <Input type="number" className="h-14 rounded-2xl dark:bg-slate-900 dark:border-slate-800 dark:text-white" value={newPOF.livingExpenses} onChange={e => setNewPOF({...newPOF, livingExpenses: Number(e.target.value)})} />
               </div>
             </div>
             

@@ -3,7 +3,7 @@
 /**
  * @fileOverview A multi-format document analysis AI flow.
  *
- * - analyzeDocument - Extracts structured data from bank statements, transcripts, or payment receipts.
+ * - analyzeBankStatement - Extracts structured data from bank statements, transcripts, or payment receipts.
  */
 
 import { ai } from '@/ai/genkit';
@@ -38,7 +38,7 @@ const AnalyzeDocumentOutputSchema = z.object({
 });
 export type AnalyzeDocumentOutput = z.infer<typeof AnalyzeDocumentOutputSchema>;
 
-export async function analyzeDocument(input: AnalyzeDocumentInput): Promise<AnalyzeDocumentOutput> {
+export async function analyzeBankStatement(input: AnalyzeDocumentInput): Promise<AnalyzeDocumentOutput> {
   return analyzeDocumentFlow(input);
 }
 

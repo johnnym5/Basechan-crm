@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState, useMemo, useRef } from "react";
@@ -144,6 +143,7 @@ import { signOut } from "firebase/auth";
 import { format, differenceInDays } from "date-fns";
 import * as XLSX from 'xlsx';
 import POFPage from "./pof/page";
+import { analyzeBankStatement } from "@/ai/flows/analyze-bank-statement";
 
 export default function DashboardPage() {
   const { activeTab, setActiveTab } = useTab();
@@ -594,11 +594,33 @@ function IntelligenceView() {
   const [processing, setProcessing] = useState(false);
   const { toast } = useToast();
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     setProcessing(true);
+    
+    // Check if it's a binary file (PDF/Word) vs Spreadsheet
+    if (file.name.match(/\.(pdf|docx?)$/i)) {
+      const reader = new FileReader();
+      reader.onload = async (event) => {
+        const dataUri = event.target?.result as string;
+        try {
+          const result = await analyzeBankStatement({ documentDataUri: dataUri });
+          toast({ title: "Deep Scan Complete", description: "Document intelligence extracted successfully." });
+          // In a real scenario, we'd map this data to the state
+          console.log("AI Extracted:", result);
+        } catch (err: any) {
+          toast({ variant: "destructive", title: "Intelligence Failure", description: err.message });
+        } finally {
+          setProcessing(false);
+        }
+      };
+      reader.readAsDataURL(file);
+      return;
+    }
+
+    // Handle Spreadsheet
     const reader = new FileReader();
     reader.onload = (event) => {
       const data = new Uint8Array(event.target?.result as ArrayBuffer);
@@ -1024,7 +1046,6 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
   const selectedUniData = schools.find(s => s.name === formStudent.university);
 
   const handleStartChat = async (student: Student) => {
-    // Navigate to chat and pre-select if possible (complex for direct selection, but triggers view)
     setActiveTab('chat');
   };
 
@@ -1236,10 +1257,8 @@ function AdminCenterView() {
     const studentUser = users.find(u => u.uid === studentUserId);
     const counselor = counselors.find(c => c.uid === counselorId);
     
-    // Update the User profile
     await updateDoc(doc(db, "users", studentUserId), { counselorId: counselorId });
     
-    // Also update the linked Student record in CRM
     const q = query(collection(db, "students"), where("linkedUserId", "==", studentUserId));
     const snap = await getDocs(q);
     if (!snap.empty) {
@@ -1293,7 +1312,7 @@ function AdminCenterView() {
                            <TableCell className="px-8 py-6">
                               {u.role === 'student' ? (
                                 <Select value={u.counselorId || 'unassigned'} onValueChange={(v) => handleAssignCounselorToStudent(u.uid, v)}>
-                                   <SelectTrigger className="h-9 text-[9px] font-bold uppercase w-48">
+                                   <SelectTrigger className="h-9 text-[9px] font-bold uppercase w-48 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800">
                                       <SelectValue placeholder="Assign Advisor..." />
                                    </SelectTrigger>
                                    <SelectContent>
@@ -1387,10 +1406,10 @@ function AdminCenterView() {
        </Tabs>
 
        <Dialog open={isSchoolOpen} onOpenChange={setIsSchoolOpen}>
-          <DialogContent className="sm:max-w-[500px] rounded-[2.5rem] bg-white dark:bg-slate-900 border-none">
+          <DialogContent className="sm:max-w-[500px] rounded-[2.5rem] bg-white dark:bg-slate-900 border-none shadow-2xl">
              <DialogHeader>
                 <DialogTitle className="text-xl font-black uppercase dark:text-white">{selectedSchool ? 'Adjust School Node' : 'New School Deployment'}</DialogTitle>
-                <DialogDescription className="text-[10px] font-bold uppercase tracking-widest">Managing institutional data and programme availability</DialogDescription>
+                <DialogDescription className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Managing institutional data and programme availability</DialogDescription>
              </DialogHeader>
              <form className="space-y-6 pt-6" onSubmit={async (e) => {
                 e.preventDefault();
@@ -1415,17 +1434,17 @@ function AdminCenterView() {
                 <div className="space-y-4">
                    <div className="space-y-2">
                       <Label className="text-[10px] font-black uppercase text-slate-400">Institutional Name</Label>
-                      <Input name="name" defaultValue={selectedSchool?.name} className="h-12 rounded-xl dark:bg-slate-800 dark:border-slate-700 dark:text-white" required />
+                      <Input name="name" defaultValue={selectedSchool?.name} className="h-12 rounded-xl dark:bg-slate-900 dark:border-slate-800 dark:text-white" required />
                    </div>
                    <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">
                          <Label className="text-[10px] font-black uppercase text-slate-400">Territory (Country)</Label>
-                         <Input name="country" defaultValue={selectedSchool?.country} className="h-12 rounded-xl dark:bg-slate-800 dark:border-slate-700 dark:text-white" required />
+                         <Input name="country" defaultValue={selectedSchool?.country} className="h-12 rounded-xl dark:bg-slate-900 dark:border-slate-800 dark:text-white" required />
                       </div>
                       <div className="space-y-2">
                          <Label className="text-[10px] font-black uppercase text-slate-400">Intake Protocol</Label>
                          <Select name="intakeStatus" defaultValue={selectedSchool?.intakeStatus || 'Open'}>
-                            <SelectTrigger className="h-12 rounded-xl dark:bg-slate-800 dark:border-slate-700 dark:text-white"><SelectValue /></SelectTrigger>
+                            <SelectTrigger className="h-12 rounded-xl dark:bg-slate-900 dark:border-slate-800 dark:text-white"><SelectValue /></SelectTrigger>
                             <SelectContent>
                                <SelectItem value="Open">Accepting Intakes</SelectItem>
                                <SelectItem value="Closed">Not Accepting</SelectItem>
@@ -1444,6 +1463,7 @@ function AdminCenterView() {
     </div>
   ); 
 }
+
 function SettingsView({ handleLogout }: { handleLogout: () => void }) { 
   const { profile, theme, setTheme } = useAuth();
   return (
@@ -1454,7 +1474,7 @@ function SettingsView({ handleLogout }: { handleLogout: () => void }) {
                 {profile?.name?.slice(0, 1) || 'U'}
              </div>
              <div>
-                <CardTitle className="text-3xl font-black uppercase tracking-tight">{profile?.name}</CardTitle>
+                <CardTitle className="text-3xl font-black uppercase tracking-tight dark:text-white">{profile?.name}</CardTitle>
                 <CardDescription className="text-xs font-bold uppercase tracking-widest text-slate-400">{profile?.role} Terminal Node</CardDescription>
              </div>
           </CardHeader>
