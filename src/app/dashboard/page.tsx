@@ -21,7 +21,7 @@ import {
   limit
 } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
-import { Student, POFRecord, POFStatus, StudentStatus, UserProfile, InteractionLog, AppConfig, AuditLog, UserRole, UserPermissions, PartnerSchool } from "@/lib/types";
+import { Student, POFRecord, POFStatus, StudentStatus, UserProfile, InteractionLog, AppConfig, AuditLog, UserRole, UserPermissions, PartnerSchool, SchoolProgramme } from "@/lib/types";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { 
   Users, 
@@ -85,7 +85,8 @@ import {
   Check,
   Activity,
   School,
-  Database
+  Database,
+  X
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -444,12 +445,7 @@ function OverviewView() {
     { name: 'Q4', students: 156, revenue: 5200000 },
   ];
 
-  const availableSchools = [
-    { name: "University of Greenwich", country: "UK", courses: 142 },
-    { name: "York University", country: "Canada", courses: 98 },
-    { name: "Hertfordshire", country: "UK", courses: 210 },
-    { name: "Fanshawe College", country: "Canada", courses: 125 },
-  ];
+  const [availableSchools, setAvailableSchools] = useState<PartnerSchool[]>([]);
 
   useEffect(() => {
     let q;
@@ -478,12 +474,17 @@ function OverviewView() {
       }));
     });
 
+    const schoolsQ = query(collection(db, "schools"), limit(4));
+    const unsubscribeSchools = onSnapshot(schoolsQ, (snap) => {
+      setAvailableSchools(snap.docs.map(d => ({ id: d.id, ...d.data() } as PartnerSchool)));
+    });
+
     if (isAdmin) {
       const pendingQ = query(collection(db, "users"), where("role", "==", "user"), limit(5));
       const unsubscribePending = onSnapshot(pendingQ, (snap) => {
         setPendingUsers(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile)));
       });
-      return () => { unsubscribeStudents(); unsubscribePending(); };
+      return () => { unsubscribeStudents(); unsubscribePending(); unsubscribeSchools(); };
     }
 
     const pofQ = collection(db, "pof_records");
@@ -491,7 +492,7 @@ function OverviewView() {
       setMetrics(prev => ({ ...prev, totalPof: snap.docs.length }));
     });
 
-    return () => { unsubscribeStudents(); unsubscribePof(); };
+    return () => { unsubscribeStudents(); unsubscribePof(); unsubscribeSchools(); };
   }, [isAdmin, isStudent, profile]);
 
   const handleExportPerformance = () => {
@@ -611,20 +612,24 @@ function OverviewView() {
                   <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400">Partner School Network</h4>
                 </CardHeader>
                 <CardContent className="p-6 space-y-4">
-                   {availableSchools.map((school, i) => (
-                     <div key={i} className="flex items-center justify-between p-3 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer group">
-                        <div className="flex items-center gap-3">
-                           <div className="w-8 h-8 rounded-xl bg-primary/5 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-all">
-                             <Building2 className="w-4 h-4" />
-                           </div>
-                           <div>
-                             <p className="text-xs font-bold text-slate-800 dark:text-slate-200">{school.name}</p>
-                             <p className="text-[9px] font-medium text-slate-400 uppercase tracking-widest">{school.country}</p>
-                           </div>
-                        </div>
-                        <Badge variant="outline" className="text-[9px] font-bold">{school.courses} Courses</Badge>
-                     </div>
-                   ))}
+                   {availableSchools.length === 0 ? (
+                     <div className="text-center py-4 text-slate-400 text-[10px] font-bold uppercase">No Schools Registered</div>
+                   ) : (
+                     availableSchools.map((school, i) => (
+                       <div key={i} className="flex items-center justify-between p-3 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer group">
+                          <div className="flex items-center gap-3">
+                             <div className="w-8 h-8 rounded-xl bg-primary/5 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-all">
+                               <Building2 className="w-4 h-4" />
+                             </div>
+                             <div>
+                               <p className="text-xs font-bold text-slate-800 dark:text-slate-200">{school.name}</p>
+                               <p className="text-[9px] font-medium text-slate-400 uppercase tracking-widest">{school.country}</p>
+                             </div>
+                          </div>
+                          <Badge variant="outline" className="text-[8px] font-bold">{school.programmes.length} Course Units</Badge>
+                       </div>
+                     ))
+                   )}
                 </CardContent>
              </Card>
 
@@ -885,8 +890,11 @@ function AdminCenterView() {
   const [directoryFilter, setDirectoryFilter] = useState<'all' | 'active' | 'inactive' | 'staff' | 'students'>('active');
   const [isAccessDialogOpen, setIsAccessDialogOpen] = useState(false);
   const [isAddSchoolOpen, setIsAddSchoolOpen] = useState(false);
+  const [isEditSchoolOpen, setIsEditSchoolOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
+  const [selectedSchool, setSelectedSchool] = useState<PartnerSchool | null>(null);
   const [newSchool, setNewSchool] = useState({ name: '', country: '', programmes: '' });
+  const [editSchoolForm, setEditSchoolForm] = useState<Partial<PartnerSchool>>({});
   const { toast } = useToast();
   const { profile, isSuperAdmin } = useAuth();
 
@@ -911,16 +919,43 @@ function AdminCenterView() {
 
   const handleAddSchool = async () => {
     if (!newSchool.name || !newSchool.country) return;
+    const initialProgrammes: SchoolProgramme[] = newSchool.programmes.split(',').map(p => ({
+      name: p.trim(),
+      status: 'Available'
+    })).filter(p => p.name.length > 0);
+
     await addDoc(collection(db, "schools"), {
       name: newSchool.name,
       country: newSchool.country,
-      programmes: newSchool.programmes.split(',').map(p => p.trim()),
+      programmes: initialProgrammes,
       intakeStatus: 'Open',
       lastUpdated: Timestamp.now()
     });
     setIsAddSchoolOpen(false);
     setNewSchool({ name: '', country: '', programmes: '' });
     toast({ title: "Institution Registered" });
+  };
+
+  const handleEditSchool = (school: PartnerSchool) => {
+    setSelectedSchool(school);
+    setEditSchoolForm({ ...school });
+    setIsEditSchoolOpen(true);
+  };
+
+  const handleUpdateSchool = async () => {
+    if (!selectedSchool || !editSchoolForm.name) return;
+    await updateDoc(doc(db, "schools", selectedSchool.id), {
+      ...editSchoolForm,
+      lastUpdated: Timestamp.now()
+    });
+    setIsEditSchoolOpen(false);
+    toast({ title: "Institutional Node Updated" });
+  };
+
+  const handleDeleteSchool = async (schoolId: string) => {
+    if (!confirm("Permanently disconnect this institutional node?")) return;
+    await deleteDoc(doc(db, "schools", schoolId));
+    toast({ title: "Node Terminated", variant: "destructive" });
   };
 
   const handleRoleUpdate = async (u: UserProfile, newRole: UserRole) => {
@@ -1098,23 +1133,34 @@ function AdminCenterView() {
                     <div className="p-8 space-y-6">
                        <div className="flex justify-between items-start">
                           <div className="space-y-1">
-                             <Badge className={cn("text-[8px] uppercase font-black px-2 mb-2", school.intakeStatus === 'Open' ? "bg-emerald-50 text-emerald-600 border-emerald-100" : "bg-red-50 text-red-600 border-red-100")}>
-                               INTAKE {school.intakeStatus.toUpperCase()}
+                             <Badge className={cn("text-[8px] uppercase font-black px-2 mb-2", 
+                                school.intakeStatus === 'Open' ? "bg-emerald-50 text-emerald-600 border-emerald-100" : 
+                                school.intakeStatus === 'Closed' ? "bg-red-50 text-red-600 border-red-100" :
+                                "bg-amber-50 text-amber-600 border-amber-100"
+                             )}>
+                               INTAKE {school.intakeStatus === 'Open' ? 'ACCEPTING' : school.intakeStatus === 'Closed' ? 'NOT ACCEPTING' : 'LIMITED'}
                              </Badge>
                              <h4 className="text-xl font-black tracking-tight text-slate-900 dark:text-white leading-tight">{school.name}</h4>
                              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
                                <Globe className="w-3 h-3" /> {school.country}
                              </p>
                           </div>
-                          <div className="w-12 h-12 rounded-2xl bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-slate-300">
-                            <Building2 className="w-6 h-6" />
+                          <div className="flex flex-col gap-2">
+                            <Button size="icon" variant="ghost" className="h-8 w-8 rounded-lg hover:bg-primary/10 text-slate-400 hover:text-primary" onClick={() => handleEditSchool(school)}>
+                              <Edit className="w-4 h-4" />
+                            </Button>
+                            <Button size="icon" variant="ghost" className="h-8 w-8 rounded-lg hover:bg-red-50 text-slate-400 hover:text-red-500" onClick={() => handleDeleteSchool(school.id)}>
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
                           </div>
                        </div>
                        <div className="space-y-2 pt-4 border-t border-slate-50 dark:border-slate-800">
                           <p className="text-[8px] font-black uppercase text-slate-400 tracking-widest">Active Programmes</p>
                           <div className="flex flex-wrap gap-1">
-                             {school.programmes.map((p, i) => (
-                               <Badge key={i} variant="outline" className="text-[8px] font-bold py-0">{p}</Badge>
+                             {school.programmes?.map((p, i) => (
+                               <Badge key={i} variant="outline" className={cn("text-[8px] font-bold py-0", p.status === 'Available' ? 'border-emerald-200 text-emerald-600' : p.status === 'Unavailable' ? 'border-red-200 text-red-600' : 'border-slate-200 text-slate-400 opacity-50')}>
+                                 {p.name}
+                               </Badge>
                              ))}
                           </div>
                        </div>
@@ -1124,6 +1170,94 @@ function AdminCenterView() {
             </div>
          </TabsContent>
       </Tabs>
+
+      {/* Edit School Dialog */}
+      <Dialog open={isEditSchoolOpen} onOpenChange={setIsEditSchoolOpen}>
+        <DialogContent className="sm:max-w-[600px] rounded-[2.5rem] p-10 max-h-[85vh] overflow-y-auto">
+          <DialogHeader className="mb-8">
+            <DialogTitle className="text-2xl font-black uppercase tracking-tight">Institutional Parameters</DialogTitle>
+            <DialogDescription className="text-slate-500 font-bold uppercase tracking-widest text-[10px]">Updating operational metadata for {selectedSchool?.name}</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-6">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">School Identity</Label>
+                <Input value={editSchoolForm.name} onChange={e => setEditSchoolForm({...editSchoolForm, name: e.target.value})} className="h-12 rounded-xl" />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Territory</Label>
+                <Input value={editSchoolForm.country} onChange={e => setEditSchoolForm({...editSchoolForm, country: e.target.value})} className="h-12 rounded-xl" />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Intake Protocol</Label>
+              <Select value={editSchoolForm.intakeStatus} onValueChange={(v: any) => setEditSchoolForm({...editSchoolForm, intakeStatus: v})}>
+                <SelectTrigger className="h-12 rounded-xl">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Open">ACCEPTING NEW INTAKES</SelectItem>
+                  <SelectItem value="Closed">NOT ACCEPTING</SelectItem>
+                  <SelectItem value="Limited">LIMITED CAPACITY</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            
+            <div className="space-y-4 pt-4 border-t border-slate-100">
+               <div className="flex justify-between items-center">
+                 <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Programme Directory</Label>
+                 <Button variant="outline" size="sm" className="h-8 text-[9px] font-black uppercase rounded-lg" onClick={() => {
+                   const newProgs = [...(editSchoolForm.programmes || []), { name: 'New Programme', status: 'Available' as const }];
+                   setEditSchoolForm({...editSchoolForm, programmes: newProgs});
+                 }}>
+                   <Plus className="w-3 h-3 mr-1" /> Add Course
+                 </Button>
+               </div>
+               <div className="space-y-2">
+                  {editSchoolForm.programmes?.map((prog, idx) => (
+                    <div key={idx} className="flex gap-2 items-center p-3 bg-slate-50 rounded-xl">
+                       <Input 
+                        value={prog.name} 
+                        onChange={e => {
+                          const updated = [...(editSchoolForm.programmes || [])];
+                          updated[idx].name = e.target.value;
+                          setEditSchoolForm({...editSchoolForm, programmes: updated});
+                        }}
+                        className="h-9 rounded-lg text-xs font-bold bg-white border-none" 
+                       />
+                       <Select 
+                        value={prog.status} 
+                        onValueChange={(v: any) => {
+                          const updated = [...(editSchoolForm.programmes || [])];
+                          updated[idx].status = v;
+                          setEditSchoolForm({...editSchoolForm, programmes: updated});
+                        }}
+                       >
+                         <SelectTrigger className="w-[120px] h-9 text-[9px] font-black uppercase bg-white border-none rounded-lg">
+                           <SelectValue />
+                         </SelectTrigger>
+                         <SelectContent>
+                           <SelectItem value="Available">AVAILABLE</SelectItem>
+                           <SelectItem value="Unavailable">UNAVAILABLE</SelectItem>
+                           <SelectItem value="Inactive">INACTIVE</SelectItem>
+                         </SelectContent>
+                       </Select>
+                       <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-red-400 hover:text-red-500 hover:bg-red-50" onClick={() => {
+                         const updated = editSchoolForm.programmes?.filter((_, i) => i !== idx);
+                         setEditSchoolForm({...editSchoolForm, programmes: updated});
+                       }}>
+                         <X className="w-4 h-4" />
+                       </Button>
+                    </div>
+                  ))}
+               </div>
+            </div>
+          </div>
+          <DialogFooter className="mt-10">
+            <Button onClick={handleUpdateSchool} className="w-full h-14 bg-primary rounded-2xl font-black uppercase tracking-widest text-[10px]">Synchronize Institutional Data</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Access Permissions Dialog */}
       <Dialog open={isAccessDialogOpen} onOpenChange={setIsAccessDialogOpen}>
@@ -1348,7 +1482,7 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
       <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
         <DialogContent className="sm:max-w-[500px] rounded-[2.5rem] p-10">
           <DialogHeader className="mb-8">
-            <DialogTitle className="text-2xl font-black uppercase tracking-tight">New Student Prospect</DialogTitle>
+            <DialogTitle className="text-2xl font-black uppercase tracking-tight text-slate-900 dark:text-white">New Student Prospect</DialogTitle>
             <DialogDescription className="text-slate-500 font-bold uppercase tracking-widest text-[10px]">Initializing new intake record in CRM directory</DialogDescription>
           </DialogHeader>
           <div className="grid gap-6">

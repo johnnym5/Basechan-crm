@@ -108,12 +108,17 @@ export interface POFRecord {
   notes?: string;
 }
 
+export interface SchoolProgramme {
+  name: string;
+  status: 'Available' | 'Unavailable' | 'Inactive';
+}
+
 export interface PartnerSchool {
   id: string;
   name: string;
   country: string;
-  intakeStatus: 'Open' | 'Closed' | 'Limited';
-  programmes: string[];
+  intakeStatus: 'Open' | 'Closed' | 'Limited'; 
+  programmes: SchoolProgramme[];
   lastUpdated: Timestamp;
 }
 
