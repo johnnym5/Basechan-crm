@@ -68,7 +68,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           const userRef = doc(db, "users", firebaseUser.uid);
           const snap = await getDoc(userRef);
           if (snap.exists() && snap.data().role !== 'superadmin') {
-            await updateDoc(userRef, { role: 'superadmin' });
+            await updateDoc(userRef, { 
+              role: 'superadmin',
+              isAdmin: true,
+              isSuperAdmin: true
+            });
           }
         }
 
@@ -91,12 +95,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const role = profile?.role || 'user';
   const isSuperAdmin = role === 'superadmin' || profile?.email?.toLowerCase() === 'jegbase@gmail.com';
-  
-  // FORCE ENABLE ADMIN FOR ALL USERS (Temporary for testing)
-  const isAdmin = true; 
-  const isFinance = true; 
-  const isCounselor = true; 
-  
+  const isAdmin = role === 'admin' || isSuperAdmin;
+  const isFinance = role === 'finance' || isAdmin;
+  const isCounselor = role === 'counselor' || isAdmin;
   const isStudent = role === 'student';
 
   return (
