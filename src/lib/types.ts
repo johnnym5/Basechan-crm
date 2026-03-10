@@ -98,9 +98,17 @@ export interface POFSponsor {
   isVerified: boolean;
 }
 
+export interface BankTransaction {
+  date: string;
+  description: string;
+  amount: number;
+  type: 'credit' | 'debit';
+}
+
 export interface POFRecord {
   id: string;
   studentId: string;
+  studentName?: string;
   tuitionFees: number;
   livingExpenses: number;
   requiredAmount: number;
@@ -111,6 +119,13 @@ export interface POFRecord {
   maturityDate?: Timestamp;
   sponsors?: POFSponsor[];
   notes?: string;
+  history?: {
+    amount: number;
+    updatedAt: Timestamp;
+    updatedBy: string;
+  }[];
+  extractedTransactions?: BankTransaction[];
+  linkedUserId?: string;
 }
 
 export interface SchoolProgramme {
