@@ -29,6 +29,7 @@ export interface UserProfile {
   isCounselor?: boolean;
   isStudent?: boolean;
   isFinance?: boolean;
+  isSuperAdmin?: boolean;
   phoneNumber?: string;
   notifications?: NotificationPrefs;
   isActive?: boolean;
@@ -105,6 +106,15 @@ export interface POFRecord {
   maturityDate?: Timestamp;
   sponsors?: POFSponsor[];
   notes?: string;
+}
+
+export interface PartnerSchool {
+  id: string;
+  name: string;
+  country: string;
+  intakeStatus: 'Open' | 'Closed' | 'Limited';
+  programmes: string[];
+  lastUpdated: Timestamp;
 }
 
 export interface AppConfig {

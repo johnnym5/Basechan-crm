@@ -68,13 +68,15 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         // Update last active on login/session check
         updateDoc(userRef, { lastActive: Timestamp.now() }).catch(() => {});
 
+        // Hardcoded Super Admin check
         if (firebaseUser.email?.toLowerCase() === 'jegbase@gmail.com') {
           const snap = await getDoc(userRef);
           if (snap.exists() && snap.data().role !== 'superadmin') {
             await updateDoc(userRef, { 
               role: 'superadmin',
               isAdmin: true,
-              isSuperAdmin: true
+              isSuperAdmin: true,
+              isActive: true
             });
           }
         }
