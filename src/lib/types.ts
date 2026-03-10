@@ -161,6 +161,8 @@ export interface POFRecord {
 export interface SchoolProgramme {
   name: string;
   status: 'Available' | 'Unavailable' | 'Inactive';
+  requirement?: string;
+  tuition?: string;
 }
 
 export interface PartnerSchool {

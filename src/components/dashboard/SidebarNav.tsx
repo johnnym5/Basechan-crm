@@ -11,7 +11,8 @@ import {
   Settings,
   ShieldCheck,
   MessageSquare,
-  UserCheck
+  UserCheck,
+  BarChart3
 } from "lucide-react";
 import { cn, getInitials } from "@/lib/utils";
 import { auth } from "@/lib/firebase";
@@ -25,8 +26,9 @@ const navItems = [
   { id: "overview", name: "Overview", icon: LayoutDashboard },
   { id: "students", name: "Student Hub", icon: Users, counselorOnly: true }, 
   { id: "pof", name: "POF Tracker", icon: WalletCards, permissionKey: 'showPOF' },
-  { id: "reports", name: "Analytics", icon: FileText, permissionKey: 'showAnalytics' },
-  { id: "admin", name: "Counselor Hub", icon: ShieldCheck, adminOnly: true },
+  { id: "reports", name: "Analytics", icon: BarChart3, permissionKey: 'showAnalytics' },
+  { id: "counselors", name: "Counselor Hub", icon: UserCheck, adminOnly: true },
+  { id: "admin", name: "Admin Center", icon: ShieldCheck, adminOnly: true },
   { id: "settings", name: "Profile", icon: Settings },
 ];
 
@@ -48,15 +50,11 @@ export function SidebarNav() {
 
     if (item.adminOnly && !isAdmin) return false;
     
-    // Admin doesn't see Student Hub (they manage Counselors)
-    if (item.counselorOnly && isAdmin && !isSuperAdmin) {
-      // In BSIhub, SuperAdmins see everything, Admins see Counselor Hub
-      // Counselors see Student Hub
-      return isCounselor && !isAdmin;
-    }
+    // Admins don't have Student Hub (they have Counselor Hub)
+    if (item.counselorOnly && isAdmin && !isSuperAdmin) return false;
 
     // counselors see student hub
-    if (item.id === 'students' && !isCounselor && !isAdmin) return false;
+    if (item.id === 'students' && !isCounselor) return false;
 
     if (item.permissionKey && profile?.permissions) {
       return !!(profile.permissions as any)[item.permissionKey];
@@ -87,7 +85,6 @@ export function SidebarNav() {
           let name = item.name;
 
           if (isStudent && item.id === 'overview') name = 'My Hub';
-          if (isAdmin && item.id === 'admin') name = 'Counselor Hub';
 
           return (
             <button
