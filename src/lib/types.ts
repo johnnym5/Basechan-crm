@@ -43,6 +43,8 @@ export interface UserProfile {
 export type StaffProfile = UserProfile;
 
 export type StudentStatus = 'Prospect' | 'Applied' | 'Visa' | 'Travelled';
+export type AcademicProgram = 'Msc' | 'Bsc' | 'Undergraduate' | 'PG';
+export type SponsorshipType = 'Self-funded' | 'Sponsorship' | 'Parents/Relative';
 
 export interface StudentDocument {
   name: string;
@@ -79,6 +81,21 @@ export interface Student {
   course?: string;
   university?: string;
   cgpa?: string;
+  program?: AcademicProgram;
+  startMonth?: string;
+  startYear?: string;
+  sponsorship?: SponsorshipType;
+  visaRefusal?: string;
+  documentsStatus?: {
+    degreeCertificate: boolean;
+    academicTranscripts: boolean;
+    cv: boolean;
+    englishTest: boolean;
+    passportDataPage: boolean;
+    academicReferenceLetter: boolean;
+    professionalReferenceLetter: boolean;
+    marriageCertificate: boolean;
+  };
   documents?: StudentDocument[];
   timeline?: InteractionLog[];
   payments?: PaymentMilestone[];
