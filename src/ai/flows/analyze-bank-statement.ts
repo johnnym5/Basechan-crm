@@ -1,73 +1,75 @@
-
 'use server';
 
 /**
- * @fileOverview A bank statement analysis AI flow.
+ * @fileOverview A multi-format document analysis AI flow.
  *
- * - analyzeBankStatement - Extracts balance and transaction history from a statement image/PDF data URI.
+ * - analyzeDocument - Extracts structured data from bank statements, transcripts, or payment receipts.
  */
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 
-const AnalyzeBankStatementInputSchema = z.object({
+const AnalyzeDocumentInputSchema = z.object({
   documentDataUri: z
     .string()
     .describe(
-      "A photo or scan of a bank statement, as a data URI that must include a MIME type and use Base64 encoding."
+      "A photo, scan, or data URI of a document (PDF, Word, or Image). Expected format: 'data:<mimetype>;base64,<encoded_data>'."
     ),
+  documentType: z.enum(['bank_statement', 'academic_transcript', 'payment_receipt', 'identity_document']).optional(),
 });
-export type AnalyzeBankStatementInput = z.infer<typeof AnalyzeBankStatementInputSchema>;
+export type AnalyzeDocumentInput = z.infer<typeof AnalyzeDocumentInputSchema>;
 
-const AnalyzeBankStatementOutputSchema = z.object({
+const AnalyzeDocumentOutputSchema = z.object({
+  extractedData: z.record(z.any()).describe('Key-value pairs of extracted information.'),
+  summary: z.string().describe('A brief intelligence summary of the document.'),
+  confidence: z.number().min(0).max(1).describe('Confidence score of the extraction.'),
   accountDetails: z.object({
-    accountName: z.string().describe('The name on the bank account.'),
-    accountNumber: z.string().describe('The account number.'),
-    closingBalance: z.number().describe('The final balance shown on the statement.'),
-    currency: z.string().describe('The currency of the account (e.g., GBP, NGN).'),
-  }),
+    accountName: z.string().optional(),
+    accountNumber: z.string().optional(),
+    closingBalance: z.number().optional(),
+    currency: z.string().optional(),
+  }).optional(),
   transactions: z.array(z.object({
-    date: z.string().describe('Date of the transaction.'),
-    description: z.string().describe('Description of the transaction.'),
-    amount: z.number().describe('Amount of the transaction.'),
-    type: z.enum(['credit', 'debit']).describe('Whether it was a deposit or withdrawal.'),
-  })).describe('A list of recent transactions found on the statement.'),
-  summary: z.string().describe('A brief summary of the account health for proof of funds.'),
+    date: z.string(),
+    description: z.string(),
+    amount: z.number(),
+    type: z.enum(['credit', 'debit']),
+  })).optional(),
 });
-export type AnalyzeBankStatementOutput = z.infer<typeof AnalyzeBankStatementOutputSchema>;
+export type AnalyzeDocumentOutput = z.infer<typeof AnalyzeDocumentOutputSchema>;
 
-export async function analyzeBankStatement(input: AnalyzeBankStatementInput): Promise<AnalyzeBankStatementOutput> {
-  return analyzeBankStatementFlow(input);
+export async function analyzeDocument(input: AnalyzeDocumentInput): Promise<AnalyzeDocumentOutput> {
+  return analyzeDocumentFlow(input);
 }
 
 const prompt = ai.definePrompt({
-  name: 'analyzeBankStatementPrompt',
-  input: { schema: AnalyzeBankStatementInputSchema },
-  output: { schema: AnalyzeBankStatementOutputSchema },
-  prompt: `You are an expert financial auditor for a study-abroad agency.
-Your task is to analyze the provided bank statement image or scan and extract the relevant details required for a Proof of Funds (POF) check.
+  name: 'analyzeDocumentPrompt',
+  input: { schema: AnalyzeDocumentInputSchema },
+  output: { schema: AnalyzeDocumentOutputSchema },
+  prompt: `You are an expert intelligence scanner for a study-abroad agency.
+Analyze the provided document (which could be a PDF scan, a Word doc image, or a bank statement) and extract all relevant structured data.
 
-You must identify:
-1. The account holder's name.
-2. The account number.
-3. The closing balance.
-4. The currency.
-5. A list of recent transactions.
+If it's a Bank Statement:
+- Extract closing balance, currency, and transaction history.
 
-If the image is blurry or information is missing, do your best to extract what is visible.
+If it's an Academic Transcript:
+- Extract GPA, student name, and institution.
 
-Statement: {{media url=documentDataUri}}`,
+If it's a Payment Receipt:
+- Extract amount paid, date, and reference.
+
+Document: {{media url=documentDataUri}}`,
 });
 
-const analyzeBankStatementFlow = ai.defineFlow(
+const analyzeDocumentFlow = ai.defineFlow(
   {
-    name: 'analyzeBankStatementFlow',
-    inputSchema: AnalyzeBankStatementInputSchema,
-    outputSchema: AnalyzeBankStatementOutputSchema,
+    name: 'analyzeDocumentFlow',
+    inputSchema: AnalyzeDocumentInputSchema,
+    outputSchema: AnalyzeDocumentOutputSchema,
   },
   async (input) => {
     const { output } = await prompt(input);
-    if (!output) throw new Error('AI failed to analyze the statement.');
+    if (!output) throw new Error('Intelligence Node failed to parse document.');
     return output;
   }
 );

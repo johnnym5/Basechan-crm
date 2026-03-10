@@ -1,4 +1,3 @@
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -47,14 +46,14 @@
     --primary-foreground: 222 47% 11%;
     --secondary: 217 91% 21%;
     --secondary-foreground: 210 40% 98%;
-    --muted: 217 91% 20%;
+    --muted: 217 91% 18%;
     --muted-foreground: 215 20% 65%;
     --accent: 217 91% 20%;
     --accent-foreground: 210 40% 98%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
-    --border: 217 91% 20%;
-    --input: 217 91% 20%;
+    --border: 217 91% 25%;
+    --input: 217 91% 22%;
     --ring: 45 100% 50%;
   }
 

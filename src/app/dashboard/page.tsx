@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState, useMemo, useRef } from "react";
@@ -67,7 +66,8 @@ import {
   ArrowUpRight,
   FileSpreadsheet,
   FileText,
-  Loader2
+  Loader2,
+  Trash2
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -141,6 +141,7 @@ import { signOut } from "firebase/auth";
 import { format, differenceInDays } from "date-fns";
 import * as XLSX from 'xlsx';
 import POFPage from "./pof/page";
+import { analyzeDocument } from "@/ai/flows/analyze-bank-statement";
 
 export default function DashboardPage() {
   const { activeTab, setActiveTab } = useTab();
@@ -252,7 +253,7 @@ export default function DashboardPage() {
                   )}
                 </button>
               </PopoverTrigger>
-              <PopoverContent className="w-80 p-0 rounded-2xl overflow-hidden" align="end">
+              <PopoverContent className="w-80 p-0 rounded-2xl overflow-hidden shadow-2xl" align="end">
                 <div className="p-4 bg-primary text-white">
                   <h4 className="text-sm font-bold uppercase tracking-widest">Notification Hub</h4>
                   <p className="text-[10px] opacity-70 uppercase font-medium">{notifications.length} Pending Actions</p>
@@ -674,18 +675,18 @@ function IntelligenceView() {
           <div className="flex items-center gap-4">
              <div className="p-3 bg-primary rounded-2xl shadow-lg shadow-primary/20"><FileSpreadsheet className="w-8 h-8 text-white" /></div>
              <div>
-                <h2 className="text-3xl font-black text-slate-900 dark:text-white uppercase tracking-tight">Excel Intelligence Terminal</h2>
-                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Multi-Sheet Workbook Intelligence Scanner</p>
+                <h2 className="text-3xl font-black text-slate-900 dark:text-white uppercase tracking-tight">Intelligence Terminal</h2>
+                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Multi-Sheet Document & Data Scanner</p>
              </div>
           </div>
           
           <div className="p-8 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-[2rem] bg-slate-50/50 dark:bg-slate-800/20 flex flex-col items-center justify-center text-center space-y-4 transition-all hover:border-primary/50 group">
              <div className="w-16 h-16 rounded-full bg-white dark:bg-slate-900 shadow-xl flex items-center justify-center text-slate-400 group-hover:scale-110 transition-transform"><Upload className="w-8 h-8" /></div>
              <div className="space-y-1">
-                <p className="text-sm font-bold text-slate-900 dark:text-white">Drop agency workbooks here</p>
-                <p className="text-[10px] font-medium text-slate-500 uppercase tracking-widest italic">Supports .xlsx, .xls, and .csv formats</p>
+                <p className="text-sm font-bold text-slate-900 dark:text-white">Drop agency workbooks or documents here</p>
+                <p className="text-[10px] font-medium text-slate-500 uppercase tracking-widest italic">Supports .xlsx, .doc, .pdf, and .csv formats</p>
              </div>
-             <input type="file" accept=".xlsx, .xls, .csv" onChange={handleFileUpload} className="absolute inset-0 opacity-0 cursor-pointer" />
+             <input type="file" accept=".xlsx, .xls, .csv, .doc, .docx, .pdf" onChange={handleFileUpload} className="absolute inset-0 opacity-0 cursor-pointer" />
           </div>
         </div>
       </section>
@@ -699,7 +700,7 @@ function IntelligenceView() {
                   <CardDescription className="text-[10px] font-bold uppercase tracking-widest">Detecting sheet structures and mapping academic fields</CardDescription>
                </div>
                <Select value={selectedSheet} onValueChange={(v) => { setSelectedSheet(v); parseSheet(workbook, v); }}>
-                  <SelectTrigger className="w-64 h-12 rounded-xl bg-white"><SelectValue placeholder="Switch Sheet" /></SelectTrigger>
+                  <SelectTrigger className="w-64 h-12 rounded-xl bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700"><SelectValue placeholder="Switch Sheet" /></SelectTrigger>
                   <SelectContent>
                     {sheets.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                   </SelectContent>
@@ -712,7 +713,7 @@ function IntelligenceView() {
                  <div key={key} className="space-y-3">
                     <Label className="text-[10px] font-black uppercase text-slate-400 tracking-widest">{key.replace(/([A-Z])/g, ' $1')}</Label>
                     <Select value={mapping[key]} onValueChange={(v) => setMapping({...mapping, [key]: v})}>
-                       <SelectTrigger className={cn("h-12 rounded-xl", mapping[key] ? "border-primary/50 bg-primary/5" : "border-slate-200")}>
+                       <SelectTrigger className={cn("h-12 rounded-xl bg-white dark:bg-slate-800", mapping[key] ? "border-primary/50 bg-primary/5" : "border-slate-200 dark:border-slate-700")}>
                           <SelectValue placeholder={`Map ${key}...`} />
                        </SelectTrigger>
                        <SelectContent>
@@ -742,7 +743,7 @@ function IntelligenceView() {
                     <TableBody>
                        {sheetData.slice(0, 5).map((row, i) => (
                          <TableRow key={i}>
-                            {headers.slice(0, 5).map(h => <TableCell key={h} className="text-xs font-medium text-slate-600">{row[h] || '-'}</TableCell>)}
+                            {headers.slice(0, 5).map(h => <TableCell key={h} className="text-xs font-medium text-slate-600 dark:text-slate-400">{row[h] || '-'}</TableCell>)}
                             <TableCell>...</TableCell>
                          </TableRow>
                        ))}
@@ -751,7 +752,7 @@ function IntelligenceView() {
                </div>
             </div>
           </CardContent>
-          <CardFooter className="p-10 bg-slate-50/50 flex justify-end gap-4 border-t border-slate-50 dark:border-slate-800">
+          <CardFooter className="p-10 bg-slate-50/50 dark:bg-slate-800/20 flex justify-end gap-4 border-t border-slate-50 dark:border-slate-800">
              <Button variant="ghost" className="rounded-xl font-bold uppercase tracking-widest text-[10px]" onClick={() => setWorkbook(null)}>Discard Node</Button>
              <Button 
                disabled={processing}
@@ -813,7 +814,7 @@ function LeadsView() {
                     <GraduationCap className="w-3.5 h-3.5 text-primary" /> {lead.university || 'Uni TBD'}
                  </div>
               </div>
-              <Button onClick={() => setActiveTab('chat')} className="w-full h-11 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2 bg-slate-900">
+              <Button onClick={() => setActiveTab('chat')} className="w-full h-11 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2 bg-slate-900 text-white">
                  <MessageSquare className="w-3.5 h-3.5" /> Start Consultation
               </Button>
             </CardContent>
@@ -825,7 +826,7 @@ function LeadsView() {
 }
 
 function ChatView() {
-  const { profile, user } = useAuth();
+  const { profile, user, isAdmin } = useAuth();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [newMessage, setNewMessage] = useState("");
   const [chats, setChats] = useState<any[]>([]);
@@ -835,14 +836,19 @@ function ChatView() {
   useEffect(() => {
     if (!profile) return;
     
-    // For students, find their counselor chat. For counselors, find all student chats.
+    // Strict Hierarchical Permissions
     let q;
     if (profile.role === 'student') {
+      // Students only speak with their own assigned counselor
       q = query(collection(db, "chats"), where("studentId", "==", profile.uid));
     } else if (profile.role === 'counselor') {
-      q = query(collection(db, "chats"), where("counselorId", "==", profile.uid));
+      // Counselors see Admin and their assigned Students
+      q = query(collection(db, "chats"), where("participants", "array-contains", profile.uid));
+    } else if (isAdmin) {
+      // Admins see all Counselors
+      q = query(collection(db, "chats"), where("type", "==", "admin_counselor"));
     } else {
-      q = query(collection(db, "chats"), limit(50));
+      q = query(collection(db, "chats"), limit(0));
     }
 
     const unsubscribe = onSnapshot(q, (snap) => {
@@ -853,7 +859,7 @@ function ChatView() {
       }
     });
     return () => unsubscribe();
-  }, [profile]);
+  }, [profile, isAdmin]);
 
   useEffect(() => {
     if (!selectedChat) return;
@@ -895,11 +901,13 @@ function ChatView() {
                 className={cn("w-full p-6 flex items-center gap-4 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors text-left", selectedChat?.id === chat.id && "bg-slate-50 dark:bg-slate-800")}
                >
                   <div className="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">
-                     {profile?.role === 'student' ? chat.counselorName?.slice(0, 1) : chat.studentName?.slice(0, 1)}
+                     {profile?.role === 'student' ? chat.counselorName?.slice(0, 1) : chat.studentName?.slice(0, 1) || chat.participantNames?.[0]?.slice(0, 1)}
                   </div>
                   <div className="flex-1 overflow-hidden">
-                     <p className="text-sm font-bold truncate text-slate-900 dark:text-white">{profile?.role === 'student' ? chat.counselorName : chat.studentName}</p>
-                     <p className="text-[10px] text-slate-400 font-medium">Click to open node</p>
+                     <p className="text-sm font-bold truncate text-slate-900 dark:text-white">
+                        {profile?.role === 'student' ? chat.counselorName : (chat.studentName || chat.title || 'Support Thread')}
+                     </p>
+                     <p className="text-[10px] text-slate-400 font-medium uppercase tracking-widest">{chat.type?.replace('_', ' ')}</p>
                   </div>
                </button>
              ))}
@@ -912,7 +920,9 @@ function ChatView() {
               <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-800/20">
                  <div className="flex items-center gap-3">
                     <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
-                    <p className="text-sm font-black uppercase tracking-tight">{profile?.role === 'student' ? selectedChat.counselorName : selectedChat.studentName}</p>
+                    <p className="text-sm font-black uppercase tracking-tight">
+                       {profile?.role === 'student' ? selectedChat.counselorName : (selectedChat.studentName || selectedChat.title || 'Channel')}
+                    </p>
                  </div>
               </div>
               <ScrollArea className="flex-1 p-6">
@@ -933,10 +943,10 @@ function ChatView() {
                   value={newMessage} 
                   onChange={(e) => setNewMessage(e.target.value)}
                   placeholder="Transmit message to terminal..." 
-                  className="flex-1 h-14 rounded-2xl bg-slate-50 dark:bg-slate-800 border-none px-6"
+                  className="flex-1 h-14 rounded-2xl bg-slate-50 dark:bg-slate-800 border-none px-6 dark:text-white"
                  />
                  <Button type="submit" size="icon" className="h-14 w-14 rounded-2xl bg-primary shadow-xl hover:scale-105 transition-transform shrink-0">
-                    <Send className="w-6 h-6" />
+                    <Send className="w-6 h-6 text-white" />
                  </Button>
               </form>
             </>
@@ -1018,18 +1028,18 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-          <Input placeholder="Search student name..." className="pl-10 h-12 rounded-xl" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
+          <Input placeholder="Search student name..." className="pl-10 h-12 rounded-xl dark:bg-slate-800 border-slate-200 dark:border-slate-700 dark:text-white" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
         </div>
         <div className="relative">
           <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-          <Input placeholder="Filter by university..." className="pl-10 h-12 rounded-xl" value={searchUni} onChange={(e) => setSearchUni(e.target.value)} />
+          <Input placeholder="Filter by university..." className="pl-10 h-12 rounded-xl dark:bg-slate-800 border-slate-200 dark:border-slate-700 dark:text-white" value={searchUni} onChange={(e) => setSearchUni(e.target.value)} />
         </div>
         <div className="relative">
           <GraduationCap className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-          <Input placeholder="Filter by course..." className="pl-10 h-12 rounded-xl" value={searchCourse} onChange={(e) => setSearchCourse(e.target.value)} />
+          <Input placeholder="Filter by course..." className="pl-10 h-12 rounded-xl dark:bg-slate-800 border-slate-200 dark:border-slate-700 dark:text-white" value={searchCourse} onChange={(e) => setSearchCourse(e.target.value)} />
         </div>
         {!isStudent && (
-          <Button onClick={() => setIsAddOpen(true)} className="h-12 rounded-xl bg-primary font-bold uppercase tracking-widest text-[10px] gap-2">
+          <Button onClick={() => setIsAddOpen(true)} className="h-12 rounded-xl bg-primary text-white font-bold uppercase tracking-widest text-[10px] gap-2 shadow-lg shadow-primary/20">
             <Plus className="w-4 h-4" /> New Student Prospect
           </Button>
         )}
@@ -1046,14 +1056,14 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
           </TableHeader>
           <TableBody>
              {filtered.map(s => (
-               <TableRow key={s.id} className="hover:bg-slate-50/50 transition-colors">
+               <TableRow key={s.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50 transition-colors">
                   <TableCell className="px-8 py-6">
                      <div className="flex items-center gap-4">
                         <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-black text-xs">{s.name.slice(0, 2).toUpperCase()}</div>
                         <div>
                            <p className="text-base font-bold text-slate-900 dark:text-white">{s.name}</p>
                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{s.email}</p>
-                           {!s.linkedUserId && <Badge variant="destructive" className="mt-1 text-[7px] py-0">No Account Linked</Badge>}
+                           {!s.linkedUserId && <Badge variant="destructive" className="mt-1 text-[7px] py-0 uppercase">No Account Linked</Badge>}
                         </div>
                      </div>
                   </TableCell>
@@ -1073,9 +1083,9 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
       </Card>
 
       <Dialog open={isAddOpen || isEditOpen} onOpenChange={(v) => { setIsAddOpen(false); setIsEditOpen(false); }}>
-        <DialogContent className="sm:max-w-[550px] rounded-[2.5rem] p-10">
+        <DialogContent className="sm:max-w-[550px] rounded-[2.5rem] p-10 bg-white dark:bg-slate-900 border-none shadow-2xl">
           <DialogHeader className="mb-8">
-            <DialogTitle className="text-2xl font-black uppercase tracking-tight">{isEditOpen ? 'Refine Prospect' : 'New Intake Node'}</DialogTitle>
+            <DialogTitle className="text-2xl font-black uppercase tracking-tight dark:text-white">{isEditOpen ? 'Refine Prospect' : 'New Intake Node'}</DialogTitle>
             <DialogDescription className="text-slate-500 font-bold uppercase tracking-widest text-[10px]">Configuring academic parameters and counselor linkage</DialogDescription>
           </DialogHeader>
           <div className="grid gap-6">
@@ -1085,14 +1095,14 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
                   const uni = schools.find(s => s.name === v);
                   setFormStudent({...formStudent, university: v, country: uni?.country || "", course: ""});
                 }}>
-                  <SelectTrigger className="h-12 rounded-xl"><SelectValue placeholder="Select institution..." /></SelectTrigger>
+                  <SelectTrigger className="h-12 rounded-xl dark:bg-slate-800 dark:border-slate-700 dark:text-white"><SelectValue placeholder="Select institution..." /></SelectTrigger>
                   <SelectContent>{schools.map(s => <SelectItem key={s.id} value={s.name}>{s.name} ({s.country})</SelectItem>)}</SelectContent>
                 </Select>
              </div>
              <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase text-slate-400">Available Programmes</Label>
                 <Select disabled={!formStudent.university} value={formStudent.course} onValueChange={(v) => setFormStudent({...formStudent, course: v})}>
-                  <SelectTrigger className="h-12 rounded-xl"><SelectValue placeholder={formStudent.university ? "Select degree course..." : "Select university first"} /></SelectTrigger>
+                  <SelectTrigger className="h-12 rounded-xl dark:bg-slate-800 dark:border-slate-700 dark:text-white"><SelectValue placeholder={formStudent.university ? "Select degree course..." : "Select university first"} /></SelectTrigger>
                   <SelectContent>{selectedUniData?.programmes.filter(p => p.status === 'Available').map(p => <SelectItem key={p.name} value={p.name}>{p.name}</SelectItem>)}</SelectContent>
                 </Select>
              </div>
@@ -1112,7 +1122,7 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
                   if (u) setFormStudent({...formStudent, linkedUserId: v, name: u.name, email: u.email});
                   else setFormStudent({...formStudent, linkedUserId: v});
                 }}>
-                  <SelectTrigger className="h-12 rounded-xl"><SelectValue placeholder="Link existing user..." /></SelectTrigger>
+                  <SelectTrigger className="h-12 rounded-xl dark:bg-slate-800 dark:border-slate-700 dark:text-white"><SelectValue placeholder="Link existing user..." /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="none">Create Manual Proxy (No Account)</SelectItem>
                     {users.map(u => <SelectItem key={u.uid} value={u.uid}>{u.name} ({u.email})</SelectItem>)}
@@ -1123,11 +1133,11 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
                <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                      <Label className="text-[10px] font-black uppercase text-slate-400">Full Name</Label>
-                     <Input value={formStudent.name} onChange={e => setFormStudent({...formStudent, name: e.target.value})} className="h-12 rounded-xl" />
+                     <Input value={formStudent.name} onChange={e => setFormStudent({...formStudent, name: e.target.value})} className="h-12 rounded-xl dark:bg-slate-800 border-slate-700" />
                   </div>
                   <div className="space-y-2">
                      <Label className="text-[10px] font-black uppercase text-slate-400">Email Contact</Label>
-                     <Input value={formStudent.email} onChange={e => setFormStudent({...formStudent, email: e.target.value})} className="h-12 rounded-xl" />
+                     <Input value={formStudent.email} onChange={e => setFormStudent({...formStudent, email: e.target.value})} className="h-12 rounded-xl dark:bg-slate-800 border-slate-700" />
                   </div>
                </div>
              )}
@@ -1142,7 +1152,7 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
                 toast({ title: "Lead Injected" });
               }
               setIsAddOpen(false); setIsEditOpen(false);
-            }} className="w-full h-14 bg-primary rounded-2xl font-black uppercase tracking-widest text-[10px]">Deploy Configuration</Button>
+            }} className="w-full h-14 bg-primary text-white rounded-2xl font-black uppercase tracking-widest text-[10px]">Deploy Configuration</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1161,6 +1171,8 @@ function AdminCenterView() {
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [schools, setSchools] = useState<PartnerSchool[]>([]);
   const { toast } = useToast();
+  const [isSchoolOpen, setIsSchoolOpen] = useState(false);
+  const [selectedSchool, setSelectedSchool] = useState<PartnerSchool | null>(null);
 
   useEffect(() => {
     const unsubscribeUsers = onSnapshot(collection(db, "users"), (snap) => {
@@ -1186,30 +1198,52 @@ function AdminCenterView() {
     return () => { unsubscribeUsers(); unsubscribeSchools(); };
   }, []);
 
+  const handleToggleProgrammeStatus = async (schoolId: string, programmeName: string, currentStatus: string) => {
+    const school = schools.find(s => s.id === schoolId);
+    if (!school) return;
+    
+    const newProgrammes = school.programmes.map(p => {
+      if (p.name === programmeName) {
+        return { ...p, status: currentStatus === 'Available' ? 'Unavailable' : 'Available' };
+      }
+      return p;
+    });
+
+    await updateDoc(doc(db, "schools", schoolId), { programmes: newProgrammes, lastUpdated: Timestamp.now() });
+    toast({ title: "Academic Status Adjusted" });
+  };
+
+  const handleDeleteSchool = async (id: string) => {
+    if (confirm("Terminate institutional node? This action is irreversible.")) {
+      await deleteDoc(doc(db, "schools", id));
+      toast({ title: "Institution Purged" });
+    }
+  };
+
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
-          <MetricCard title="Total Directory" value={metrics.totalUsers} icon={<Database className="w-5 h-5" />} color="bg-white" />
-          <MetricCard title="Active (7d)" value={metrics.active7d} icon={<Activity className="w-5 h-5 text-emerald-500" />} color="bg-white" />
-          <MetricCard title="Students" value={metrics.students} icon={<GraduationCap className="w-5 h-5 text-blue-500" />} color="bg-white" />
-          <MetricCard title="Counselors" value={metrics.counselors} icon={<Users className="w-5 h-5 text-amber-500" />} color="bg-white" />
-          <MetricCard title="Admins" value={metrics.admins} icon={<ShieldCheck className="w-5 h-5 text-red-500" />} color="bg-white" />
+          <MetricCard title="Total Directory" value={metrics.totalUsers} icon={<Database className="w-5 h-5" />} color="bg-white dark:bg-slate-900" />
+          <MetricCard title="Active (7d)" value={metrics.active7d} icon={<Activity className="w-5 h-5 text-emerald-500" />} color="bg-white dark:bg-slate-900" />
+          <MetricCard title="Students" value={metrics.students} icon={<GraduationCap className="w-5 h-5 text-blue-500" />} color="bg-white dark:bg-slate-900" />
+          <MetricCard title="Counselors" value={metrics.counselors} icon={<Users className="w-5 h-5 text-amber-500" />} color="bg-white dark:bg-slate-900" />
+          <MetricCard title="Admins" value={metrics.admins} icon={<ShieldCheck className="w-5 h-5 text-red-500" />} color="bg-white dark:bg-slate-900" />
        </div>
 
        <Tabs defaultValue="users" className="space-y-8">
-          <TabsList className="bg-slate-100 p-1 rounded-2xl h-14">
+          <TabsList className="bg-slate-100 dark:bg-slate-800 p-1 rounded-2xl h-14">
              <TabsTrigger value="users" className="rounded-xl h-12 px-8 font-bold uppercase tracking-widest text-[10px]">Personnel Management</TabsTrigger>
              <TabsTrigger value="schools" className="rounded-xl h-12 px-8 font-bold uppercase tracking-widest text-[10px]">Institutional Nodes</TabsTrigger>
           </TabsList>
           
           <TabsContent value="users">
-             <Card className="rounded-[2.5rem] border-none shadow-xl overflow-hidden">
+             <Card className="rounded-[2.5rem] border-none shadow-xl overflow-hidden bg-white dark:bg-slate-900">
                 <Table>
-                   <TableHeader className="bg-slate-50">
+                   <TableHeader className="bg-slate-50 dark:bg-slate-800/50">
                       <TableRow>
-                         <TableHead className="px-8 py-5 text-[10px] font-black uppercase">User Identity</TableHead>
-                         <TableHead className="px-8 py-5 text-[10px] font-black uppercase">Assigned Node</TableHead>
-                         <TableHead className="px-8 py-5 text-[10px] font-black uppercase text-right">Access Terminal</TableHead>
+                         <TableHead className="px-8 py-5 text-[10px] font-black uppercase text-slate-400">User Identity</TableHead>
+                         <TableHead className="px-8 py-5 text-[10px] font-black uppercase text-slate-400">Assigned Node</TableHead>
+                         <TableHead className="px-8 py-5 text-[10px] font-black uppercase text-slate-400 text-right">Access Terminal</TableHead>
                       </TableRow>
                    </TableHeader>
                    <TableBody>
@@ -1217,18 +1251,18 @@ function AdminCenterView() {
                         <TableRow key={u.id}>
                            <TableCell className="px-8 py-6">
                               <div className="flex items-center gap-4">
-                                 <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center font-bold text-xs uppercase">{u.name.slice(0, 1)}</div>
+                                 <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center font-bold text-xs uppercase text-primary">{u.name.slice(0, 1)}</div>
                                  <div>
-                                    <p className="text-sm font-bold">{u.name}</p>
+                                    <p className="text-sm font-bold text-slate-900 dark:text-white">{u.name}</p>
                                     <p className="text-[9px] text-slate-400 font-bold uppercase">{u.role}</p>
                                  </div>
                               </div>
                            </TableCell>
                            <TableCell className="px-8 py-6">
-                              <Badge className={cn("text-[8px] font-black uppercase", u.isActive ? "bg-emerald-50 text-emerald-600" : "bg-slate-100 text-slate-400")}>{u.isActive ? 'Active' : 'Offline'}</Badge>
+                              <Badge className={cn("text-[8px] font-black uppercase", u.isActive ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-900/20" : "bg-slate-100 text-slate-400 dark:bg-slate-800")}>{u.isActive ? 'Active' : 'Offline'}</Badge>
                            </TableCell>
                            <TableCell className="px-8 py-6 text-right">
-                              <Button variant="ghost" size="sm" className="text-[9px] font-black uppercase">Configure</Button>
+                              <Button variant="ghost" size="sm" className="text-[9px] font-black uppercase text-slate-400 hover:text-primary">Configure</Button>
                            </TableCell>
                         </TableRow>
                       ))}
@@ -1239,18 +1273,18 @@ function AdminCenterView() {
 
           <TabsContent value="schools" className="space-y-6">
              <div className="flex justify-end">
-                <Button className="rounded-xl gap-2 font-black uppercase text-[10px] tracking-widest">
+                <Button onClick={() => { setSelectedSchool(null); setIsSchoolOpen(true); }} className="rounded-xl gap-2 font-black uppercase text-[10px] tracking-widest bg-primary text-white shadow-lg">
                    <Plus className="w-4 h-4" /> Initialize School Node
                 </Button>
              </div>
              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {schools.map(s => (
-                  <Card key={s.id} className="rounded-3xl border-none shadow-xl bg-white p-6 space-y-6 group">
+                  <Card key={s.id} className="rounded-3xl border-none shadow-xl bg-white dark:bg-slate-900 p-6 space-y-6 group">
                      <div className="flex justify-between items-start">
                         <div className="flex items-center gap-4">
                            <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center"><Building2 className="w-6 h-6" /></div>
                            <div>
-                              <h4 className="text-base font-black uppercase leading-none mb-2">{s.name}</h4>
+                              <h4 className="text-base font-black uppercase leading-none mb-2 dark:text-white">{s.name}</h4>
                               <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{s.country}</p>
                            </div>
                         </div>
@@ -1260,19 +1294,77 @@ function AdminCenterView() {
                         <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">Academic Pathways</p>
                         <div className="flex flex-wrap gap-2">
                            {s.programmes.map((p, pi) => (
-                             <Badge key={pi} variant="outline" className={cn("text-[7px] py-0 px-1.5 uppercase font-bold", p.status === 'Available' ? "border-emerald-200 text-emerald-600" : "opacity-30")}>{p.name}</Badge>
+                             <button key={pi} onClick={() => handleToggleProgrammeStatus(s.id, p.name, p.status)}>
+                               <Badge variant="outline" className={cn("text-[7px] py-0 px-1.5 uppercase font-bold transition-all", p.status === 'Available' ? "border-emerald-200 text-emerald-600 bg-emerald-50/10" : "opacity-30")}>{p.name}</Badge>
+                             </button>
                            ))}
                         </div>
                      </div>
-                     <div className="pt-4 border-t border-slate-50 flex justify-end gap-2">
-                        <Button variant="ghost" size="icon" className="text-slate-400 hover:text-primary"><Edit className="w-4 h-4" /></Button>
-                        <Button variant="ghost" size="icon" className="text-slate-400 hover:text-red-500"><X className="w-4 h-4" /></Button>
+                     <div className="pt-4 border-t border-slate-50 dark:border-slate-800 flex justify-end gap-2">
+                        <Button variant="ghost" size="icon" onClick={() => { setSelectedSchool(s); setIsSchoolOpen(true); }} className="text-slate-400 hover:text-primary"><Edit className="w-4 h-4" /></Button>
+                        <Button variant="ghost" size="icon" onClick={() => handleDeleteSchool(s.id)} className="text-slate-400 hover:text-red-500"><Trash2 className="w-4 h-4" /></Button>
                      </div>
                   </Card>
                 ))}
              </div>
           </TabsContent>
        </Tabs>
+
+       <Dialog open={isSchoolOpen} onOpenChange={setIsSchoolOpen}>
+          <DialogContent className="sm:max-w-[500px] rounded-[2.5rem] bg-white dark:bg-slate-900 border-none">
+             <DialogHeader>
+                <DialogTitle className="text-xl font-black uppercase dark:text-white">{selectedSchool ? 'Adjust School Node' : 'New School Deployment'}</DialogTitle>
+                <DialogDescription className="text-[10px] font-bold uppercase tracking-widest">Managing institutional data and programme availability</DialogDescription>
+             </DialogHeader>
+             <form className="space-y-6 pt-6" onSubmit={async (e) => {
+                e.preventDefault();
+                const formData = new FormData(e.currentTarget);
+                const data: any = {
+                  name: formData.get('name'),
+                  country: formData.get('country'),
+                  intakeStatus: formData.get('intakeStatus'),
+                  lastUpdated: Timestamp.now()
+                };
+
+                if (selectedSchool) {
+                  await updateDoc(doc(db, "schools", selectedSchool.id), data);
+                  toast({ title: "Node Updated" });
+                } else {
+                  data.programmes = [];
+                  await addDoc(collection(db, "schools"), data);
+                  toast({ title: "Institution Deployed" });
+                }
+                setIsSchoolOpen(false);
+             }}>
+                <div className="space-y-4">
+                   <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase text-slate-400">Institutional Name</Label>
+                      <Input name="name" defaultValue={selectedSchool?.name} className="h-12 rounded-xl dark:bg-slate-800 dark:border-slate-700 dark:text-white" required />
+                   </div>
+                   <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                         <Label className="text-[10px] font-black uppercase text-slate-400">Territory (Country)</Label>
+                         <Input name="country" defaultValue={selectedSchool?.country} className="h-12 rounded-xl dark:bg-slate-800 dark:border-slate-700 dark:text-white" required />
+                      </div>
+                      <div className="space-y-2">
+                         <Label className="text-[10px] font-black uppercase text-slate-400">Intake Protocol</Label>
+                         <Select name="intakeStatus" defaultValue={selectedSchool?.intakeStatus || 'Open'}>
+                            <SelectTrigger className="h-12 rounded-xl dark:bg-slate-800 dark:border-slate-700 dark:text-white"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                               <SelectItem value="Open">Accepting Intakes</SelectItem>
+                               <SelectItem value="Closed">Not Accepting</SelectItem>
+                               <SelectItem value="Limited">Limited Slots</SelectItem>
+                            </SelectContent>
+                         </Select>
+                      </div>
+                   </div>
+                </div>
+                <DialogFooter className="pt-6">
+                   <Button type="submit" className="w-full h-14 bg-primary text-white rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-xl">Confirm Deployment</Button>
+                </DialogFooter>
+             </form>
+          </DialogContent>
+       </Dialog>
     </div>
   ); 
 }
@@ -1282,14 +1374,13 @@ function MetricCard({ title, value, icon, color, subValue, onClick }: any) {
   return (
     <Card onClick={onClick} className={cn("p-8 rounded-[2rem] shadow-sm flex flex-col justify-between h-44 transition-all border-none group hover:shadow-2xl hover:-translate-y-1 cursor-pointer", color === 'bg-primary text-white' ? "bg-primary text-white scale-[1.02]" : "bg-white dark:bg-slate-900 shadow-xl")}>
       <div className="flex justify-between items-start">
-        <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center shadow-inner", color === 'bg-primary text-white' ? "bg-white/10" : "bg-slate-50 dark:bg-slate-800")}>{icon}</div>
+        <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center shadow-inner", (color === 'bg-primary text-white' || color?.includes('dark:bg-slate-900')) ? "bg-white/10" : "bg-slate-50 dark:bg-slate-800")}>{icon}</div>
         {subValue && <Badge className="bg-red-50 text-red-600 border-none text-[8px] font-black uppercase tracking-widest px-2">{subValue}</Badge>}
       </div>
       <div>
-        <div className="text-5xl font-black leading-none tracking-tighter mb-2">{value}</div>
-        <div className={cn("text-[10px] font-black uppercase tracking-widest", color === 'bg-primary text-white' ? "text-white/60" : "text-slate-400")}>{title}</div>
+        <div className="text-5xl font-black leading-none tracking-tighter mb-2 dark:text-white">{value}</div>
+        <div className={cn("text-[10px] font-black uppercase tracking-widest", (color === 'bg-primary text-white' || color?.includes('dark:bg-slate-900')) ? "text-white/60" : "text-slate-400")}>{title}</div>
       </div>
     </Card>
   );
 }
-
