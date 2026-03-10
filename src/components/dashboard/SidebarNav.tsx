@@ -23,10 +23,10 @@ import { Badge } from "@/components/ui/badge";
 
 const navItems = [
   { id: "overview", name: "Overview", icon: LayoutDashboard },
-  { id: "students", name: "Student Hub", icon: Users }, // Merged tab
+  { id: "students", name: "Student Hub", icon: Users, counselorOnly: true }, 
   { id: "pof", name: "POF Tracker", icon: WalletCards, permissionKey: 'showPOF' },
   { id: "reports", name: "Analytics", icon: FileText, permissionKey: 'showAnalytics' },
-  { id: "admin", name: "Admin Center", icon: ShieldCheck, adminOnly: true },
+  { id: "admin", name: "Counselor Hub", icon: ShieldCheck, adminOnly: true },
   { id: "settings", name: "Profile", icon: Settings },
 ];
 
@@ -40,25 +40,28 @@ export function SidebarNav() {
 
   const filteredNavItems = navItems.filter(item => {
     if (isSuperAdmin) return true;
-    if (item.adminOnly && !isAdmin) return false;
     
-    // Students only see Dashboard and Profile
+    // Students only see My Hub (Dashboard) and Settings
     if (isStudent) {
       return ['overview', 'settings'].includes(item.id);
     }
+
+    if (item.adminOnly && !isAdmin) return false;
+    
+    // Admin doesn't see Student Hub (they manage Counselors)
+    if (item.counselorOnly && isAdmin && !isSuperAdmin) {
+      // In BSIhub, SuperAdmins see everything, Admins see Counselor Hub
+      // Counselors see Student Hub
+      return isCounselor && !isAdmin;
+    }
+
+    // counselors see student hub
+    if (item.id === 'students' && !isCounselor && !isAdmin) return false;
 
     if (item.permissionKey && profile?.permissions) {
       return !!(profile.permissions as any)[item.permissionKey];
     }
     
-    // Global defaults if no custom permissions
-    if (item.id === 'pof' && !profile?.permissions) {
-      return isAdmin || profile?.isFinance || isCounselor;
-    }
-    if (item.id === 'reports' && !profile?.permissions) {
-      return isAdmin || profile?.isFinance;
-    }
-
     return true;
   });
 
@@ -81,7 +84,10 @@ export function SidebarNav() {
         {filteredNavItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
-          const name = (item.id === 'overview' && isStudent) ? 'Dashboard' : item.name;
+          let name = item.name;
+
+          if (isStudent && item.id === 'overview') name = 'My Hub';
+          if (isAdmin && item.id === 'admin') name = 'Counselor Hub';
 
           return (
             <button

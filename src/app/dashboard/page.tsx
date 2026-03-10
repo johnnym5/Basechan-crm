@@ -17,7 +17,9 @@ import {
   limit,
   setDoc,
   getDoc,
-  writeBatch
+  writeBatch,
+  arrayUnion,
+  arrayRemove
 } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { 
@@ -30,7 +32,8 @@ import {
   ChatMessage,
   AcademicProgram,
   SponsorshipType,
-  StudentSource
+  StudentSource,
+  SchoolProgramme
 } from "@/lib/types";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { 
@@ -155,8 +158,7 @@ import { analyzeBankStatement } from "@/ai/flows/analyze-bank-statement";
 
 export default function DashboardPage() {
   const { activeTab, setActiveTab } = useTab();
-  const { profile, isAdmin } = useAuth();
-  const [isAddStudentOpen, setIsAddStudentOpen] = useState(false);
+  const { profile, isAdmin, isStudent } = useAuth();
   const [notifications, setNotifications] = useState<any[]>([]);
   const [counselors, setCounselors] = useState<UserProfile[]>([]);
   const { toast } = useToast();
@@ -236,13 +238,14 @@ export default function DashboardPage() {
           </div>
           <div>
             <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white uppercase">
-              {profile?.role === 'student' && activeTab === 'overview' ? 'My Progress Hub' : 
+              {isStudent && activeTab === 'overview' ? 'My Hub' : 
                activeTab === 'overview' ? 'BSIhub Overview' : 
-               activeTab === 'students' ? 'Student CRM & Secure Chat' :
+               activeTab === 'students' ? 'Student Hub' :
+               activeTab === 'admin' ? 'Counselor Hub' :
                activeTab.toUpperCase()}
             </h1>
             <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest leading-none">
-              {profile?.role === 'student' ? 'Student Terminal' : 'Multipurpose Agency ERP'}
+              {isStudent ? 'Student Terminal' : 'Multipurpose Agency ERP'}
             </p>
           </div>
         </div>
@@ -324,7 +327,7 @@ export default function DashboardPage() {
 
       <main className="flex-1 overflow-y-auto scrollbar-hide pb-24 md:pb-8 p-6">
         <div className="max-w-7xl mx-auto w-full">
-          {activeTab === "overview" && (profile?.role === 'student' ? <StudentDashboardView /> : <OverviewView />)}
+          {activeTab === "overview" && (isStudent ? <MyHubView /> : <OverviewView />)}
           {activeTab === "students" && <StudentsHubView />}
           {activeTab === "pof" && <POFPage />}
           {activeTab === "reports" && <IntelligenceView />}
@@ -336,9 +339,10 @@ export default function DashboardPage() {
   );
 }
 
-function StudentDashboardView() {
+function MyHubView() {
   const { profile } = useAuth();
   const [student, setStudent] = useState<Student | null>(null);
+  const [pof, setPof] = useState<POFRecord | null>(null);
   const { setActiveTab } = useTab();
 
   useEffect(() => {
@@ -348,8 +352,16 @@ function StudentDashboardView() {
         setStudent({ id: snap.docs[0].id, ...snap.docs[0].data() } as Student);
       }
     });
-    return () => unsubscribe();
-  }, [profile]);
+
+    const pofQ = query(collection(db, "pof_records"), where("studentId", "in", [profile?.uid || '', student?.id || '']), limit(1));
+    const unsubscribePof = onSnapshot(pofQ, (snap) => {
+      if (!snap.empty) {
+        setPof({ id: snap.docs[0].id, ...snap.docs[0].data() } as POFRecord);
+      }
+    });
+
+    return () => { unsubscribe(); unsubscribePof(); };
+  }, [profile, student?.id]);
 
   const tips = [
     { title: "Complete Profile", text: "Ensure your GPA and transcript details are up to date for faster processing.", icon: <Edit className="w-5 h-5" /> },
@@ -378,7 +390,7 @@ function StudentDashboardView() {
         </div>
         <div className="relative z-10 space-y-4">
           <Badge className="bg-primary/10 text-primary hover:bg-primary/20 border-none px-4 py-1 text-[10px] font-black uppercase tracking-widest">Active Application Node</Badge>
-          <h2 className="text-4xl font-black text-slate-900 dark:text-white tracking-tight">Welcome back, {profile?.name}</h2>
+          <h2 className="text-4xl font-black text-slate-900 dark:text-white tracking-tight">Welcome to Your Hub, {profile?.name}</h2>
           <p className="text-slate-500 max-w-xl font-medium">Tracking your journey to {student?.university || 'your dream university'} in {student?.country || 'Destination'}. Your counselor {student?.counselorName} is standing by.</p>
         </div>
       </section>
@@ -408,17 +420,36 @@ function StudentDashboardView() {
             </CardContent>
           </Card>
 
-          <Card className="rounded-3xl border-none shadow-xl bg-slate-950 text-white p-8">
-             <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-                <div className="space-y-2">
-                   <h4 className="text-xl font-black uppercase tracking-tight">Institutional Target</h4>
-                   <p className="text-slate-400 text-xs font-medium">{student?.course || 'Degree Programme'} @ {student?.university || 'Selected Institution'}</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+             <Card className="rounded-3xl border-none shadow-xl bg-slate-950 text-white p-8">
+                <div className="space-y-4">
+                   <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Academic Target</h4>
+                   <div className="space-y-1">
+                      <p className="text-lg font-black">{student?.university || 'Selecting Institution...'}</p>
+                      <p className="text-xs text-slate-400 font-medium">{student?.course || 'Programme TBD'}</p>
+                   </div>
+                   <Badge variant="outline" className="border-slate-800 text-[8px] font-black text-slate-500 uppercase">{student?.program || 'N/A'}</Badge>
                 </div>
-                <Button variant="secondary" onClick={() => setActiveTab('students')} className="h-12 rounded-xl font-black uppercase tracking-widest text-[10px] gap-2 px-8">
-                   <MessageSquare className="w-4 h-4" /> Message Counselor
-                </Button>
-             </div>
-          </Card>
+             </Card>
+
+             <Card className="rounded-3xl border-none shadow-xl bg-white dark:bg-slate-900 p-8">
+                <div className="space-y-4">
+                   <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Financial Status (POF)</h4>
+                   {pof ? (
+                     <div className="space-y-4">
+                        <div className="flex justify-between items-end">
+                           <p className="text-2xl font-black">{pof.currency} {pof.currentBalance.toLocaleString()}</p>
+                           <p className="text-[10px] font-bold text-slate-400 uppercase">of {pof.requiredAmount.toLocaleString()}</p>
+                        </div>
+                        <Progress value={(pof.currentBalance / pof.requiredAmount) * 100} className="h-2" />
+                        <p className="text-[8px] font-black uppercase text-slate-400">Last Verified: {pof.updatedAt ? format(pof.updatedAt.toDate(), 'MMM d, yyyy') : 'Pending'}</p>
+                     </div>
+                   ) : (
+                     <p className="text-xs text-slate-400 font-medium italic">POF Tracker not yet initialized for your record.</p>
+                   )}
+                </div>
+             </Card>
+          </div>
         </div>
 
         <div className="space-y-8">
@@ -576,16 +607,6 @@ function OverviewView() {
     </div>
   );
 }
-
-// FUZZY HEADER MAP for Intelligence Scanner
-const FUZZY_HEADER_MAP: Record<string, string[]> = {
-  name: ["name", "full name", "student name", "student", "candidate", "full_name", "first name", "names"],
-  email: ["email", "e-mail", "email address", "email_address", "contact email"],
-  country: ["country", "destination", "target country", "country of interest", "target_country", "location"],
-  course: ["course", "program", "programme", "course of interest", "intended course", "intended_course", "study"],
-  cgpa: ["cgpa", "gpa", "grade", "academic grade", "academic_grade", "result"],
-  phoneNumber: ["phone", "number", "mobile", "contact", "phone number", "phone_number", "whatsapp"]
-};
 
 function IntelligenceView() {
   const [workbook, setWorkbook] = useState<XLSX.WorkBook | null>(null);
@@ -793,6 +814,15 @@ function IntelligenceView() {
     </div>
   );
 }
+
+const FUZZY_HEADER_MAP: Record<string, string[]> = {
+  name: ["name", "full name", "student name", "student", "candidate", "full_name", "first name", "names"],
+  email: ["email", "e-mail", "email address", "email_address", "contact email"],
+  country: ["country", "destination", "target country", "country of interest", "target_country", "location"],
+  course: ["course", "program", "programme", "course of interest", "intended course", "intended_course", "study"],
+  cgpa: ["cgpa", "gpa", "grade", "academic grade", "academic_grade", "result"],
+  phoneNumber: ["phone", "number", "mobile", "contact", "phone number", "phone_number", "whatsapp"]
+};
 
 const PIPELINE_STAGES: StudentStatus[] = [
   'Created', 
@@ -1330,7 +1360,7 @@ function ChatPanel({ student, onClose }: { student: Student, onClose: () => void
                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Secure Consultation Thread</p>
             </div>
          </div>
-         <Button variant="ghost" size="icon" onClick={onClose} className="rounded-full hover:bg-slate-100 dark:hover:bg-slate-800"><X className="w-5 h-5" /></Button>
+         <Button variant="ghost" size="icon" onClose={onClose} className="rounded-full hover:bg-slate-100 dark:hover:bg-slate-800"><X className="w-5 h-5" /></Button>
       </div>
 
       <ScrollArea className="flex-1 p-6">
@@ -1378,6 +1408,9 @@ function AdminCenterView() {
   
   const [isSchoolOpen, setIsSchoolOpen] = useState(false);
   const [selectedSchool, setSelectedSchool] = useState<PartnerSchool | null>(null);
+  
+  const [isProgOpen, setIsProgOpen] = useState(false);
+  const [activeSchoolId, setActiveSchoolId] = useState<string | null>(null);
 
   // Access Control State
   const [isAccessOpen, setIsAccessOpen] = useState(false);
@@ -1425,15 +1458,29 @@ function AdminCenterView() {
     const school = schools.find(s => s.id === schoolId);
     if (!school) return;
     
+    const statuses: SchoolProgramme['status'][] = ['Available', 'Unavailable', 'Inactive'];
+    const nextStatus = statuses[(statuses.indexOf(currentStatus as any) + 1) % statuses.length];
+
     const newProgrammes = school.programmes.map(p => {
       if (p.name === programmeName) {
-        return { ...p, status: currentStatus === 'Available' ? 'Unavailable' : 'Available' };
+        return { ...p, status: nextStatus };
       }
       return p;
     });
 
     await updateDoc(doc(db, "schools", schoolId), { programmes: newProgrammes, lastUpdated: Timestamp.now() });
-    toast({ title: "Academic Status Adjusted" });
+    toast({ title: "Programme Protocol Adjusted" });
+  };
+
+  const handleRemoveProgramme = async (schoolId: string, programmeName: string) => {
+    const school = schools.find(s => s.id === schoolId);
+    if (!school) return;
+    
+    await updateDoc(doc(db, "schools", schoolId), {
+      programmes: school.programmes.filter(p => p.name !== programmeName),
+      lastUpdated: Timestamp.now()
+    });
+    toast({ title: "Programme Terminated" });
   };
 
   const handleDeleteSchool = async (id: string) => {
@@ -1478,9 +1525,9 @@ function AdminCenterView() {
 
        <Tabs defaultValue="users" className="space-y-8">
           <TabsList className="bg-slate-100 dark:bg-slate-800 p-1 rounded-2xl h-14">
-             <TabsTrigger value="users" className="rounded-xl h-12 px-8 font-bold uppercase tracking-widest text-[10px]">Personnel Directory</TabsTrigger>
+             <TabsTrigger value="users" className="rounded-xl h-12 px-8 font-bold uppercase tracking-widest text-[10px]">Personnel Hub</TabsTrigger>
              <TabsTrigger value="schools" className="rounded-xl h-12 px-8 font-bold uppercase tracking-widest text-[10px]">Institutional Nodes</TabsTrigger>
-             <TabsTrigger value="counselor_loads" className="rounded-xl h-12 px-8 font-bold uppercase tracking-widest text-[10px]">Counselor Workloads</TabsTrigger>
+             <TabsTrigger value="counselor_loads" className="rounded-xl h-12 px-8 font-bold uppercase tracking-widest text-[10px]">Workloads</TabsTrigger>
           </TabsList>
           
           <TabsContent value="users">
@@ -1555,15 +1602,21 @@ function AdminCenterView() {
                               <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{s.country}</p>
                            </div>
                         </div>
-                        <Badge className={cn("text-[8px] uppercase", s.intakeStatus === 'Open' ? "bg-emerald-50 text-emerald-600" : "bg-amber-50 text-amber-600")}>{s.intakeStatus}</Badge>
+                        <Badge className={cn("text-[8px] uppercase", s.intakeStatus === 'Open' ? "bg-emerald-50 text-emerald-600" : s.intakeStatus === 'Closed' ? "bg-red-50 text-red-600" : "bg-amber-50 text-amber-600")}>{s.intakeStatus}</Badge>
                      </div>
                      <div className="space-y-3">
-                        <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">Academic Pathways</p>
+                        <div className="flex justify-between items-center">
+                           <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">Academic Pathways</p>
+                           <Button variant="ghost" size="sm" className="h-6 text-[8px] uppercase font-black" onClick={() => { setActiveSchoolId(s.id); setIsProgOpen(true); }}>Add Course</Button>
+                        </div>
                         <div className="flex flex-wrap gap-2">
                            {s.programmes.map((p, pi) => (
-                             <button key={pi} onClick={() => handleToggleProgrammeStatus(s.id, p.name, p.status)}>
-                               <Badge variant="outline" className={cn("text-[7px] py-0 px-1.5 uppercase font-bold transition-all", p.status === 'Available' ? "border-emerald-200 text-emerald-600 bg-emerald-50/10" : "opacity-30")}>{p.name}</Badge>
-                             </button>
+                             <div key={pi} className="flex items-center gap-1 group/badge">
+                               <button onClick={() => handleToggleProgrammeStatus(s.id, p.name, p.status)}>
+                                 <Badge variant="outline" className={cn("text-[7px] py-0 px-1.5 uppercase font-bold transition-all", p.status === 'Available' ? "border-emerald-200 text-emerald-600 bg-emerald-50/10" : p.status === 'Unavailable' ? "border-red-200 text-red-600" : "opacity-30")}>{p.name}</Badge>
+                               </button>
+                               <button onClick={() => handleRemoveProgramme(s.id, p.name)} className="opacity-0 group-hover/badge:opacity-100 transition-opacity"><X className="w-2.5 h-2.5 text-red-400" /></button>
+                             </div>
                            ))}
                         </div>
                      </div>
@@ -1639,17 +1692,17 @@ function AdminCenterView() {
                 <div className="space-y-4">
                    <div className="space-y-2">
                       <Label className="text-[10px] font-black uppercase text-slate-400">Institutional Name</Label>
-                      <Input name="name" defaultValue={selectedSchool?.name} className="h-12 rounded-xl dark:bg-slate-900 dark:border-slate-800 dark:text-white" required />
+                      <Input name="name" defaultValue={selectedSchool?.name} className="h-12 rounded-xl" required />
                    </div>
                    <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">
                          <Label className="text-[10px] font-black uppercase text-slate-400">Territory (Country)</Label>
-                         <Input name="country" defaultValue={selectedSchool?.country} className="h-12 rounded-xl dark:bg-slate-900 dark:border-slate-800 dark:text-white" required />
+                         <Input name="country" defaultValue={selectedSchool?.country} className="h-12 rounded-xl" required />
                       </div>
                       <div className="space-y-2">
                          <Label className="text-[10px] font-black uppercase text-slate-400">Intake Protocol</Label>
                          <Select name="intakeStatus" defaultValue={selectedSchool?.intakeStatus || 'Open'}>
-                            <SelectTrigger className="h-12 rounded-xl dark:bg-slate-900 dark:border-slate-800 dark:text-white"><SelectValue /></SelectTrigger>
+                            <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
                             <SelectContent>
                                <SelectItem value="Open">Accepting Intakes</SelectItem>
                                <SelectItem value="Closed">Not Accepting</SelectItem>
@@ -1666,6 +1719,35 @@ function AdminCenterView() {
           </DialogContent>
        </Dialog>
 
+       {/* Add Programme Dialog */}
+       <Dialog open={isProgOpen} onOpenChange={setIsProgOpen}>
+          <DialogContent className="sm:max-w-[400px] rounded-[2rem] p-8">
+             <DialogHeader>
+                <DialogTitle className="text-xl font-black uppercase">Add Academic Programme</DialogTitle>
+                <DialogDescription className="text-[10px] font-bold uppercase text-slate-400">Expand institutional offerings</DialogDescription>
+             </DialogHeader>
+             <form className="space-y-6 pt-4" onSubmit={async (e) => {
+                e.preventDefault();
+                const formData = new FormData(e.currentTarget);
+                const name = formData.get('pname') as string;
+                if (!activeSchoolId || !name) return;
+
+                await updateDoc(doc(db, "schools", activeSchoolId), {
+                  programmes: arrayUnion({ name, status: 'Available' }),
+                  lastUpdated: Timestamp.now()
+                });
+                toast({ title: "Programme Deployed" });
+                setIsProgOpen(false);
+             }}>
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase text-slate-400">Course / Programme Name</Label>
+                   <Input name="pname" placeholder="e.g. Msc Artificial Intelligence" className="h-12 rounded-xl" required />
+                </div>
+                <Button type="submit" className="w-full h-12 bg-primary text-white rounded-xl font-black uppercase text-[10px]">Add Course</Button>
+             </form>
+          </DialogContent>
+       </Dialog>
+
        {/* Access Control Dialog */}
        <Dialog open={isAccessOpen} onOpenChange={setIsAccessOpen}>
           <DialogContent className="sm:max-w-[450px] rounded-[2.5rem] p-10 bg-white dark:bg-slate-900 border-none shadow-2xl">
@@ -1678,7 +1760,7 @@ function AdminCenterView() {
                 <div className="space-y-4">
                    <p className="text-[10px] font-black uppercase text-primary tracking-[0.2em]">Module Visibility</p>
                    {[
-                     { id: 'showCRM', label: 'Student CRM Module' },
+                     { id: 'showCRM', label: 'Student Hub Module' },
                      { id: 'showPOF', label: 'Financial Readiness Hub' },
                      { id: 'showAnalytics', label: 'Intelligence Analytics' }
                    ].map(perm => (
