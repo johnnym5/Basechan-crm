@@ -42,7 +42,18 @@ export interface UserProfile {
 
 export type StaffProfile = UserProfile;
 
-export type StudentStatus = 'Prospect' | 'Applied' | 'Visa' | 'Travelled';
+export type StudentStatus = 
+  | 'Created' 
+  | 'Welcome Message' 
+  | 'Welcome Call' 
+  | 'Counselling Booked' 
+  | 'Counselling Done' 
+  | 'Converted' 
+  | 'Disqualified' 
+  | 'Other';
+
+export type StudentSource = 'Organic' | 'In Organic';
+
 export type AcademicProgram = 'Msc' | 'Bsc' | 'Undergraduate' | 'PG';
 export type SponsorshipType = 'Self-funded' | 'Sponsorship' | 'Parents/Relative';
 
@@ -73,13 +84,13 @@ export interface Student {
   name: string;
   email: string;
   status: StudentStatus;
+  source: StudentSource;
   lastContacted: Timestamp;
   country: string;
   counselorId: string;
   counselorName?: string;
-  source?: 'Instagram' | 'Referral' | 'Website' | 'Walk-in' | 'Facebook';
-  course?: string;
   university?: string;
+  course?: string;
   cgpa?: string;
   program?: AcademicProgram;
   startMonth?: string;

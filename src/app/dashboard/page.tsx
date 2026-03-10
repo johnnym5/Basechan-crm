@@ -29,7 +29,8 @@ import {
   UserRole, 
   ChatMessage,
   AcademicProgram,
-  SponsorshipType
+  SponsorshipType,
+  StudentSource
 } from "@/lib/types";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { 
@@ -74,7 +75,8 @@ import {
   UserCheck,
   Briefcase,
   Monitor,
-  FileCheck
+  FileCheck,
+  ChevronDown
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -204,7 +206,8 @@ export default function DashboardPage() {
         await addDoc(collection(db, "students"), {
           name: userData?.name || 'New Student',
           email: userData?.email || '',
-          status: 'Prospect',
+          status: 'Created',
+          source: 'Organic',
           country: 'TBD',
           counselorId: counselorId || '',
           counselorName: counselor?.name || 'Unassigned',
@@ -357,11 +360,13 @@ function StudentDashboardView() {
 
   const getProgress = (status: string) => {
     switch (status) {
-      case 'Prospect': return 25;
-      case 'Applied': return 50;
-      case 'Visa': return 75;
-      case 'Travelled': return 100;
-      default: return 10;
+      case 'Created': return 10;
+      case 'Welcome Message': return 20;
+      case 'Welcome Call': return 30;
+      case 'Counselling Booked': return 40;
+      case 'Counselling Done': return 60;
+      case 'Converted': return 100;
+      default: return 5;
     }
   };
 
@@ -392,9 +397,9 @@ function StudentDashboardView() {
                 </div>
                 <Progress value={getProgress(student?.status || '')} className="h-4 rounded-full bg-slate-50 dark:bg-slate-800" />
               </div>
-              <div className="grid grid-cols-4 gap-2">
-                 {['Prospect', 'Applied', 'Visa', 'Travelled'].map((s, i) => (
-                   <div key={s} className={cn("text-center space-y-2", student?.status === s ? "opacity-100" : "opacity-30")}>
+              <div className="flex justify-between overflow-x-auto gap-4 pb-2">
+                 {['Created', 'Welcome Message', 'Welcome Call', 'Counselling Booked', 'Counselling Done', 'Converted'].map((s, i) => (
+                   <div key={s} className={cn("text-center space-y-2 min-w-[80px]", student?.status === s ? "opacity-100" : "opacity-30")}>
                       <div className={cn("mx-auto w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold", student?.status === s ? "bg-primary text-white" : "bg-slate-100 text-slate-400")}>{i+1}</div>
                       <p className="text-[8px] font-black uppercase tracking-tighter">{s}</p>
                    </div>
@@ -495,7 +500,7 @@ function OverviewView() {
       setMetrics(prev => ({
         ...prev,
         totalStudents: data.length,
-        visaApproved: data.filter(s => s.status === 'Visa' || s.status === 'Travelled').length,
+        visaApproved: data.filter(s => s.status === 'Converted').length,
         staleLeads: staleCount
       }));
     });
@@ -522,7 +527,7 @@ function OverviewView() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         <MetricCard title="Total Students" value={metrics.totalStudents} icon={<Users className="w-6 h-6" />} color="bg-primary text-white" onClick={() => setActiveTab('students')} />
-        <MetricCard title="Visa Ready" value={metrics.visaApproved} icon={<CheckCircle2 className="w-6 h-6 text-emerald-600" />} color="bg-white dark:bg-slate-900 text-slate-900 dark:text-white" onClick={() => setActiveTab('students')} />
+        <MetricCard title="Converted" value={metrics.visaApproved} icon={<CheckCircle2 className="w-6 h-6 text-emerald-600" />} color="bg-white dark:bg-slate-900 text-slate-900 dark:text-white" onClick={() => setActiveTab('students')} />
         <MetricCard title="Stale Leads" value={metrics.staleLeads} icon={<Clock className="w-6 h-6 text-red-600" />} color="bg-white dark:bg-slate-900 text-slate-900 dark:text-white" subValue="7+ days" onClick={() => setActiveTab('students')} />
         <MetricCard title="POF Status" value={metrics.totalPof} icon={<Wallet className="w-6 h-6 text-amber-600" />} color="bg-white dark:bg-slate-900 text-slate-900 dark:text-white" onClick={() => setActiveTab('pof')} />
       </div>
@@ -662,7 +667,8 @@ function IntelligenceView() {
         const studentData: any = {
           lastContacted: Timestamp.now(),
           isArchived: false,
-          status: 'Prospect'
+          status: 'Created',
+          source: 'Organic'
         };
 
         Object.entries(mapping).forEach(([key, header]) => {
@@ -788,6 +794,17 @@ function IntelligenceView() {
   );
 }
 
+const PIPELINE_STAGES: StudentStatus[] = [
+  'Created', 
+  'Welcome Message', 
+  'Welcome Call', 
+  'Counselling Booked', 
+  'Counselling Done', 
+  'Converted', 
+  'Disqualified', 
+  'Other'
+];
+
 function StudentsHubView() {
   const [students, setStudents] = useState<Student[]>([]);
   const [users, setUsers] = useState<UserProfile[]>([]);
@@ -806,13 +823,18 @@ function StudentsHubView() {
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [activeChatStudent, setActiveChatStudent] = useState<Student | null>(null);
 
+  // Pipeline Filtering State
+  const [activeSource, setActiveSource] = useState<'All' | 'Organic' | 'In Organic'>('All');
+  const [activeStage, setActiveStage] = useState<StudentStatus | 'ALL'>('ALL');
+
   const [formStudent, setFormStudent] = useState<Partial<Student>>({ 
     name: "", 
     email: "", 
     country: "", 
     university: "",
     course: "",
-    status: "Prospect",
+    status: "Created",
+    source: "Organic",
     linkedUserId: "",
     program: "Msc",
     startMonth: "September",
@@ -860,12 +882,32 @@ function StudentsHubView() {
 
   const filtered = useMemo(() => {
     return students.filter(s => {
+      if (s.isArchived) return false;
       const nameMatch = s.name.toLowerCase().includes(searchTerm.toLowerCase());
       const uniMatch = (s.university || "").toLowerCase().includes(searchUni.toLowerCase());
       const courseMatch = (s.course || "").toLowerCase().includes(searchCourse.toLowerCase());
-      return nameMatch && uniMatch && courseMatch && !s.isArchived;
+      
+      const sourceMatch = activeSource === 'All' || s.source === activeSource;
+      const stageMatch = activeStage === 'ALL' || s.status === activeStage;
+
+      return nameMatch && uniMatch && courseMatch && sourceMatch && stageMatch;
     });
-  }, [students, searchTerm, searchUni, searchCourse]);
+  }, [students, searchTerm, searchUni, searchCourse, activeSource, activeStage]);
+
+  const counts = useMemo(() => {
+    const res = {
+      all: students.filter(s => !s.isArchived).length,
+      organic: students.filter(s => !s.isArchived && s.source === 'Organic').length,
+      inOrganic: students.filter(s => !s.isArchived && s.source === 'In Organic').length,
+      stages: {} as Record<string, number>
+    };
+    
+    PIPELINE_STAGES.forEach(stage => {
+      res.stages[stage] = students.filter(s => !s.isArchived && s.status === stage).length;
+    });
+
+    return res;
+  }, [students]);
 
   const selectedUniData = schools.find(s => s.name === formStudent.university);
 
@@ -883,6 +925,54 @@ function StudentsHubView() {
     <div className="flex h-[calc(100vh-140px)] gap-6 animate-in slide-in-from-bottom-2 duration-500 overflow-hidden">
       {/* CRM Main List */}
       <div className={cn("flex-1 space-y-6 overflow-y-auto pr-2 pb-8", isChatOpen ? "hidden lg:block" : "block")}>
+        
+        {/* Pipeline Filter Bar */}
+        <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-100 dark:border-slate-800 space-y-6 shadow-sm">
+           {/* Top Row: Source */}
+           <div className="flex items-center gap-8 border-b border-slate-50 dark:border-slate-800 pb-4">
+              {['All', 'Organic', 'In Organic'].map(source => (
+                <button 
+                  key={source} 
+                  onClick={() => setActiveSource(source as any)}
+                  className={cn(
+                    "flex items-center gap-2 pb-2 text-xs font-bold uppercase tracking-widest transition-all relative",
+                    activeSource === source ? "text-primary border-b-2 border-primary" : "text-slate-400 hover:text-slate-600"
+                  )}
+                >
+                  {source}
+                  <Badge variant="secondary" className="text-[9px] h-5 min-w-[20px] px-1 font-black bg-slate-100/50 text-slate-500 border-none">
+                    {source === 'All' ? counts.all : source === 'Organic' ? counts.organic : counts.inOrganic}
+                  </Badge>
+                </button>
+              ))}
+           </div>
+
+           {/* Bottom Row: Stages */}
+           <div className="flex flex-wrap items-center gap-3">
+              <button 
+                onClick={() => setActiveStage('ALL')}
+                className={cn(
+                  "px-4 h-9 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all",
+                  activeStage === 'ALL' ? "bg-primary text-white" : "bg-slate-50 text-slate-400 hover:bg-slate-100"
+                )}
+              >
+                ALL ({counts.all})
+              </button>
+              {PIPELINE_STAGES.map(stage => (
+                <button 
+                  key={stage} 
+                  onClick={() => setActiveStage(stage)}
+                  className={cn(
+                    "px-4 h-9 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all border",
+                    activeStage === stage ? "bg-primary text-white border-primary" : "bg-white dark:bg-slate-800 text-slate-500 border-slate-100 dark:border-slate-700 hover:border-primary/30"
+                  )}
+                >
+                  {stage.toUpperCase()} ({counts.stages[stage]})
+                </button>
+              ))}
+           </div>
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 sticky top-0 bg-background z-10 py-2">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -899,7 +989,7 @@ function StudentsHubView() {
           {!isStudent && (
             <Button onClick={() => {
               setFormStudent({
-                name: "", email: "", country: "", university: "", course: "", status: "Prospect", linkedUserId: "",
+                name: "", email: "", country: "", university: "", course: "", status: "Created", source: "Organic", linkedUserId: "",
                 program: "Msc", startMonth: "September", startYear: "2024", sponsorship: "Self-funded", visaRefusal: "",
                 documentsStatus: {
                   degreeCertificate: false, academicTranscripts: false, cv: false, englishTest: false,
@@ -933,6 +1023,7 @@ function StudentsHubView() {
                              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{s.email}</p>
                              <div className="flex gap-1 mt-1">
                                 <Badge className="text-[7px] py-0 uppercase bg-secondary/10 text-primary border-none">{s.status}</Badge>
+                                <Badge variant="outline" className="text-[7px] py-0 uppercase opacity-50">{s.source}</Badge>
                                 {!s.linkedUserId && <Badge variant="destructive" className="text-[7px] py-0 uppercase">No Account</Badge>}
                              </div>
                           </div>
@@ -1004,6 +1095,33 @@ function StudentsHubView() {
                     <Label className="text-[10px] font-black uppercase text-slate-400">Email Address</Label>
                     <Input value={formStudent.email} onChange={e => setFormStudent({...formStudent, email: e.target.value})} className="h-12 rounded-xl" />
                   </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                   <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase text-slate-400">Lead Status</Label>
+                      <Select value={formStudent.status} onValueChange={(v: StudentStatus) => setFormStudent({...formStudent, status: v})}>
+                        <SelectTrigger className="h-12 rounded-xl">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                           {PIPELINE_STAGES.map(stage => (
+                             <SelectItem key={stage} value={stage}>{stage}</SelectItem>
+                           ))}
+                        </SelectContent>
+                      </Select>
+                   </div>
+                   <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase text-slate-400">Lead Source</Label>
+                      <Select value={formStudent.source} onValueChange={(v: StudentSource) => setFormStudent({...formStudent, source: v})}>
+                        <SelectTrigger className="h-12 rounded-xl">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                           <SelectItem value="Organic">Organic</SelectItem>
+                           <SelectItem value="In Organic">In Organic</SelectItem>
+                        </SelectContent>
+                      </Select>
+                   </div>
                 </div>
               </div>
 
@@ -1212,7 +1330,7 @@ function ChatPanel({ student, onClose }: { student: Student, onClose: () => void
                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Secure Consultation Thread</p>
             </div>
          </div>
-         <Button variant="ghost" size="icon" onClose={onClose} className="rounded-full hover:bg-slate-100 dark:hover:bg-slate-800"><X className="w-5 h-5" /></Button>
+         <Button variant="ghost" size="icon" onClick={onClose} className="rounded-full hover:bg-slate-100 dark:hover:bg-slate-800"><X className="w-5 h-5" /></Button>
       </div>
 
       <ScrollArea className="flex-1 p-6">
