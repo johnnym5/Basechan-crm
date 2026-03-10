@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState, useMemo, useRef } from "react";
@@ -28,7 +29,7 @@ import {
   UserRole, 
   ChatMessage 
 } from "@/lib/types";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { 
   Users, 
   LayoutDashboard, 
@@ -67,7 +68,9 @@ import {
   FileSpreadsheet,
   FileText,
   Loader2,
-  Trash2
+  Trash2,
+  UserCheck,
+  Briefcase
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -141,11 +144,10 @@ import { signOut } from "firebase/auth";
 import { format, differenceInDays } from "date-fns";
 import * as XLSX from 'xlsx';
 import POFPage from "./pof/page";
-import { analyzeDocument } from "@/ai/flows/analyze-bank-statement";
 
 export default function DashboardPage() {
   const { activeTab, setActiveTab } = useTab();
-  const { profile, isAdmin, isCounselor } = useAuth();
+  const { profile, isAdmin } = useAuth();
   const [isAddStudentOpen, setIsAddStudentOpen] = useState(false);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [counselors, setCounselors] = useState<UserProfile[]>([]);
@@ -222,7 +224,7 @@ export default function DashboardPage() {
         <div className="flex items-center gap-3">
           <div className="text-primary flex items-center justify-center p-2 rounded-lg bg-primary/10">
             {activeTab === 'overview' && <LayoutDashboard className="w-6 h-6" />}
-            {activeTab === 'leads' && <Users className="w-6 h-6" />}
+            {activeTab === 'leads' && <UserCheck className="w-6 h-6" />}
             {activeTab === 'students' && <Users className="w-6 h-6" />}
             {activeTab === 'chat' && <MessageSquare className="w-6 h-6" />}
             {activeTab === 'pof' && <Wallet className="w-6 h-6" />}
@@ -466,16 +468,14 @@ function StudentDashboardView() {
 }
 
 function OverviewView() {
-  const { isAdmin, isStudent, profile } = useAuth();
+  const { isAdmin, profile } = useAuth();
   const { setActiveTab } = useTab();
-  const { toast } = useToast();
   const [metrics, setMetrics] = useState({
     totalStudents: 0,
     visaApproved: 0,
     staleLeads: 0,
     totalPof: 0
   });
-  const [students, setStudents] = useState<Student[]>([]);
   const [availableSchools, setAvailableSchools] = useState<PartnerSchool[]>([]);
 
   useEffect(() => {
@@ -488,7 +488,6 @@ function OverviewView() {
         
     const unsubscribeStudents = onSnapshot(q, (snapshot) => {
       const data = snapshot.docs.map(d => ({ id: d.id, ...d.data() } as Student)).filter(s => !s.isArchived);
-      setStudents(data);
       const now = new Date();
       const staleCount = data.filter(s => {
         const lastDate = s.lastContacted?.toDate() || now;
@@ -826,7 +825,7 @@ function LeadsView() {
 }
 
 function ChatView() {
-  const { profile, user, isAdmin } = useAuth();
+  const { profile, isAdmin } = useAuth();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [newMessage, setNewMessage] = useState("");
   const [chats, setChats] = useState<any[]>([]);
@@ -971,6 +970,7 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
   const [searchCourse, setSearchCourse] = useState("");
   const { toast } = useToast();
   const { profile, isAdmin, isStudent } = useAuth();
+  const { setActiveTab } = useTab();
   
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [isEditOpen, setIsEditOpen] = useState(false);
@@ -1023,6 +1023,11 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
 
   const selectedUniData = schools.find(s => s.name === formStudent.university);
 
+  const handleStartChat = async (student: Student) => {
+    // Navigate to chat and pre-select if possible (complex for direct selection, but triggers view)
+    setActiveTab('chat');
+  };
+
   return (
     <div className="space-y-6 animate-in slide-in-from-bottom-2 duration-500">
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -1073,8 +1078,13 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
                         <p className="text-[10px] font-medium text-slate-400">{s.course || 'Degree Pathway TBD'}</p>
                      </div>
                   </TableCell>
-                  <TableCell className="px-8 py-6 text-right">
-                     <Button variant="ghost" size="icon" onClick={() => { setSelectedStudent(s); setFormStudent({...s as any, linkedUserId: s.linkedUserId || ""}); setIsEditOpen(true); }} className="rounded-xl text-slate-400 hover:text-primary"><Edit className="w-4 h-4" /></Button>
+                  <TableCell className="px-8 py-6 text-right space-x-2">
+                     <Button variant="ghost" size="icon" onClick={() => handleStartChat(s)} className="rounded-xl text-slate-400 hover:text-emerald-500">
+                        <MessageSquare className="w-4 h-4" />
+                     </Button>
+                     <Button variant="ghost" size="icon" onClick={() => { setSelectedStudent(s); setFormStudent({...s as any, linkedUserId: s.linkedUserId || ""}); setIsEditOpen(true); }} className="rounded-xl text-slate-400 hover:text-primary">
+                        <Edit className="w-4 h-4" />
+                     </Button>
                   </TableCell>
                </TableRow>
              ))}
@@ -1169,6 +1179,7 @@ function AdminCenterView() {
     admins: 0
   });
   const [users, setUsers] = useState<UserProfile[]>([]);
+  const [counselors, setCounselors] = useState<UserProfile[]>([]);
   const [schools, setSchools] = useState<PartnerSchool[]>([]);
   const { toast } = useToast();
   const [isSchoolOpen, setIsSchoolOpen] = useState(false);
@@ -1178,6 +1189,7 @@ function AdminCenterView() {
     const unsubscribeUsers = onSnapshot(collection(db, "users"), (snap) => {
       const data = snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile));
       setUsers(data);
+      setCounselors(data.filter(u => u.role === 'counselor'));
       
       const now = new Date();
       const activeCount = data.filter(u => u.lastActive && differenceInDays(now, u.lastActive.toDate()) <= 7).length;
@@ -1220,6 +1232,25 @@ function AdminCenterView() {
     }
   };
 
+  const handleAssignCounselorToStudent = async (studentUserId: string, counselorId: string) => {
+    const studentUser = users.find(u => u.uid === studentUserId);
+    const counselor = counselors.find(c => c.uid === counselorId);
+    
+    // Update the User profile
+    await updateDoc(doc(db, "users", studentUserId), { counselorId: counselorId });
+    
+    // Also update the linked Student record in CRM
+    const q = query(collection(db, "students"), where("linkedUserId", "==", studentUserId));
+    const snap = await getDocs(q);
+    if (!snap.empty) {
+      await updateDoc(doc(db, "students", snap.docs[0].id), {
+        counselorId: counselorId,
+        counselorName: counselor?.name || 'Unassigned'
+      });
+    }
+    toast({ title: "Counselor Linked", description: `${studentUser?.name} is now managed by ${counselor?.name}` });
+  };
+
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
@@ -1232,8 +1263,9 @@ function AdminCenterView() {
 
        <Tabs defaultValue="users" className="space-y-8">
           <TabsList className="bg-slate-100 dark:bg-slate-800 p-1 rounded-2xl h-14">
-             <TabsTrigger value="users" className="rounded-xl h-12 px-8 font-bold uppercase tracking-widest text-[10px]">Personnel Management</TabsTrigger>
+             <TabsTrigger value="users" className="rounded-xl h-12 px-8 font-bold uppercase tracking-widest text-[10px]">Personnel Directory</TabsTrigger>
              <TabsTrigger value="schools" className="rounded-xl h-12 px-8 font-bold uppercase tracking-widest text-[10px]">Institutional Nodes</TabsTrigger>
+             <TabsTrigger value="counselor_loads" className="rounded-xl h-12 px-8 font-bold uppercase tracking-widest text-[10px]">Counselor Workloads</TabsTrigger>
           </TabsList>
           
           <TabsContent value="users">
@@ -1242,8 +1274,8 @@ function AdminCenterView() {
                    <TableHeader className="bg-slate-50 dark:bg-slate-800/50">
                       <TableRow>
                          <TableHead className="px-8 py-5 text-[10px] font-black uppercase text-slate-400">User Identity</TableHead>
-                         <TableHead className="px-8 py-5 text-[10px] font-black uppercase text-slate-400">Assigned Node</TableHead>
-                         <TableHead className="px-8 py-5 text-[10px] font-black uppercase text-slate-400 text-right">Access Terminal</TableHead>
+                         <TableHead className="px-8 py-5 text-[10px] font-black uppercase text-slate-400">Counselor Mapping</TableHead>
+                         <TableHead className="px-8 py-5 text-[10px] font-black uppercase text-slate-400 text-right">Terminal Access</TableHead>
                       </TableRow>
                    </TableHeader>
                    <TableBody>
@@ -1259,10 +1291,22 @@ function AdminCenterView() {
                               </div>
                            </TableCell>
                            <TableCell className="px-8 py-6">
-                              <Badge className={cn("text-[8px] font-black uppercase", u.isActive ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-900/20" : "bg-slate-100 text-slate-400 dark:bg-slate-800")}>{u.isActive ? 'Active' : 'Offline'}</Badge>
+                              {u.role === 'student' ? (
+                                <Select value={u.counselorId || 'unassigned'} onValueChange={(v) => handleAssignCounselorToStudent(u.uid, v)}>
+                                   <SelectTrigger className="h-9 text-[9px] font-bold uppercase w-48">
+                                      <SelectValue placeholder="Assign Advisor..." />
+                                   </SelectTrigger>
+                                   <SelectContent>
+                                      <SelectItem value="unassigned">No Counselor</SelectItem>
+                                      {counselors.map(c => <SelectItem key={c.uid} value={c.uid}>{c.name}</SelectItem>)}
+                                   </SelectContent>
+                                </Select>
+                              ) : (
+                                <Badge variant="ghost" className="text-[8px] opacity-30">N/A for {u.role}</Badge>
+                              )}
                            </TableCell>
                            <TableCell className="px-8 py-6 text-right">
-                              <Button variant="ghost" size="sm" className="text-[9px] font-black uppercase text-slate-400 hover:text-primary">Configure</Button>
+                              <Button variant="ghost" size="sm" className="text-[9px] font-black uppercase text-slate-400 hover:text-primary">Configure Access</Button>
                            </TableCell>
                         </TableRow>
                       ))}
@@ -1306,6 +1350,38 @@ function AdminCenterView() {
                      </div>
                   </Card>
                 ))}
+             </div>
+          </TabsContent>
+
+          <TabsContent value="counselor_loads">
+             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {counselors.map(c => {
+                   const counselorStudents = users.filter(u => u.counselorId === c.uid);
+                   return (
+                     <Card key={c.uid} className="rounded-3xl border-none shadow-xl bg-white dark:bg-slate-900 p-8 space-y-6">
+                        <div className="flex items-center gap-4">
+                           <div className="w-14 h-14 rounded-2xl bg-secondary flex items-center justify-center text-primary font-black text-sm">{getInitials(c.name)}</div>
+                           <div>
+                              <h4 className="text-base font-black uppercase dark:text-white">{c.name}</h4>
+                              <p className="text-[10px] font-bold text-slate-400 uppercase">Intake Specialist</p>
+                           </div>
+                        </div>
+                        <div className="space-y-2">
+                           <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-widest">
+                              <span className="text-slate-400">Assigned Portfolio</span>
+                              <span className="text-primary">{counselorStudents.length} Students</span>
+                           </div>
+                           <Progress value={(counselorStudents.length / 20) * 100} className="h-2" />
+                        </div>
+                        <div className="flex -space-x-3 overflow-hidden">
+                           {counselorStudents.slice(0, 5).map((s, si) => (
+                             <div key={si} className="inline-block h-8 w-8 rounded-full ring-2 ring-white dark:ring-slate-900 bg-slate-100 flex items-center justify-center text-[8px] font-bold">{getInitials(s.name)}</div>
+                           ))}
+                           {counselorStudents.length > 5 && <div className="inline-block h-8 w-8 rounded-full ring-2 ring-white bg-slate-200 flex items-center justify-center text-[8px] font-bold">+{counselorStudents.length - 5}</div>}
+                        </div>
+                     </Card>
+                   );
+                })}
              </div>
           </TabsContent>
        </Tabs>
@@ -1368,7 +1444,42 @@ function AdminCenterView() {
     </div>
   ); 
 }
-function SettingsView({ handleLogout }: { handleLogout: () => void }) { return <div className="p-8 text-center"><Button onClick={handleLogout}>Sign Out</Button></div>; }
+function SettingsView({ handleLogout }: { handleLogout: () => void }) { 
+  const { profile, theme, setTheme } = useAuth();
+  return (
+    <div className="max-w-4xl mx-auto space-y-12 py-12">
+       <Card className="rounded-[3rem] border-none shadow-2xl bg-white dark:bg-slate-900 overflow-hidden">
+          <CardHeader className="p-12 text-center space-y-4">
+             <div className="mx-auto w-32 h-32 rounded-[2.5rem] bg-secondary flex items-center justify-center text-primary text-4xl font-black shadow-xl border-4 border-white dark:border-slate-800">
+                {profile?.name?.slice(0, 1) || 'U'}
+             </div>
+             <div>
+                <CardTitle className="text-3xl font-black uppercase tracking-tight">{profile?.name}</CardTitle>
+                <CardDescription className="text-xs font-bold uppercase tracking-widest text-slate-400">{profile?.role} Terminal Node</CardDescription>
+             </div>
+          </CardHeader>
+          <CardContent className="px-12 pb-12 space-y-10">
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Visual Mode</Label>
+                   <div className="grid grid-cols-3 gap-2">
+                      <Button onClick={() => setTheme('light')} variant={theme === 'light' ? 'default' : 'outline'} className="rounded-xl h-12 text-[9px] font-black uppercase">Light</Button>
+                      <Button onClick={() => setTheme('dark')} variant={theme === 'dark' ? 'default' : 'outline'} className="rounded-xl h-12 text-[9px] font-black uppercase">Dark</Button>
+                      <Button onClick={() => setTheme('amoled')} variant={theme === 'amoled' ? 'default' : 'outline'} className="rounded-xl h-12 text-[9px] font-black uppercase">Amoled</Button>
+                   </div>
+                </div>
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Session Management</Label>
+                   <Button onClick={handleLogout} variant="destructive" className="w-full h-12 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2">
+                      <LogOut className="w-4 h-4" /> Terminate Secure Session
+                   </Button>
+                </div>
+             </div>
+          </CardContent>
+       </Card>
+    </div>
+  ); 
+}
 
 function MetricCard({ title, value, icon, color, subValue, onClick }: any) {
   return (

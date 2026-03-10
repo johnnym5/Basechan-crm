@@ -55,7 +55,9 @@ export function SidebarNav() {
     }
     
     if (item.permissionKey && !profile?.permissions) {
-      if (item.id === 'students' && (isAdmin || isCounselor)) return true;
+      // Global CRM only for Admin/Staff with ViewAll. Counselors use "My Leads".
+      if (item.id === 'students' && isAdmin) return true;
+      if (item.id === 'leads' && isCounselor) return true;
       if (item.id === 'pof' && (isAdmin || profile?.isFinance || isCounselor)) return true;
       if (item.id === 'reports' && (isAdmin || profile?.isFinance)) return true;
     }
