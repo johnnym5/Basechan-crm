@@ -25,11 +25,10 @@ import { Badge } from "@/components/ui/badge";
 
 const navItems = [
   { id: "overview", name: "Overview", icon: LayoutDashboard },
-  { id: "students", name: "Student Hub", icon: Users, counselorOnly: true }, 
+  { id: "students", name: "Student Hub", icon: Users }, 
   { id: "pof", name: "POF Tracker", icon: WalletCards, permissionKey: 'showPOF' },
-  { id: "reports", name: "Institutional Hub", icon: Database, adminOnly: true },
   { id: "counselors", name: "Admissions Oversight", icon: UserCheck, adminOnly: true },
-  { id: "admin", name: "Security & Personnel", icon: ShieldCheck, adminOnly: true },
+  { id: "admin", name: "Personnel & Records", icon: ShieldCheck, adminOnly: true },
   { id: "settings", name: "Profile", icon: Settings },
 ];
 
@@ -48,11 +47,9 @@ export function SidebarNav() {
       return ['overview', 'settings'].includes(item.id);
     }
 
-    if (item.id === 'students' && isAdmin) return false;
-
     if (item.adminOnly && !isAdmin) return false;
     
-    if (item.id === 'students' && !isCounselor) return false;
+    if (item.id === 'students' && !isCounselor && !isAdmin) return false;
 
     if (item.permissionKey && profile?.permissions) {
       return !!(profile.permissions as any)[item.permissionKey];
