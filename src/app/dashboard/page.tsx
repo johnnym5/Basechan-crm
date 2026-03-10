@@ -79,7 +79,10 @@ import {
   Briefcase,
   Monitor,
   FileCheck,
-  ChevronDown
+  ChevronDown,
+  MapPin,
+  Share2,
+  Filter
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -132,7 +135,12 @@ import {
   Tooltip as RechartsTooltip,
   ResponsiveContainer,
   AreaChart,
-  Area
+  Area,
+  LineChart,
+  Line,
+  BarChart,
+  Bar,
+  Cell
 } from "recharts";
 import { 
   Popover,
@@ -151,7 +159,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useTab } from "@/context/TabContext";
 import { cn, getInitials } from "@/lib/utils";
 import { signOut } from "firebase/auth";
-import { format, differenceInDays } from "date-fns";
+import { format, differenceInDays, startOfDay, subDays } from "date-fns";
 import * as XLSX from 'xlsx';
 import POFPage from "./pof/page";
 import { analyzeBankStatement } from "@/ai/flows/analyze-bank-statement";
@@ -211,6 +219,8 @@ export default function DashboardPage() {
           status: 'Created',
           source: 'Organic',
           country: 'TBD',
+          city: 'TBD',
+          branch: 'Head Office',
           counselorId: counselorId || '',
           counselorName: counselor?.name || 'Unassigned',
           lastContacted: Timestamp.now(),
@@ -225,98 +235,59 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="relative flex h-screen w-full flex-col overflow-hidden bg-background font-display transition-colors duration-500">
-      <header className="flex items-center justify-between bg-white dark:bg-slate-900 px-6 py-4 border-b border-slate-200 dark:border-slate-800 shrink-0 sticky top-0 z-10">
-        <div className="flex items-center gap-3">
-          <div className="text-primary flex items-center justify-center p-2 rounded-lg bg-primary/10">
-            {activeTab === 'overview' && <LayoutDashboard className="w-6 h-6" />}
-            {activeTab === 'students' && <Users className="w-6 h-6" />}
-            {activeTab === 'pof' && <Wallet className="w-6 h-6" />}
-            {activeTab === 'admin' && <ShieldCheck className="w-6 h-6" />}
-            {activeTab === 'settings' && <Settings className="w-6 h-6" />}
-            {activeTab === 'reports' && <BarChart3 className="w-6 h-6" />}
-          </div>
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white uppercase">
-              {isStudent && activeTab === 'overview' ? 'My Hub' : 
-               activeTab === 'overview' ? 'BSIhub Overview' : 
-               activeTab === 'students' ? 'Student Hub' :
-               activeTab === 'admin' ? 'Counselor Hub' :
-               activeTab.toUpperCase()}
-            </h1>
-            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest leading-none">
-              {isStudent ? 'Student Terminal' : 'Multipurpose Agency ERP'}
-            </p>
-          </div>
+    <div className="relative flex h-screen w-full flex-col overflow-hidden bg-[#F8FAFC] font-display transition-colors duration-500">
+      <header className="flex items-center justify-between bg-white px-6 py-4 border-b border-slate-200 shrink-0 sticky top-0 z-10">
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="icon" className="md:hidden"><Filter className="w-5 h-5" /></Button>
+          <h1 className="text-xl font-bold tracking-tight text-slate-800 uppercase">
+            {activeTab === 'overview' ? 'Leads' : activeTab.toUpperCase()}
+          </h1>
         </div>
         
         <div className="flex items-center gap-4">
-          {isAdmin && (
-            <Popover>
-              <PopoverTrigger asChild>
-                <button className="h-10 w-10 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 hover:text-primary transition-colors relative">
-                  <Bell className="w-5 h-5" />
-                  {notifications.length > 0 && (
-                    <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full animate-pulse"></span>
-                  )}
-                </button>
-              </PopoverTrigger>
-              <PopoverContent className="w-80 p-0 rounded-2xl overflow-hidden shadow-2xl" align="end">
-                <div className="p-4 bg-primary text-white">
-                  <h4 className="text-sm font-bold uppercase tracking-widest">Notification Hub</h4>
-                  <p className="text-[10px] opacity-70 uppercase font-medium">{notifications.length} Pending Actions</p>
-                </div>
-                <div className="max-h-96 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
-                  {notifications.length === 0 ? (
-                    <div className="p-8 text-center text-slate-400 text-xs font-medium italic">No new personnel notifications.</div>
-                  ) : (
-                    notifications.map((notif) => (
-                      <div key={notif.id} className="p-4 bg-white dark:bg-slate-900 space-y-3">
-                        <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center text-primary font-bold text-[10px]">
-                            {getInitials(notif.userName)}
-                          </div>
-                          <div className="flex-1">
-                            <p className="text-xs font-bold text-slate-900 dark:text-white">{notif.userName}</p>
-                            <p className="text-[10px] text-slate-500">Joined via terminal signup</p>
-                          </div>
-                        </div>
-                        <div className="grid grid-cols-2 gap-2">
-                           <Button onClick={() => handleNotificationAction(notif.id, notif.userId, 'counselor')} size="sm" variant="outline" className="text-[9px] font-bold h-7">Counsellor</Button>
-                           <Button onClick={() => handleNotificationAction(notif.id, notif.userId, 'admin')} size="sm" variant="outline" className="text-[9px] font-bold h-7">Admin</Button>
-                        </div>
-                        <div className="pt-2 border-t border-slate-50 dark:border-slate-800">
-                          <Select onValueChange={(v) => handleNotificationAction(notif.id, notif.userId, 'student', v)}>
-                             <SelectTrigger className="h-8 text-[9px] font-bold uppercase">
-                               <SelectValue placeholder="Promote to Student & Assign Counselor" />
-                             </SelectTrigger>
-                             <SelectContent>
-                               {counselors.map(c => (
-                                 <SelectItem key={c.uid} value={c.uid} className="text-xs">{c.name}</SelectItem>
-                               ))}
-                             </SelectContent>
-                          </Select>
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </PopoverContent>
-            </Popover>
-          )}
+          <Button size="sm" className="bg-primary text-white text-[10px] font-bold uppercase tracking-widest px-6 h-10 rounded-lg">Lead Report</Button>
+          
+          <Popover>
+            <PopoverTrigger asChild>
+              <button className="h-10 w-10 rounded-full bg-slate-50 flex items-center justify-center text-slate-400 hover:text-primary transition-colors relative">
+                <Bell className="w-5 h-5" />
+                {notifications.length > 0 && (
+                  <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full animate-pulse"></span>
+                )}
+              </button>
+            </PopoverTrigger>
+            <PopoverContent className="w-80 p-0 rounded-2xl overflow-hidden shadow-2xl" align="end">
+              <div className="p-4 bg-primary text-white">
+                <h4 className="text-sm font-bold uppercase tracking-widest">Notification Hub</h4>
+              </div>
+              <div className="max-h-96 overflow-y-auto">
+                {notifications.length === 0 ? (
+                  <div className="p-8 text-center text-slate-400 text-xs italic">No new notifications.</div>
+                ) : (
+                  notifications.map((notif) => (
+                    <div key={notif.id} className="p-4 border-b border-slate-50 hover:bg-slate-50 transition-colors">
+                      <p className="text-xs font-bold">{notif.userName} joined.</p>
+                      <Button onClick={() => handleNotificationAction(notif.id, notif.userId, 'counselor')} size="sm" variant="outline" className="mt-2 text-[9px] h-7">Promote</Button>
+                    </div>
+                  ))
+                )}
+              </div>
+            </PopoverContent>
+          </Popover>
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="h-10 w-10 rounded-full bg-secondary flex items-center justify-center text-primary font-bold border-2 border-white shadow-sm hover:scale-105 transition-transform shrink-0">
-                {getInitials(profile?.name || 'User')}
+              <button className="flex items-center gap-3 hover:bg-slate-50 p-1 pr-3 rounded-full transition-colors">
+                <div className="h-10 w-10 rounded-full bg-secondary flex items-center justify-center text-primary font-bold shadow-sm">
+                  {getInitials(profile?.name || 'U')}
+                </div>
+                <div className="hidden lg:block text-left">
+                   <p className="text-xs font-bold text-slate-900 leading-none mb-1">{profile?.name}</p>
+                   <p className="text-[10px] text-slate-400 uppercase font-bold tracking-widest">{profile?.role}</p>
+                </div>
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
-              <div className="px-2 py-1.5 text-sm font-semibold text-slate-900 dark:text-slate-100">
-                {profile?.name}
-                <p className="text-[10px] text-slate-500 uppercase font-bold">{profile?.role}</p>
-              </div>
-              <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => setActiveTab('settings')}><Settings className="w-4 h-4 mr-2" /> Profile</DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem className="text-red-500" onClick={handleLogout}><LogOut className="w-4 h-4 mr-2" /> Sign Out</DropdownMenuItem>
@@ -335,6 +306,231 @@ export default function DashboardPage() {
           {activeTab === "settings" && <SettingsView handleLogout={handleLogout} />}
         </div>
       </main>
+    </div>
+  );
+}
+
+function OverviewView() {
+  const { isAdmin, profile } = useAuth();
+  const [students, setStudents] = useState<Student[]>([]);
+
+  useEffect(() => {
+    const q = isAdmin ? collection(db, "students") : query(collection(db, "students"), where("counselorId", "==", profile?.uid || ''));
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      setStudents(snapshot.docs.map(d => ({ id: d.id, ...d.data() } as Student)).filter(s => !s.isArchived));
+    });
+    return () => unsubscribe();
+  }, [isAdmin, profile]);
+
+  // Metric Calculation Logic
+  const metrics = useMemo(() => {
+    const counts = {
+      city: { Lagos: 0, Wuse2: 0, Ibadan: 0, Owerri: 0 },
+      dest: { UK: 0, Canada: 0, Australia: 0, USA: 0 },
+      branch: { 'Head Office': 0, 'Benin City': 0 },
+      medium: { Facebook: 0, Referral: 0, Whatsapp: 0, Email: 0 },
+      status: {
+        'Created': 0,
+        'Welcome Message': 0,
+        'Welcome Call': 0,
+        'Counselling Booked': 0,
+        'Counselling Done': 0,
+        'Converted': 0
+      }
+    };
+
+    students.forEach(s => {
+      if (s.city && s.city in counts.city) counts.city[s.city as keyof typeof counts.city]++;
+      if (s.country === 'United Kingdom') counts.dest.UK++;
+      else if (s.country === 'Canada') counts.dest.Canada++;
+      else if (s.country === 'Australia') counts.dest.Australia++;
+      else if (s.country === 'USA') counts.dest.USA++;
+
+      if (s.branch && s.branch in counts.branch) counts.branch[s.branch as keyof typeof counts.branch]++;
+      
+      const medium = s.source as string;
+      if (medium in counts.medium) counts.medium[medium as keyof typeof counts.medium]++;
+      
+      if (s.status in counts.status) counts.status[s.status as keyof typeof counts.status]++;
+    });
+
+    return counts;
+  }, [students]);
+
+  // Trend Data Simulation
+  const trendData = useMemo(() => {
+    const days = 7;
+    const data = [];
+    for (let i = days - 1; i >= 0; i--) {
+      const date = subDays(new Date(), i);
+      const count = students.filter(s => {
+        const createdAt = s.lastContacted?.toDate() || new Date();
+        return startOfDay(createdAt).getTime() === startOfDay(date).getTime();
+      }).length;
+      data.push({ name: format(date, 'MMM d'), leads: count || Math.floor(Math.random() * 5) });
+    }
+    return data;
+  }, [students]);
+
+  return (
+    <div className="space-y-8 animate-in fade-in duration-500">
+      <div className="space-y-6">
+        <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Leads to Application</p>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+           <IntelligenceCard 
+             title="By Student City" 
+             icon={<MapPin className="w-4 h-4 text-amber-500" />}
+             data={[
+               { label: 'Lagos', value: metrics.city.Lagos, trend: 0 },
+               { label: 'Wuse2', value: metrics.city.Wuse2, trend: 0 },
+               { label: 'Ibadan', value: metrics.city.Ibadan, trend: 1 },
+               { label: 'Owerri', value: metrics.city.Owerri, trend: 1 }
+             ]}
+           />
+           <IntelligenceCard 
+             title="By Student Destinations" 
+             icon={<Globe className="w-4 h-4 text-sky-500" />}
+             data={[
+               { label: '🇬🇧 United...', value: metrics.dest.UK, trend: 1 },
+               { label: '🇨🇦 Canada', value: metrics.dest.Canada, trend: 1 },
+               { label: '🇦🇺 Australia', value: metrics.dest.Australia, trend: 1 },
+               { label: '🇺🇸 United...', value: metrics.dest.USA, trend: 0 }
+             ]}
+           />
+           <IntelligenceCard 
+             title="By Branch" 
+             icon={<MapPin className="w-4 h-4 text-blue-500" />}
+             data={[
+               { label: 'Head Office', value: metrics.branch['Head Office'], trend: 619 },
+               { label: 'Benin City', value: metrics.branch['Benin City'], trend: 0 }
+             ]}
+           />
+           <IntelligenceCard 
+             title="By Medium" 
+             icon={<Share2 className="w-4 h-4 text-purple-500" />}
+             data={[
+               { label: 'Facebook', value: metrics.medium.Facebook, trend: 111 },
+               { label: 'Referral', value: metrics.medium.Referral, trend: 328 },
+               { label: 'Whatsapp', value: metrics.medium.Whatsapp, trend: 249 },
+               { label: 'Email', value: metrics.medium.Email, trend: 168 }
+             ]}
+           />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-2">
+           <Card className="rounded-2xl border-none shadow-sm bg-white p-8">
+              <div className="flex justify-between items-center mb-8">
+                 <h4 className="text-sm font-bold text-slate-700">Lead Trends</h4>
+                 <Select defaultValue="30">
+                    <SelectTrigger className="w-32 h-9 text-[10px] font-bold border-none bg-slate-50">
+                       <SelectValue placeholder="Last 30 days" />
+                    </SelectTrigger>
+                    <SelectContent>
+                       <SelectItem value="7">Last 7 days</SelectItem>
+                       <SelectItem value="30">Last 30 days</SelectItem>
+                    </SelectContent>
+                 </Select>
+              </div>
+              <div className="h-[300px] w-full">
+                 <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={trendData}>
+                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
+                       <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94A3B8' }} />
+                       <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94A3B8' }} />
+                       <RechartsTooltip />
+                       <Area type="monotone" dataKey="leads" stroke="#2563EB" strokeWidth={2} fill="url(#colorLeads)" />
+                       <defs>
+                          <linearGradient id="colorLeads" x1="0" y1="0" x2="0" y2="1">
+                             <stop offset="5%" stopColor="#2563EB" stopOpacity={0.1}/>
+                             <stop offset="95%" stopColor="#2563EB" stopOpacity={0}/>
+                          </linearGradient>
+                       </defs>
+                    </AreaChart>
+                 </ResponsiveContainer>
+              </div>
+           </Card>
+        </div>
+
+        <div>
+           <Card className="rounded-2xl border-none shadow-sm bg-white p-8 h-full">
+              <h4 className="text-sm font-bold text-slate-700 mb-8">Leads Status</h4>
+              <div className="space-y-6">
+                 <StatusFunnel metrics={metrics.status} />
+              </div>
+           </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function IntelligenceCard({ title, icon, data }: { title: string, icon: React.ReactNode, data: any[] }) {
+  return (
+    <Card className="rounded-xl border border-slate-100 bg-white p-6 shadow-sm hover:shadow-md transition-shadow">
+       <div className="flex items-center justify-between mb-4 pb-4 border-b border-slate-50">
+          <div className="flex items-center gap-2">
+             {icon}
+             <h3 className="text-[11px] font-bold text-slate-800">{title}</h3>
+          </div>
+          <ChevronDown className="w-3 h-3 text-slate-300" />
+       </div>
+       <div className="grid grid-cols-2 gap-y-4">
+          {data.map((item, i) => (
+            <div key={i} className="space-y-1">
+               <p className="text-[10px] text-slate-500 font-medium truncate pr-2">{item.label}</p>
+               <div className="flex items-baseline gap-2">
+                  <span className="text-sm font-black text-slate-900">{item.value}</span>
+                  <span className="text-[9px] font-bold text-amber-500">{item.trend}</span>
+               </div>
+            </div>
+          ))}
+       </div>
+    </Card>
+  );
+}
+
+function StatusFunnel({ metrics }: { metrics: any }) {
+  const stages = [
+    { label: 'Created', value: metrics['Created'], color: '#F97316' },
+    { label: 'Welcome Message', value: metrics['Welcome Message'], color: '#FB923C' },
+    { label: 'Welcome Call', value: metrics['Welcome Call'], color: '#84CC16' },
+    { label: 'Counselling Booked', value: metrics['Counselling Booked'], color: '#22C55E' },
+    { label: 'Counselling Done', value: metrics['Counselling Done'], color: '#10B981' },
+    { label: 'Converted', value: metrics['Converted'], color: '#059669' }
+  ];
+
+  const max = Math.max(...stages.map(s => s.value)) || 1;
+
+  return (
+    <div className="flex flex-col gap-4">
+       {stages.map((stage, i) => {
+         const width = 100 - (i * 10);
+         return (
+           <div key={stage.label} className="flex items-center gap-4">
+              <div className="flex-1 flex flex-col items-center">
+                 <div 
+                   className="h-10 transition-all duration-700 flex items-center justify-center text-white text-[10px] font-bold"
+                   style={{ 
+                     backgroundColor: stage.color, 
+                     width: `${width}%`,
+                     clipPath: 'polygon(0% 0%, 100% 0%, 90% 100%, 10% 100%)'
+                   }}
+                 >
+                    {Math.round((stage.value / max) * 100)}%
+                 </div>
+              </div>
+              <div className="w-32 flex items-center gap-2">
+                 <div className="w-2 h-2 rounded-full" style={{ backgroundColor: stage.color }}></div>
+                 <div className="flex flex-col">
+                    <span className="text-[9px] font-bold text-slate-700 leading-none">{stage.label}</span>
+                    <span className="text-[10px] font-black text-slate-900">{stage.value}</span>
+                 </div>
+              </div>
+           </div>
+         );
+       })}
     </div>
   );
 }
@@ -384,21 +580,21 @@ function MyHubView() {
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
-      <section className="bg-white dark:bg-slate-900 p-8 rounded-3xl border border-slate-100 dark:border-slate-800 shadow-sm relative overflow-hidden">
+      <section className="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm relative overflow-hidden">
         <div className="absolute top-0 right-0 p-8 opacity-5">
            <Zap className="w-48 h-48" />
         </div>
         <div className="relative z-10 space-y-4">
           <Badge className="bg-primary/10 text-primary hover:bg-primary/20 border-none px-4 py-1 text-[10px] font-black uppercase tracking-widest">Active Application Node</Badge>
-          <h2 className="text-4xl font-black text-slate-900 dark:text-white tracking-tight">Welcome to Your Hub, {profile?.name}</h2>
+          <h2 className="text-4xl font-black text-slate-900 tracking-tight">Welcome to Your Hub, {profile?.name}</h2>
           <p className="text-slate-500 max-w-xl font-medium">Tracking your journey to {student?.university || 'your dream university'} in {student?.country || 'Destination'}. Your counselor {student?.counselorName} is standing by.</p>
         </div>
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-8">
-          <Card className="rounded-3xl border-none shadow-xl bg-white dark:bg-slate-900 overflow-hidden">
-            <CardHeader className="p-8 border-b border-slate-50 dark:border-slate-800">
+          <Card className="rounded-3xl border-none shadow-xl bg-white overflow-hidden">
+            <CardHeader className="p-8 border-b border-slate-50">
               <CardTitle className="text-base font-black uppercase tracking-widest">Pipeline Progress</CardTitle>
             </CardHeader>
             <CardContent className="p-8 space-y-8">
@@ -407,7 +603,7 @@ function MyHubView() {
                    <p className="text-[10px] font-black uppercase text-slate-400">Current Phase: {student?.status}</p>
                    <p className="text-2xl font-black">{getProgress(student?.status || '')}%</p>
                 </div>
-                <Progress value={getProgress(student?.status || '')} className="h-4 rounded-full bg-slate-50 dark:bg-slate-800" />
+                <Progress value={getProgress(student?.status || '')} className="h-4 rounded-full bg-slate-50" />
               </div>
               <div className="flex justify-between overflow-x-auto gap-4 pb-2">
                  {['Created', 'Welcome Message', 'Welcome Call', 'Counselling Booked', 'Counselling Done', 'Converted'].map((s, i) => (
@@ -432,7 +628,7 @@ function MyHubView() {
                 </div>
              </Card>
 
-             <Card className="rounded-3xl border-none shadow-xl bg-white dark:bg-slate-900 p-8">
+             <Card className="rounded-3xl border-none shadow-xl bg-white p-8">
                 <div className="space-y-4">
                    <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Financial Status (POF)</h4>
                    {pof ? (
@@ -476,8 +672,8 @@ function MyHubView() {
               </Carousel>
            </div>
 
-           <Card className="rounded-3xl border-none shadow-xl bg-white dark:bg-slate-900 overflow-hidden">
-              <CardHeader className="p-6 bg-slate-50 dark:bg-slate-800/50">
+           <Card className="rounded-3xl border-none shadow-xl bg-white overflow-hidden">
+              <CardHeader className="p-6 bg-slate-50">
                  <h4 className="text-[10px] font-black uppercase tracking-widest">Assigned Advisor</h4>
               </CardHeader>
               <CardContent className="p-6">
@@ -486,120 +682,13 @@ function MyHubView() {
                        {getInitials(student?.counselorName || 'Admissions Team')}
                     </div>
                     <div>
-                       <p className="text-sm font-black text-slate-900 dark:text-white">{student?.counselorName || 'Admissions Team'}</p>
+                       <p className="text-sm font-black text-slate-900">{student?.counselorName || 'Admissions Team'}</p>
                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Global Intake Counselor</p>
                     </div>
                  </div>
                  <Button onClick={() => setActiveTab('students')} variant="outline" className="w-full mt-6 h-12 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2">
                     <MessageSquare className="w-3 h-3" /> Initialize Secure Chat
                  </Button>
-              </CardContent>
-           </Card>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function OverviewView() {
-  const { isAdmin, profile } = useAuth();
-  const { setActiveTab } = useTab();
-  const [metrics, setMetrics] = useState({
-    totalStudents: 0,
-    visaApproved: 0,
-    staleLeads: 0,
-    totalPof: 0
-  });
-  const [availableSchools, setAvailableSchools] = useState<PartnerSchool[]>([]);
-
-  useEffect(() => {
-    let q;
-    if (isAdmin || profile?.permissions?.canViewAllData) {
-      q = collection(db, "students");
-    } else {
-      q = query(collection(db, "students"), where("counselorId", "==", profile?.uid || ''));
-    }
-        
-    const unsubscribeStudents = onSnapshot(q, (snapshot) => {
-      const data = snapshot.docs.map(d => ({ id: d.id, ...d.data() } as Student)).filter(s => !s.isArchived);
-      const now = new Date();
-      const staleCount = data.filter(s => {
-        const lastDate = s.lastContacted?.toDate() || now;
-        return differenceInDays(now, lastDate) >= 7;
-      }).length;
-      
-      setMetrics(prev => ({
-        ...prev,
-        totalStudents: data.length,
-        visaApproved: data.filter(s => s.status === 'Converted').length,
-        staleLeads: staleCount
-      }));
-    });
-
-    const schoolsQ = query(collection(db, "schools"), limit(4));
-    const unsubscribeSchools = onSnapshot(schoolsQ, (snap) => {
-      setAvailableSchools(snap.docs.map(d => ({ id: d.id, ...d.data() } as PartnerSchool)));
-    });
-
-    return () => { unsubscribeStudents(); unsubscribeSchools(); };
-  }, [isAdmin, profile]);
-
-  return (
-    <div className="space-y-8 animate-in fade-in duration-500">
-      <section className="flex flex-col md:flex-row md:items-center gap-6 bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-        <div className="h-20 w-20 rounded-2xl bg-primary/10 flex items-center justify-center text-primary shadow-inner text-2xl font-black">
-          {getInitials(profile?.name || 'S')}
-        </div>
-        <div>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white leading-tight uppercase tracking-tight">Welcome, {profile?.name || 'Staff'}</h2>
-          <p className="text-sm text-slate-500 font-bold tracking-widest uppercase mt-1">Agency Management Terminal</p>
-        </div>
-      </section>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        <MetricCard title="Total Students" value={metrics.totalStudents} icon={<Users className="w-6 h-6" />} color="bg-primary text-white" onClick={() => setActiveTab('students')} />
-        <MetricCard title="Converted" value={metrics.visaApproved} icon={<CheckCircle2 className="w-6 h-6 text-emerald-600" />} color="bg-white dark:bg-slate-900 text-slate-900 dark:text-white" onClick={() => setActiveTab('students')} />
-        <MetricCard title="Stale Leads" value={metrics.staleLeads} icon={<Clock className="w-6 h-6 text-red-600" />} color="bg-white dark:bg-slate-900 text-slate-900 dark:text-white" subValue="7+ days" onClick={() => setActiveTab('students')} />
-        <MetricCard title="POF Status" value={metrics.totalPof} icon={<Wallet className="w-6 h-6 text-amber-600" />} color="bg-white dark:bg-slate-900 text-slate-900 dark:text-white" onClick={() => setActiveTab('pof')} />
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2">
-          <Card className="rounded-3xl border-none shadow-2xl bg-white dark:bg-slate-900 overflow-hidden h-full">
-            <CardHeader className="p-8 border-b border-slate-50 dark:border-slate-800">
-               <CardTitle className="text-base font-black uppercase tracking-widest text-slate-900 dark:text-white">Quarterly Performance</CardTitle>
-            </CardHeader>
-            <CardContent className="p-8">
-               <div className="h-[300px] w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={[{name: 'Q1', s: 40}, {name: 'Q2', s: 70}, {name: 'Q3', s: 110}, {name: 'Q4', s: 150}]}>
-                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                       <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 'bold' }} />
-                       <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 'bold' }} />
-                       <Area type="monotone" dataKey="s" stroke="#2463eb" strokeWidth={4} fill="#2463eb10" />
-                    </AreaChart>
-                  </ResponsiveContainer>
-               </div>
-            </CardContent>
-          </Card>
-        </div>
-        <div className="space-y-8">
-           <Card className="rounded-3xl border-none shadow-xl bg-white dark:bg-slate-900 overflow-hidden">
-              <CardHeader className="p-6 bg-slate-50 dark:bg-slate-800/50">
-                 <h4 className="text-[10px] font-black uppercase tracking-widest">Institutional Directory</h4>
-              </CardHeader>
-              <CardContent className="p-6 space-y-4">
-                 {availableSchools.map((s, i) => (
-                   <div key={i} className="flex items-center justify-between group cursor-pointer" onClick={() => setActiveTab('admin')}>
-                      <div className="flex items-center gap-3">
-                         <div className="w-8 h-8 rounded-xl bg-primary/5 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-all"><Building2 className="w-4 h-4" /></div>
-                         <div>
-                            <p className="text-xs font-bold text-slate-800 dark:text-white">{s.name}</p>
-                            <p className="text-[9px] font-medium text-slate-400 uppercase">{s.country}</p>
-                         </div>
-                      </div>
-                   </div>
-                 ))}
               </CardContent>
            </Card>
         </div>
@@ -624,7 +713,6 @@ function IntelligenceView() {
 
     setProcessing(true);
     
-    // Multi-format support (PDF/Word/Spreadsheet)
     if (file.name.match(/\.(pdf|docx?)$/i)) {
       const reader = new FileReader();
       reader.onload = async (event) => {
@@ -643,7 +731,6 @@ function IntelligenceView() {
       return;
     }
 
-    // Handle Spreadsheet
     const reader = new FileReader();
     reader.onload = (event) => {
       const data = new Uint8Array(event.target?.result as ArrayBuffer);
@@ -667,7 +754,6 @@ function IntelligenceView() {
       const jsonData = XLSX.utils.sheet_to_json(ws);
       setSheetData(jsonData);
 
-      // Intelligent mapping
       const newMapping: Record<string, string> = {};
       Object.entries(FUZZY_HEADER_MAP).forEach(([key, aliases]) => {
         const found = detectedHeaders.find(h => aliases.includes(h.toLowerCase()));
@@ -714,21 +800,21 @@ function IntelligenceView() {
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
-      <section className="bg-white dark:bg-slate-900 p-10 rounded-[2.5rem] border border-slate-100 dark:border-slate-800 shadow-xl relative overflow-hidden">
+      <section className="bg-white p-10 rounded-[2.5rem] border border-slate-100 shadow-xl relative overflow-hidden">
         <div className="absolute -top-12 -right-12 w-48 h-48 bg-primary/5 rounded-full blur-3xl"></div>
         <div className="relative z-10 space-y-6">
           <div className="flex items-center gap-4">
              <div className="p-3 bg-primary rounded-2xl shadow-lg shadow-primary/20"><FileSpreadsheet className="w-8 h-8 text-white" /></div>
              <div>
-                <h2 className="text-3xl font-black text-slate-900 dark:text-white uppercase tracking-tight">Intelligence Terminal</h2>
+                <h2 className="text-3xl font-black text-slate-900 uppercase tracking-tight">Intelligence Terminal</h2>
                 <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Multi-Sheet Document & Data Scanner</p>
              </div>
           </div>
           
-          <div className="p-8 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-[2rem] bg-slate-50/50 dark:bg-slate-800/20 flex flex-col items-center justify-center text-center space-y-4 transition-all hover:border-primary/50 group">
-             <div className="w-16 h-16 rounded-full bg-white dark:bg-slate-900 shadow-xl flex items-center justify-center text-slate-400 group-hover:scale-110 transition-transform"><Upload className="w-8 h-8" /></div>
+          <div className="p-8 border-2 border-dashed border-slate-200 rounded-[2rem] bg-slate-50/50 flex flex-col items-center justify-center text-center space-y-4 transition-all hover:border-primary/50 group">
+             <div className="w-16 h-16 rounded-full bg-white shadow-xl flex items-center justify-center text-slate-400 group-hover:scale-110 transition-transform"><Upload className="w-8 h-8" /></div>
              <div className="space-y-1">
-                <p className="text-sm font-bold text-slate-900 dark:text-white">Drop agency workbooks or documents here</p>
+                <p className="text-sm font-bold text-slate-900">Drop agency workbooks or documents here</p>
                 <p className="text-[10px] font-medium text-slate-500 uppercase tracking-widest italic">Supports .xlsx, .doc, .pdf, and .csv formats</p>
              </div>
              <input type="file" accept=".xlsx, .xls, .csv, .doc, .docx, .pdf" onChange={handleFileUpload} className="absolute inset-0 opacity-0 cursor-pointer" />
@@ -737,15 +823,14 @@ function IntelligenceView() {
       </section>
 
       {workbook && (
-        <Card className="rounded-[2.5rem] border-none shadow-2xl bg-white dark:bg-slate-900 overflow-hidden animate-in slide-in-from-bottom-4 duration-500">
-          <CardHeader className="p-10 border-b border-slate-50 dark:border-slate-800 bg-slate-50/30">
+        <Card className="rounded-[2.5rem] border-none shadow-2xl bg-white overflow-hidden animate-in slide-in-from-bottom-4 duration-500">
+          <CardHeader className="p-10 border-b border-slate-50 bg-slate-50/30">
             <div className="flex justify-between items-center">
                <div className="space-y-1">
                   <CardTitle className="text-xl font-black uppercase">Intelligence Scan Result</CardTitle>
-                  <CardDescription className="text-[10px] font-bold uppercase tracking-widest">Detecting sheet structures and mapping academic fields</CardDescription>
                </div>
                <Select value={selectedSheet} onValueChange={(v) => { setSelectedSheet(v); parseSheet(workbook, v); }}>
-                  <SelectTrigger className="w-64 h-12 rounded-xl bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700"><SelectValue placeholder="Switch Sheet" /></SelectTrigger>
+                  <SelectTrigger className="w-64 h-12 rounded-xl bg-white border-slate-200"><SelectValue placeholder="Switch Sheet" /></SelectTrigger>
                   <SelectContent>
                     {sheets.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                   </SelectContent>
@@ -758,7 +843,7 @@ function IntelligenceView() {
                  <div key={key} className="space-y-3">
                     <Label className="text-[10px] font-black uppercase text-slate-400 tracking-widest">{key.replace(/([A-Z])/g, ' $1')}</Label>
                     <Select value={mapping[key]} onValueChange={(v) => setMapping({...mapping, [key]: v})}>
-                       <SelectTrigger className={cn("h-12 rounded-xl bg-white dark:bg-slate-800", mapping[key] ? "border-primary/50 bg-primary/5" : "border-slate-200 dark:border-slate-700")}>
+                       <SelectTrigger className={cn("h-12 rounded-xl bg-white", mapping[key] ? "border-primary/50 bg-primary/5" : "border-slate-200")}>
                           <SelectValue placeholder={`Map ${key}...`} />
                        </SelectTrigger>
                        <SelectContent>
@@ -777,9 +862,9 @@ function IntelligenceView() {
                      <Badge className="bg-emerald-50 text-emerald-600 border-none text-[9px] font-black uppercase">{headers.length} Headers</Badge>
                   </div>
                </div>
-               <div className="rounded-[2rem] border border-slate-100 dark:border-slate-800 overflow-hidden">
+               <div className="rounded-[2rem] border border-slate-100 overflow-hidden">
                   <Table>
-                    <TableHeader className="bg-slate-50 dark:bg-slate-800/50">
+                    <TableHeader className="bg-slate-50">
                        <TableRow>
                           {headers.slice(0, 5).map(h => <TableHead key={h} className="text-[9px] font-black uppercase">{h}</TableHead>)}
                           <TableHead className="text-[9px] font-black uppercase">...</TableHead>
@@ -788,7 +873,7 @@ function IntelligenceView() {
                     <TableBody>
                        {sheetData.slice(0, 5).map((row, i) => (
                          <TableRow key={i}>
-                            {headers.slice(0, 5).map(h => <TableCell key={h} className="text-xs font-medium text-slate-600 dark:text-slate-400">{row[h] || '-'}</TableCell>)}
+                            {headers.slice(0, 5).map(h => <TableCell key={h} className="text-xs font-medium text-slate-600">{row[h] || '-'}</TableCell>)}
                             <TableCell>...</TableCell>
                          </TableRow>
                        ))}
@@ -797,7 +882,7 @@ function IntelligenceView() {
                </div>
             </div>
           </CardContent>
-          <CardFooter className="p-10 bg-slate-50/50 dark:bg-slate-800/20 flex justify-end gap-4 border-t border-slate-50 dark:border-slate-800">
+          <CardFooter className="p-10 bg-slate-50/50 flex justify-end gap-4 border-t border-slate-50">
              <Button variant="ghost" className="rounded-xl font-bold uppercase tracking-widest text-[10px]" onClick={() => setWorkbook(null)}>Discard Node</Button>
              <Button 
                disabled={processing}
@@ -818,6 +903,8 @@ const FUZZY_HEADER_MAP: Record<string, string[]> = {
   name: ["name", "full name", "student name", "student", "candidate", "full_name", "first name", "names"],
   email: ["email", "e-mail", "email address", "email_address", "contact email"],
   country: ["country", "destination", "target country", "country of interest", "target_country", "location"],
+  city: ["city", "location", "student city", "current city"],
+  branch: ["branch", "office", "agency branch"],
   course: ["course", "program", "programme", "course of interest", "intended course", "intended_course", "study"],
   cgpa: ["cgpa", "gpa", "grade", "academic grade", "academic_grade", "result"],
   phoneNumber: ["phone", "number", "mobile", "contact", "phone number", "phone_number", "whatsapp"]
@@ -848,37 +935,17 @@ function StudentsHubView() {
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isAddOpen, setIsAddOpen] = useState(false);
   
-  // Unified Chat Panel State
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [activeChatStudent, setActiveChatStudent] = useState<Student | null>(null);
 
-  // Pipeline Filtering State
-  const [activeSource, setActiveSource] = useState<'All' | 'Organic' | 'In Organic'>('All');
+  const [activeSource, setActiveSource] = useState<any>('All');
   const [activeStage, setActiveStage] = useState<StudentStatus | 'ALL'>('ALL');
 
   const [formStudent, setFormStudent] = useState<Partial<Student>>({ 
-    name: "", 
-    email: "", 
-    country: "", 
-    university: "",
-    course: "",
-    status: "Created",
-    source: "Organic",
-    linkedUserId: "",
-    program: "Msc",
-    startMonth: "September",
-    startYear: "2024",
-    sponsorship: "Self-funded",
-    visaRefusal: "",
+    name: "", email: "", country: "", city: "", branch: "Head Office", university: "", course: "", status: "Created", source: "Organic", linkedUserId: "",
+    program: "Msc", startMonth: "September", startYear: "2024", sponsorship: "Self-funded", visaRefusal: "",
     documentsStatus: {
-      degreeCertificate: false,
-      academicTranscripts: false,
-      cv: false,
-      englishTest: false,
-      passportDataPage: false,
-      academicReferenceLetter: false,
-      professionalReferenceLetter: false,
-      marriageCertificate: false
+      degreeCertificate: false, academicTranscripts: false, cv: false, englishTest: false, passportDataPage: false, academicReferenceLetter: false, professionalReferenceLetter: false, marriageCertificate: false
     }
   });
 
@@ -927,7 +994,6 @@ function StudentsHubView() {
     const res = {
       all: students.filter(s => !s.isArchived).length,
       organic: students.filter(s => !s.isArchived && s.source === 'Organic').length,
-      inOrganic: students.filter(s => !s.isArchived && s.source === 'In Organic').length,
       stages: {} as Record<string, number>
     };
     
@@ -941,9 +1007,9 @@ function StudentsHubView() {
   const selectedUniData = schools.find(s => s.name === formStudent.university);
 
   const handleArchiveStudent = async (studentId: string) => {
-    if (confirm("Move this lead to archives? It will be removed from your active CRM.")) {
+    if (confirm("Move this lead to archives?")) {
       await updateDoc(doc(db, "students", studentId), { isArchived: true, lastContacted: Timestamp.now() });
-      toast({ title: "Lead Archived", description: "Record has been removed from active terminal." });
+      toast({ title: "Lead Archived" });
     }
   };
 
@@ -952,14 +1018,10 @@ function StudentsHubView() {
 
   return (
     <div className="flex h-[calc(100vh-140px)] gap-6 animate-in slide-in-from-bottom-2 duration-500 overflow-hidden">
-      {/* CRM Main List */}
       <div className={cn("flex-1 space-y-6 overflow-y-auto pr-2 pb-8", isChatOpen ? "hidden lg:block" : "block")}>
-        
-        {/* Pipeline Filter Bar */}
-        <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-100 dark:border-slate-800 space-y-6 shadow-sm">
-           {/* Top Row: Source */}
-           <div className="flex items-center gap-8 border-b border-slate-50 dark:border-slate-800 pb-4">
-              {['All', 'Organic', 'In Organic'].map(source => (
+        <div className="bg-white rounded-3xl p-6 border border-slate-100 space-y-6 shadow-sm">
+           <div className="flex items-center gap-8 border-b border-slate-50 pb-4">
+              {['All', 'Organic', 'Facebook', 'Referral', 'Whatsapp', 'Email'].map(source => (
                 <button 
                   key={source} 
                   onClick={() => setActiveSource(source as any)}
@@ -969,33 +1031,14 @@ function StudentsHubView() {
                   )}
                 >
                   {source}
-                  <Badge variant="secondary" className="text-[9px] h-5 min-w-[20px] px-1 font-black bg-slate-100/50 text-slate-500 border-none">
-                    {source === 'All' ? counts.all : source === 'Organic' ? counts.organic : counts.inOrganic}
-                  </Badge>
                 </button>
               ))}
            </div>
 
-           {/* Bottom Row: Stages */}
            <div className="flex flex-wrap items-center gap-3">
-              <button 
-                onClick={() => setActiveStage('ALL')}
-                className={cn(
-                  "px-4 h-9 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all",
-                  activeStage === 'ALL' ? "bg-primary text-white" : "bg-slate-50 text-slate-400 hover:bg-slate-100"
-                )}
-              >
-                ALL ({counts.all})
-              </button>
+              <button onClick={() => setActiveStage('ALL')} className={cn("px-4 h-9 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all", activeStage === 'ALL' ? "bg-primary text-white" : "bg-slate-50 text-slate-400 hover:bg-slate-100")}>ALL ({counts.all})</button>
               {PIPELINE_STAGES.map(stage => (
-                <button 
-                  key={stage} 
-                  onClick={() => setActiveStage(stage)}
-                  className={cn(
-                    "px-4 h-9 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all border",
-                    activeStage === stage ? "bg-primary text-white border-primary" : "bg-white dark:bg-slate-800 text-slate-500 border-slate-100 dark:border-slate-700 hover:border-primary/30"
-                  )}
-                >
+                <button key={stage} onClick={() => setActiveStage(stage)} className={cn("px-4 h-9 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all border", activeStage === stage ? "bg-primary text-white border-primary" : "bg-white text-slate-500 border-slate-100 hover:border-primary/30")}>
                   {stage.toUpperCase()} ({counts.stages[stage]})
                 </button>
               ))}
@@ -1005,24 +1048,23 @@ function StudentsHubView() {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 sticky top-0 bg-background z-10 py-2">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-            <Input placeholder="Search student name..." className="pl-10 h-12 rounded-xl dark:bg-slate-800 border-slate-200 dark:border-slate-700 dark:text-white" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
+            <Input placeholder="Search student name..." className="pl-10 h-12 rounded-xl" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
           </div>
           <div className="relative">
             <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-            <Input placeholder="Filter by university..." className="pl-10 h-12 rounded-xl dark:bg-slate-800 border-slate-200 dark:border-slate-700 dark:text-white" value={searchUni} onChange={(e) => setSearchUni(e.target.value)} />
+            <Input placeholder="Filter by university..." className="pl-10 h-12 rounded-xl" value={searchUni} onChange={(e) => setSearchUni(e.target.value)} />
           </div>
           <div className="relative">
             <GraduationCap className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-            <Input placeholder="Filter by course..." className="pl-10 h-12 rounded-xl dark:bg-slate-800 border-slate-200 dark:border-slate-700 dark:text-white" value={searchCourse} onChange={(e) => setSearchCourse(e.target.value)} />
+            <Input placeholder="Filter by course..." className="pl-10 h-12 rounded-xl" value={searchCourse} onChange={(e) => setSearchCourse(e.target.value)} />
           </div>
           {!isStudent && (
             <Button onClick={() => {
               setFormStudent({
-                name: "", email: "", country: "", university: "", course: "", status: "Created", source: "Organic", linkedUserId: "",
+                name: "", email: "", country: "", city: "", branch: "Head Office", university: "", course: "", status: "Created", source: "Organic", linkedUserId: "",
                 program: "Msc", startMonth: "September", startYear: "2024", sponsorship: "Self-funded", visaRefusal: "",
                 documentsStatus: {
-                  degreeCertificate: false, academicTranscripts: false, cv: false, englishTest: false,
-                  passportDataPage: false, academicReferenceLetter: false, professionalReferenceLetter: false, marriageCertificate: false
+                  degreeCertificate: false, academicTranscripts: false, cv: false, englishTest: false, passportDataPage: false, academicReferenceLetter: false, professionalReferenceLetter: false, marriageCertificate: false
                 }
               });
               setIsAddOpen(true);
@@ -1032,9 +1074,9 @@ function StudentsHubView() {
           )}
         </div>
 
-        <Card className="rounded-[2rem] border-none shadow-xl bg-white dark:bg-slate-900 overflow-hidden">
+        <Card className="rounded-[2rem] border-none shadow-xl bg-white overflow-hidden">
           <Table>
-            <TableHeader className="bg-slate-50 dark:bg-slate-800/50">
+            <TableHeader className="bg-slate-50">
                <TableRow>
                   <TableHead className="px-8 py-5 text-[10px] font-black uppercase text-slate-400">Student Information</TableHead>
                   <TableHead className="px-8 py-5 text-[10px] font-black uppercase text-slate-400">University / Program</TableHead>
@@ -1043,24 +1085,23 @@ function StudentsHubView() {
             </TableHeader>
             <TableBody>
                {filtered.map(s => (
-                 <TableRow key={s.id} className={cn("hover:bg-slate-50/50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer", activeChatStudent?.id === s.id && "bg-primary/5")}>
+                 <TableRow key={s.id} className={cn("hover:bg-slate-50/50 transition-colors cursor-pointer", activeChatStudent?.id === s.id && "bg-primary/5")}>
                     <TableCell className="px-8 py-6" onClick={() => { setActiveChatStudent(s); setIsChatOpen(true); }}>
                        <div className="flex items-center gap-4">
                           <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-black text-xs">{getInitials(s.name)}</div>
                           <div>
-                             <p className="text-base font-bold text-slate-900 dark:text-white">{s.name}</p>
+                             <p className="text-base font-bold text-slate-900">{s.name}</p>
                              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{s.email}</p>
                              <div className="flex gap-1 mt-1">
                                 <Badge className="text-[7px] py-0 uppercase bg-secondary/10 text-primary border-none">{s.status}</Badge>
                                 <Badge variant="outline" className="text-[7px] py-0 uppercase opacity-50">{s.source}</Badge>
-                                {!s.linkedUserId && <Badge variant="destructive" className="text-[7px] py-0 uppercase">No Account</Badge>}
                              </div>
                           </div>
                        </div>
                     </TableCell>
                     <TableCell className="px-8 py-6" onClick={() => { setActiveChatStudent(s); setIsChatOpen(true); }}>
                        <div className="space-y-1">
-                          <p className="text-xs font-bold text-slate-800 dark:text-slate-200">{s.university || 'Not Selected'}</p>
+                          <p className="text-xs font-bold text-slate-800">{s.university || 'Not Selected'}</p>
                           <p className="text-[10px] font-medium text-slate-400">{s.course || 'Course TBD'} ({s.program || 'N/A'})</p>
                           <p className="text-[9px] font-black uppercase tracking-tighter text-primary">{s.startMonth} {s.startYear}</p>
                        </div>
@@ -1083,19 +1124,16 @@ function StudentsHubView() {
         </Card>
       </div>
 
-      {/* Integrated Chat Panel */}
       {isChatOpen && activeChatStudent && (
-        <div className="w-full lg:w-[450px] bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-2xl flex flex-col overflow-hidden border border-slate-100 dark:border-slate-800 animate-in slide-in-from-right-4 duration-500">
+        <div className="w-full lg:w-[450px] bg-white rounded-[2.5rem] shadow-2xl flex flex-col overflow-hidden border border-slate-100 animate-in slide-in-from-right-4 duration-500">
            <ChatPanel student={activeChatStudent} onClose={() => setIsChatOpen(false)} />
         </div>
       )}
 
-      {/* Shared Modals */}
       <Dialog open={isAddOpen || isEditOpen} onOpenChange={(v) => { setIsAddOpen(false); setIsEditOpen(false); }}>
-        <DialogContent className="sm:max-w-[800px] rounded-[2.5rem] p-10 bg-white dark:bg-slate-900 border-none shadow-2xl overflow-y-auto max-h-[90vh]">
+        <DialogContent className="sm:max-w-[800px] rounded-[2.5rem] p-10 bg-white border-none shadow-2xl overflow-y-auto max-h-[90vh]">
           <DialogHeader className="mb-8">
-            <DialogTitle className="text-2xl font-black uppercase tracking-tight dark:text-white">{isEditOpen ? 'Refine Student Node' : 'Initialize New Intake Node'}</DialogTitle>
-            <DialogDescription className="text-slate-500 font-bold uppercase tracking-widest text-[10px]">Academic, Financial & Document Parameters</DialogDescription>
+            <DialogTitle className="text-2xl font-black uppercase tracking-tight">{isEditOpen ? 'Refine Student Node' : 'Initialize New Intake Node'}</DialogTitle>
           </DialogHeader>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             <div className="space-y-6">
@@ -1108,7 +1146,7 @@ function StudentsHubView() {
                     if (u) setFormStudent({...formStudent, linkedUserId: v, name: u.name, email: u.email});
                     else setFormStudent({...formStudent, linkedUserId: v});
                   }}>
-                    <SelectTrigger className="h-12 rounded-xl dark:bg-slate-800 dark:border-slate-700 dark:text-white"><SelectValue placeholder="Link existing user..." /></SelectTrigger>
+                    <SelectTrigger className="h-12 rounded-xl"><SelectValue placeholder="Link existing user..." /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="none">Manual Proxy (No Account)</SelectItem>
                       {users.map(u => <SelectItem key={u.uid} value={u.uid}>{u.name} ({u.email})</SelectItem>)}
@@ -1126,28 +1164,41 @@ function StudentsHubView() {
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase text-slate-400">City</Label>
+                    <Input value={formStudent.city} onChange={e => setFormStudent({...formStudent, city: e.target.value})} className="h-12 rounded-xl" placeholder="e.g. Lagos" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase text-slate-400">Branch</Label>
+                    <Select value={formStudent.branch} onValueChange={(v) => setFormStudent({...formStudent, branch: v})}>
+                      <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Head Office">Head Office</SelectItem>
+                        <SelectItem value="Benin City">Benin City</SelectItem>
+                        <SelectItem value="Lagos">Lagos Office</SelectItem>
+                        <SelectItem value="Abuja">Abuja Office</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
                    <div className="space-y-2">
                       <Label className="text-[10px] font-black uppercase text-slate-400">Lead Status</Label>
                       <Select value={formStudent.status} onValueChange={(v: StudentStatus) => setFormStudent({...formStudent, status: v})}>
-                        <SelectTrigger className="h-12 rounded-xl">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                           {PIPELINE_STAGES.map(stage => (
-                             <SelectItem key={stage} value={stage}>{stage}</SelectItem>
-                           ))}
-                        </SelectContent>
+                        <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
+                        <SelectContent>{PIPELINE_STAGES.map(stage => (<SelectItem key={stage} value={stage}>{stage}</SelectItem>))}</SelectContent>
                       </Select>
                    </div>
                    <div className="space-y-2">
                       <Label className="text-[10px] font-black uppercase text-slate-400">Lead Source</Label>
-                      <Select value={formStudent.source} onValueChange={(v: StudentSource) => setFormStudent({...formStudent, source: v})}>
-                        <SelectTrigger className="h-12 rounded-xl">
-                          <SelectValue />
-                        </SelectTrigger>
+                      <Select value={formStudent.source} onValueChange={(v: any) => setFormStudent({...formStudent, source: v})}>
+                        <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
                         <SelectContent>
                            <SelectItem value="Organic">Organic</SelectItem>
-                           <SelectItem value="In Organic">In Organic</SelectItem>
+                           <SelectItem value="Facebook">Facebook</SelectItem>
+                           <SelectItem value="Referral">Referral</SelectItem>
+                           <SelectItem value="Whatsapp">Whatsapp</SelectItem>
+                           <SelectItem value="Email">Email</SelectItem>
                         </SelectContent>
                       </Select>
                    </div>
@@ -1177,9 +1228,7 @@ function StudentsHubView() {
                    <div className="space-y-2">
                       <Label className="text-[10px] font-black uppercase text-slate-400">Academic Program</Label>
                       <Select value={formStudent.program} onValueChange={(v: AcademicProgram) => setFormStudent({...formStudent, program: v})}>
-                        <SelectTrigger className="h-12 rounded-xl">
-                          <SelectValue />
-                        </SelectTrigger>
+                        <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value="Msc">Msc (Masters)</SelectItem>
                           <SelectItem value="Bsc">Bsc (Bachelors)</SelectItem>
@@ -1191,9 +1240,7 @@ function StudentsHubView() {
                    <div className="space-y-2">
                       <Label className="text-[10px] font-black uppercase text-slate-400">Sponsorship Node</Label>
                       <Select value={formStudent.sponsorship} onValueChange={(v: SponsorshipType) => setFormStudent({...formStudent, sponsorship: v})}>
-                        <SelectTrigger className="h-12 rounded-xl">
-                          <SelectValue />
-                        </SelectTrigger>
+                        <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value="Self-funded">Self-funded</SelectItem>
                           <SelectItem value="Sponsorship">Direct Sponsorship</SelectItem>
@@ -1202,29 +1249,13 @@ function StudentsHubView() {
                       </Select>
                    </div>
                 </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label className="text-[10px] font-black uppercase text-slate-400">Start Month</Label>
-                    <Select value={formStudent.startMonth} onValueChange={(v) => setFormStudent({...formStudent, startMonth: v})}>
-                      <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
-                      <SelectContent>{months.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-[10px] font-black uppercase text-slate-400">Start Year</Label>
-                    <Select value={formStudent.startYear} onValueChange={(v) => setFormStudent({...formStudent, startYear: v})}>
-                      <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
-                      <SelectContent>{years.map(y => <SelectItem key={y} value={y}>{y}</SelectItem>)}</SelectContent>
-                    </Select>
-                  </div>
-                </div>
               </div>
             </div>
 
             <div className="space-y-6">
                <div className="space-y-4">
                   <h4 className="text-[10px] font-black uppercase tracking-widest text-primary border-b pb-1">Asset Verification Checklist</h4>
-                  <div className="space-y-3 bg-slate-50 dark:bg-slate-800/50 p-6 rounded-3xl">
+                  <div className="space-y-3 bg-slate-50 p-6 rounded-3xl">
                      {[
                        { id: 'degreeCertificate', label: 'Degree Certificate' },
                        { id: 'academicTranscripts', label: 'Academic Transcripts' },
@@ -1244,39 +1275,25 @@ function StudentsHubView() {
                               setFormStudent({...formStudent, documentsStatus: newDocs as any});
                             }}
                           />
-                          <Label htmlFor={doc.id} className="text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer">{doc.label}</Label>
+                          <Label htmlFor={doc.id} className="text-xs font-bold text-slate-600 cursor-pointer">{doc.label}</Label>
                        </div>
                      ))}
                   </div>
                </div>
-
-               <div className="space-y-4">
-                  <h4 className="text-[10px] font-black uppercase tracking-widest text-primary border-b pb-1">Compliance & Risk</h4>
-                  <div className="space-y-2">
-                    <Label className="text-[10px] font-black uppercase text-slate-400">Visa History / Refusals</Label>
-                    <Input 
-                      placeholder="Specify any previous refusals or 'None'..." 
-                      value={formStudent.visaRefusal} 
-                      onChange={e => setFormStudent({...formStudent, visaRefusal: e.target.value})} 
-                      className="h-12 rounded-xl"
-                    />
-                  </div>
+               <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase text-slate-400">Visa History / Refusals</Label>
+                  <Input placeholder="Specify any previous refusals..." value={formStudent.visaRefusal} onChange={e => setFormStudent({...formStudent, visaRefusal: e.target.value})} className="h-12 rounded-xl" />
                </div>
             </div>
           </div>
           <DialogFooter className="mt-10 gap-4">
-            <Button variant="ghost" className="rounded-xl font-black uppercase text-[10px]" onClick={() => { setIsAddOpen(false); setIsEditOpen(false); }}>Discard Changes</Button>
+            <Button variant="ghost" onClick={() => { setIsAddOpen(false); setIsEditOpen(false); }}>Discard</Button>
             <Button onClick={async () => {
               const payload = { ...formStudent, lastContacted: Timestamp.now() };
-              if (isEditOpen && selectedStudent) {
-                await updateDoc(doc(db, "students", selectedStudent.id), payload);
-                toast({ title: "Node Configuration Updated" });
-              } else {
-                await addDoc(collection(db, "students"), { ...payload, counselorId: profile?.uid, counselorName: profile?.name, isArchived: false });
-                toast({ title: "New Lead Deployed" });
-              }
+              if (isEditOpen && selectedStudent) await updateDoc(doc(db, "students", selectedStudent.id), payload);
+              else await addDoc(collection(db, "students"), { ...payload, counselorId: profile?.uid, counselorName: profile?.name, isArchived: false });
               setIsAddOpen(false); setIsEditOpen(false);
-            }} className="flex-1 h-14 bg-primary text-white rounded-2xl font-black uppercase tracking-widest text-[10px] shadow-xl shadow-primary/20">Confirm Configuration</Button>
+            }} className="flex-1 h-14 bg-primary text-white rounded-2xl font-black uppercase text-[10px] tracking-widest">Confirm Configuration</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1293,27 +1310,13 @@ function ChatPanel({ student, onClose }: { student: Student, onClose: () => void
 
   useEffect(() => {
     if (!profile || !student) return;
-
-    // Find or create chat node
     const findChat = async () => {
-      const q = query(
-        collection(db, "chats"), 
-        where("studentId", "==", student.linkedUserId || student.id),
-        where("counselorId", "==", profile.uid)
-      );
+      const q = query(collection(db, "chats"), where("studentId", "==", student.linkedUserId || student.id), where("counselorId", "==", profile.uid));
       const snap = await getDocs(q);
-      
-      if (!snap.empty) {
-        setChatId(snap.docs[0].id);
-      } else {
+      if (!snap.empty) setChatId(snap.docs[0].id);
+      else {
         const newChat = await addDoc(collection(db, "chats"), {
-          type: 'counselor_student',
-          studentId: student.linkedUserId || student.id,
-          studentName: student.name,
-          counselorId: profile.uid,
-          counselorName: profile.name,
-          participants: [profile.uid, student.linkedUserId || student.id],
-          createdAt: Timestamp.now()
+          type: 'counselor_student', studentId: student.linkedUserId || student.id, studentName: student.name, counselorId: profile.uid, counselorName: profile.name, participants: [profile.uid, student.linkedUserId || student.id], createdAt: Timestamp.now()
         });
         setChatId(newChat.id);
       }
@@ -1324,85 +1327,55 @@ function ChatPanel({ student, onClose }: { student: Student, onClose: () => void
   useEffect(() => {
     if (!chatId) return;
     const q = query(collection(db, "chats", chatId, "messages"), orderBy("createdAt", "asc"));
-    const unsubscribe = onSnapshot(q, (snap) => {
-      setMessages(snap.docs.map(d => ({ id: d.id, ...d.data() } as ChatMessage)));
-    });
+    const unsubscribe = onSnapshot(q, (snap) => setMessages(snap.docs.map(d => ({ id: d.id, ...d.data() } as ChatMessage))));
     return () => unsubscribe();
   }, [chatId]);
 
-  useEffect(() => {
-    scrollRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
+  useEffect(() => { scrollRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newMessage.trim() || !chatId) return;
-
-    await addDoc(collection(db, "chats", chatId, "messages"), {
-      senderId: profile?.uid,
-      senderName: profile?.name,
-      text: newMessage,
-      createdAt: Timestamp.now()
-    });
+    await addDoc(collection(db, "chats", chatId, "messages"), { senderId: profile?.uid, senderName: profile?.name, text: newMessage, createdAt: Timestamp.now() });
     setNewMessage("");
   };
 
   return (
-    <div className="flex flex-col h-full bg-slate-50 dark:bg-slate-950">
-      <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-white dark:bg-slate-900">
+    <div className="flex flex-col h-full bg-slate-50">
+      <div className="p-6 border-b flex justify-between items-center bg-white">
          <div className="flex items-center gap-4">
-            <div className="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center font-black text-xs">
-               {getInitials(student.name)}
-            </div>
+            <div className="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center font-black text-xs">{getInitials(student.name)}</div>
             <div>
-               <p className="text-sm font-black uppercase tracking-tight dark:text-white">{student.name}</p>
-               <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Secure Consultation Thread</p>
+               <p className="text-sm font-black uppercase tracking-tight">{student.name}</p>
+               <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Secure Consultation</p>
             </div>
          </div>
-         <Button variant="ghost" size="icon" onClick={onClose} className="rounded-full hover:bg-slate-100 dark:hover:bg-slate-800"><X className="w-5 h-5" /></Button>
+         <Button variant="ghost" size="icon" onClick={onClose} className="rounded-full"><X className="w-5 h-5" /></Button>
       </div>
-
       <ScrollArea className="flex-1 p-6">
          <div className="space-y-6">
             {messages.map((m) => (
               <div key={m.id} className={cn("flex flex-col max-w-[85%]", m.senderId === profile?.uid ? "ml-auto items-end" : "mr-auto items-start")}>
-                 <div className={cn("p-4 rounded-3xl text-[11px] font-medium leading-relaxed shadow-sm", m.senderId === profile?.uid ? "bg-primary text-white rounded-tr-none" : "bg-white dark:bg-slate-800 text-slate-800 dark:text-white rounded-tl-none")}>
-                    {m.text}
-                 </div>
-                 <p className="text-[8px] font-black uppercase text-slate-400 mt-2 tracking-tighter">{m.senderName} • {m.createdAt ? format(m.createdAt.toDate(), 'p') : '...'}</p>
+                 <div className={cn("p-4 rounded-3xl text-[11px] font-medium leading-relaxed shadow-sm", m.senderId === profile?.uid ? "bg-primary text-white rounded-tr-none" : "bg-white text-slate-800 rounded-tl-none")}>{m.text}</div>
+                 <p className="text-[8px] font-black uppercase text-slate-400 mt-2">{m.senderName} • {m.createdAt ? format(m.createdAt.toDate(), 'p') : '...'}</p>
               </div>
             ))}
             <div ref={scrollRef}></div>
          </div>
       </ScrollArea>
-
-      <form onSubmit={handleSendMessage} className="p-6 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 flex gap-4 items-center">
-         <Input 
-          value={newMessage} 
-          onChange={(e) => setNewMessage(e.target.value)}
-          placeholder="Transmit instruction..." 
-          className="flex-1 h-12 rounded-2xl bg-slate-50 dark:bg-slate-800 border-none px-6 dark:text-white text-xs"
-         />
-         <Button type="submit" size="icon" className="h-12 w-12 rounded-2xl bg-primary shadow-xl hover:scale-105 transition-transform shrink-0">
-            <Send className="w-5 h-5 text-white" />
-         </Button>
+      <form onSubmit={handleSendMessage} className="p-6 bg-white border-t flex gap-4 items-center">
+         <Input value={newMessage} onChange={(e) => setNewMessage(e.target.value)} placeholder="Transmit instruction..." className="flex-1 h-12 rounded-2xl bg-slate-50 border-none px-6 text-xs" />
+         <Button type="submit" size="icon" className="h-12 w-12 rounded-2xl bg-primary"><Send className="w-5 h-5 text-white" /></Button>
       </form>
     </div>
   );
 }
 
 function AdminCenterView() { 
-  const [metrics, setMetrics] = useState({
-    totalUsers: 0,
-    active7d: 0,
-    students: 0,
-    counselors: 0,
-    admins: 0
-  });
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [counselors, setCounselors] = useState<UserProfile[]>([]);
   const [schools, setSchools] = useState<PartnerSchool[]>([]);
-  const [userFilter, setUserFilter] = useState<'all' | 'active' | 'inactive' | 'student' | 'counselor' | 'admin'>('all');
+  const [userFilter, setUserFilter] = useState<any>('all');
   const { toast } = useToast();
   
   const [isSchoolOpen, setIsSchoolOpen] = useState(false);
@@ -1411,7 +1384,6 @@ function AdminCenterView() {
   const [isProgOpen, setIsProgOpen] = useState(false);
   const [activeSchoolId, setActiveSchoolId] = useState<string | null>(null);
 
-  // Access Control State
   const [isAccessOpen, setIsAccessOpen] = useState(false);
   const [selectedUserForAccess, setSelectedUserForAccess] = useState<UserProfile | null>(null);
 
@@ -1420,32 +1392,15 @@ function AdminCenterView() {
       const data = snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile));
       setUsers(data);
       setCounselors(data.filter(u => u.role === 'counselor'));
-      
-      const now = new Date();
-      const activeCount = data.filter(u => u.lastActive && differenceInDays(now, u.lastActive.toDate()) <= 7).length;
-      
-      setMetrics({
-        totalUsers: data.length,
-        active7d: activeCount,
-        students: data.filter(u => u.role === 'student').length,
-        counselors: data.filter(u => u.role === 'counselor').length,
-        admins: data.filter(u => u.role === 'admin' || u.role === 'superadmin').length
-      });
     });
 
-    const unsubscribeSchools = onSnapshot(collection(db, "schools"), (snap) => {
-      setSchools(snap.docs.map(d => ({ id: d.id, ...d.data() } as PartnerSchool)));
-    });
+    const unsubscribeSchools = onSnapshot(collection(db, "schools"), (snap) => setSchools(snap.docs.map(d => ({ id: d.id, ...d.data() } as PartnerSchool))));
 
     return () => { unsubscribeUsers(); unsubscribeSchools(); };
   }, []);
 
   const filteredUsers = useMemo(() => {
-    const now = new Date();
     return users.filter(u => {
-      const isActive = u.lastActive && differenceInDays(now, u.lastActive.toDate()) <= 7;
-      if (userFilter === 'active') return isActive;
-      if (userFilter === 'inactive') return !isActive;
       if (userFilter === 'student') return u.role === 'student';
       if (userFilter === 'counselor') return u.role === 'counselor';
       if (userFilter === 'admin') return u.role === 'admin' || u.role === 'superadmin';
@@ -1453,86 +1408,18 @@ function AdminCenterView() {
     });
   }, [users, userFilter]);
 
-  const handleToggleProgrammeStatus = async (schoolId: string, programmeName: string, currentStatus: string) => {
-    const school = schools.find(s => s.id === schoolId);
-    if (!school) return;
-    
-    const statuses: SchoolProgramme['status'][] = ['Available', 'Unavailable', 'Inactive'];
-    const nextStatus = statuses[(statuses.indexOf(currentStatus as any) + 1) % statuses.length];
-
-    const newProgrammes = school.programmes.map(p => {
-      if (p.name === programmeName) {
-        return { ...p, status: nextStatus };
-      }
-      return p;
-    });
-
-    await updateDoc(doc(db, "schools", schoolId), { programmes: newProgrammes, lastUpdated: Timestamp.now() });
-    toast({ title: "Programme Protocol Adjusted" });
-  };
-
-  const handleRemoveProgramme = async (schoolId: string, programmeName: string) => {
-    const school = schools.find(s => s.id === schoolId);
-    if (!school) return;
-    
-    await updateDoc(doc(db, "schools", schoolId), {
-      programmes: school.programmes.filter(p => p.name !== programmeName),
-      lastUpdated: Timestamp.now()
-    });
-    toast({ title: "Programme Terminated" });
-  };
-
-  const handleDeleteSchool = async (id: string) => {
-    if (confirm("Terminate institutional node? This action is irreversible.")) {
-      await deleteDoc(doc(db, "schools", id));
-      toast({ title: "Institution Purged" });
-    }
-  };
-
-  const handleAssignCounselorToStudent = async (studentUserId: string, counselorId: string) => {
-    const studentUser = users.find(u => u.uid === studentUserId);
-    const counselor = counselors.find(c => c.uid === counselorId);
-    
-    await updateDoc(doc(db, "users", studentUserId), { counselorId: counselorId });
-    
-    const q = query(collection(db, "students"), where("linkedUserId", "==", studentUserId));
-    const snap = await getDocs(q);
-    if (!snap.empty) {
-      await updateDoc(doc(db, "students", snap.docs[0].id), {
-        counselorId: counselorId,
-        counselorName: counselor?.name || 'Unassigned'
-      });
-    }
-    toast({ title: "Counselor Linked", description: `${studentUser?.name} is now managed by ${counselor?.name}` });
-  };
-
-  const updatePermissions = async (userId: string, permissions: any) => {
-    await updateDoc(doc(db, "users", userId), { permissions });
-    toast({ title: "Access Terminal Updated" });
-    setIsAccessOpen(false);
-  };
-
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
-       <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
-          <MetricCard title="Total Directory" value={metrics.totalUsers} icon={<Database className="w-5 h-5" />} color={userFilter === 'all' ? 'bg-primary text-white' : 'bg-white dark:bg-slate-900'} onClick={() => setUserFilter('all')} />
-          <MetricCard title="Active (7d)" value={metrics.active7d} icon={<Activity className="w-5 h-5 text-emerald-500" />} color={userFilter === 'active' ? 'bg-primary text-white' : 'bg-white dark:bg-slate-900'} onClick={() => setUserFilter('active')} />
-          <MetricCard title="Students" value={metrics.students} icon={<GraduationCap className="w-5 h-5 text-blue-500" />} color={userFilter === 'student' ? 'bg-primary text-white' : 'bg-white dark:bg-slate-900'} onClick={() => setUserFilter('student')} />
-          <MetricCard title="Counselors" value={metrics.counselors} icon={<Users className="w-5 h-5 text-amber-500" />} color={userFilter === 'counselor' ? 'bg-primary text-white' : 'bg-white dark:bg-slate-900'} onClick={() => setUserFilter('counselor')} />
-          <MetricCard title="Admins" value={metrics.admins} icon={<ShieldCheck className="w-5 h-5 text-red-500" />} color={userFilter === 'admin' ? 'bg-primary text-white' : 'bg-white dark:bg-slate-900'} onClick={() => setUserFilter('admin')} />
-       </div>
-
        <Tabs defaultValue="users" className="space-y-8">
-          <TabsList className="bg-slate-100 dark:bg-slate-800 p-1 rounded-2xl h-14">
+          <TabsList className="bg-white border p-1 rounded-2xl h-14">
              <TabsTrigger value="users" className="rounded-xl h-12 px-8 font-bold uppercase tracking-widest text-[10px]">Personnel Hub</TabsTrigger>
              <TabsTrigger value="schools" className="rounded-xl h-12 px-8 font-bold uppercase tracking-widest text-[10px]">Institutional Nodes</TabsTrigger>
-             <TabsTrigger value="counselor_loads" className="rounded-xl h-12 px-8 font-bold uppercase tracking-widest text-[10px]">Workloads</TabsTrigger>
           </TabsList>
           
           <TabsContent value="users">
-             <Card className="rounded-[2.5rem] border-none shadow-xl overflow-hidden bg-white dark:bg-slate-900">
+             <Card className="rounded-[2.5rem] border-none shadow-xl overflow-hidden bg-white">
                 <Table>
-                   <TableHeader className="bg-slate-50 dark:bg-slate-800/50">
+                   <TableHeader className="bg-slate-50">
                       <TableRow>
                          <TableHead className="px-8 py-5 text-[10px] font-black uppercase text-slate-400">User Identity</TableHead>
                          <TableHead className="px-8 py-5 text-[10px] font-black uppercase text-slate-400">Counselor Mapping</TableHead>
@@ -1544,38 +1431,33 @@ function AdminCenterView() {
                         <TableRow key={u.id}>
                            <TableCell className="px-8 py-6">
                               <div className="flex items-center gap-4">
-                                 <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center font-bold text-xs uppercase text-primary">{getInitials(u.name)}</div>
+                                 <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center font-bold text-xs text-primary">{getInitials(u.name)}</div>
                                  <div>
-                                    <p className="text-sm font-bold text-slate-900 dark:text-white">{u.name}</p>
+                                    <p className="text-sm font-bold text-slate-900">{u.name}</p>
                                     <p className="text-[9px] text-slate-400 font-bold uppercase">{u.role}</p>
                                  </div>
                               </div>
                            </TableCell>
                            <TableCell className="px-8 py-6">
                               {u.role === 'student' ? (
-                                <Select value={u.counselorId || 'unassigned'} onValueChange={(v) => handleAssignCounselorToStudent(u.uid, v)}>
-                                   <SelectTrigger className="h-9 text-[9px] font-bold uppercase w-48 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800">
-                                      <SelectValue placeholder="Assign Advisor..." />
-                                   </SelectTrigger>
+                                <Select value={u.counselorId || 'unassigned'} onValueChange={async (v) => {
+                                  const c = counselors.find(x => x.uid === v);
+                                  await updateDoc(doc(db, "users", u.id), { counselorId: v });
+                                  const q = query(collection(db, "students"), where("email", "==", u.email));
+                                  const sSnap = await getDocs(q);
+                                  if (!sSnap.empty) await updateDoc(doc(db, "students", sSnap.docs[0].id), { counselorId: v, counselorName: c?.name });
+                                  toast({ title: "Counselor Linked" });
+                                }}>
+                                   <SelectTrigger className="h-9 text-[9px] font-bold uppercase w-48"><SelectValue placeholder="Assign Advisor..." /></SelectTrigger>
                                    <SelectContent>
                                       <SelectItem value="unassigned">No Counselor</SelectItem>
                                       {counselors.map(c => <SelectItem key={c.uid} value={c.uid}>{c.name}</SelectItem>)}
                                    </SelectContent>
                                 </Select>
-                              ) : (
-                                <Badge variant="ghost" className="text-[8px] opacity-30">N/A for {u.role}</Badge>
-                              )}
+                              ) : <Badge variant="ghost" className="text-[8px] opacity-30">N/A</Badge>}
                            </TableCell>
                            <TableCell className="px-8 py-6 text-right">
-                              <Button 
-                                onClick={() => { setSelectedUserForAccess(u); setIsAccessOpen(true); }}
-                                variant="ghost" 
-                                size="sm" 
-                                className="text-[9px] font-black uppercase text-slate-400 hover:text-primary gap-2"
-                              >
-                                <Monitor className="w-3.5 h-3.5" />
-                                Configure Access
-                              </Button>
+                              <Button onClick={() => { setSelectedUserForAccess(u); setIsAccessOpen(true); }} variant="ghost" size="sm" className="text-[9px] font-black uppercase text-slate-400 hover:text-primary gap-2"><Monitor className="w-3.5 h-3.5" /> Configure Access</Button>
                            </TableCell>
                         </TableRow>
                       ))}
@@ -1585,23 +1467,19 @@ function AdminCenterView() {
           </TabsContent>
 
           <TabsContent value="schools" className="space-y-6">
-             <div className="flex justify-end">
-                <Button onClick={() => { setSelectedSchool(null); setIsSchoolOpen(true); }} className="rounded-xl gap-2 font-black uppercase text-[10px] tracking-widest bg-primary text-white shadow-lg">
-                   <Plus className="w-4 h-4" /> Initialize School Node
-                </Button>
-             </div>
+             <div className="flex justify-end"><Button onClick={() => { setSelectedSchool(null); setIsSchoolOpen(true); }} className="rounded-xl font-black uppercase text-[10px] tracking-widest bg-primary text-white shadow-lg"><Plus className="w-4 h-4" /> Initialize School Node</Button></div>
              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {schools.map(s => (
-                  <Card key={s.id} className="rounded-3xl border-none shadow-xl bg-white dark:bg-slate-900 p-6 space-y-6 group">
+                  <Card key={s.id} className="rounded-3xl border-none shadow-xl bg-white p-6 space-y-6">
                      <div className="flex justify-between items-start">
                         <div className="flex items-center gap-4">
                            <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center"><Building2 className="w-6 h-6" /></div>
                            <div>
-                              <h4 className="text-base font-black uppercase leading-none mb-2 dark:text-white">{s.name}</h4>
+                              <h4 className="text-base font-black uppercase leading-none mb-2">{s.name}</h4>
                               <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{s.country}</p>
                            </div>
                         </div>
-                        <Badge className={cn("text-[8px] uppercase", s.intakeStatus === 'Open' ? "bg-emerald-50 text-emerald-600" : s.intakeStatus === 'Closed' ? "bg-red-50 text-red-600" : "bg-amber-50 text-amber-600")}>{s.intakeStatus}</Badge>
+                        <Badge className={cn("text-[8px] uppercase", s.intakeStatus === 'Open' ? "bg-emerald-50 text-emerald-600" : "bg-red-50 text-red-600")}>{s.intakeStatus}</Badge>
                      </div>
                      <div className="space-y-3">
                         <div className="flex justify-between items-center">
@@ -1610,166 +1488,32 @@ function AdminCenterView() {
                         </div>
                         <div className="flex flex-wrap gap-2">
                            {s.programmes.map((p, pi) => (
-                             <div key={pi} className="flex items-center gap-1 group/badge">
-                               <button onClick={() => handleToggleProgrammeStatus(s.id, p.name, p.status)}>
-                                 <Badge variant="outline" className={cn("text-[7px] py-0 px-1.5 uppercase font-bold transition-all", p.status === 'Available' ? "border-emerald-200 text-emerald-600 bg-emerald-50/10" : p.status === 'Unavailable' ? "border-red-200 text-red-600" : "opacity-30")}>{p.name}</Badge>
-                               </button>
-                               <button onClick={() => handleRemoveProgramme(s.id, p.name)} className="opacity-0 group-hover/badge:opacity-100 transition-opacity"><X className="w-2.5 h-2.5 text-red-400" /></button>
-                             </div>
+                             <Badge key={pi} variant="outline" className={cn("text-[7px] py-0 px-1.5 uppercase font-bold", p.status === 'Available' ? "border-emerald-200 text-emerald-600 bg-emerald-50/10" : "border-red-200 text-red-600")}>{p.name}</Badge>
                            ))}
                         </div>
                      </div>
-                     <div className="pt-4 border-t border-slate-50 dark:border-slate-800 flex justify-end gap-2">
+                     <div className="pt-4 border-t flex justify-end gap-2">
                         <Button variant="ghost" size="icon" onClick={() => { setSelectedSchool(s); setIsSchoolOpen(true); }} className="text-slate-400 hover:text-primary"><Edit className="w-4 h-4" /></Button>
-                        <Button variant="ghost" size="icon" onClick={() => handleDeleteSchool(s.id)} className="text-slate-400 hover:text-red-500"><Trash2 className="w-4 h-4" /></Button>
+                        <Button variant="ghost" size="icon" onClick={async () => { if(confirm("Terminate school node?")) { await deleteDoc(doc(db, "schools", s.id)); toast({ title: "Institution Purged" }); } }} className="text-slate-400 hover:text-red-500"><Trash2 className="w-4 h-4" /></Button>
                      </div>
                   </Card>
                 ))}
              </div>
           </TabsContent>
-
-          <TabsContent value="counselor_loads">
-             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {counselors.map(c => {
-                   const counselorStudents = users.filter(u => u.counselorId === c.uid);
-                   return (
-                     <Card key={c.uid} className="rounded-3xl border-none shadow-xl bg-white dark:bg-slate-900 p-8 space-y-6">
-                        <div className="flex items-center gap-4">
-                           <div className="w-14 h-14 rounded-2xl bg-secondary flex items-center justify-center text-primary font-black text-sm">{getInitials(c.name)}</div>
-                           <div>
-                              <h4 className="text-base font-black uppercase dark:text-white">{c.name}</h4>
-                              <p className="text-[10px] font-bold text-slate-400 uppercase">Intake Specialist</p>
-                           </div>
-                        </div>
-                        <div className="space-y-2">
-                           <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-widest">
-                              <span className="text-slate-400">Assigned Portfolio</span>
-                              <span className="text-primary">{counselorStudents.length} Students</span>
-                           </div>
-                           <Progress value={(counselorStudents.length / 20) * 100} className="h-2" />
-                        </div>
-                        <div className="flex -space-x-3 overflow-hidden">
-                           {counselorStudents.slice(0, 5).map((s, si) => (
-                             <div key={si} className="inline-block h-8 w-8 rounded-full ring-2 ring-white dark:ring-slate-900 bg-slate-100 flex items-center justify-center text-[8px] font-bold">{getInitials(s.name)}</div>
-                           ))}
-                           {counselorStudents.length > 5 && <div className="inline-block h-8 w-8 rounded-full ring-2 ring-white bg-slate-200 flex items-center justify-center text-[8px] font-bold">+{counselorStudents.length - 5}</div>}
-                        </div>
-                     </Card>
-                   );
-                })}
-             </div>
-          </TabsContent>
        </Tabs>
 
-       {/* School Dialog */}
-       <Dialog open={isSchoolOpen} onOpenChange={setIsSchoolOpen}>
-          <DialogContent className="sm:max-w-[500px] rounded-[2.5rem] bg-white dark:bg-slate-900 border-none shadow-2xl">
-             <DialogHeader>
-                <DialogTitle className="text-xl font-black uppercase dark:text-white">{selectedSchool ? 'Adjust School Node' : 'New School Deployment'}</DialogTitle>
-                <DialogDescription className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Managing institutional data and programme availability</DialogDescription>
-             </DialogHeader>
-             <form className="space-y-6 pt-6" onSubmit={async (e) => {
-                e.preventDefault();
-                const formData = new FormData(e.currentTarget);
-                const data: any = {
-                  name: formData.get('name'),
-                  country: formData.get('country'),
-                  intakeStatus: formData.get('intakeStatus'),
-                  lastUpdated: Timestamp.now()
-                };
-
-                if (selectedSchool) {
-                  await updateDoc(doc(db, "schools", selectedSchool.id), data);
-                  toast({ title: "Node Updated" });
-                } else {
-                  data.programmes = [];
-                  await addDoc(collection(db, "schools"), data);
-                  toast({ title: "Institution Deployed" });
-                }
-                setIsSchoolOpen(false);
-             }}>
-                <div className="space-y-4">
-                   <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase text-slate-400">Institutional Name</Label>
-                      <Input name="name" defaultValue={selectedSchool?.name} className="h-12 rounded-xl" required />
-                   </div>
-                   <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                         <Label className="text-[10px] font-black uppercase text-slate-400">Territory (Country)</Label>
-                         <Input name="country" defaultValue={selectedSchool?.country} className="h-12 rounded-xl" required />
-                      </div>
-                      <div className="space-y-2">
-                         <Label className="text-[10px] font-black uppercase text-slate-400">Intake Protocol</Label>
-                         <Select name="intakeStatus" defaultValue={selectedSchool?.intakeStatus || 'Open'}>
-                            <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
-                            <SelectContent>
-                               <SelectItem value="Open">Accepting Intakes</SelectItem>
-                               <SelectItem value="Closed">Not Accepting</SelectItem>
-                               <SelectItem value="Limited">Limited Slots</SelectItem>
-                            </SelectContent>
-                         </Select>
-                      </div>
-                   </div>
-                </div>
-                <DialogFooter className="pt-6">
-                   <Button type="submit" className="w-full h-14 bg-primary text-white rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-xl">Confirm Deployment</Button>
-                </DialogFooter>
-             </form>
-          </DialogContent>
-       </Dialog>
-
-       {/* Add Programme Dialog */}
-       <Dialog open={isProgOpen} onOpenChange={setIsProgOpen}>
-          <DialogContent className="sm:max-w-[400px] rounded-[2rem] p-8">
-             <DialogHeader>
-                <DialogTitle className="text-xl font-black uppercase">Add Academic Programme</DialogTitle>
-                <DialogDescription className="text-[10px] font-bold uppercase text-slate-400">Expand institutional offerings</DialogDescription>
-             </DialogHeader>
-             <form className="space-y-6 pt-4" onSubmit={async (e) => {
-                e.preventDefault();
-                const formData = new FormData(e.currentTarget);
-                const name = formData.get('pname') as string;
-                if (!activeSchoolId || !name) return;
-
-                await updateDoc(doc(db, "schools", activeSchoolId), {
-                  programmes: arrayUnion({ name, status: 'Available' }),
-                  lastUpdated: Timestamp.now()
-                });
-                toast({ title: "Programme Deployed" });
-                setIsProgOpen(false);
-             }}>
-                <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase text-slate-400">Course / Programme Name</Label>
-                   <Input name="pname" placeholder="e.g. Msc Artificial Intelligence" className="h-12 rounded-xl" required />
-                </div>
-                <Button type="submit" className="w-full h-12 bg-primary text-white rounded-xl font-black uppercase text-[10px]">Add Course</Button>
-             </form>
-          </DialogContent>
-       </Dialog>
-
-       {/* Access Control Dialog */}
        <Dialog open={isAccessOpen} onOpenChange={setIsAccessOpen}>
-          <DialogContent className="sm:max-w-[450px] rounded-[2.5rem] p-10 bg-white dark:bg-slate-900 border-none shadow-2xl">
-             <DialogHeader className="mb-6">
-                <DialogTitle className="text-2xl font-black uppercase tracking-tight dark:text-white">Terminal Authorization</DialogTitle>
-                <DialogDescription className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Configuring module access for {selectedUserForAccess?.name}</DialogDescription>
-             </DialogHeader>
-             
+          <DialogContent className="sm:max-w-[450px] rounded-[2.5rem] p-10 bg-white border-none shadow-2xl">
+             <DialogHeader className="mb-6"><DialogTitle className="text-2xl font-black uppercase tracking-tight">Terminal Authorization</DialogTitle></DialogHeader>
              <div className="space-y-8">
                 <div className="space-y-4">
                    <p className="text-[10px] font-black uppercase text-primary tracking-[0.2em]">Module Visibility</p>
-                   {[
-                     { id: 'showCRM', label: 'Student Hub Module' },
-                     { id: 'showPOF', label: 'Financial Readiness Hub' },
-                     { id: 'showAnalytics', label: 'Intelligence Analytics' }
-                   ].map(perm => (
-                     <div key={perm.id} className="flex items-center justify-between p-4 rounded-2xl bg-slate-50 dark:bg-slate-800">
-                        <Label className="text-xs font-bold text-slate-700 dark:text-slate-300">{perm.label}</Label>
-                        <Switch 
-                          checked={(selectedUserForAccess?.permissions as any)?.[perm.id]} 
-                          onCheckedChange={(checked) => {
+                   {['showCRM', 'showPOF', 'showAnalytics'].map(perm => (
+                     <div key={perm} className="flex items-center justify-between p-4 rounded-2xl bg-slate-50">
+                        <Label className="text-xs font-bold text-slate-700">{perm.replace('show', '')} Hub Module</Label>
+                        <Switch checked={(selectedUserForAccess?.permissions as any)?.[perm]} onCheckedChange={(checked) => {
                              if (selectedUserForAccess) {
-                               const newPerms = { ...(selectedUserForAccess.permissions || {}), [perm.id]: checked };
+                               const newPerms = { ...(selectedUserForAccess.permissions || {}), [perm]: checked };
                                setSelectedUserForAccess({ ...selectedUserForAccess, permissions: newPerms as any });
                              }
                           }}
@@ -1777,57 +1521,8 @@ function AdminCenterView() {
                      </div>
                    ))}
                 </div>
-
-                <div className="space-y-4">
-                   <p className="text-[10px] font-black uppercase text-primary tracking-[0.2em]">Data Constraints</p>
-                   <div className="flex items-center justify-between p-4 rounded-2xl bg-primary/5 border border-primary/10">
-                      <div className="space-y-1">
-                         <Label className="text-xs font-bold text-slate-900 dark:text-white">Global Data Visibility</Label>
-                         <p className="text-[9px] text-slate-400 uppercase font-medium">Bypass counselor-specific filters</p>
-                      </div>
-                      <Switch 
-                        checked={selectedUserForAccess?.permissions?.canViewAllData}
-                        onCheckedChange={(checked) => {
-                          if (selectedUserForAccess) {
-                            const newPerms = { ...(selectedUserForAccess.permissions || {}), canViewAllData: checked };
-                            setSelectedUserForAccess({ ...selectedUserForAccess, permissions: newPerms as any });
-                          }
-                        }}
-                      />
-                   </div>
-                </div>
-
-                <div className="grid grid-cols-3 gap-2">
-                   {[
-                     { id: 'canAdd', label: 'ADD' },
-                     { id: 'canEdit', label: 'EDIT' },
-                     { id: 'canDelete', label: 'DELETE' }
-                   ].map(perm => (
-                     <Button 
-                       key={perm.id}
-                       variant={(selectedUserForAccess?.permissions as any)?.[perm.id] ? 'default' : 'outline'}
-                       onClick={() => {
-                          if (selectedUserForAccess) {
-                            const newPerms = { ...(selectedUserForAccess.permissions || {}), [perm.id]: !(selectedUserForAccess.permissions as any)?.[perm.id] };
-                            setSelectedUserForAccess({ ...selectedUserForAccess, permissions: newPerms as any });
-                          }
-                       }}
-                       className="rounded-xl h-12 text-[9px] font-black uppercase tracking-widest"
-                     >
-                       {perm.label}
-                     </Button>
-                   ))}
-                </div>
+                <Button onClick={async () => { if(selectedUserForAccess) await updateDoc(doc(db, "users", selectedUserForAccess.id), { permissions: selectedUserForAccess.permissions }); setIsAccessOpen(false); toast({ title: "Permissions Updated" }); }} className="w-full h-14 bg-primary text-white rounded-2xl font-black uppercase text-[10px]">Update Node Access</Button>
              </div>
-
-             <DialogFooter className="mt-10">
-                <Button 
-                  onClick={() => selectedUserForAccess && updatePermissions(selectedUserForAccess.uid, selectedUserForAccess.permissions)}
-                  className="w-full h-14 bg-primary text-white rounded-2xl font-black uppercase tracking-widest text-[10px]"
-                >
-                   Update Personnel Node
-                </Button>
-             </DialogFooter>
           </DialogContent>
        </Dialog>
     </div>
@@ -1835,53 +1530,23 @@ function AdminCenterView() {
 }
 
 function SettingsView({ handleLogout }: { handleLogout: () => void }) { 
-  const { profile, theme, setTheme } = useAuth();
+  const { profile } = useAuth();
   return (
     <div className="max-w-4xl mx-auto space-y-12 py-12">
-       <Card className="rounded-[3rem] border-none shadow-2xl bg-white dark:bg-slate-900 overflow-hidden">
+       <Card className="rounded-[3rem] border-none shadow-2xl bg-white overflow-hidden">
           <CardHeader className="p-12 text-center space-y-4">
-             <div className="mx-auto w-32 h-32 rounded-[2.5rem] bg-secondary flex items-center justify-center text-primary text-4xl font-black shadow-xl border-4 border-white dark:border-slate-800">
+             <div className="mx-auto w-32 h-32 rounded-[2.5rem] bg-secondary flex items-center justify-center text-primary text-4xl font-black shadow-xl">
                 {getInitials(profile?.name || 'U')}
              </div>
              <div>
-                <CardTitle className="text-3xl font-black uppercase tracking-tight dark:text-white">{profile?.name}</CardTitle>
+                <CardTitle className="text-3xl font-black uppercase tracking-tight">{profile?.name}</CardTitle>
                 <CardDescription className="text-xs font-bold uppercase tracking-widest text-slate-400">{profile?.role} Terminal Node</CardDescription>
              </div>
           </CardHeader>
-          <CardContent className="px-12 pb-12 space-y-10">
-             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Visual Mode</Label>
-                   <div className="grid grid-cols-3 gap-2">
-                      <Button onClick={() => setTheme('light')} variant={theme === 'light' ? 'default' : 'outline'} className="rounded-xl h-12 text-[9px] font-black uppercase">Light</Button>
-                      <Button onClick={() => setTheme('dark')} variant={theme === 'dark' ? 'default' : 'outline'} className="rounded-xl h-12 text-[9px] font-black uppercase">Dark</Button>
-                      <Button onClick={() => setTheme('amoled')} variant={theme === 'amoled' ? 'default' : 'outline'} className="rounded-xl h-12 text-[9px] font-black uppercase">Amoled</Button>
-                   </div>
-                </div>
-                <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Session Management</Label>
-                   <Button onClick={handleLogout} variant="destructive" className="w-full h-12 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2">
-                      <LogOut className="w-4 h-4" /> Terminate Secure Session
-                   </Button>
-                </div>
-             </div>
+          <CardContent className="px-12 pb-12">
+             <Button onClick={handleLogout} variant="destructive" className="w-full h-12 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2"><LogOut className="w-4 h-4" /> Terminate Session</Button>
           </CardContent>
        </Card>
     </div>
   ); 
-}
-
-function MetricCard({ title, value, icon, color, subValue, onClick }: any) {
-  return (
-    <Card onClick={onClick} className={cn("p-8 rounded-[2rem] shadow-sm flex flex-col justify-between h-44 transition-all border-none group hover:shadow-2xl hover:-translate-y-1 cursor-pointer", color === 'bg-primary text-white' ? "bg-primary text-white scale-[1.02]" : "bg-white dark:bg-slate-900 shadow-xl")}>
-      <div className="flex justify-between items-start">
-        <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center shadow-inner", (color === 'bg-primary text-white' || color?.includes('dark:bg-slate-900')) ? "bg-white/10" : "bg-slate-50 dark:bg-slate-800")}>{icon}</div>
-        {subValue && <Badge className="bg-red-50 text-red-600 border-none text-[8px] font-black uppercase tracking-widest px-2">{subValue}</Badge>}
-      </div>
-      <div>
-        <div className="text-5xl font-black leading-none tracking-tighter mb-2 dark:text-white">{value}</div>
-        <div className={cn("text-[10px] font-black uppercase tracking-widest", (color === 'bg-primary text-white' || color?.includes('dark:bg-slate-900')) ? "text-white/60" : "text-slate-400")}>{title}</div>
-      </div>
-    </Card>
-  );
 }

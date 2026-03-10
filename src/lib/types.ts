@@ -52,7 +52,7 @@ export type StudentStatus =
   | 'Disqualified' 
   | 'Other';
 
-export type StudentSource = 'Organic' | 'In Organic';
+export type StudentSource = 'Organic' | 'In Organic' | 'Facebook' | 'Referral' | 'Whatsapp' | 'Email';
 
 export type AcademicProgram = 'Msc' | 'Bsc' | 'Undergraduate' | 'PG';
 export type SponsorshipType = 'Self-funded' | 'Sponsorship' | 'Parents/Relative';
@@ -87,6 +87,8 @@ export interface Student {
   source: StudentSource;
   lastContacted: Timestamp;
   country: string;
+  city?: string;
+  branch?: string;
   counselorId: string;
   counselorName?: string;
   university?: string;
