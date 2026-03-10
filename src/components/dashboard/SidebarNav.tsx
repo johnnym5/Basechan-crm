@@ -25,7 +25,6 @@ const navItems = [
   { id: "students", name: "Student CRM", icon: Users, permissionKey: 'showCRM' },
   { id: "pof", name: "POF Tracker", icon: WalletCards, permissionKey: 'showPOF' },
   { id: "reports", name: "Analytics", icon: FileText, permissionKey: 'showAnalytics' },
-  { id: "users", name: "User Directory", icon: Users2, adminOnly: true },
   { id: "admin", name: "Admin Center", icon: ShieldCheck, adminOnly: true },
   { id: "settings", name: "Profile", icon: Settings },
 ];
@@ -39,20 +38,14 @@ export function SidebarNav() {
   };
 
   const filteredNavItems = navItems.filter(item => {
-    // Superadmin sees everything
     if (isSuperAdmin) return true;
-    
-    // Check admin-only sections
     if (item.adminOnly && !isAdmin) return false;
     
-    // Check granular permissions for specific modules
     if (item.permissionKey && profile?.permissions) {
       return !!(profile.permissions as any)[item.permissionKey];
     }
     
-    // Default to true for standard items if no permissions are defined yet
     if (item.permissionKey && !profile?.permissions) {
-      // Default behavior before permissions are set (admins/counselors/finance see their modules)
       if (item.id === 'students' && (isAdmin || profile?.isCounselor)) return true;
       if (item.id === 'pof' && (isAdmin || profile?.isFinance || profile?.isCounselor)) return true;
       if (item.id === 'reports' && (isAdmin || profile?.isFinance)) return true;

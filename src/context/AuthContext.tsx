@@ -1,8 +1,9 @@
+
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { onAuthStateChanged, User } from "firebase/auth";
-import { doc, getDoc, onSnapshot, updateDoc } from "firebase/firestore";
+import { doc, getDoc, onSnapshot, updateDoc, Timestamp } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 import { UserProfile, UserRole } from "@/lib/types";
 
@@ -52,7 +53,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   useEffect(() => {
-    // Check saved theme
     const savedTheme = localStorage.getItem('bsihub-theme') as any;
     if (savedTheme) {
       setTheme(savedTheme);
@@ -63,9 +63,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     const unsubscribeAuth = onAuthStateChanged(auth, async (firebaseUser) => {
       setUser(firebaseUser);
       if (firebaseUser) {
-        // Special case: Promote jegbase@gmail.com to superadmin if not already
+        const userRef = doc(db, "users", firebaseUser.uid);
+        
+        // Update last active on login/session check
+        updateDoc(userRef, { lastActive: Timestamp.now() }).catch(() => {});
+
         if (firebaseUser.email?.toLowerCase() === 'jegbase@gmail.com') {
-          const userRef = doc(db, "users", firebaseUser.uid);
           const snap = await getDoc(userRef);
           if (snap.exists() && snap.data().role !== 'superadmin') {
             await updateDoc(userRef, { 
@@ -76,8 +79,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           }
         }
 
-        // Real-time profile updates
-        const unsubscribeProfile = onSnapshot(doc(db, "users", firebaseUser.uid), (docSnap) => {
+        const unsubscribeProfile = onSnapshot(userRef, (docSnap) => {
           if (docSnap.exists()) {
             setProfile({ id: docSnap.id, ...docSnap.data() } as UserProfile);
           }

@@ -82,7 +82,8 @@ import {
   UserCheck,
   UserMinus,
   Building2,
-  Check
+  Check,
+  Activity
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -269,7 +270,6 @@ export default function DashboardPage() {
             {activeTab === 'students' && <Users className="w-6 h-6" />}
             {activeTab === 'pof' && <Wallet className="w-6 h-6" />}
             {activeTab === 'reports' && <BarChart3 className="w-6 h-6" />}
-            {activeTab === 'users' && <Users2 className="w-6 h-6" />}
             {activeTab === 'admin' && <ShieldCheck className="w-6 h-6" />}
             {activeTab === 'settings' && <Settings className="w-6 h-6" />}
           </div>
@@ -399,7 +399,6 @@ export default function DashboardPage() {
           {activeTab === "students" && <StudentsView isAddOpen={isAddStudentOpen} setIsAddOpen={setIsAddStudentOpen} />}
           {activeTab === "pof" && <POFView isAddOpen={isAddPOFOpen} setIsAddOpen={setIsAddPOFOpen} />}
           {activeTab === "reports" && <AnalyticsView />}
-          {activeTab === "users" && isAdmin && <UserManagementView />}
           {activeTab === "admin" && isAdmin && <AdminCenterView />}
           {activeTab === "settings" && <SettingsView handleLogout={handleLogout} />}
         </div>
@@ -419,9 +418,9 @@ export default function DashboardPage() {
           <p className="text-[10px] font-bold uppercase tracking-tighter">POF</p>
         </button>
         {isAdmin && (
-          <button onClick={() => setActiveTab("users")} className={cn("flex flex-1 flex-col items-center gap-1 transition-all", activeTab === "users" ? "text-primary scale-105" : "text-slate-400")}>
-            <Users2 className="w-6 h-6" />
-            <p className="text-[10px] font-bold uppercase tracking-tighter">Users</p>
+          <button onClick={() => setActiveTab("admin")} className={cn("flex flex-1 flex-col items-center gap-1 transition-all", activeTab === "admin" ? "text-primary scale-105" : "text-slate-400")}>
+            <ShieldCheck className="w-6 h-6" />
+            <p className="text-[10px] font-bold uppercase tracking-tighter">Admin</p>
           </button>
         )}
         <button onClick={() => setActiveTab("settings")} className={cn("flex flex-1 flex-col items-center gap-1 transition-all", activeTab === "settings" ? "text-primary scale-105" : "text-slate-400")}>
@@ -682,12 +681,12 @@ function OverviewView() {
                             <p className="text-[9px] text-slate-400 truncate w-32">{u.email}</p>
                           </div>
                        </div>
-                       <Button size="icon" variant="ghost" className="rounded-xl hover:bg-primary/10 hover:text-primary transition-all" onClick={() => setActiveTab('users')}>
+                       <Button size="icon" variant="ghost" className="rounded-xl hover:bg-primary/10 hover:text-primary transition-all" onClick={() => setActiveTab('admin')}>
                          <ArrowRight className="w-4 h-4" />
                        </Button>
                     </div>
                   ))}
-                  <Button variant="outline" className="w-full h-12 rounded-2xl text-[10px] font-black uppercase tracking-widest border-slate-200 hover:bg-slate-50" onClick={() => setActiveTab('users')}>
+                  <Button variant="outline" className="w-full h-12 rounded-2xl text-[10px] font-black uppercase tracking-widest border-slate-200 hover:bg-slate-50" onClick={() => setActiveTab('admin')}>
                     View All Directory
                   </Button>
                </CardContent>
@@ -1414,7 +1413,7 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
   );
 }
 
-function UserManagementView() {
+function AdminCenterView() {
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('active');
   const [isAccessDialogOpen, setIsAccessDialogOpen] = useState(false);
@@ -1451,7 +1450,6 @@ function UserManagementView() {
 
     await updateDoc(userRef, updatePayload);
 
-    // Automation: If changed to student, ensure CRM record exists
     if (newRole === 'student') {
       const q = query(collection(db, "students"), where("email", "==", u.email));
       const snap = await getDocs(q);
@@ -1490,11 +1488,26 @@ function UserManagementView() {
     toast({ title: "Granular Access Updated" });
   };
 
+  const isUserActiveIn7Days = (u: UserProfile) => {
+    if (!u.lastActive) return false;
+    return differenceInDays(new Date(), u.lastActive.toDate()) <= 7;
+  };
+
   const filteredUsers = users.filter(u => {
-    if (statusFilter === 'active') return u.isActive !== false;
-    if (statusFilter === 'inactive') return u.isActive === false;
+    const isActive = isUserActiveIn7Days(u) && u.isActive !== false;
+    if (statusFilter === 'active') return isActive;
+    if (statusFilter === 'inactive') return !isActive;
     return true;
   });
+
+  const counts = {
+    total: users.length,
+    students: users.filter(u => u.role === 'student').length,
+    counselors: users.filter(u => u.role === 'counselor').length,
+    admins: users.filter(u => u.role === 'admin' || u.role === 'superadmin').length,
+    active: users.filter(u => isUserActiveIn7Days(u) && u.isActive !== false).length,
+    inactive: users.filter(u => !isUserActiveIn7Days(u) || u.isActive === false).length,
+  };
 
   const usersByRole = {
     superadmin: filteredUsers.filter(u => u.role === 'superadmin'),
@@ -1514,111 +1527,135 @@ function UserManagementView() {
     <div className="space-y-8 animate-in slide-in-from-bottom-2 duration-500 pb-12">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h3 className="text-2xl font-bold text-slate-900 dark:text-white uppercase tracking-tight">User Directory</h3>
-          <p className="text-sm text-slate-500 mt-1">Manage all system users, roles, and granular access levels.</p>
+          <h3 className="text-2xl font-bold text-slate-900 dark:text-white uppercase tracking-tight">Admin Center</h3>
+          <p className="text-sm text-slate-500 mt-1">Personnel oversight and terminal metrics.</p>
         </div>
-        <div className="flex items-center gap-3">
-           <Select value={statusFilter} onValueChange={(v: any) => setStatusFilter(v)}>
+        <Badge variant="outline" className="bg-primary/5 border-primary/20 text-primary px-4 py-1 font-bold">AGENCY COMMAND</Badge>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <MetricCard title="Total Directory" value={counts.total} icon={<Users2 className="w-5 h-5" />} color="bg-white dark:bg-slate-900" />
+        <MetricCard title="Active (7 Days)" value={counts.active} icon={<Activity className="w-5 h-5 text-emerald-500" />} color="bg-white dark:bg-slate-900" />
+        <MetricCard title="Inactive/Offline" value={counts.inactive} icon={<Moon className="w-5 h-5 text-slate-400" />} color="bg-white dark:bg-slate-900" />
+        <div className="grid grid-cols-2 gap-2">
+           <div className="bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col justify-center">
+             <p className="text-[8px] font-black uppercase text-slate-400">Students</p>
+             <p className="text-lg font-black">{counts.students}</p>
+           </div>
+           <div className="bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col justify-center">
+             <p className="text-[8px] font-black uppercase text-slate-400">Staff</p>
+             <p className="text-lg font-black">{counts.counselors + counts.admins}</p>
+           </div>
+        </div>
+      </div>
+
+      <div className="space-y-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <h4 className="text-sm font-black uppercase tracking-widest text-slate-900 dark:text-white">Personnel Directory</h4>
+          <Select value={statusFilter} onValueChange={(v: any) => setStatusFilter(v)}>
              <SelectTrigger className="w-[180px] h-11 rounded-xl bg-white dark:bg-slate-900">
                <SelectValue placeholder="Status Filter" />
              </SelectTrigger>
              <SelectContent>
-               <SelectItem value="all">All Users</SelectItem>
+               <SelectItem value="all">All Records</SelectItem>
                <SelectItem value="active">Active Only</SelectItem>
-               <SelectItem value="inactive">Inactive/Offline</SelectItem>
+               <SelectItem value="inactive">Inactive Only</SelectItem>
              </SelectContent>
-           </Select>
+          </Select>
         </div>
-      </div>
 
-      <Tabs defaultValue="counselor" className="space-y-6">
-        <TabsList className="bg-slate-100 dark:bg-slate-800 p-1 rounded-2xl h-14 w-full md:w-fit overflow-x-auto justify-start">
-          <TabsTrigger value="admin" className="rounded-xl px-6 h-12 text-xs font-bold uppercase tracking-widest">Admins ({usersByRole.admin.length + usersByRole.superadmin.length})</TabsTrigger>
-          <TabsTrigger value="counselor" className="rounded-xl px-6 h-12 text-xs font-bold uppercase tracking-widest">Counselors ({usersByRole.counselor.length})</TabsTrigger>
-          <TabsTrigger value="finance" className="rounded-xl px-6 h-12 text-xs font-bold uppercase tracking-widest">Finance ({usersByRole.finance.length})</TabsTrigger>
-          <TabsTrigger value="student" className="rounded-xl px-6 h-12 text-xs font-bold uppercase tracking-widest">Students ({usersByRole.student.length})</TabsTrigger>
-          <TabsTrigger value="user" className="rounded-xl px-6 h-12 text-xs font-bold uppercase tracking-widest">Unassigned ({usersByRole.user.length})</TabsTrigger>
-        </TabsList>
+        <Tabs defaultValue="counselor" className="space-y-6">
+          <TabsList className="bg-slate-100 dark:bg-slate-800 p-1 rounded-2xl h-14 w-full md:w-fit overflow-x-auto justify-start">
+            <TabsTrigger value="admin" className="rounded-xl px-6 h-12 text-xs font-bold uppercase tracking-widest">Admins ({usersByRole.admin.length + usersByRole.superadmin.length})</TabsTrigger>
+            <TabsTrigger value="counselor" className="rounded-xl px-6 h-12 text-xs font-bold uppercase tracking-widest">Counselors ({usersByRole.counselor.length})</TabsTrigger>
+            <TabsTrigger value="finance" className="rounded-xl px-6 h-12 text-xs font-bold uppercase tracking-widest">Finance ({usersByRole.finance.length})</TabsTrigger>
+            <TabsTrigger value="student" className="rounded-xl px-6 h-12 text-xs font-bold uppercase tracking-widest">Students ({usersByRole.student.length})</TabsTrigger>
+            <TabsTrigger value="user" className="rounded-xl px-6 h-12 text-xs font-bold uppercase tracking-widest">Unassigned ({usersByRole.user.length})</TabsTrigger>
+          </TabsList>
 
-        {Object.entries(usersByRole).map(([role, roleUsers]) => (
-          <TabsContent key={role} value={role === 'superadmin' ? 'admin' : role} className="mt-0">
-             <Card className="bg-white dark:bg-slate-900 rounded-2xl border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
-                <Table>
-                  <TableHeader className="bg-slate-50 dark:bg-slate-800/50">
-                    <TableRow>
-                      <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4">User Details</TableHead>
-                      <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4">Terminal Role</TableHead>
-                      <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4">Status</TableHead>
-                      <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4 text-right">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {roleUsers.length === 0 ? (
+          {Object.entries(usersByRole).map(([role, roleUsers]) => (
+            <TabsContent key={role} value={role === 'superadmin' ? 'admin' : role} className="mt-0">
+               <Card className="bg-white dark:bg-slate-900 rounded-2xl border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
+                  <Table>
+                    <TableHeader className="bg-slate-50 dark:bg-slate-800/50">
                       <TableRow>
-                        <TableCell colSpan={4} className="h-24 text-center text-slate-400 font-medium">No {role} users found in this filter.</TableCell>
+                        <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4">User Details</TableHead>
+                        <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4">Terminal Role</TableHead>
+                        <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4">Status</TableHead>
+                        <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4 text-right">Actions</TableHead>
                       </TableRow>
-                    ) : (
-                      roleUsers.map((u) => (
-                        <TableRow key={u.uid} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/20 transition-colors">
-                          <TableCell className="px-6 py-5">
-                            <div className="flex items-center gap-4">
-                              <div className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center text-primary font-bold text-xs shrink-0">
-                                {getInitials(u.name)}
-                              </div>
-                              <div className="overflow-hidden">
-                                <div className="font-bold text-slate-900 dark:text-white text-base truncate">{u.name}</div>
-                                <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider truncate">{u.email}</div>
-                              </div>
-                            </div>
-                          </TableCell>
-                          <TableCell className="px-6 py-5">
-                             <Select value={u.role} onValueChange={(v: UserRole) => handleRoleUpdate(u, v)}>
-                               <SelectTrigger className="w-[180px] h-9 text-[10px] font-bold uppercase tracking-widest rounded-xl border-slate-200 dark:border-slate-800">
-                                 <SelectValue />
-                               </SelectTrigger>
-                               <SelectContent>
-                                 <SelectItem value="user">Normal User</SelectItem>
-                                 <SelectItem value="student">Student Tracker</SelectItem>
-                                 <SelectItem value="counselor">Counselor Terminal</SelectItem>
-                                 <SelectItem value="finance">Finance Hub</SelectItem>
-                                 <SelectItem value="admin">Admin Level</SelectItem>
-                                 {isSuperAdmin && <SelectItem value="superadmin">Super Admin Access</SelectItem>}
-                               </SelectContent>
-                             </Select>
-                          </TableCell>
-                          <TableCell className="px-6 py-5">
-                             <Badge className={cn("text-[9px] uppercase font-bold", u.isActive !== false ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700")}>
-                              {u.isActive !== false ? "Active" : "Offline"}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="text-right px-6 py-5">
-                            <div className="flex items-center justify-end gap-2">
-                               <Button variant="outline" size="sm" onClick={() => { setSelectedUser(u); setIsAccessDialogOpen(true); }} className="h-9 gap-2 uppercase text-[10px] font-bold rounded-xl px-4 border-primary/20 text-primary hover:bg-primary/5">
-                                 <Lock className="w-3.5 h-3.5" /> Access
-                               </Button>
-                               <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                  <Button variant="ghost" size="icon" className="h-9 w-9 text-slate-400 hover:text-primary rounded-full">
-                                    <MoreVertical className="w-4 h-4" />
-                                  </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end" className="w-56">
-                                  <DropdownMenuItem onClick={() => handleToggleStatus(u.uid, u.isActive !== false)} className={cn(u.isActive !== false ? "text-red-500" : "text-emerald-500")}>
-                                    {u.isActive !== false ? <><UserMinus className="w-4 h-4 mr-2" /> Deactivate Terminal</> : <><UserCheck className="w-4 h-4 mr-2" /> Restore Access</>}
-                                  </DropdownMenuItem>
-                                </DropdownMenuContent>
-                              </DropdownMenu>
-                            </div>
-                          </TableCell>
+                    </TableHeader>
+                    <TableBody>
+                      {roleUsers.length === 0 ? (
+                        <TableRow>
+                          <TableCell colSpan={4} className="h-24 text-center text-slate-400 font-medium">No {role} users found in this filter.</TableCell>
                         </TableRow>
-                      ))
-                    )}
-                  </TableBody>
-                </Table>
-             </Card>
-          </TabsContent>
-        ))}
-      </Tabs>
+                      ) : (
+                        roleUsers.map((u) => {
+                          const active = isUserActiveIn7Days(u) && u.isActive !== false;
+                          return (
+                            <TableRow key={u.uid} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/20 transition-colors">
+                              <TableCell className="px-6 py-5">
+                                <div className="flex items-center gap-4">
+                                  <div className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center text-primary font-bold text-xs shrink-0">
+                                    {getInitials(u.name)}
+                                  </div>
+                                  <div className="overflow-hidden">
+                                    <div className="font-bold text-slate-900 dark:text-white text-base truncate">{u.name}</div>
+                                    <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider truncate">{u.email}</div>
+                                  </div>
+                                </div>
+                              </TableCell>
+                              <TableCell className="px-6 py-5">
+                                 <Select value={u.role} onValueChange={(v: UserRole) => handleRoleUpdate(u, v)}>
+                                   <SelectTrigger className="w-[180px] h-9 text-[10px] font-bold uppercase tracking-widest rounded-xl border-slate-200 dark:border-slate-800">
+                                     <SelectValue />
+                                   </SelectTrigger>
+                                   <SelectContent>
+                                     <SelectItem value="user">Normal User</SelectItem>
+                                     <SelectItem value="student">Student Tracker</SelectItem>
+                                     <SelectItem value="counselor">Counselor Terminal</SelectItem>
+                                     <SelectItem value="finance">Finance Hub</SelectItem>
+                                     <SelectItem value="admin">Admin Level</SelectItem>
+                                     {isSuperAdmin && <SelectItem value="superadmin">Super Admin Access</SelectItem>}
+                                   </SelectContent>
+                                 </Select>
+                              </TableCell>
+                              <TableCell className="px-6 py-5">
+                                 <Badge className={cn("text-[9px] uppercase font-bold", active ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700")}>
+                                  {active ? "Active" : "Inactive"}
+                                </Badge>
+                              </TableCell>
+                              <TableCell className="text-right px-6 py-5">
+                                <div className="flex items-center justify-end gap-2">
+                                   <Button variant="outline" size="sm" onClick={() => { setSelectedUser(u); setIsAccessDialogOpen(true); }} className="h-9 gap-2 uppercase text-[10px] font-bold rounded-xl px-4 border-primary/20 text-primary hover:bg-primary/5">
+                                     <Lock className="w-3.5 h-3.5" /> Access
+                                   </Button>
+                                   <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                      <Button variant="ghost" size="icon" className="h-9 w-9 text-slate-400 hover:text-primary rounded-full">
+                                        <MoreVertical className="w-4 h-4" />
+                                      </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end" className="w-56">
+                                      <DropdownMenuItem onClick={() => handleToggleStatus(u.uid, u.isActive !== false)} className={cn(u.isActive !== false ? "text-red-500" : "text-emerald-500")}>
+                                        {u.isActive !== false ? <><UserMinus className="w-4 h-4 mr-2" /> Deactivate Terminal</> : <><UserCheck className="w-4 h-4 mr-2" /> Restore Access</>}
+                                      </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                  </DropdownMenu>
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })
+                      )}
+                    </TableBody>
+                  </Table>
+               </Card>
+            </TabsContent>
+          ))}
+        </Tabs>
+      </div>
 
       {/* Access Permissions Dialog */}
       <Dialog open={isAccessDialogOpen} onOpenChange={setIsAccessDialogOpen}>
@@ -1709,37 +1746,6 @@ function PermissionSwitch({ label, description, checked, onCheckedChange, compac
           {description && <p className="text-[9px] text-slate-400 font-medium leading-tight">{description}</p>}
        </div>
        <Switch checked={checked} onCheckedChange={onCheckedChange} className="data-[state=checked]:bg-primary" />
-    </div>
-  );
-}
-
-function AdminCenterView() {
-  const [users, setUsers] = useState<UserProfile[]>([]);
-  useEffect(() => {
-    const q = query(collection(db, "users"), orderBy("createdAt", "desc"));
-    return onSnapshot(q, (snapshot) => {
-      setUsers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as any);
-    });
-  }, []);
-
-  return (
-    <div className="space-y-8 animate-in slide-in-from-bottom-2 duration-500">
-      <div className="flex items-center justify-between">
-        <div>
-          <h3 className="text-2xl font-bold text-slate-900 dark:text-white uppercase tracking-tight">Personnel Management</h3>
-          <p className="text-sm text-slate-500 mt-1">Audit counselor performance and manage system access.</p>
-        </div>
-        <Badge variant="outline" className="bg-primary/5 border-primary/20 text-primary px-4 py-1 font-bold">AGENCY HUB</Badge>
-      </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <Card className="rounded-2xl p-6 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800">
-          <CardHeader className="px-0 pt-0"><CardTitle className="text-base font-bold uppercase">System Health</CardTitle></CardHeader>
-          <div className="space-y-4">
-             <div className="flex justify-between items-center text-sm font-medium"><span>Total Users</span><span className="font-bold">{users.length}</span></div>
-             <div className="flex justify-between items-center text-sm font-medium"><span>Counselors</span><span className="font-bold text-emerald-500">{users.filter(u => u.role === 'counselor').length}</span></div>
-          </div>
-        </Card>
-      </div>
     </div>
   );
 }
@@ -1889,7 +1895,6 @@ function AnalyticsView() {
 
   useEffect(() => {
     let q;
-    // Data Segregation: Only Admins/Superadmins/Finance or users with "View All Data" can see global analytics
     if (isAdmin || isFinance || profile?.permissions?.canViewAllData) { 
       q = collection(db, "students"); 
     } else { 

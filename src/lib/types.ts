@@ -32,6 +32,7 @@ export interface UserProfile {
   phoneNumber?: string;
   notifications?: NotificationPrefs;
   isActive?: boolean;
+  lastActive?: Timestamp;
   createdAt: Timestamp;
   studentId?: string; 
   permissions?: UserPermissions;
