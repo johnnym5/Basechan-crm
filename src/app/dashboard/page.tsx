@@ -739,6 +739,7 @@ function OverviewView() {
 
 function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAddOpen: (v: boolean) => void }) {
   const [students, setStudents] = useState<Student[]>([]);
+  const [users, setUsers] = useState<UserProfile[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [importWorkbook, setImportWorkbook] = useState<Record<string, { data: any[], headers: string[], mappings: Record<string, string> }> | null>(null);
@@ -759,7 +760,8 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
     status: "Prospect" as StudentStatus,
     source: "Instagram" as any,
     course: "",
-    cgpa: ""
+    cgpa: "",
+    linkedUserId: ""
   });
 
   useEffect(() => {
@@ -772,10 +774,18 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
       q = query(collection(db, "students"), where("counselorId", "==", profile?.uid || ''));
     }
 
-    return onSnapshot(q, (snapshot) => {
+    const unsubscribeStudents = onSnapshot(q, (snapshot) => {
       let data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Student[];
       setStudents(data.filter(s => !s.isArchived));
     });
+
+    // Fetch potential users to link
+    const usersQ = query(collection(db, "users"), where("role", "in", ["student", "user"]));
+    const unsubscribeUsers = onSnapshot(usersQ, (snap) => {
+      setUsers(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile)));
+    });
+
+    return () => { unsubscribeStudents(); unsubscribeUsers(); };
   }, [isAdmin, isStudent, isFinance, profile]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1001,6 +1011,24 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
+              <Label className="text-xs font-bold uppercase text-slate-500">Connect Existing User Account (Optional)</Label>
+              <Select value={formStudent.linkedUserId} onValueChange={(v) => {
+                const u = users.find(u => u.uid === v);
+                if (u) setFormStudent({...formStudent, linkedUserId: v, name: u.name, email: u.email});
+                else setFormStudent({...formStudent, linkedUserId: v});
+              }}>
+                <SelectTrigger className="rounded-xl h-11">
+                  <SelectValue placeholder="Select a user account to link..." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Manual Entry (No account)</SelectItem>
+                  {users.map(u => (
+                    <SelectItem key={u.uid} value={u.uid}>{u.name} ({u.email})</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid gap-2">
               <Label className="text-xs font-bold uppercase text-slate-500">Full Name</Label>
               <Input 
                 value={formStudent.name} 
@@ -1086,7 +1114,8 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
                 status: "Prospect",
                 source: "Website",
                 course: "",
-                cgpa: ""
+                cgpa: "",
+                linkedUserId: ""
               });
               toast({ title: "Lead Created", description: `${formStudent.name} added to pipeline.` });
             }} className="w-full h-12 bg-primary font-bold uppercase tracking-widest text-xs rounded-xl">Initialize Prospect</Button>
@@ -1263,7 +1292,7 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
                             <>
                               <DropdownMenuSeparator />
                               {canEdit && (
-                                <DropdownMenuItem onClick={() => { setSelectedStudent(s); setFormStudent({ ...s, source: s.source || 'Website' }); setIsEditOpen(true); }}><Edit className="w-4 h-4 mr-2" /> Edit Profile</DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => { setSelectedStudent(s); setFormStudent({ ...s, source: s.source || 'Website', linkedUserId: s.id || "" }); setIsEditOpen(true); }}><Edit className="w-4 h-4 mr-2" /> Edit Profile</DropdownMenuItem>
                               )}
                               <DropdownMenuSeparator />
                               <DropdownMenuItem onClick={() => updateDoc(doc(db, "students", s.id), { status: 'Prospect', lastContacted: Timestamp.now() })}>Move to Prospect</DropdownMenuItem>
@@ -1415,6 +1444,7 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
 
 function AdminCenterView() {
   const [users, setUsers] = useState<UserProfile[]>([]);
+  const [students, setStudents] = useState<Student[]>([]);
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('active');
   const [isAccessDialogOpen, setIsAccessDialogOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
@@ -1423,9 +1453,16 @@ function AdminCenterView() {
 
   useEffect(() => {
     const q = query(collection(db, "users"), orderBy("createdAt", "desc"));
-    return onSnapshot(q, (snapshot) => {
+    const unsubscribeUsers = onSnapshot(q, (snapshot) => {
       setUsers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as any);
     });
+
+    const studentsQ = collection(db, "students");
+    const unsubscribeStudents = onSnapshot(studentsQ, (snap) => {
+      setStudents(snap.docs.map(d => ({ id: d.id, ...d.data() } as Student)));
+    });
+
+    return () => { unsubscribeUsers(); unsubscribeStudents(); };
   }, []);
 
   const handleRoleUpdate = async (u: UserProfile, newRole: UserRole) => {
@@ -1476,6 +1513,19 @@ function AdminCenterView() {
     }
 
     toast({ title: "Permissions Synchronized" });
+  };
+
+  const handleAssignCounselor = async (studentEmail: string, counselorId: string) => {
+    const counselor = users.find(u => u.uid === counselorId);
+    const q = query(collection(db, "students"), where("email", "==", studentEmail));
+    const snap = await getDocs(q);
+    if (!snap.empty) {
+      await updateDoc(doc(db, "students", snap.docs[0].id), {
+        counselorId,
+        counselorName: counselor?.name || "Unassigned"
+      });
+      toast({ title: "Counselor Assigned", description: `Assigned to ${counselor?.name}` });
+    }
   };
 
   const handleToggleStatus = async (uid: string, currentStatus: boolean) => {
@@ -1580,7 +1630,7 @@ function AdminCenterView() {
                     <TableHeader className="bg-slate-50 dark:bg-slate-800/50">
                       <TableRow>
                         <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4">User Details</TableHead>
-                        <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4">Terminal Role</TableHead>
+                        <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4">Assignment / Role</TableHead>
                         <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4">Status</TableHead>
                         <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4 text-right">Actions</TableHead>
                       </TableRow>
@@ -1593,6 +1643,8 @@ function AdminCenterView() {
                       ) : (
                         roleUsers.map((u) => {
                           const active = isUserActiveIn7Days(u) && u.isActive !== false;
+                          const studentRecord = students.find(s => s.email === u.email);
+                          
                           return (
                             <TableRow key={u.uid} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/20 transition-colors">
                               <TableCell className="px-6 py-5">
@@ -1607,19 +1659,59 @@ function AdminCenterView() {
                                 </div>
                               </TableCell>
                               <TableCell className="px-6 py-5">
-                                 <Select value={u.role} onValueChange={(v: UserRole) => handleRoleUpdate(u, v)}>
-                                   <SelectTrigger className="w-[180px] h-9 text-[10px] font-bold uppercase tracking-widest rounded-xl border-slate-200 dark:border-slate-800">
-                                     <SelectValue />
-                                   </SelectTrigger>
-                                   <SelectContent>
-                                     <SelectItem value="user">Normal User</SelectItem>
-                                     <SelectItem value="student">Student Tracker</SelectItem>
-                                     <SelectItem value="counselor">Counselor Terminal</SelectItem>
-                                     <SelectItem value="finance">Finance Hub</SelectItem>
-                                     <SelectItem value="admin">Admin Level</SelectItem>
-                                     {isSuperAdmin && <SelectItem value="superadmin">Super Admin Access</SelectItem>}
-                                   </SelectContent>
-                                 </Select>
+                                 <div className="flex flex-col gap-2">
+                                   <Select value={u.role} onValueChange={(v: UserRole) => handleRoleUpdate(u, v)}>
+                                     <SelectTrigger className="w-[180px] h-9 text-[10px] font-bold uppercase tracking-widest rounded-xl border-slate-200 dark:border-slate-800">
+                                       <SelectValue />
+                                     </SelectTrigger>
+                                     <SelectContent>
+                                       <SelectItem value="user">Normal User</SelectItem>
+                                       <SelectItem value="student">Student Tracker</SelectItem>
+                                       <SelectItem value="counselor">Counselor Terminal</SelectItem>
+                                       <SelectItem value="finance">Finance Hub</SelectItem>
+                                       <SelectItem value="admin">Admin Level</SelectItem>
+                                       {isSuperAdmin && <SelectItem value="superadmin">Super Admin Access</SelectItem>}
+                                     </SelectContent>
+                                   </Select>
+                                   
+                                   {u.role === 'student' && (
+                                     <div className="flex flex-col gap-1">
+                                       <Label className="text-[8px] font-bold text-slate-400 uppercase">Assigned Counselor</Label>
+                                       <Select 
+                                         value={studentRecord?.counselorId || "unassigned"} 
+                                         onValueChange={(v) => handleAssignCounselor(u.email, v)}
+                                       >
+                                         <SelectTrigger className="w-[180px] h-8 text-[9px] font-bold rounded-lg border-primary/20">
+                                           <SelectValue placeholder="Assign Counselor" />
+                                         </SelectTrigger>
+                                         <SelectContent>
+                                           <SelectItem value="unassigned">No Counselor</SelectItem>
+                                           {users.filter(usr => usr.role === 'counselor').map(c => (
+                                             <SelectItem key={c.uid} value={c.uid}>{c.name}</SelectItem>
+                                           ))}
+                                         </SelectContent>
+                                       </Select>
+                                     </div>
+                                   )}
+                                   
+                                   {u.role === 'counselor' && (
+                                     <div className="flex flex-col gap-1">
+                                       <Label className="text-[8px] font-bold text-slate-400 uppercase">Load: {students.filter(s => s.counselorId === u.uid).length} Students</Label>
+                                       <div className="flex -space-x-2">
+                                         {students.filter(s => s.counselorId === u.uid).slice(0, 5).map(s => (
+                                           <div key={s.id} className="w-6 h-6 rounded-full bg-slate-100 border-2 border-white flex items-center justify-center text-[8px] font-bold" title={s.name}>
+                                             {getInitials(s.name)}
+                                           </div>
+                                         ))}
+                                         {students.filter(s => s.counselorId === u.uid).length > 5 && (
+                                           <div className="w-6 h-6 rounded-full bg-primary text-white border-2 border-white flex items-center justify-center text-[8px] font-bold">
+                                             +{students.filter(s => s.counselorId === u.uid).length - 5}
+                                           </div>
+                                         )}
+                                       </div>
+                                     </div>
+                                   )}
+                                 </div>
                               </TableCell>
                               <TableCell className="px-6 py-5">
                                  <Badge className={cn("text-[9px] uppercase font-bold", active ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700")}>
@@ -2019,3 +2111,4 @@ function getStatusClass(status: string) {
     default: return 'bg-slate-100 text-slate-600 border-slate-200';
   }
 }
+
