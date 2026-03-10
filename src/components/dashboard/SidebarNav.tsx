@@ -1,4 +1,3 @@
-
 "use client";
 
 import { 
@@ -13,7 +12,7 @@ import {
   MessageSquare,
   UserCheck
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, getInitials } from "@/lib/utils";
 import { auth } from "@/lib/firebase";
 import { signOut } from "firebase/auth";
 import { useAuth } from "@/context/AuthContext";
@@ -64,11 +63,6 @@ export function SidebarNav() {
 
     return true;
   });
-
-  const getInitials = (name: any) => {
-    const nameStr = String(name || '');
-    return nameStr.split(' ').filter(Boolean).map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'U';
-  };
 
   return (
     <div className="hidden md:flex flex-col h-full bg-sidebar text-sidebar-foreground w-64 fixed left-0 top-0 z-40 border-r border-sidebar-border/30">

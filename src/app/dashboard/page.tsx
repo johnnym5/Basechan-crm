@@ -138,7 +138,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/context/AuthContext";
 import { useTab } from "@/context/TabContext";
-import { cn } from "@/lib/utils";
+import { cn, getInitials } from "@/lib/utils";
 import { signOut } from "firebase/auth";
 import { format, differenceInDays } from "date-fns";
 import * as XLSX from 'xlsx';
@@ -172,11 +172,6 @@ export default function DashboardPage() {
 
   const handleLogout = () => {
     signOut(auth);
-  };
-
-  const getInitials = (name: any) => {
-    const nameStr = String(name || '');
-    return nameStr.split(' ').filter(Boolean).map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'U';
   };
 
   const handleNotificationAction = async (notifId: string, userId: string, newRole: UserRole, counselorId?: string) => {
@@ -449,7 +444,7 @@ function StudentDashboardView() {
               <CardContent className="p-6">
                  <div className="flex items-center gap-4">
                     <div className="w-12 h-12 rounded-2xl bg-secondary flex items-center justify-center text-primary font-black text-xs">
-                       {student?.counselorName?.slice(0, 2).toUpperCase() || 'ST'}
+                       {getInitials(student?.counselorName || 'Admissions Team')}
                     </div>
                     <div>
                        <p className="text-sm font-black text-slate-900 dark:text-white">{student?.counselorName || 'Admissions Team'}</p>
@@ -514,7 +509,7 @@ function OverviewView() {
     <div className="space-y-8 animate-in fade-in duration-500">
       <section className="flex flex-col md:flex-row md:items-center gap-6 bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
         <div className="h-20 w-20 rounded-2xl bg-primary/10 flex items-center justify-center text-primary shadow-inner text-2xl font-black">
-          {profile?.name?.slice(0, 1) || 'S'}
+          {getInitials(profile?.name || 'S')}
         </div>
         <div>
           <h2 className="text-2xl font-bold text-slate-900 dark:text-white leading-tight uppercase tracking-tight">Welcome, {profile?.name || 'Staff'}</h2>
@@ -818,7 +813,7 @@ function LeadsView() {
               <div className="flex justify-between items-start">
                  <div className="flex items-center gap-4">
                     <div className="w-12 h-12 rounded-2xl bg-secondary flex items-center justify-center text-primary font-black text-xs">
-                       {lead.name.slice(0, 2).toUpperCase()}
+                       {getInitials(lead.name)}
                     </div>
                     <div>
                        <h4 className="text-base font-black text-slate-900 dark:text-white leading-tight">{lead.name}</h4>
@@ -922,7 +917,7 @@ function ChatView() {
                 className={cn("w-full p-6 flex items-center gap-4 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors text-left", selectedChat?.id === chat.id && "bg-slate-50 dark:bg-slate-800")}
                >
                   <div className="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">
-                     {profile?.role === 'student' ? chat.counselorName?.slice(0, 1) : chat.studentName?.slice(0, 1) || chat.participantNames?.[0]?.slice(0, 1)}
+                     {profile?.role === 'student' ? getInitials(chat.counselorName) : getInitials(chat.studentName || chat.title || 'Support Thread')}
                   </div>
                   <div className="flex-1 overflow-hidden">
                      <p className="text-sm font-bold truncate text-slate-900 dark:text-white">
@@ -1085,7 +1080,7 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
                <TableRow key={s.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50 transition-colors">
                   <TableCell className="px-8 py-6">
                      <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-black text-xs">{s.name.slice(0, 2).toUpperCase()}</div>
+                        <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-black text-xs">{getInitials(s.name)}</div>
                         <div>
                            <p className="text-base font-bold text-slate-900 dark:text-white">{s.name}</p>
                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{s.email}</p>
@@ -1202,6 +1197,7 @@ function AdminCenterView() {
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [counselors, setCounselors] = useState<UserProfile[]>([]);
   const [schools, setSchools] = useState<PartnerSchool[]>([]);
+  const [userFilter, setUserFilter] = useState<'all' | 'active' | 'inactive' | 'student' | 'counselor' | 'admin'>('all');
   const { toast } = useToast();
   const [isSchoolOpen, setIsSchoolOpen] = useState(false);
   const [selectedSchool, setSelectedSchool] = useState<PartnerSchool | null>(null);
@@ -1230,6 +1226,19 @@ function AdminCenterView() {
 
     return () => { unsubscribeUsers(); unsubscribeSchools(); };
   }, []);
+
+  const filteredUsers = useMemo(() => {
+    const now = new Date();
+    return users.filter(u => {
+      const isActive = u.lastActive && differenceInDays(now, u.lastActive.toDate()) <= 7;
+      if (userFilter === 'active') return isActive;
+      if (userFilter === 'inactive') return !isActive;
+      if (userFilter === 'student') return u.role === 'student';
+      if (userFilter === 'counselor') return u.role === 'counselor';
+      if (userFilter === 'admin') return u.role === 'admin' || u.role === 'superadmin';
+      return true;
+    });
+  }, [users, userFilter]);
 
   const handleToggleProgrammeStatus = async (schoolId: string, programmeName: string, currentStatus: string) => {
     const school = schools.find(s => s.id === schoolId);
@@ -1273,11 +1282,11 @@ function AdminCenterView() {
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
-          <MetricCard title="Total Directory" value={metrics.totalUsers} icon={<Database className="w-5 h-5" />} color="bg-white dark:bg-slate-900" />
-          <MetricCard title="Active (7d)" value={metrics.active7d} icon={<Activity className="w-5 h-5 text-emerald-500" />} color="bg-white dark:bg-slate-900" />
-          <MetricCard title="Students" value={metrics.students} icon={<GraduationCap className="w-5 h-5 text-blue-500" />} color="bg-white dark:bg-slate-900" />
-          <MetricCard title="Counselors" value={metrics.counselors} icon={<Users className="w-5 h-5 text-amber-500" />} color="bg-white dark:bg-slate-900" />
-          <MetricCard title="Admins" value={metrics.admins} icon={<ShieldCheck className="w-5 h-5 text-red-500" />} color="bg-white dark:bg-slate-900" />
+          <MetricCard title="Total Directory" value={metrics.totalUsers} icon={<Database className="w-5 h-5" />} color={userFilter === 'all' ? 'bg-primary text-white' : 'bg-white dark:bg-slate-900'} onClick={() => setUserFilter('all')} />
+          <MetricCard title="Active (7d)" value={metrics.active7d} icon={<Activity className="w-5 h-5 text-emerald-500" />} color={userFilter === 'active' ? 'bg-primary text-white' : 'bg-white dark:bg-slate-900'} onClick={() => setUserFilter('active')} />
+          <MetricCard title="Students" value={metrics.students} icon={<GraduationCap className="w-5 h-5 text-blue-500" />} color={userFilter === 'student' ? 'bg-primary text-white' : 'bg-white dark:bg-slate-900'} onClick={() => setUserFilter('student')} />
+          <MetricCard title="Counselors" value={metrics.counselors} icon={<Users className="w-5 h-5 text-amber-500" />} color={userFilter === 'counselor' ? 'bg-primary text-white' : 'bg-white dark:bg-slate-900'} onClick={() => setUserFilter('counselor')} />
+          <MetricCard title="Admins" value={metrics.admins} icon={<ShieldCheck className="w-5 h-5 text-red-500" />} color={userFilter === 'admin' ? 'bg-primary text-white' : 'bg-white dark:bg-slate-900'} onClick={() => setUserFilter('admin')} />
        </div>
 
        <Tabs defaultValue="users" className="space-y-8">
@@ -1298,11 +1307,11 @@ function AdminCenterView() {
                       </TableRow>
                    </TableHeader>
                    <TableBody>
-                      {users.map(u => (
+                      {filteredUsers.map(u => (
                         <TableRow key={u.id}>
                            <TableCell className="px-8 py-6">
                               <div className="flex items-center gap-4">
-                                 <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center font-bold text-xs uppercase text-primary">{u.name.slice(0, 1)}</div>
+                                 <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center font-bold text-xs uppercase text-primary">{getInitials(u.name)}</div>
                                  <div>
                                     <p className="text-sm font-bold text-slate-900 dark:text-white">{u.name}</p>
                                     <p className="text-[9px] text-slate-400 font-bold uppercase">{u.role}</p>
@@ -1471,7 +1480,7 @@ function SettingsView({ handleLogout }: { handleLogout: () => void }) {
        <Card className="rounded-[3rem] border-none shadow-2xl bg-white dark:bg-slate-900 overflow-hidden">
           <CardHeader className="p-12 text-center space-y-4">
              <div className="mx-auto w-32 h-32 rounded-[2.5rem] bg-secondary flex items-center justify-center text-primary text-4xl font-black shadow-xl border-4 border-white dark:border-slate-800">
-                {profile?.name?.slice(0, 1) || 'U'}
+                {getInitials(profile?.name || 'U')}
              </div>
              <div>
                 <CardTitle className="text-3xl font-black uppercase tracking-tight dark:text-white">{profile?.name}</CardTitle>

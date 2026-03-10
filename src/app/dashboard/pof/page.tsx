@@ -56,7 +56,7 @@ import {
   Loader2,
   ArrowRight
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, getInitials } from "@/lib/utils";
 import { format } from "date-fns";
 import { useAuth } from "@/context/AuthContext";
 import { analyzeBankStatement } from "@/ai/flows/analyze-bank-statement";
@@ -207,11 +207,6 @@ export default function POFPage() {
       case 'CAD': return 'C$';
       default: return '₦';
     }
-  };
-
-  const getInitials = (name: string) => {
-    const nameStr = String(name || '');
-    return nameStr.split(' ').filter(Boolean).map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'S';
   };
 
   const filteredRecords = useMemo(() => {
