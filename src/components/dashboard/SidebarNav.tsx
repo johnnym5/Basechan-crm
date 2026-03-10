@@ -27,9 +27,9 @@ const navItems = [
   { id: "overview", name: "Overview", icon: LayoutDashboard },
   { id: "students", name: "Student Hub", icon: Users, counselorOnly: true }, 
   { id: "pof", name: "POF Tracker", icon: WalletCards, permissionKey: 'showPOF' },
-  { id: "reports", name: "Intelligence Hub", icon: Database, adminOnly: true },
-  { id: "counselors", name: "Counselor Hub", icon: UserCheck, adminOnly: true },
-  { id: "admin", name: "Admin Center", icon: ShieldCheck, adminOnly: true },
+  { id: "reports", name: "Institutional Hub", icon: Database, adminOnly: true },
+  { id: "counselors", name: "Admissions Oversight", icon: UserCheck, adminOnly: true },
+  { id: "admin", name: "Security & Personnel", icon: ShieldCheck, adminOnly: true },
   { id: "settings", name: "Profile", icon: Settings },
 ];
 
@@ -44,17 +44,14 @@ export function SidebarNav() {
   const filteredNavItems = navItems.filter(item => {
     if (isSuperAdmin) return true;
     
-    // Students only see My Hub (Dashboard) and Settings
     if (isStudent) {
       return ['overview', 'settings'].includes(item.id);
     }
 
-    // Admins don't have direct Student Hub access (view via Counselor Hub)
     if (item.id === 'students' && isAdmin) return false;
 
     if (item.adminOnly && !isAdmin) return false;
     
-    // counselors see student hub
     if (item.id === 'students' && !isCounselor) return false;
 
     if (item.permissionKey && profile?.permissions) {
@@ -73,7 +70,7 @@ export function SidebarNav() {
         <div>
           <h1 className="text-2xl font-black tracking-tighter leading-none">BSIhub</h1>
           <p className="text-[10px] uppercase font-bold tracking-[0.2em] text-sidebar-foreground/40 mt-1">
-            {isStudent ? 'Student Terminal' : 'Enterprise'}
+            {isStudent ? 'User Portal' : 'Enterprise'}
           </p>
         </div>
       </div>

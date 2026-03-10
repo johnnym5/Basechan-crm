@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useMemo, useRef } from "react";
@@ -183,7 +184,7 @@ export default function POFPage() {
       });
       setIsDialogOpen(false);
       resetForm();
-      toast({ title: "Financial Node Adjusted" });
+      toast({ title: "Financial Record Adjusted" });
     } catch (error: any) {
       toast({ variant: "destructive", title: "Update Failed", description: error.message });
     }
@@ -244,7 +245,7 @@ export default function POFPage() {
       })
     });
 
-    toast({ title: "Statement Data Applied", description: `Balance updated to ${selectedRecord.currency} ${newBalance.toLocaleString()}` });
+    toast({ title: "Data Synchronized", description: `Balance updated to ${selectedRecord.currency} ${newBalance.toLocaleString()}` });
     setIsAnalysisOpen(false);
     setAnalysisResult(null);
   };
@@ -279,8 +280,8 @@ export default function POFPage() {
     <div className="space-y-8 animate-in fade-in duration-500 pb-12">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
-          <h2 className="text-3xl font-black tracking-tight text-slate-900 dark:text-white uppercase">Financial Readiness Hub</h2>
-          <p className="text-slate-500 font-bold uppercase tracking-widest text-[10px] mt-1">Monitoring Proof of Funds for {filteredRecords.length} intake nodes</p>
+          <h2 className="text-3xl font-black tracking-tight text-slate-900 dark:text-white uppercase">Financial Hub</h2>
+          <p className="text-slate-500 font-bold uppercase tracking-widest text-[10px] mt-1">Monitoring Proof of Funds for {filteredRecords.length} records</p>
         </div>
         <div className="flex items-center gap-4">
           <div className="relative w-64">
@@ -293,7 +294,7 @@ export default function POFPage() {
             />
           </div>
           <Button onClick={() => { resetForm(); setIsDialogOpen(true); }} size="lg" className="gap-2 bg-primary hover:bg-primary/90 shadow-xl shadow-primary/20 rounded-xl px-8 font-black uppercase tracking-widest text-[10px]">
-            <Plus className="w-5 h-5" /> New Financial Track
+            <Plus className="w-5 h-5" /> New Tracker
           </Button>
         </div>
       </div>
@@ -359,7 +360,7 @@ export default function POFPage() {
                       fileInputRef.current?.click();
                     }}
                   >
-                    <Upload className="w-4 h-4" /> Scan Statement
+                    <Upload className="w-4 h-4" /> Import Statement
                   </Button>
                   <Dialog>
                     <DialogTrigger asChild>
@@ -369,8 +370,8 @@ export default function POFPage() {
                     </DialogTrigger>
                     <DialogContent className="sm:max-w-md rounded-[2rem] p-8 dark:bg-slate-900 dark:border-slate-800">
                        <DialogHeader>
-                          <DialogTitle className="text-xl font-black uppercase tracking-tight dark:text-white">Transmission History</DialogTitle>
-                          <DialogDescription className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Balance adjustment logs for {student?.name}</DialogDescription>
+                          <DialogTitle className="text-xl font-black uppercase tracking-tight dark:text-white">Adjustment Logs</DialogTitle>
+                          <DialogDescription className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Balance history for {student?.name}</DialogDescription>
                        </DialogHeader>
                        <div className="space-y-4 max-h-80 overflow-y-auto pr-2 mt-4">
                           {record.history?.slice().reverse().map((h, i) => (
@@ -403,8 +404,8 @@ export default function POFPage() {
       <Dialog open={isAnalysisOpen} onOpenChange={setIsAnalysisOpen}>
         <DialogContent className="sm:max-w-[600px] rounded-[2.5rem] p-10 dark:bg-slate-900 dark:border-slate-800">
           <DialogHeader className="mb-8">
-            <DialogTitle className="text-2xl font-black uppercase tracking-tight dark:text-white">Intelligence Scanner</DialogTitle>
-            <DialogDescription className="text-[10px] font-bold uppercase tracking-widest text-primary">Analyzing document node using GenAI</DialogDescription>
+            <DialogTitle className="text-2xl font-black uppercase tracking-tight dark:text-white">Data Analysis</DialogTitle>
+            <DialogDescription className="text-[10px] font-bold uppercase tracking-widest text-primary">Analyzing document data hub using GenAI</DialogDescription>
           </DialogHeader>
           
           {analyzing ? (
@@ -444,13 +445,13 @@ export default function POFPage() {
                </div>
 
                <div className="p-6 rounded-2xl bg-amber-50 dark:bg-amber-900/10 border border-amber-100 dark:border-amber-900/20">
-                  <p className="text-[9px] font-black uppercase tracking-widest text-amber-700 mb-1">AI Intelligence Summary</p>
+                  <p className="text-[9px] font-black uppercase tracking-widest text-amber-700 mb-1">Intelligence Summary</p>
                   <p className="text-[11px] font-medium leading-relaxed text-amber-800 dark:text-amber-400">{analysisResult.summary}</p>
                </div>
 
                <DialogFooter className="mt-8">
                   <Button onClick={applyAnalysis} className="w-full h-14 bg-primary rounded-2xl font-black uppercase tracking-widest text-[10px] gap-2 shadow-2xl shadow-primary/30">
-                     <CheckCircle2 className="w-5 h-5" /> Synchronize Detected Balance
+                     <CheckCircle2 className="w-5 h-5" /> Synchronize Balance
                   </Button>
                </DialogFooter>
             </div>
@@ -461,17 +462,17 @@ export default function POFPage() {
       <Dialog open={isDialogOpen} onOpenChange={(v) => { if(!v) resetForm(); setIsDialogOpen(v); }}>
         <DialogContent className="sm:max-w-[550px] rounded-[2.5rem] p-10 dark:bg-slate-900 dark:border-slate-800">
           <DialogHeader className="mb-8">
-            <DialogTitle className="text-2xl font-black uppercase tracking-tight dark:text-white">{isEditMode ? 'Adjust Financial Node' : 'Financial Tracker Node'}</DialogTitle>
-            <DialogDescription className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{isEditMode ? 'Modify tracking parameters' : 'Initialize Proof of Funds pipeline for intake'}</DialogDescription>
+            <DialogTitle className="text-2xl font-black uppercase tracking-tight dark:text-white">{isEditMode ? 'Adjust Financial Record' : 'Financial Tracker'}</DialogTitle>
+            <DialogDescription className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{isEditMode ? 'Modify tracking parameters' : 'Initialize Proof of Funds pipeline'}</DialogDescription>
           </DialogHeader>
           <div className="grid gap-8 py-6">
             <div className="grid gap-3">
-              <Label className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Target Student Record</Label>
+              <Label className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Target Student Profile</Label>
               <Select disabled={isEditMode} value={newPOF.studentId} onValueChange={(v) => {
                 const s = students.find(x => x.id === v);
                 setNewPOF({...newPOF, studentId: v, linkedUserId: s?.linkedUserId || ""});
               }}>
-                <SelectTrigger className="h-14 rounded-2xl dark:bg-slate-900 dark:border-slate-800 dark:text-white"><SelectValue placeholder="Identify student record..." /></SelectTrigger>
+                <SelectTrigger className="h-14 rounded-2xl dark:bg-slate-900 dark:border-slate-800 dark:text-white"><SelectValue placeholder="Identify student profile..." /></SelectTrigger>
                 <SelectContent>{students.map(s => (<SelectItem key={s.id} value={s.id}>{s.name} ({s.email})</SelectItem>))}</SelectContent>
               </Select>
             </div>
@@ -505,13 +506,13 @@ export default function POFPage() {
             </div>
             
             <div className="grid gap-3">
-                <Label className="text-[10px] font-black uppercase text-slate-400 tracking-widest">{isEditMode ? 'Override Current Balance' : 'Initial Balance Injection'}</Label>
+                <Label className="text-[10px] font-black uppercase text-slate-400 tracking-widest">{isEditMode ? 'Override Balance' : 'Initial Balance Injection'}</Label>
                 <Input type="number" className="h-14 rounded-2xl bg-primary/5 border-primary/20 font-black text-primary" value={newPOF.currentBalance} onChange={e => setNewPOF({...newPOF, currentBalance: Number(e.target.value)})} />
             </div>
           </div>
           <DialogFooter className="mt-6">
             <Button onClick={isEditMode ? handleUpdatePOF : handleAddPOF} className="w-full h-14 text-[10px] font-black uppercase tracking-[0.2em] bg-primary rounded-2xl shadow-2xl shadow-primary/30">
-                {isEditMode ? 'Apply Protocol Adjustments' : 'Deploy Financial Engine'}
+                {isEditMode ? 'Apply Adjustments' : 'Deploy Financial Tracker'}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -519,4 +520,3 @@ export default function POFPage() {
     </div>
   );
 }
-

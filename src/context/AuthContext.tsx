@@ -65,7 +65,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       if (firebaseUser) {
         const userRef = doc(db, "users", firebaseUser.uid);
         
-        // Update last active on login/session check
+        // Update last active on session check
         updateDoc(userRef, { lastActive: Timestamp.now() }).catch(() => {});
 
         // Hardcoded Super Admin check
@@ -117,7 +117,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       theme,
       setTheme 
     }}>
-      {!loading && children}
+      {loading ? (
+        <div className="h-screen w-screen flex flex-col items-center justify-center bg-slate-950">
+          <div className="w-16 h-16 border-4 border-primary border-t-secondary rounded-full animate-spin"></div>
+          <p className="mt-4 text-slate-500 font-bold uppercase tracking-widest text-xs">Initializing BSIhub...</p>
+        </div>
+      ) : children}
     </AuthContext.Provider>
   );
 };
