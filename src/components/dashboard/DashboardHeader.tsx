@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Search, Bell } from "lucide-react";
@@ -14,7 +15,9 @@ export function DashboardHeader({ activeTab }: DashboardHeaderProps) {
       case 'overview': return 'Business Overview';
       case 'students': return 'Student CRM';
       case 'pof': return 'Proof of Funds Tracker';
-      case 'reports': return 'Operational Reports';
+      case 'reports': return 'Institutional Intelligence';
+      case 'counselors': return 'Counselor Oversight';
+      case 'admin': return 'Personnel Command';
       default: return 'Dashboard';
     }
   };

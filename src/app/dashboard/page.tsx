@@ -758,9 +758,6 @@ function AdminCenterView() {
   );
 }
 
-// ... Rest of components (MyHubView, StudentsHubView, etc) remain same with updated logic if needed
-// StudentsHubView was already updated in previous turns to show only assigned leads for counselors.
-
 function StudentsHubView() {
   const [students, setStudents] = useState<Student[]>([]);
   const [users, setUsers] = useState<UserProfile[]>([]);
@@ -814,6 +811,31 @@ function StudentsHubView() {
       degreeCertificate: false, academicTranscripts: false, cv: false, englishTest: false, passportDataPage: false, academicReferenceLetter: false, professionalReferenceLetter: false, marriageCertificate: false
     }
   });
+
+  const handleSaveStudent = async () => {
+    if (!formStudent.name || !formStudent.email) return;
+    try {
+      if (selectedStudent) {
+        await updateDoc(doc(db, "students", selectedStudent.id), { ...formStudent, lastContacted: Timestamp.now() });
+        toast({ title: "Student Node Updated" });
+      } else {
+        await addDoc(collection(db, "students"), { 
+          ...formStudent, 
+          lastContacted: Timestamp.now(), 
+          counselorId: profile?.uid, 
+          counselorName: profile?.name,
+          isArchived: false 
+        });
+        toast({ title: "New Student Node Created" });
+      }
+      setIsEditOpen(false);
+      setIsAddOpen(false);
+    } catch (e: any) {
+      toast({ variant: "destructive", title: "Operation Failed", description: e.message });
+    }
+  };
+
+  const selectedSchoolProgrammes = schools.find(s => s.name === formStudent.university)?.programmes || [];
 
   return (
     <div className="flex h-[calc(100vh-140px)] gap-6 animate-in slide-in-from-bottom-2 duration-500 overflow-hidden">
@@ -870,7 +892,110 @@ function StudentsHubView() {
         </div>
       )}
 
-      {/* Dialog for Add/Edit remains with full fields as implemented before */}
+      <Dialog open={isAddOpen || isEditOpen} onOpenChange={(v) => { if(!v) { setIsAddOpen(false); setIsEditOpen(false); setSelectedStudent(null); } }}>
+         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[3rem] p-10">
+            <DialogHeader>
+               <DialogTitle className="text-2xl font-black uppercase tracking-tight">{isEditOpen ? 'Adjust Student Node' : 'Initialize Student Protocol'}</DialogTitle>
+               <DialogDescription className="text-[10px] font-black uppercase tracking-widest text-slate-400">Academic and identity configuration</DialogDescription>
+            </DialogHeader>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-10 py-8">
+               <div className="space-y-6">
+                  <div className="space-y-2">
+                     <Label className="text-[10px] font-black uppercase text-slate-400">Full Legal Name</Label>
+                     <Input className="h-12 rounded-xl" value={formStudent.name} onChange={e => setFormStudent({...formStudent, name: e.target.value})} />
+                  </div>
+                  <div className="space-y-2">
+                     <Label className="text-[10px] font-black uppercase text-slate-400">Email Vector</Label>
+                     <Input className="h-12 rounded-xl" value={formStudent.email} onChange={e => setFormStudent({...formStudent, email: e.target.value})} />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                     <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase text-slate-400">Program</Label>
+                        <Select value={formStudent.program} onValueChange={(v: AcademicProgram) => setFormStudent({...formStudent, program: v})}>
+                           <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
+                           <SelectContent>
+                              <SelectItem value="Msc">Msc</SelectItem>
+                              <SelectItem value="Bsc">Bsc</SelectItem>
+                              <SelectItem value="Undergraduate">Undergraduate</SelectItem>
+                              <SelectItem value="PG">PG</SelectItem>
+                           </SelectContent>
+                        </Select>
+                     </div>
+                     <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase text-slate-400">Status</Label>
+                        <Select value={formStudent.status} onValueChange={(v: StudentStatus) => setFormStudent({...formStudent, status: v})}>
+                           <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
+                           <SelectContent>
+                              {['Created', 'Welcome Message', 'Welcome Call', 'Counselling Booked', 'Counselling Done', 'Converted', 'Disqualified'].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                           </SelectContent>
+                        </Select>
+                     </div>
+                  </div>
+                  <div className="space-y-2">
+                     <Label className="text-[10px] font-black uppercase text-slate-400">Target University</Label>
+                     <Select value={formStudent.university} onValueChange={(v) => setFormStudent({...formStudent, university: v, course: ""})}>
+                        <SelectTrigger className="h-12 rounded-xl"><SelectValue placeholder="Select Institution" /></SelectTrigger>
+                        <SelectContent>
+                           {schools.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}
+                        </SelectContent>
+                     </Select>
+                  </div>
+                  <div className="space-y-2">
+                     <Label className="text-[10px] font-black uppercase text-slate-400">Available Courses</Label>
+                     <Select value={formStudent.course} onValueChange={(v) => setFormStudent({...formStudent, course: v})}>
+                        <SelectTrigger className="h-12 rounded-xl" disabled={!formStudent.university}><SelectValue placeholder="Select Programme" /></SelectTrigger>
+                        <SelectContent>
+                           {selectedSchoolProgrammes.map(p => <SelectItem key={p.name} value={p.name}>{p.name} ({p.status})</SelectItem>)}
+                        </SelectContent>
+                     </Select>
+                  </div>
+               </div>
+               <div className="space-y-6">
+                  <h5 className="text-[10px] font-black uppercase tracking-widest text-primary mb-4 border-b pb-2">Operational Details</h5>
+                  <div className="grid grid-cols-2 gap-4">
+                     <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase text-slate-400">Sponsorship</Label>
+                        <Select value={formStudent.sponsorship} onValueChange={(v: SponsorshipType) => setFormStudent({...formStudent, sponsorship: v})}>
+                           <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
+                           <SelectContent>
+                              <SelectItem value="Self-funded">Self-funded</SelectItem>
+                              <SelectItem value="Sponsorship">Sponsorship</SelectItem>
+                              <SelectItem value="Parents/Relative">Parents/Relative</SelectItem>
+                           </SelectContent>
+                        </Select>
+                     </div>
+                     <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase text-slate-400">Branch Node</Label>
+                        <Select value={formStudent.branch} onValueChange={(v) => setFormStudent({...formStudent, branch: v})}>
+                           <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
+                           <SelectContent>
+                              {['Head Office', 'Lagos Office', 'Abuja Office', 'Benin City'].map(b => <SelectItem key={b} value={b}>{b}</SelectItem>)}
+                           </SelectContent>
+                        </Select>
+                     </div>
+                  </div>
+                  <div className="space-y-2">
+                     <Label className="text-[10px] font-black uppercase text-slate-400">Visa History / Refusals</Label>
+                     <Input className="h-12 rounded-xl" value={formStudent.visaRefusal} onChange={e => setFormStudent({...formStudent, visaRefusal: e.target.value})} placeholder="Describe any previous refusals..." />
+                  </div>
+                  <div className="space-y-4">
+                     <Label className="text-[10px] font-black uppercase text-slate-400">Document Transmission Node</Label>
+                     <div className="grid grid-cols-2 gap-2">
+                        {Object.keys(formStudent.documentsStatus || {}).map((key) => (
+                           <div key={key} className="flex items-center space-x-2 p-2 rounded-lg bg-slate-50 border">
+                              <Checkbox id={key} checked={(formStudent.documentsStatus as any)[key]} onCheckedChange={(v) => setFormStudent({...formStudent, documentsStatus: {...formStudent.documentsStatus, [key]: !!v}})} />
+                              <Label htmlFor={key} className="text-[9px] font-bold uppercase cursor-pointer">{key.replace(/([A-Z])/g, ' $1')}</Label>
+                           </div>
+                        ))}
+                     </div>
+                  </div>
+               </div>
+            </div>
+            <DialogFooter>
+               <Button onClick={handleSaveStudent} className="w-full h-14 rounded-2xl bg-primary text-white font-black uppercase tracking-widest text-[10px] shadow-xl shadow-primary/20">Commit Operational Node</Button>
+            </DialogFooter>
+         </DialogContent>
+      </Dialog>
     </div>
   );
 }

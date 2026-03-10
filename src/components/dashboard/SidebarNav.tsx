@@ -12,7 +12,8 @@ import {
   ShieldCheck,
   MessageSquare,
   UserCheck,
-  BarChart3
+  BarChart3,
+  Database
 } from "lucide-react";
 import { cn, getInitials } from "@/lib/utils";
 import { auth } from "@/lib/firebase";
@@ -26,7 +27,7 @@ const navItems = [
   { id: "overview", name: "Overview", icon: LayoutDashboard },
   { id: "students", name: "Student Hub", icon: Users, counselorOnly: true }, 
   { id: "pof", name: "POF Tracker", icon: WalletCards, permissionKey: 'showPOF' },
-  { id: "reports", name: "Analytics", icon: BarChart3, permissionKey: 'showAnalytics' },
+  { id: "reports", name: "Intelligence Hub", icon: Database, adminOnly: true },
   { id: "counselors", name: "Counselor Hub", icon: UserCheck, adminOnly: true },
   { id: "admin", name: "Admin Center", icon: ShieldCheck, adminOnly: true },
   { id: "settings", name: "Profile", icon: Settings },
@@ -50,9 +51,6 @@ export function SidebarNav() {
 
     if (item.adminOnly && !isAdmin) return false;
     
-    // Admins don't have Student Hub (they have Counselor Hub)
-    if (item.counselorOnly && isAdmin && !isSuperAdmin) return false;
-
     // counselors see student hub
     if (item.id === 'students' && !isCounselor) return false;
 
