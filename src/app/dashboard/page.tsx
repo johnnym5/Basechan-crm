@@ -33,7 +33,8 @@ import {
   AcademicProgram,
   SponsorshipType,
   StudentSource,
-  SchoolProgramme
+  SchoolProgramme,
+  UserPermissions
 } from "@/lib/types";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { 
@@ -85,7 +86,9 @@ import {
   Filter,
   ChevronRight,
   ArrowDownToLine,
-  Eye
+  Eye,
+  Lock,
+  UserPlus
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -254,7 +257,7 @@ export default function DashboardPage() {
             <DropdownMenuContent align="end" className="w-56 rounded-xl dark:bg-slate-900 dark:border-slate-800">
               <DropdownMenuItem onClick={() => setActiveTab('settings')}><Settings className="w-4 h-4 mr-2" /> Profile Configuration</DropdownMenuItem>
               <DropdownMenuSeparator className="dark:bg-slate-800" />
-              <DropdownMenuItem className="text-red-500" onClick={handleLogout}><LogOut className="w-4 h-4 mr-2" /> Terminate Node</DropdownMenuItem>
+              <DropdownMenuItem className="text-red-500" onClick={handleLogout}><LogOut className="w-4 h-4 mr-2" /> Terminate Session</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -716,6 +719,8 @@ function AdminCenterView() {
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterType, setFilterType] = useState<string>("all");
+  const [editingUser, setEditingUser] = useState<UserProfile | null>(null);
+  const [isPermissionDialogOpen, setIsPermissionDialogOpen] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -754,6 +759,11 @@ function AdminCenterView() {
   const handleUpdateRole = async (uid: string, newRole: UserRole) => {
     await updateDoc(doc(db, "users", uid), { role: newRole });
     toast({ title: "Operational Role Updated" });
+  };
+
+  const handleUpdatePermissions = async (uid: string, perms: Partial<UserPermissions>) => {
+    await updateDoc(doc(db, "users", uid), { permissions: perms });
+    toast({ title: "Module Clearance Synchronized" });
   };
 
   return (
@@ -832,6 +842,7 @@ function AdminCenterView() {
                           </div>
                        </TableCell>
                        <TableCell className="px-8 py-6 text-right space-x-2">
+                          <Button variant="ghost" size="icon" onClick={() => { setEditingUser(u); setIsPermissionDialogOpen(true); }} className="text-slate-400 hover:text-primary rounded-xl transition-colors"><Edit className="w-4 h-4" /></Button>
                           <Button variant="ghost" size="icon" onClick={() => handleDeleteUser(u.id)} className="text-slate-400 hover:text-red-500 rounded-xl transition-colors"><Trash2 className="w-4 h-4" /></Button>
                        </TableCell>
                     </TableRow>
@@ -840,6 +851,34 @@ function AdminCenterView() {
              </TableBody>
           </Table>
        </Card>
+
+       <Dialog open={isPermissionDialogOpen} onOpenChange={setIsPermissionDialogOpen}>
+          <DialogContent className="max-w-md rounded-[2.5rem] p-10 dark:bg-slate-900 dark:border-slate-800">
+             <DialogHeader>
+                <DialogTitle className="text-2xl font-black uppercase tracking-tight dark:text-white">Terminal Authorization</DialogTitle>
+                <DialogDescription className="text-[10px] font-black uppercase tracking-widest text-slate-400">Configuring access for {editingUser?.name}</DialogDescription>
+             </DialogHeader>
+             <div className="space-y-6 py-8">
+                {['showCRM', 'showPOF', 'showAnalytics', 'canAdd', 'canEdit', 'canDelete', 'canViewAllData'].map((perm) => (
+                  <div key={perm} className="flex items-center justify-between p-4 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700">
+                     <Label className="text-[10px] font-black uppercase tracking-widest dark:text-white">{perm.replace(/([A-Z])/g, ' $1')}</Label>
+                     <Switch 
+                       checked={!!(editingUser?.permissions as any)?.[perm]} 
+                       onCheckedChange={(checked) => {
+                         const currentPerms = editingUser?.permissions || { canAdd: false, canEdit: false, canDelete: false, canViewAllData: false, showCRM: true, showPOF: false, showAnalytics: false };
+                         const newPerms = { ...currentPerms, [perm]: checked };
+                         if (editingUser) {
+                           handleUpdatePermissions(editingUser.id, newPerms);
+                           setEditingUser({ ...editingUser, permissions: newPerms });
+                         }
+                       }}
+                     />
+                  </div>
+                ))}
+             </div>
+             <Button onClick={() => setIsPermissionDialogOpen(false)} className="w-full h-14 bg-primary rounded-2xl font-black uppercase tracking-widest text-[10px]">Lock Node Configuration</Button>
+          </DialogContent>
+       </Dialog>
     </div>
   );
 }
@@ -894,7 +933,7 @@ function StudentsHubView() {
 
   const [formStudent, setFormStudent] = useState<Partial<Student>>({ 
     name: "", email: "", country: "", city: "", branch: "Head Office", university: "", course: "", status: "Created", source: "Organic", linkedUserId: "",
-    program: "Msc", startMonth: "September", startYear: "2024", sponsorship: "Self-funded", visaRefusal: "",
+    program: "Msc", startMonth: "September", startYear: "2024", sponsorship: "Self-funded", visaRefusal: "", preferredLocation: "",
     documentsStatus: {
       degreeCertificate: false, academicTranscripts: false, cv: false, englishTest: false, passportDataPage: false, academicReferenceLetter: false, professionalReferenceLetter: false, marriageCertificate: false
     }
@@ -1060,6 +1099,16 @@ function StudentsHubView() {
                               {['Head Office', 'Lagos Office', 'Abuja Office', 'Benin City'].map(b => <SelectItem key={b} value={b}>{b}</SelectItem>)}
                            </SelectContent>
                         </Select>
+                     </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                     <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase text-slate-400">Preferred Country</Label>
+                        <Input className="h-12 rounded-xl dark:bg-slate-950 dark:border-slate-800 dark:text-white" value={formStudent.country} onChange={e => setFormStudent({...formStudent, country: e.target.value})} />
+                     </div>
+                     <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase text-slate-400">Preferred Location</Label>
+                        <Input className="h-12 rounded-xl dark:bg-slate-950 dark:border-slate-800 dark:text-white" value={formStudent.preferredLocation} onChange={e => setFormStudent({...formStudent, preferredLocation: e.target.value})} />
                      </div>
                   </div>
                   <div className="space-y-2">
