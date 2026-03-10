@@ -8,7 +8,8 @@ import {
   Building2,
   Settings,
   ShieldCheck,
-  UserCheck
+  UserCheck,
+  X
 } from "lucide-react";
 import { cn, getInitials } from "@/lib/utils";
 import { auth } from "@/lib/firebase";
@@ -27,7 +28,11 @@ const navItems = [
   { id: "settings", name: "Profile", icon: Settings },
 ];
 
-export function SidebarNav() {
+interface NavContentProps {
+  onClose?: () => void;
+}
+
+export function NavContent({ onClose }: NavContentProps) {
   const { profile, isAdmin, isSuperAdmin, isCounselor, isStudent } = useAuth();
   const { activeTab, setActiveTab } = useTab();
 
@@ -35,10 +40,14 @@ export function SidebarNav() {
     signOut(auth);
   };
 
+  const handleTabChange = (id: string) => {
+    setActiveTab(id);
+    if (onClose) onClose();
+  };
+
   const filteredNavItems = navItems.filter(item => {
     if (isSuperAdmin) return true;
     
-    // Admins should not see Student Hub directly, only via Admissions Oversight
     if (isAdmin && item.id === 'students') return false;
 
     if (isStudent) {
@@ -57,17 +66,24 @@ export function SidebarNav() {
   });
 
   return (
-    <div className="hidden md:flex flex-col h-full bg-sidebar text-sidebar-foreground w-64 fixed left-0 top-0 z-40 border-r border-sidebar-border/30">
-      <div className="p-8 flex items-center gap-3">
-        <div className="w-12 h-12 bg-primary rounded-2xl flex items-center justify-center shadow-lg border border-white/10 transform -rotate-3">
-          <Building2 className="text-secondary w-7 h-7" />
+    <div className="flex flex-col h-full bg-sidebar text-sidebar-foreground">
+      <div className="p-8 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="w-12 h-12 bg-primary rounded-2xl flex items-center justify-center shadow-lg border border-white/10 transform -rotate-3">
+            <Building2 className="text-secondary w-7 h-7" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-black tracking-tighter leading-none">BSIhub</h1>
+            <p className="text-[10px] uppercase font-bold tracking-[0.2em] text-sidebar-foreground/40 mt-1">
+              {isStudent ? 'User Portal' : 'Enterprise'}
+            </p>
+          </div>
         </div>
-        <div>
-          <h1 className="text-2xl font-black tracking-tighter leading-none">BSIhub</h1>
-          <p className="text-[10px] uppercase font-bold tracking-[0.2em] text-sidebar-foreground/40 mt-1">
-            {isStudent ? 'User Portal' : 'Enterprise'}
-          </p>
-        </div>
+        {onClose && (
+          <Button variant="ghost" size="icon" onClick={onClose} className="md:hidden text-sidebar-foreground/60">
+            <X className="w-6 h-6" />
+          </Button>
+        )}
       </div>
 
       <nav className="flex-1 px-4 py-8 space-y-2 overflow-y-auto">
@@ -82,7 +98,7 @@ export function SidebarNav() {
           return (
             <button
               key={item.id}
-              onClick={() => setActiveTab(item.id)}
+              onClick={() => handleTabChange(item.id)}
               className={cn(
                 "w-full flex items-center gap-4 px-4 py-4 rounded-2xl text-xs font-bold transition-all duration-300 group uppercase tracking-widest relative overflow-hidden text-left",
                 isActive 
@@ -118,6 +134,14 @@ export function SidebarNav() {
           Terminate Session
         </Button>
       </div>
+    </div>
+  );
+}
+
+export function SidebarNav() {
+  return (
+    <div className="hidden md:flex flex-col h-full w-64 fixed left-0 top-0 z-40 border-r border-sidebar-border/30">
+      <NavContent />
     </div>
   );
 }

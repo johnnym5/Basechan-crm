@@ -60,7 +60,9 @@ import {
   Eye,
   ChevronDown,
   Loader2,
-  AlertCircle
+  AlertCircle,
+  Menu,
+  MessageSquare
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -120,6 +122,11 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  Sheet,
+  SheetContent,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/context/AuthContext";
 import { useTab } from "@/context/TabContext";
@@ -128,11 +135,13 @@ import { signOut } from "firebase/auth";
 import { format, startOfDay, subDays } from "date-fns";
 import * as XLSX from 'xlsx';
 import POFPage from "./pof/page";
+import { NavContent } from "@/components/dashboard/SidebarNav";
 
 export default function DashboardPage() {
   const { activeTab, setActiveTab } = useTab();
   const { profile, isAdmin, isStudent } = useAuth();
   const [notifications, setNotifications] = useState<any[]>([]);
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -160,16 +169,26 @@ export default function DashboardPage() {
 
   return (
     <div className="relative flex h-screen w-full flex-col overflow-hidden bg-[#F8FAFC] dark:bg-slate-950 font-display transition-colors duration-300">
-      <header className="flex items-center justify-between bg-white dark:bg-slate-900 px-6 py-4 border-b border-slate-200 dark:border-slate-800 shrink-0 sticky top-0 z-10">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" className="md:hidden"><Filter className="w-5 h-5" /></Button>
-          <h1 className="text-xl font-bold tracking-tight text-slate-800 dark:text-white uppercase">
+      <header className="flex items-center justify-between bg-white dark:bg-slate-900 px-4 md:px-6 py-4 border-b border-slate-200 dark:border-slate-800 shrink-0 sticky top-0 z-10">
+        <div className="flex items-center gap-2 md:gap-4">
+          <Sheet open={isMobileNavOpen} onOpenChange={setIsMobileNavOpen}>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon" className="md:hidden">
+                <Menu className="w-5 h-5 text-slate-600 dark:text-slate-300" />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="p-0 w-64 bg-sidebar border-none">
+              <NavContent onClose={() => setIsMobileNavOpen(false)} />
+            </SheetContent>
+          </Sheet>
+          
+          <h1 className="text-sm md:text-xl font-bold tracking-tight text-slate-800 dark:text-white uppercase truncate max-w-[150px] md:max-w-none">
             {activeTab === 'overview' ? (isStudent ? 'My Hub' : 'Admissions Oversight') : activeTab.toUpperCase().replace('STUDENTS', 'STUDENT HUB').replace('COUNSELORS', 'ADMISSIONS OVERSIGHT').replace('ADMIN', 'ADMIN CENTER')}
           </h1>
         </div>
         
-        <div className="flex items-center gap-4">
-          <Button size="sm" className="bg-primary text-white text-[10px] font-bold uppercase tracking-widest px-6 h-10 rounded-lg">System Status</Button>
+        <div className="flex items-center gap-2 md:gap-4">
+          <Button size="sm" className="hidden sm:flex bg-primary text-white text-[10px] font-bold uppercase tracking-widest px-6 h-10 rounded-lg">System Status</Button>
           
           <Popover>
             <PopoverTrigger asChild>
@@ -204,8 +223,8 @@ export default function DashboardPage() {
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="flex items-center gap-3 hover:bg-slate-50 dark:hover:bg-slate-800 p-1 pr-3 rounded-full transition-colors">
-                <div className="h-10 w-10 rounded-full bg-secondary flex items-center justify-center text-primary font-bold shadow-sm border border-white/20">
+              <button className="flex items-center gap-3 hover:bg-slate-50 dark:hover:bg-slate-800 p-1 rounded-full transition-colors">
+                <div className="h-9 w-9 md:h-10 md:w-10 rounded-full bg-secondary flex items-center justify-center text-primary font-bold shadow-sm border border-white/20">
                   {getInitials(profile?.name || 'U')}
                 </div>
                 <div className="hidden lg:block text-left">
@@ -223,7 +242,7 @@ export default function DashboardPage() {
         </div>
       </header>
 
-      <main className="flex-1 overflow-y-auto scrollbar-hide pb-24 md:pb-8 p-6 bg-[#F8FAFC] dark:bg-slate-950 transition-colors duration-300">
+      <main className="flex-1 overflow-y-auto scrollbar-hide pb-24 md:pb-8 p-4 md:p-6 bg-[#F8FAFC] dark:bg-slate-950 transition-colors duration-300">
         <div className="max-w-7xl mx-auto w-full">
           {activeTab === "overview" && (isStudent ? <MyHubView /> : <OverviewView />)}
           {activeTab === "students" && !isAdmin && <StudentsHubView />}
@@ -260,10 +279,10 @@ function OverviewView() {
 
     students.forEach(s => {
       if (s.city && s.city in counts.city) counts.city[s.city as keyof typeof counts.city]++;
-      if (s.country === 'United Kingdom') counts.dest.UK++;
+      if (s.country === 'United Kingdom' || s.country === 'UK') counts.dest.UK++;
       else if (s.country === 'Canada') counts.dest.Canada++;
       else if (s.country === 'Australia') counts.dest.Australia++;
-      else if (s.country === 'USA') counts.dest.USA++;
+      else if (s.country === 'USA' || s.country === 'United States') counts.dest.USA++;
 
       if (s.branch && s.branch in counts.branch) counts.branch[s.branch as keyof typeof counts.branch]++;
       
@@ -290,8 +309,8 @@ function OverviewView() {
   }, [students]);
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-500">
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+    <div className="space-y-6 md:space-y-8 animate-in fade-in duration-500">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
            <InsightCard 
              title="Geographic Hubs" 
              icon={<MapPin className="w-4 h-4 text-amber-500" />}
@@ -334,10 +353,10 @@ function OverviewView() {
            />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <Card className="lg:col-span-2 rounded-[2.5rem] border-none shadow-xl bg-white dark:bg-slate-900 p-8">
-           <h4 className="text-sm font-bold text-slate-700 dark:text-slate-200 mb-8 uppercase tracking-widest">Lead Generation Flow</h4>
-           <div className="h-[300px] w-full">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">
+        <Card className="lg:col-span-2 rounded-[1.5rem] md:rounded-[2.5rem] border-none shadow-xl bg-white dark:bg-slate-900 p-6 md:p-8">
+           <h4 className="text-sm font-bold text-slate-700 dark:text-slate-200 mb-6 md:mb-8 uppercase tracking-widest">Lead Generation Flow</h4>
+           <div className="h-[250px] md:h-[300px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                  <AreaChart data={trendData}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" className="dark:stroke-slate-800" />
@@ -356,8 +375,8 @@ function OverviewView() {
            </div>
         </Card>
 
-        <Card className="rounded-[2.5rem] border-none shadow-xl bg-white dark:bg-slate-900 p-8">
-           <h4 className="text-sm font-bold text-slate-700 dark:text-slate-200 mb-8 uppercase tracking-widest">Conversion Funnel</h4>
+        <Card className="rounded-[1.5rem] md:rounded-[2.5rem] border-none shadow-xl bg-white dark:bg-slate-900 p-6 md:p-8">
+           <h4 className="text-sm font-bold text-slate-700 dark:text-slate-200 mb-6 md:mb-8 uppercase tracking-widest">Conversion Funnel</h4>
            <StatusFunnel metrics={metrics.status} />
         </Card>
       </div>
@@ -367,18 +386,18 @@ function OverviewView() {
 
 function InsightCard({ title, icon, data }: { title: string, icon: React.ReactNode, data: any[] }) {
   return (
-    <Card className="rounded-[2rem] border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm hover:shadow-xl transition-all duration-300">
-       <div className="flex items-center justify-between mb-4 pb-4 border-b border-slate-50 dark:border-slate-800">
+    <Card className="rounded-[1.5rem] md:rounded-[2rem] border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 md:p-6 shadow-sm hover:shadow-xl transition-all duration-300">
+       <div className="flex items-center justify-between mb-3 md:mb-4 pb-3 md:pb-4 border-b border-slate-50 dark:border-slate-800">
           <div className="flex items-center gap-2">
              <div className="p-2 bg-slate-50 dark:bg-slate-800 rounded-lg">{icon}</div>
-             <h3 className="text-[11px] font-black text-slate-800 dark:text-slate-200 uppercase tracking-widest">{title}</h3>
+             <h3 className="text-[10px] md:text-[11px] font-black text-slate-800 dark:text-slate-200 uppercase tracking-widest">{title}</h3>
           </div>
        </div>
-       <div className="grid grid-cols-2 gap-y-4">
+       <div className="grid grid-cols-2 gap-y-3 md:gap-y-4">
           {data.map((item, i) => (
             <div key={i} className="space-y-1">
-               <p className="text-[9px] text-slate-400 font-black uppercase tracking-tighter truncate">{item.label}</p>
-               <span className="text-lg font-black text-slate-900 dark:text-white">{item.value}</span>
+               <p className="text-[8px] md:text-[9px] text-slate-400 font-black uppercase tracking-tighter truncate">{item.label}</p>
+               <span className="text-base md:text-lg font-black text-slate-900 dark:text-white">{item.value}</span>
             </div>
           ))}
        </div>
@@ -395,7 +414,7 @@ function StatusFunnel({ metrics }: { metrics: any }) {
   const max = Math.max(...stages.map(s => s.value)) || 1;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 md:space-y-8">
        {stages.map((stage, i) => (
          <div key={stage.label} className="space-y-2">
             <div className="flex justify-between items-center px-1">
@@ -462,8 +481,8 @@ function InstitutionalHubView() {
         const ws = workbook.Sheets[sheetName];
         const data = XLSX.utils.sheet_to_json(ws, { range: 1 }) as any[];
         const programmes: SchoolProgramme[] = data.map(row => ({
-          name: row['COURSE'] || 'Unknown Course',
-          requirement: row['ENTRY REQUIREMENT'] || 'N/A',
+          name: String(row['COURSE'] || 'Unknown Course'),
+          requirement: String(row['ENTRY REQUIREMENT'] || 'N/A'),
           tuition: String(row['TUITION'] || ''),
           status: 'Available'
         })).filter(p => p.name !== 'Unknown Course');
@@ -520,29 +539,29 @@ function InstitutionalHubView() {
   };
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-500">
-      <div className="flex justify-between items-center">
+    <div className="space-y-6 md:space-y-8 animate-in fade-in duration-500">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h2 className="text-3xl font-black text-slate-900 dark:text-white uppercase tracking-tight">Institutional Records</h2>
+          <h2 className="text-2xl md:text-3xl font-black text-slate-900 dark:text-white uppercase tracking-tight">Institutional Records</h2>
           <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Placement intelligence and academic catalogs</p>
         </div>
-        <Button onClick={() => { setEditingSchool({ name: "", country: "", intakeStatus: "Open", programmes: [] }); setIsSchoolDialogOpen(true); }} className="h-12 px-8 rounded-xl bg-primary text-white font-black uppercase text-[10px] tracking-widest shadow-xl shadow-primary/20">
+        <Button onClick={() => { setEditingSchool({ name: "", country: "", intakeStatus: "Open", programmes: [] }); setIsSchoolDialogOpen(true); }} className="w-full md:w-auto h-12 px-8 rounded-xl bg-primary text-white font-black uppercase text-[10px] tracking-widest shadow-xl shadow-primary/20">
           <Plus className="w-4 h-4 mr-2" /> Profile New Institution
         </Button>
       </div>
 
-      <section className="bg-white dark:bg-slate-900 p-10 rounded-[3rem] border border-slate-100 dark:border-slate-800 shadow-xl relative overflow-hidden">
+      <section className="bg-white dark:bg-slate-900 p-6 md:p-10 rounded-[1.5rem] md:rounded-[3rem] border border-slate-100 dark:border-slate-800 shadow-xl relative overflow-hidden">
         <div className="absolute -top-12 -right-12 w-48 h-48 bg-primary/5 rounded-full blur-3xl"></div>
         <div className="relative z-10 space-y-6">
           <div className="flex items-center gap-4">
-             <div className="p-3 bg-primary rounded-2xl shadow-lg shadow-primary/20"><FileSpreadsheet className="w-8 h-8 text-white" /></div>
+             <div className="p-3 bg-primary rounded-2xl shadow-lg shadow-primary/20"><FileSpreadsheet className="w-6 h-6 md:w-8 md:h-8 text-white" /></div>
              <div>
-                <h2 className="text-2xl font-black text-slate-900 dark:text-white uppercase tracking-tight">Institutional Scanner</h2>
+                <h2 className="text-xl md:text-2xl font-black text-slate-900 dark:text-white uppercase tracking-tight">Institutional Scanner</h2>
                 <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Deep workbook scan (Skips Row 1 | Row 2 Headers)</p>
              </div>
           </div>
-          <div className="p-12 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-[2.5rem] bg-slate-50/50 dark:bg-slate-950/50 flex flex-col items-center justify-center text-center space-y-4 transition-all hover:border-primary/50 group relative">
-             <div className="w-20 h-20 rounded-full bg-white dark:bg-slate-900 shadow-xl flex items-center justify-center text-slate-400 group-hover:scale-110 transition-transform"><Upload className="w-10 h-10" /></div>
+          <div className="p-8 md:p-12 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-[1.5rem] md:rounded-[2.5rem] bg-slate-50/50 dark:bg-slate-950/50 flex flex-col items-center justify-center text-center space-y-4 transition-all hover:border-primary/50 group relative">
+             <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-white dark:bg-slate-900 shadow-xl flex items-center justify-center text-slate-400 group-hover:scale-110 transition-transform"><Upload className="w-8 h-8 md:w-10 md:h-10" /></div>
              <div className="space-y-1">
                 <p className="text-sm font-black text-slate-900 dark:text-white">Inject Academic Workbook</p>
                 <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest italic">Scanning: Row 1 void | Row 2 Titles</p>
@@ -553,19 +572,19 @@ function InstitutionalHubView() {
       </section>
 
       {workbook && (
-        <Card className="rounded-[3rem] border-none shadow-2xl bg-white dark:bg-slate-900 overflow-hidden animate-in slide-in-from-bottom-8">
-           <CardHeader className="p-10 border-b border-slate-50 dark:border-slate-800 flex flex-row items-center justify-between">
-              <div>
+        <Card className="rounded-[1.5rem] md:rounded-[3rem] border-none shadow-2xl bg-white dark:bg-slate-900 overflow-hidden animate-in slide-in-from-bottom-8">
+           <CardHeader className="p-6 md:p-10 border-b border-slate-50 dark:border-slate-800 flex flex-col md:flex-row items-center justify-between gap-4">
+              <div className="text-center md:text-left">
                  <CardTitle className="text-xl font-black uppercase dark:text-white">Scan Preview</CardTitle>
                  <CardDescription className="text-[10px] font-bold uppercase text-slate-400">{sheets.length} Instititutional sheets detected</CardDescription>
               </div>
               <Select value={selectedSheet} onValueChange={(v) => { setSelectedSheet(v); parseInstitutionalSheet(workbook, v); }}>
-                 <SelectTrigger className="w-64 h-12 rounded-xl dark:bg-slate-950 dark:border-slate-800"><SelectValue /></SelectTrigger>
+                 <SelectTrigger className="w-full md:w-64 h-12 rounded-xl dark:bg-slate-950 dark:border-slate-800"><SelectValue /></SelectTrigger>
                  <SelectContent className="dark:bg-slate-900 dark:border-slate-800">{sheets.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
               </Select>
            </CardHeader>
-           <CardContent className="p-10">
-              <div className="rounded-[2rem] border border-slate-100 dark:border-slate-800 overflow-hidden">
+           <CardContent className="p-0 md:p-10">
+              <div className="rounded-none md:rounded-[2rem] border-none md:border border-slate-100 dark:border-slate-800 overflow-hidden">
                  <Table>
                     <TableHeader className="bg-slate-50 dark:bg-slate-800">
                        <TableRow>
@@ -586,9 +605,9 @@ function InstitutionalHubView() {
                  </Table>
               </div>
            </CardContent>
-           <CardFooter className="p-10 bg-slate-50/50 dark:bg-slate-800/50 flex justify-end gap-4">
-              <Button variant="ghost" onClick={() => setWorkbook(null)} className="dark:text-white">Discard Scan</Button>
-              <Button onClick={handleImportInstitutional} disabled={processing} className="h-14 px-10 rounded-2xl bg-primary text-white font-black uppercase tracking-widest text-[10px] shadow-xl shadow-primary/20">
+           <CardFooter className="p-6 md:p-10 bg-slate-50/50 dark:bg-slate-800/50 flex flex-col md:flex-row justify-end gap-4">
+              <Button variant="ghost" onClick={() => setWorkbook(null)} className="w-full md:w-auto dark:text-white">Discard Scan</Button>
+              <Button onClick={handleImportInstitutional} disabled={processing} className="w-full md:w-auto h-14 px-10 rounded-2xl bg-primary text-white font-black uppercase tracking-widest text-[10px] shadow-xl shadow-primary/20">
                  {processing ? <Loader2 className="w-5 h-5 animate-spin" /> : <Database className="w-5 h-5 mr-2" />}
                  Deploy Institutional Intelligence
               </Button>
@@ -596,20 +615,20 @@ function InstitutionalHubView() {
         </Card>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
          {schools.map(s => (
-           <Card key={s.id} className="rounded-[2.5rem] border-none shadow-xl bg-white dark:bg-slate-900 p-8 space-y-6 group hover:shadow-2xl transition-all">
+           <Card key={s.id} className="rounded-[1.5rem] md:rounded-[2.5rem] border-none shadow-xl bg-white dark:bg-slate-900 p-6 md:p-8 space-y-6 group hover:shadow-2xl transition-all">
               <div className="flex justify-between items-start">
                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center"><School className="text-primary w-6 h-6" /></div>
-                    <div>
-                       <h4 className="text-sm font-black uppercase text-slate-900 dark:text-white">{s.name}</h4>
-                       <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{s.country} | {s.intakeStatus}</p>
+                    <div className="w-10 h-10 md:w-12 md:h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center"><School className="text-primary w-5 h-5 md:w-6 md:h-6" /></div>
+                    <div className="overflow-hidden">
+                       <h4 className="text-sm font-black uppercase text-slate-900 dark:text-white truncate">{s.name}</h4>
+                       <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest truncate">{s.country} | {s.intakeStatus}</p>
                     </div>
                  </div>
                  <div className="flex gap-1">
-                    <Button variant="ghost" size="icon" onClick={() => { setEditingSchool({...s}); setIsSchoolDialogOpen(true); }} className="text-slate-300 hover:text-primary rounded-xl"><Edit className="w-4 h-4" /></Button>
-                    <Button variant="ghost" size="icon" onClick={() => deleteSchool(s.id)} className="text-slate-300 hover:text-red-500 rounded-xl"><Trash2 className="w-4 h-4" /></Button>
+                    <Button variant="ghost" size="icon" onClick={() => { setEditingSchool({...s}); setIsSchoolDialogOpen(true); }} className="text-slate-300 hover:text-primary rounded-xl h-8 w-8"><Edit className="w-3.5 h-3.5" /></Button>
+                    <Button variant="ghost" size="icon" onClick={() => deleteSchool(s.id)} className="text-slate-300 hover:text-red-500 rounded-xl h-8 w-8"><Trash2 className="w-3.5 h-3.5" /></Button>
                  </div>
               </div>
               <div className="space-y-4">
@@ -619,12 +638,12 @@ function InstitutionalHubView() {
                  </div>
                  <div className="max-h-48 overflow-y-auto space-y-2 pr-2">
                     {s.programmes.slice(0, 5).map((p, i) => (
-                      <div key={i} className="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl flex justify-between items-center">
-                         <div className="overflow-hidden">
-                           <p className="text-[10px] font-bold text-slate-800 dark:text-slate-200 truncate w-32">{p.name}</p>
-                           <p className="text-[8px] text-slate-400 truncate w-32">{p.tuition}</p>
+                      <div key={i} className="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl flex justify-between items-center gap-2">
+                         <div className="overflow-hidden flex-1">
+                           <p className="text-[10px] font-bold text-slate-800 dark:text-slate-200 truncate">{p.name}</p>
+                           <p className="text-[8px] text-slate-400 truncate">{p.tuition}</p>
                          </div>
-                         <Badge className="text-[7px] py-0 px-1 bg-secondary text-primary border-none">{p.status}</Badge>
+                         <Badge className="text-[7px] py-0 px-1 bg-secondary text-primary border-none whitespace-nowrap">{p.status}</Badge>
                       </div>
                     ))}
                     {s.programmes.length > 5 && <p className="text-[9px] text-center text-slate-400 italic">+{s.programmes.length - 5} more entries</p>}
@@ -635,13 +654,13 @@ function InstitutionalHubView() {
       </div>
 
       <Dialog open={isSchoolDialogOpen} onOpenChange={setIsSchoolDialogOpen}>
-         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[3rem] p-10 dark:bg-slate-900 dark:border-slate-800">
+         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2rem] md:rounded-[3rem] p-6 md:p-10 dark:bg-slate-900 dark:border-slate-800">
             <DialogHeader>
-               <DialogTitle className="text-2xl font-black uppercase tracking-tight dark:text-white">{editingSchool?.id ? 'Adjust Institutional Profile' : 'Configure New Institution'}</DialogTitle>
+               <DialogTitle className="text-xl md:text-2xl font-black uppercase tracking-tight dark:text-white">{editingSchool?.id ? 'Adjust Institutional Profile' : 'Configure New Institution'}</DialogTitle>
                <DialogDescription className="text-[10px] font-black uppercase tracking-widest text-slate-400">Authorized placement destination configuration</DialogDescription>
             </DialogHeader>
-            <div className="space-y-8 py-8">
-               <div className="grid grid-cols-2 gap-6">
+            <div className="space-y-6 md:space-y-8 py-4 md:py-8">
+               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
                   <div className="space-y-2">
                      <Label className="text-[10px] font-black uppercase text-slate-400">Institutional Name</Label>
                      <Input className="h-12 rounded-xl dark:bg-slate-950 dark:border-slate-800 dark:text-white" value={editingSchool?.name || ""} onChange={e => setEditingSchool({...editingSchool!, name: e.target.value})} />
@@ -672,13 +691,13 @@ function InstitutionalHubView() {
                   </div>
                   <div className="space-y-4">
                      {editingSchool?.programmes?.map((p, idx) => (
-                        <div key={idx} className="p-6 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 space-y-4 relative group/p">
+                        <div key={idx} className="p-4 md:p-6 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 space-y-4 relative group/p">
                            <Button variant="ghost" size="icon" onClick={() => {
                              const newList = [...editingSchool.programmes!];
                              newList.splice(idx, 1);
                              setEditingSchool({...editingSchool, programmes: newList});
-                           }} className="absolute top-2 right-2 opacity-0 group-hover/p:opacity-100 text-red-500 rounded-lg"><X className="w-4 h-4" /></Button>
-                           <div className="grid grid-cols-2 gap-4">
+                           }} className="absolute top-2 right-2 text-red-500 rounded-lg h-8 w-8"><X className="w-4 h-4" /></Button>
+                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                               <div className="space-y-1">
                                  <Label className="text-[8px] font-black uppercase text-slate-400">Programme Title</Label>
                                  <Input className="h-9 text-xs dark:bg-slate-950" value={p.name || ""} onChange={e => {
@@ -703,7 +722,7 @@ function InstitutionalHubView() {
                                  </Select>
                               </div>
                            </div>
-                           <div className="grid grid-cols-2 gap-4">
+                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                               <div className="space-y-1">
                                  <Label className="text-[8px] font-black uppercase text-slate-400">Entry Requirement</Label>
                                  <Input className="h-9 text-xs dark:bg-slate-950" value={p.requirement || ""} onChange={e => {
@@ -767,38 +786,38 @@ function AdmissionsOversightView() {
   };
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-500">
-       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+    <div className="space-y-6 md:space-y-8 animate-in fade-in duration-500">
+       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
           {counselors.map(c => {
             const assignedLeads = allStudents.filter(s => s.counselorId === c.uid);
             return (
-              <Card key={c.id} className="rounded-[2.5rem] border-none shadow-xl bg-white dark:bg-slate-900 overflow-hidden group hover:shadow-2xl transition-all duration-500">
-                 <div className="p-8 space-y-6">
+              <Card key={c.id} className="rounded-[1.5rem] md:rounded-[2.5rem] border-none shadow-xl bg-white dark:bg-slate-900 overflow-hidden group hover:shadow-2xl transition-all duration-500">
+                 <div className="p-6 md:p-8 space-y-6">
                     <div className="flex items-center gap-4">
-                       <div className="w-16 h-16 rounded-[1.5rem] bg-primary/10 text-primary flex items-center justify-center font-black text-xl shadow-inner">
+                       <div className="w-12 h-12 md:w-16 md:h-16 rounded-2xl bg-primary/10 text-primary flex items-center justify-center font-black text-lg md:text-xl shadow-inner">
                           {getInitials(c.name)}
                        </div>
                        <div>
-                          <h4 className="text-lg font-black text-slate-900 dark:text-white uppercase tracking-tight leading-none mb-1">{c.name}</h4>
+                          <h4 className="text-base md:text-lg font-black text-slate-900 dark:text-white uppercase tracking-tight leading-none mb-1">{c.name}</h4>
                           <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Intake Command</p>
                        </div>
                     </div>
                     <div className="grid grid-cols-2 gap-4">
-                       <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700">
+                       <div className="p-3 md:p-4 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 text-center md:text-left">
                           <p className="text-[9px] font-black uppercase text-slate-400 mb-1">Active Leads</p>
-                          <span className="text-xl font-black text-slate-900 dark:text-white">{assignedLeads.length}</span>
+                          <span className="text-lg md:text-xl font-black text-slate-900 dark:text-white">{assignedLeads.length}</span>
                        </div>
-                       <div className="p-4 rounded-2xl bg-primary/5 border border-primary/10">
+                       <div className="p-3 md:p-4 rounded-2xl bg-primary/5 border border-primary/10 text-center md:text-left">
                           <p className="text-[9px] font-black uppercase text-primary mb-1">Converted</p>
-                          <span className="text-xl font-black text-primary">{assignedLeads.filter(s => s.status === 'Converted').length}</span>
+                          <span className="text-lg md:text-xl font-black text-primary">{assignedLeads.filter(s => s.status === 'Converted').length}</span>
                        </div>
                     </div>
                     
                     <div className="flex gap-2">
                       <Popover>
                          <PopoverTrigger asChild>
-                            <Button variant="outline" className="flex-1 h-12 rounded-xl text-[10px] font-black uppercase tracking-widest border-slate-200 dark:border-slate-800 group-hover:border-primary group-hover:bg-primary/5 dark:text-white">
-                               Manage Portfolio <ChevronDown className="ml-2 w-4 h-4" />
+                            <Button variant="outline" className="flex-1 h-12 rounded-xl text-[9px] md:text-[10px] font-black uppercase tracking-widest border-slate-200 dark:border-slate-800 dark:text-white">
+                               Manage <ChevronDown className="ml-1 md:ml-2 w-3 h-3 md:w-4 md:h-4" />
                             </Button>
                          </PopoverTrigger>
                          <PopoverContent className="w-72 p-0 rounded-2xl overflow-hidden shadow-2xl dark:bg-slate-900 dark:border-slate-800">
@@ -809,11 +828,11 @@ function AdmissionsOversightView() {
                                ) : (
                                  assignedLeads.map(s => (
                                    <div key={s.id} className="p-4 border-b border-slate-50 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex justify-between items-center group/lead">
-                                      <div>
-                                        <p className="text-xs font-black text-slate-900 dark:text-white">{s.name}</p>
-                                        <p className="text-[9px] text-slate-400 font-bold uppercase">{s.university || 'No Target'}</p>
+                                      <div className="overflow-hidden flex-1 mr-2">
+                                        <p className="text-xs font-black text-slate-900 dark:text-white truncate">{s.name}</p>
+                                        <p className="text-[9px] text-slate-400 font-bold uppercase truncate">{s.university || 'No Target'}</p>
                                       </div>
-                                      <div className="flex gap-1 opacity-0 group-hover/lead:opacity-100">
+                                      <div className="flex gap-1">
                                         <Button variant="ghost" size="icon" onClick={() => { setSelectedStudent(s); setIsDetailOpen(true); }} className="h-8 w-8 rounded-lg"><Eye className="w-3 h-3" /></Button>
                                         <Button variant="ghost" size="icon" onClick={() => { setSelectedStudent(s); setIsEditOpen(true); }} className="h-8 w-8 rounded-lg text-primary"><Edit className="w-3 h-3" /></Button>
                                         <Button variant="ghost" size="icon" onClick={() => handleDeassign(s.id)} className="h-8 w-8 rounded-lg text-red-500"><X className="w-3 h-3" /></Button>
@@ -824,7 +843,7 @@ function AdmissionsOversightView() {
                             </ScrollArea>
                          </PopoverContent>
                       </Popover>
-                      <Button onClick={() => { setActiveCounselor(c); setIsAssignDialogOpen(true); }} size="icon" className="h-12 w-12 rounded-xl bg-slate-950 dark:bg-slate-800 text-white"><UserPlus className="w-5 h-5" /></Button>
+                      <Button onClick={() => { setActiveCounselor(c); setIsAssignDialogOpen(true); }} size="icon" className="h-12 w-12 rounded-xl bg-slate-950 dark:bg-slate-800 text-white shrink-0"><UserPlus className="w-5 h-5" /></Button>
                     </div>
                  </div>
               </Card>
@@ -833,7 +852,7 @@ function AdmissionsOversightView() {
        </div>
 
        <Dialog open={isAssignDialogOpen} onOpenChange={setIsAssignDialogOpen}>
-          <DialogContent className="max-w-md rounded-[2.5rem] p-10 dark:bg-slate-900 dark:border-slate-800">
+          <DialogContent className="max-w-md rounded-[2rem] p-6 md:p-10 dark:bg-slate-900 dark:border-slate-800">
             <DialogHeader>
               <DialogTitle className="text-xl font-black uppercase tracking-tight dark:text-white">Portfolio Steering</DialogTitle>
               <DialogDescription className="text-[10px] font-bold uppercase text-slate-400">Assign unassigned students to {activeCounselor?.name}</DialogDescription>
@@ -844,12 +863,12 @@ function AdmissionsOversightView() {
                   <p className="text-center py-8 text-xs italic text-slate-400 uppercase font-bold">No unassigned students detected.</p>
                 ) : (
                   allStudents.filter(s => !s.counselorId).map(s => (
-                    <div key={s.id} className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 flex justify-between items-center">
-                      <div>
-                        <p className="text-xs font-black dark:text-white">{s.name}</p>
-                        <p className="text-[10px] text-slate-400">{s.email}</p>
+                    <div key={s.id} className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 flex justify-between items-center gap-4">
+                      <div className="overflow-hidden flex-1">
+                        <p className="text-xs font-black dark:text-white truncate">{s.name}</p>
+                        <p className="text-[10px] text-slate-400 truncate">{s.email}</p>
                       </div>
-                      <Button onClick={() => handleAssign(s.id, activeCounselor!)} size="sm" className="h-8 rounded-lg text-[9px] font-black uppercase">Assign</Button>
+                      <Button onClick={() => handleAssign(s.id, activeCounselor!)} size="sm" className="h-8 rounded-lg text-[9px] font-black uppercase shrink-0">Assign</Button>
                     </div>
                   ))
                 )}
@@ -859,9 +878,9 @@ function AdmissionsOversightView() {
        </Dialog>
 
        <Dialog open={isDetailOpen} onOpenChange={setIsDetailOpen}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[3rem] p-10 dark:bg-slate-900 dark:border-slate-800">
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2rem] md:rounded-[3rem] p-6 md:p-10 dark:bg-slate-900 dark:border-slate-800">
           <DialogHeader>
-            <DialogTitle className="text-2xl font-black uppercase tracking-tight dark:text-white">Dossier Audit</DialogTitle>
+            <DialogTitle className="text-xl md:text-2xl font-black uppercase tracking-tight dark:text-white">Dossier Audit</DialogTitle>
             <DialogDescription className="text-[10px] font-black uppercase tracking-widest text-slate-400">Authorized administrative view of recruitment entry</DialogDescription>
           </DialogHeader>
           {selectedStudent && <StudentDossierContent student={selectedStudent} />}
@@ -872,9 +891,9 @@ function AdmissionsOversightView() {
       </Dialog>
 
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[3rem] p-10 dark:bg-slate-900 dark:border-slate-800">
+         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2rem] md:rounded-[3rem] p-6 md:p-10 dark:bg-slate-900 dark:border-slate-800">
             <DialogHeader>
-               <DialogTitle className="text-2xl font-black uppercase tracking-tight dark:text-white">Modify recruitment Entry</DialogTitle>
+               <DialogTitle className="text-xl md:text-2xl font-black uppercase tracking-tight dark:text-white">Modify recruitment Entry</DialogTitle>
                <DialogDescription className="text-[10px] font-black uppercase tracking-widest text-slate-400">Authorized application parameter adjustment</DialogDescription>
             </DialogHeader>
             {selectedStudent && (
@@ -941,96 +960,100 @@ function AdminCenterView() {
   };
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-500">
+    <div className="space-y-6 md:space-y-8 animate-in fade-in duration-500">
        <Tabs defaultValue="personnel" className="w-full">
-         <TabsList className="bg-slate-100 dark:bg-slate-900 p-1 rounded-2xl mb-8">
-           <TabsTrigger value="personnel" className="rounded-xl px-8 uppercase font-black text-[10px]">Staff Profiles</TabsTrigger>
-           <TabsTrigger value="institutions" className="rounded-xl px-8 uppercase font-black text-[10px]">Institutional Records</TabsTrigger>
-         </TabsList>
+         <ScrollArea className="w-full pb-4">
+           <TabsList className="bg-slate-100 dark:bg-slate-900 p-1 rounded-2xl mb-6 inline-flex w-auto min-w-full">
+             <TabsTrigger value="personnel" className="rounded-xl px-6 md:px-8 uppercase font-black text-[9px] md:text-[10px] flex-1">Staff Profiles</TabsTrigger>
+             <TabsTrigger value="institutions" className="rounded-xl px-6 md:px-8 uppercase font-black text-[9px] md:text-[10px] flex-1">Institutional Records</TabsTrigger>
+           </TabsList>
+         </ScrollArea>
          
-         <TabsContent value="personnel" className="space-y-8">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-              <button onClick={() => setFilterType('all')} className={cn("p-6 rounded-[2rem] bg-white dark:bg-slate-900 border text-left transition-all", filterType === 'all' ? "border-primary shadow-xl" : "border-slate-100 dark:border-slate-800 hover:shadow-lg")}>
-                  <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-1">Total Directory</p>
-                  <p className="text-3xl font-black text-slate-900 dark:text-white">{metrics.total}</p>
+         <TabsContent value="personnel" className="space-y-6 md:space-y-8">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+              <button onClick={() => setFilterType('all')} className={cn("p-4 md:p-6 rounded-2xl md:rounded-[2rem] bg-white dark:bg-slate-900 border text-left transition-all", filterType === 'all' ? "border-primary shadow-xl" : "border-slate-100 dark:border-slate-800 hover:shadow-lg")}>
+                  <p className="text-[8px] md:text-[10px] font-black uppercase text-slate-400 tracking-widest mb-1">Total</p>
+                  <p className="text-xl md:text-3xl font-black text-slate-900 dark:text-white">{metrics.total}</p>
               </button>
-              <button onClick={() => setFilterType('online')} className={cn("p-6 rounded-[2rem] bg-white dark:bg-slate-900 border text-left transition-all", filterType === 'online' ? "border-emerald-500 shadow-xl" : "border-slate-100 dark:border-slate-800 hover:shadow-lg")}>
-                  <p className="text-[10px] font-black uppercase text-emerald-500 tracking-widest mb-1">Authorized Portals</p>
+              <button onClick={() => setFilterType('online')} className={cn("p-4 md:p-6 rounded-2xl md:rounded-[2rem] bg-white dark:bg-slate-900 border text-left transition-all", filterType === 'online' ? "border-emerald-500 shadow-xl" : "border-slate-100 dark:border-slate-800 hover:shadow-lg")}>
+                  <p className="text-[8px] md:text-[10px] font-black uppercase text-emerald-500 tracking-widest mb-1">Active</p>
                   <div className="flex items-center gap-2">
-                    <p className="text-3xl font-black text-slate-900 dark:text-white">{metrics.online}</p>
-                    <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
+                    <p className="text-xl md:text-3xl font-black text-slate-900 dark:text-white">{metrics.online}</p>
+                    <div className="w-1.5 h-1.5 md:w-2 md:h-2 rounded-full bg-emerald-500 animate-pulse"></div>
                   </div>
               </button>
-              <button onClick={() => setFilterType('counselor')} className={cn("p-6 rounded-[2rem] bg-white dark:bg-slate-900 border text-left transition-all", filterType === 'counselor' ? "border-blue-500 shadow-xl" : "border-slate-100 dark:border-slate-800 hover:shadow-lg")}>
-                  <p className="text-[10px] font-black uppercase text-blue-500 tracking-widest mb-1">Counselor Hub</p>
-                  <p className="text-3xl font-black text-slate-900 dark:text-white">{metrics.counselors}</p>
+              <button onClick={() => setFilterType('counselor')} className={cn("p-4 md:p-6 rounded-2xl md:rounded-[2rem] bg-white dark:bg-slate-900 border text-left transition-all", filterType === 'counselor' ? "border-blue-500 shadow-xl" : "border-slate-100 dark:border-slate-800 hover:shadow-lg")}>
+                  <p className="text-[8px] md:text-[10px] font-black uppercase text-blue-500 tracking-widest mb-1">Counselors</p>
+                  <p className="text-xl md:text-3xl font-black text-slate-900 dark:text-white">{metrics.counselors}</p>
               </button>
-              <button onClick={() => setFilterType('student')} className={cn("p-6 rounded-[2rem] bg-white dark:bg-slate-900 border text-left transition-all", filterType === 'student' ? "border-amber-500 shadow-xl" : "border-slate-100 dark:border-slate-800 hover:shadow-lg")}>
-                  <p className="text-[10px] font-black uppercase text-amber-500 tracking-widest mb-1">Student Access</p>
-                  <p className="text-3xl font-black text-slate-900 dark:text-white">{metrics.students}</p>
+              <button onClick={() => setFilterType('student')} className={cn("p-4 md:p-6 rounded-2xl md:rounded-[2rem] bg-white dark:bg-slate-900 border text-left transition-all", filterType === 'student' ? "border-amber-500 shadow-xl" : "border-slate-100 dark:border-slate-800 hover:shadow-lg")}>
+                  <p className="text-[8px] md:text-[10px] font-black uppercase text-amber-500 tracking-widest mb-1">Students</p>
+                  <p className="text-xl md:text-3xl font-black text-slate-900 dark:text-white">{metrics.students}</p>
               </button>
             </div>
 
-            <div className="flex justify-between items-center bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-100 dark:border-slate-800">
-              <div className="relative w-96">
+            <div className="flex flex-col md:flex-row justify-between items-center bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-100 dark:border-slate-800 gap-4">
+              <div className="relative w-full md:w-96">
                   <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                  <Input placeholder="Search staff directory..." className="h-12 pl-12 rounded-xl bg-slate-50 dark:bg-slate-950 border-none" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
+                  <Input placeholder="Search staff directory..." className="h-12 pl-12 rounded-xl bg-slate-50 dark:bg-slate-950 border-none w-full" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
               </div>
             </div>
 
-            <Card className="rounded-[2.5rem] border-none shadow-xl bg-white dark:bg-slate-900 overflow-hidden">
-              <Table>
-                  <TableHeader className="bg-slate-50 dark:bg-slate-800">
-                    <TableRow>
-                        <TableHead className="px-8 py-5 text-[10px] font-black uppercase text-slate-400">Staff Profile</TableHead>
-                        <TableHead className="px-8 py-5 text-[10px] font-black uppercase text-slate-400">Security Clearance</TableHead>
-                        <TableHead className="px-8 py-5 text-[10px] font-black uppercase text-slate-400">Status</TableHead>
-                        <TableHead className="px-8 py-5 text-[10px] font-black uppercase text-slate-400 text-right">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {filtered.map(u => {
-                      const now = Date.now();
-                      const isOnline = u.lastActive && (now - u.lastActive.toMillis()) < 300000;
-                      return (
-                        <TableRow key={u.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50 transition-colors">
-                            <TableCell className="px-8 py-6">
-                              <div className="flex items-center gap-4">
-                                  <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center font-black text-xs text-primary">{getInitials(u.name)}</div>
-                                  <div>
-                                    <p className="text-sm font-black text-slate-900 dark:text-white leading-none mb-1">{u.name || "Unnamed User"}</p>
-                                    <p className="text-[10px] text-slate-400 font-bold">{u.email}</p>
-                                  </div>
-                              </div>
-                            </TableCell>
-                            <TableCell className="px-8 py-6">
-                              <Select value={u.role || "user"} onValueChange={(v: UserRole) => handleUpdateRole(u.id, v)}>
-                                  <SelectTrigger className="h-9 w-40 text-[9px] font-black uppercase border-none bg-slate-100 dark:bg-slate-800 rounded-lg dark:text-white"><SelectValue /></SelectTrigger>
-                                  <SelectContent className="dark:bg-slate-900 dark:border-slate-800">
-                                    <SelectItem value="superadmin">Super Admin</SelectItem>
-                                    <SelectItem value="admin">Admin</SelectItem>
-                                    <SelectItem value="counselor">Counselor</SelectItem>
-                                    <SelectItem value="finance">Finance</SelectItem>
-                                    <SelectItem value="student">Student</SelectItem>
-                                    <SelectItem value="user">Guest</SelectItem>
-                                  </SelectContent>
-                              </Select>
-                            </TableCell>
-                            <TableCell className="px-8 py-6">
-                              <div className="flex items-center gap-2">
-                                  <div className={cn("w-2 h-2 rounded-full", isOnline ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" : "bg-slate-300")}></div>
-                                  <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">{isOnline ? 'Online' : 'Offline'}</span>
-                              </div>
-                            </TableCell>
-                            <TableCell className="px-8 py-6 text-right space-x-2">
-                              <Button variant="ghost" size="icon" onClick={() => { setEditingUser(u); setIsPermissionDialogOpen(true); }} className="text-slate-400 hover:text-primary rounded-xl transition-colors"><Edit className="w-4 h-4" /></Button>
-                              <Button variant="ghost" size="icon" onClick={() => handleDeleteUser(u.id)} className="text-slate-400 hover:text-red-500 rounded-xl transition-colors"><Trash2 className="w-4 h-4" /></Button>
-                            </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-              </Table>
+            <Card className="rounded-[1.5rem] md:rounded-[2.5rem] border-none shadow-xl bg-white dark:bg-slate-900 overflow-hidden">
+              <div className="overflow-x-auto">
+                <Table>
+                    <TableHeader className="bg-slate-50 dark:bg-slate-800">
+                      <TableRow>
+                          <TableHead className="px-6 md:px-8 py-4 md:py-5 text-[10px] font-black uppercase text-slate-400">Staff Profile</TableHead>
+                          <TableHead className="px-6 md:px-8 py-4 md:py-5 text-[10px] font-black uppercase text-slate-400">Security Clearance</TableHead>
+                          <TableHead className="px-6 md:px-8 py-4 md:py-5 text-[10px] font-black uppercase text-slate-400 hidden sm:table-cell">Status</TableHead>
+                          <TableHead className="px-6 md:px-8 py-4 md:py-5 text-[10px] font-black uppercase text-slate-400 text-right">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {filtered.map(u => {
+                        const now = Date.now();
+                        const isOnline = u.lastActive && (now - u.lastActive.toMillis()) < 300000;
+                        return (
+                          <TableRow key={u.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50 transition-colors">
+                              <TableCell className="px-6 md:px-8 py-4 md:py-6">
+                                <div className="flex items-center gap-3 md:gap-4">
+                                    <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl md:rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center font-black text-xs text-primary shrink-0">{getInitials(u.name)}</div>
+                                    <div className="overflow-hidden">
+                                      <p className="text-xs md:text-sm font-black text-slate-900 dark:text-white leading-none mb-1 truncate">{u.name || "Unnamed"}</p>
+                                      <p className="text-[9px] md:text-[10px] text-slate-400 font-bold truncate">{u.email}</p>
+                                    </div>
+                                </div>
+                              </TableCell>
+                              <TableCell className="px-6 md:px-8 py-4 md:py-6">
+                                <Select value={u.role || "user"} onValueChange={(v: UserRole) => handleUpdateRole(u.id, v)}>
+                                    <SelectTrigger className="h-9 w-32 md:w-40 text-[9px] font-black uppercase border-none bg-slate-100 dark:bg-slate-800 rounded-lg dark:text-white"><SelectValue /></SelectTrigger>
+                                    <SelectContent className="dark:bg-slate-900 dark:border-slate-800">
+                                      <SelectItem value="superadmin">Super Admin</SelectItem>
+                                      <SelectItem value="admin">Admin</SelectItem>
+                                      <SelectItem value="counselor">Counselor</SelectItem>
+                                      <SelectItem value="finance">Finance</SelectItem>
+                                      <SelectItem value="student">Student</SelectItem>
+                                      <SelectItem value="user">Guest</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                              </TableCell>
+                              <TableCell className="px-6 md:px-8 py-4 md:py-6 hidden sm:table-cell">
+                                <div className="flex items-center gap-2">
+                                    <div className={cn("w-2 h-2 rounded-full", isOnline ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" : "bg-slate-300")}></div>
+                                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">{isOnline ? 'Online' : 'Offline'}</span>
+                                </div>
+                              </TableCell>
+                              <TableCell className="px-6 md:px-8 py-4 md:py-6 text-right space-x-1 md:space-x-2">
+                                <Button variant="ghost" size="icon" onClick={() => { setEditingUser(u); setIsPermissionDialogOpen(true); }} className="text-slate-400 hover:text-primary rounded-xl transition-colors h-8 w-8"><Edit className="w-3.5 h-3.5" /></Button>
+                                <Button variant="ghost" size="icon" onClick={() => handleDeleteUser(u.id)} className="text-slate-400 hover:text-red-500 rounded-xl transition-colors h-8 w-8"><Trash2 className="w-3.5 h-3.5" /></Button>
+                              </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                </Table>
+              </div>
             </Card>
          </TabsContent>
 
@@ -1040,15 +1063,15 @@ function AdminCenterView() {
        </Tabs>
 
        <Dialog open={isPermissionDialogOpen} onOpenChange={setIsPermissionDialogOpen}>
-          <DialogContent className="max-w-md rounded-[2.5rem] p-10 dark:bg-slate-900 dark:border-slate-800">
+          <DialogContent className="max-w-md rounded-[2rem] p-6 md:p-10 dark:bg-slate-900 dark:border-slate-800">
              <DialogHeader>
-                <DialogTitle className="text-2xl font-black uppercase tracking-tight dark:text-white">Security Clearance</DialogTitle>
+                <DialogTitle className="text-xl md:text-2xl font-black uppercase tracking-tight dark:text-white">Security Clearance</DialogTitle>
                 <DialogDescription className="text-[10px] font-black uppercase tracking-widest text-slate-400">Authorized personnel authorization for {editingUser?.name}</DialogDescription>
              </DialogHeader>
-             <div className="space-y-6 py-8">
+             <div className="space-y-4 py-6 md:py-8">
                 {['showCRM', 'showPOF', 'showAnalytics', 'canAdd', 'canEdit', 'canDelete', 'canViewAllData'].map((perm) => (
-                  <div key={perm} className="flex items-center justify-between p-4 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700">
-                     <Label className="text-[10px] font-black uppercase tracking-widest dark:text-white">{perm.replace(/([A-Z])/g, ' $1')}</Label>
+                  <div key={perm} className="flex items-center justify-between p-3 md:p-4 rounded-xl md:rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700">
+                     <Label className="text-[9px] md:text-[10px] font-black uppercase tracking-widest dark:text-white">{perm.replace(/([A-Z])/g, ' $1')}</Label>
                      <Switch 
                        checked={!!(editingUser?.permissions as any)?.[perm]} 
                        onCheckedChange={(checked) => {
@@ -1153,75 +1176,77 @@ function StudentsHubView() {
   const selectedSchoolProgrammes = schools.find(s => s.name === formStudent.university)?.programmes || [];
 
   return (
-    <div className="flex h-[calc(100vh-140px)] gap-6 animate-in slide-in-from-bottom-2 duration-500 overflow-hidden">
-      <div className={cn("flex-1 space-y-6 overflow-y-auto pr-2 pb-8", isChatOpen ? "hidden lg:block" : "block")}>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sticky top-0 bg-background dark:bg-slate-950 z-10 py-2">
-           <div className="relative">
+    <div className="flex flex-col lg:flex-row h-[calc(100vh-140px)] gap-6 animate-in slide-in-from-bottom-2 duration-500 overflow-hidden relative">
+      <div className={cn("flex-1 space-y-6 overflow-y-auto pr-2 pb-8 w-full", (isChatOpen && window.innerWidth < 1024) ? "hidden" : "block")}>
+        <div className="flex flex-col md:flex-row gap-4 sticky top-0 bg-background dark:bg-slate-950 z-10 py-2">
+           <div className="relative flex-1">
              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-             <Input placeholder="Search active recruitment portfolio..." className="h-12 pl-12 rounded-xl bg-white dark:bg-slate-900 shadow-sm dark:border-slate-800" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
+             <Input placeholder="Search recruitment portfolio..." className="h-12 pl-12 rounded-xl bg-white dark:bg-slate-900 shadow-sm dark:border-slate-800 w-full" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
            </div>
-           <Button onClick={() => { setFormStudent({ name: "", email: "", country: "", city: "", branch: "Head Office", status: "Created", source: "Organic", program: "Msc", sponsorship: "Self-funded", documentsStatus: { degreeCertificate: false, academicTranscripts: false, cv: false, englishTest: false, passportDataPage: false, academicReferenceLetter: false, professionalReferenceLetter: false, marriageCertificate: false } }); setIsAddOpen(true); }} className="h-12 rounded-xl bg-primary text-white font-black uppercase text-[10px] tracking-widest shadow-xl shadow-primary/20"><Plus className="w-4 h-4 mr-2" /> Initialize New Student Profile</Button>
+           <Button onClick={() => { setFormStudent({ name: "", email: "", country: "", city: "", branch: "Head Office", status: "Created", source: "Organic", program: "Msc", sponsorship: "Self-funded", documentsStatus: { degreeCertificate: false, academicTranscripts: false, cv: false, englishTest: false, passportDataPage: false, academicReferenceLetter: false, professionalReferenceLetter: false, marriageCertificate: false } }); setIsAddOpen(true); }} className="h-12 rounded-xl bg-primary text-white font-black uppercase text-[10px] tracking-widest shadow-xl shadow-primary/20 w-full md:w-auto"><Plus className="w-4 h-4 mr-2" /> New Student Profile</Button>
         </div>
 
-        <Card className="rounded-[2.5rem] border-none shadow-xl bg-white dark:bg-slate-900 overflow-hidden">
-           <Table>
-              <TableHeader className="bg-slate-50 dark:bg-slate-800">
-                 <TableRow>
-                    <TableHead className="px-8 py-5 text-[10px] font-black uppercase text-slate-400">Student Identity</TableHead>
-                    <TableHead className="px-8 py-5 text-[10px] font-black uppercase text-slate-400">Authorized Pathway</TableHead>
-                    <TableHead className="px-8 py-5 text-[10px] font-black uppercase text-slate-400 text-right">Actions</TableHead>
-                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                 {filtered.map(s => (
-                   <TableRow key={s.id} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-                      <TableCell className="px-8 py-6">
-                         <div className="flex items-center gap-4">
-                            <div className="w-12 h-12 rounded-2xl bg-secondary/10 text-primary flex items-center justify-center font-black text-xs">{getInitials(s.name)}</div>
-                            <div>
-                               <p className="text-sm font-black text-slate-900 dark:text-white">{s.name}</p>
-                               <p className="text-[10px] text-slate-400 font-bold uppercase">{s.email}</p>
-                               <Badge className="mt-1 text-[7px] py-0 uppercase bg-secondary/10 text-primary border-none">{s.status}</Badge>
-                            </div>
-                         </div>
-                      </TableCell>
-                      <TableCell className="px-8 py-6">
-                         <p className="text-xs font-black text-slate-800 dark:text-slate-200">{s.university || 'Target Pending'}</p>
-                         <p className="text-[10px] font-medium text-slate-400 uppercase">{s.course || 'Course Selection...'}</p>
-                      </TableCell>
-                      <TableCell className="px-8 py-6 text-right space-x-2">
-                         <Button variant="ghost" size="icon" onClick={() => { setActiveChatStudent(s); setIsChatOpen(true); }} className="text-slate-400 hover:text-primary rounded-xl"><MessageSquare className="w-4 h-4" /></Button>
-                         <Button variant="ghost" size="icon" onClick={() => { setSelectedStudent(s); setFormStudent({...s as any}); setIsEditOpen(true); }} className="text-slate-400 hover:text-primary rounded-xl"><Edit className="w-4 h-4" /></Button>
-                         <Button variant="ghost" size="icon" onClick={() => handleArchive(s.id)} className="text-slate-400 hover:text-red-500 rounded-xl"><Trash2 className="w-4 h-4" /></Button>
-                      </TableCell>
+        <Card className="rounded-[1.5rem] md:rounded-[2.5rem] border-none shadow-xl bg-white dark:bg-slate-900 overflow-hidden">
+           <div className="overflow-x-auto">
+             <Table>
+                <TableHeader className="bg-slate-50 dark:bg-slate-800">
+                   <TableRow>
+                      <TableHead className="px-6 md:px-8 py-4 md:py-5 text-[10px] font-black uppercase text-slate-400">Student Identity</TableHead>
+                      <TableHead className="px-6 md:px-8 py-4 md:py-5 text-[10px] font-black uppercase text-slate-400 hidden sm:table-cell">Authorized Pathway</TableHead>
+                      <TableHead className="px-6 md:px-8 py-4 md:py-5 text-[10px] font-black uppercase text-slate-400 text-right">Actions</TableHead>
                    </TableRow>
-                 ))}
-              </TableBody>
-           </Table>
+                </TableHeader>
+                <TableBody>
+                   {filtered.map(s => (
+                     <TableRow key={s.id} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                        <TableCell className="px-6 md:px-8 py-4 md:py-6">
+                           <div className="flex items-center gap-3 md:gap-4">
+                              <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl md:rounded-2xl bg-secondary/10 text-primary flex items-center justify-center font-black text-xs shrink-0">{getInitials(s.name)}</div>
+                              <div className="overflow-hidden">
+                                 <p className="text-xs md:text-sm font-black text-slate-900 dark:text-white truncate">{s.name}</p>
+                                 <p className="text-[9px] md:text-[10px] text-slate-400 font-bold uppercase truncate">{s.email}</p>
+                                 <Badge className="mt-1 text-[7px] py-0 uppercase bg-secondary/10 text-primary border-none whitespace-nowrap">{s.status}</Badge>
+                              </div>
+                           </div>
+                        </TableCell>
+                        <TableCell className="px-6 md:px-8 py-4 md:py-6 hidden sm:table-cell">
+                           <p className="text-xs font-black text-slate-800 dark:text-slate-200 truncate max-w-[150px]">{s.university || 'Target Pending'}</p>
+                           <p className="text-[10px] font-medium text-slate-400 uppercase truncate max-w-[150px]">{s.course || 'Course Selection...'}</p>
+                        </TableCell>
+                        <TableCell className="px-6 md:px-8 py-4 md:py-6 text-right space-x-1 md:space-x-2">
+                           <Button variant="ghost" size="icon" onClick={() => { setActiveChatStudent(s); setIsChatOpen(true); }} className="text-slate-400 hover:text-primary rounded-xl h-8 w-8"><MessageSquare className="w-3.5 h-3.5" /></Button>
+                           <Button variant="ghost" size="icon" onClick={() => { setSelectedStudent(s); setFormStudent({...s as any}); setIsEditOpen(true); }} className="text-slate-400 hover:text-primary rounded-xl h-8 w-8"><Edit className="w-3.5 h-3.5" /></Button>
+                           <Button variant="ghost" size="icon" onClick={() => handleArchive(s.id)} className="text-slate-400 hover:text-red-500 rounded-xl h-8 w-8"><Trash2 className="w-3.5 h-3.5" /></Button>
+                        </TableCell>
+                     </TableRow>
+                   ))}
+                </TableBody>
+             </Table>
+           </div>
         </Card>
       </div>
 
       {isChatOpen && activeChatStudent && (
-        <div className="w-[450px] bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-2xl flex flex-col overflow-hidden border border-slate-100 dark:border-slate-800 animate-in slide-in-from-right-8">
+        <div className="fixed lg:relative inset-0 lg:inset-auto z-50 lg:z-0 lg:w-[450px] bg-white dark:bg-slate-900 lg:rounded-[2.5rem] shadow-2xl flex flex-col overflow-hidden border border-slate-100 dark:border-slate-800 animate-in slide-in-from-right-8">
            <ChatPanel student={activeChatStudent} onClose={() => setIsChatOpen(false)} />
         </div>
       )}
 
       <Dialog open={isAddOpen || isEditOpen} onOpenChange={(v) => { if(!v) { setIsAddOpen(false); setIsEditOpen(false); setSelectedStudent(null); } }}>
-         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[3rem] p-10 dark:bg-slate-900 dark:border-slate-800">
+         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2rem] md:rounded-[3rem] p-6 md:p-10 dark:bg-slate-900 dark:border-slate-800">
             <DialogHeader>
-               <DialogTitle className="text-2xl font-black uppercase tracking-tight dark:text-white">{isEditOpen ? 'Adjust Student dossier' : 'Initialize recruitment Entry'}</DialogTitle>
+               <DialogTitle className="text-xl md:text-2xl font-black uppercase tracking-tight dark:text-white">{isEditOpen ? 'Adjust Student dossier' : 'Initialize recruitment Entry'}</DialogTitle>
                <DialogDescription className="text-[10px] font-black uppercase tracking-widest text-slate-400">Authorized academic and identity configuration</DialogDescription>
             </DialogHeader>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-10 py-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-10 py-6 md:py-8">
                <div className="space-y-6">
                   <div className="space-y-2">
                      <Label className="text-[10px] font-black uppercase text-slate-400">Full Legal Name</Label>
-                     <Input className="h-12 rounded-xl dark:bg-slate-950 dark:border-slate-800 dark:text-white" value={formStudent.name || ""} onChange={e => setFormStudent({...formStudent, name: e.target.value})} />
+                     <Input className="h-12 rounded-xl dark:bg-slate-950 dark:border-slate-800 dark:text-white w-full" value={formStudent.name || ""} onChange={e => setFormStudent({...formStudent, name: e.target.value})} />
                   </div>
                   <div className="space-y-2">
                      <Label className="text-[10px] font-black uppercase text-slate-400">Email Address</Label>
-                     <Input className="h-12 rounded-xl dark:bg-slate-950 dark:border-slate-800 dark:text-white" value={formStudent.email || ""} onChange={e => setFormStudent({...formStudent, email: e.target.value})} />
+                     <Input className="h-12 rounded-xl dark:bg-slate-950 dark:border-slate-800 dark:text-white w-full" value={formStudent.email || ""} onChange={e => setFormStudent({...formStudent, email: e.target.value})} />
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                      <div className="space-y-2">
@@ -1304,24 +1329,24 @@ function StudentsHubView() {
                   <div className="grid grid-cols-2 gap-4">
                      <div className="space-y-2">
                         <Label className="text-[10px] font-black uppercase text-slate-400">Target Country</Label>
-                        <Input className="h-12 rounded-xl dark:bg-slate-950 dark:border-slate-800 dark:text-white" value={formStudent.country || ""} onChange={e => setFormStudent({...formStudent, country: e.target.value})} />
+                        <Input className="h-12 rounded-xl dark:bg-slate-950 dark:border-slate-800 dark:text-white w-full" value={formStudent.country || ""} onChange={e => setFormStudent({...formStudent, country: e.target.value})} />
                      </div>
                      <div className="space-y-2">
                         <Label className="text-[10px] font-black uppercase text-slate-400">Preferred Location</Label>
-                        <Input className="h-12 rounded-xl dark:bg-slate-950 dark:border-slate-800 dark:text-white" value={formStudent.preferredLocation || ""} onChange={e => setFormStudent({...formStudent, preferredLocation: e.target.value})} />
+                        <Input className="h-12 rounded-xl dark:bg-slate-950 dark:border-slate-800 dark:text-white w-full" value={formStudent.preferredLocation || ""} onChange={e => setFormStudent({...formStudent, preferredLocation: e.target.value})} />
                      </div>
                   </div>
                   <div className="space-y-2">
                      <Label className="text-[10px] font-black uppercase text-slate-400">Visa History Alerts</Label>
-                     <Input className="h-12 rounded-xl dark:bg-slate-950 dark:border-slate-800 dark:text-white" value={formStudent.visaRefusal || ""} onChange={e => setFormStudent({...formStudent, visaRefusal: e.target.value})} placeholder="Authorized dossier note on refusals..." />
+                     <Input className="h-12 rounded-xl dark:bg-slate-950 dark:border-slate-800 dark:text-white w-full" value={formStudent.visaRefusal || ""} onChange={e => setFormStudent({...formStudent, visaRefusal: e.target.value})} placeholder="Authorized dossier note on refusals..." />
                   </div>
                   <div className="space-y-4">
                      <Label className="text-[10px] font-black uppercase text-slate-400">Authorized Dossier Checklist</Label>
-                     <div className="grid grid-cols-2 gap-2">
+                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         {Object.keys(formStudent.documentsStatus || {}).map((key) => (
                            <div key={key} className="flex items-center space-x-2 p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700">
                               <Checkbox id={key} checked={!!(formStudent.documentsStatus as any)?.[key]} onCheckedChange={(v) => setFormStudent({...formStudent, documentsStatus: {...formStudent.documentsStatus, [key]: !!v}})} />
-                              <Label htmlFor={key} className="text-[9px] font-bold uppercase cursor-pointer dark:text-white">{key.replace(/([A-Z])/g, ' $1')}</Label>
+                              <Label htmlFor={key} className="text-[8px] md:text-[9px] font-bold uppercase cursor-pointer dark:text-white truncate">{key.replace(/([A-Z])/g, ' $1')}</Label>
                            </div>
                         ))}
                      </div>
@@ -1340,24 +1365,24 @@ function StudentsHubView() {
 function SettingsView({ handleLogout }: { handleLogout: () => void }) { 
   const { profile, theme, setTheme } = useAuth();
   return (
-    <div className="max-w-4xl mx-auto space-y-12 py-12">
-       <Card className="rounded-[3rem] border-none shadow-2xl bg-white dark:bg-slate-900 overflow-hidden">
-          <CardHeader className="p-12 text-center space-y-4">
-             <div className="mx-auto w-32 h-32 rounded-[2.5rem] bg-secondary flex items-center justify-center text-primary text-4xl font-black shadow-xl">
+    <div className="max-w-4xl mx-auto space-y-8 md:space-y-12 py-6 md:py-12">
+       <Card className="rounded-[1.5rem] md:rounded-[3rem] border-none shadow-2xl bg-white dark:bg-slate-900 overflow-hidden">
+          <CardHeader className="p-8 md:p-12 text-center space-y-4">
+             <div className="mx-auto w-24 h-24 md:w-32 md:h-32 rounded-[1.5rem] md:rounded-[2.5rem] bg-secondary flex items-center justify-center text-primary text-3xl md:text-4xl font-black shadow-xl">
                 {getInitials(profile?.name || 'U')}
              </div>
              <div>
-                <CardTitle className="text-3xl font-black uppercase tracking-tight dark:text-white">{profile?.name || "Unnamed Personnel"}</CardTitle>
-                <CardDescription className="text-xs font-bold uppercase tracking-widest text-slate-400">Authorized {profile?.role} Portal</CardDescription>
+                <CardTitle className="text-2xl md:text-3xl font-black uppercase tracking-tight dark:text-white">{profile?.name || "Unnamed Personnel"}</CardTitle>
+                <CardDescription className="text-[10px] md:text-xs font-bold uppercase tracking-widest text-slate-400">Authorized {profile?.role} Portal</CardDescription>
              </div>
           </CardHeader>
-          <CardContent className="px-12 pb-12 space-y-8">
+          <CardContent className="px-8 md:px-12 pb-12 space-y-8">
              <div className="space-y-4">
                 <Label className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Interface Protocol</Label>
-                <div className="grid grid-cols-3 gap-4">
-                   <Button variant={theme === 'light' ? 'default' : 'outline'} onClick={() => setTheme('light')} className="rounded-xl uppercase font-black text-[9px]">Light</Button>
-                   <Button variant={theme === 'dark' ? 'default' : 'outline'} onClick={() => setTheme('dark')} className="rounded-xl uppercase font-black text-[9px]">Dark</Button>
-                   <Button variant={theme === 'amoled' ? 'default' : 'outline'} onClick={() => setTheme('amoled')} className="rounded-xl uppercase font-black text-[9px]">Amoled</Button>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4">
+                   <Button variant={theme === 'light' ? 'default' : 'outline'} onClick={() => setTheme('light')} className="rounded-xl uppercase font-black text-[9px] w-full">Light</Button>
+                   <Button variant={theme === 'dark' ? 'default' : 'outline'} onClick={() => setTheme('dark')} className="rounded-xl uppercase font-black text-[9px] w-full">Dark</Button>
+                   <Button variant={theme === 'amoled' ? 'default' : 'outline'} onClick={() => setTheme('amoled')} className="rounded-xl uppercase font-black text-[9px] w-full">Amoled</Button>
                 </div>
              </div>
              <Button onClick={handleLogout} variant="destructive" className="w-full h-12 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2"><LogOut className="w-4 h-4" /> Terminate Session</Button>
@@ -1380,61 +1405,61 @@ function MyHubView() {
   }, [profile]);
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-500">
-      <section className="bg-white dark:bg-slate-900 p-10 rounded-[3rem] border border-slate-100 dark:border-slate-800 shadow-sm relative overflow-hidden">
-        <h2 className="text-4xl font-black text-slate-900 dark:text-white tracking-tight mb-2">Welcome Back, {profile?.name}</h2>
+    <div className="space-y-6 md:space-y-8 animate-in fade-in duration-500">
+      <section className="bg-white dark:bg-slate-900 p-6 md:p-10 rounded-[1.5rem] md:rounded-[3rem] border border-slate-100 dark:border-slate-800 shadow-sm relative overflow-hidden text-center md:text-left">
+        <h2 className="text-2xl md:text-4xl font-black text-slate-900 dark:text-white tracking-tight mb-2">Welcome Back, {profile?.name}</h2>
         <p className="text-slate-500 font-bold uppercase tracking-widest text-[10px]">Academic Pathway Dashboard</p>
       </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-         <Card className="lg:col-span-2 rounded-[2.5rem] border-none shadow-xl bg-white dark:bg-slate-900 p-10 space-y-8">
-            <div className="flex justify-between items-center">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">
+         <Card className="lg:col-span-2 rounded-[1.5rem] md:rounded-[2.5rem] border-none shadow-xl bg-white dark:bg-slate-900 p-6 md:p-10 space-y-8">
+            <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
               <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400">Authorized Progress</h4>
-              <Button variant="outline" size="sm" onClick={() => setIsDetailOpen(true)} className="rounded-xl gap-2 font-black uppercase text-[9px] dark:text-white dark:border-slate-800">
+              <Button variant="outline" size="sm" onClick={() => setIsDetailOpen(true)} className="w-full sm:w-auto rounded-xl gap-2 font-black uppercase text-[9px] dark:text-white dark:border-slate-800">
                 <Eye className="w-4 h-4" /> View dossier Audit
               </Button>
             </div>
             <div className="space-y-4">
                <div className="flex justify-between items-end">
-                  <p className="text-2xl font-black text-primary">{student?.status || 'Processing...'}</p>
-                  <p className="text-[10px] font-black uppercase text-slate-400">System Stage</p>
+                  <p className="text-xl md:text-2xl font-black text-primary">{student?.status || 'Processing...'}</p>
+                  <p className="text-[9px] md:text-[10px] font-black uppercase text-slate-400">System Stage</p>
                </div>
                <Progress value={50} className="h-4 bg-slate-50 dark:bg-slate-800" />
             </div>
 
-            <div className="grid grid-cols-2 gap-6 pt-4 border-t border-slate-50 dark:border-slate-800">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 border-t border-slate-50 dark:border-slate-800">
                <div>
                   <p className="text-[10px] font-black uppercase text-slate-400 mb-2">Target Institution</p>
                   <p className="text-sm font-black dark:text-white">{student?.university || 'Selecting Institution...'}</p>
-                  <p className="text-[11px] font-bold text-slate-400">{student?.course || 'Selecting Course...'}</p>
+                  <p className="text-[10px] md:text-[11px] font-bold text-slate-400">{student?.course || 'Selecting Course...'}</p>
                </div>
                <div>
                   <p className="text-[10px] font-black uppercase text-slate-400 mb-2">Intake Timing</p>
                   <p className="text-sm font-black dark:text-white">{student?.startMonth || "TBD"} {student?.startYear || "TBD"}</p>
-                  <p className="text-[11px] font-bold text-slate-400">{student?.program || "N/A"} Pathway</p>
+                  <p className="text-[10px] md:text-[11px] font-bold text-slate-400">{student?.program || "N/A"} Pathway</p>
                </div>
             </div>
          </Card>
 
-         <Card className="rounded-[2.5rem] border-none shadow-xl bg-slate-950 text-white p-10 flex flex-col justify-between">
+         <Card className="rounded-[1.5rem] md:rounded-[2.5rem] border-none shadow-xl bg-slate-950 text-white p-8 md:p-10 flex flex-col justify-between gap-8">
             <div className="space-y-2">
                <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Your Admissions Advisor</h4>
                <div className="flex items-center gap-4 mt-4">
                   <div className="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center font-black text-xs">{getInitials(student?.counselorName || 'A')}</div>
-                  <div>
-                    <p className="text-xl font-black">{student?.counselorName || 'Admissions Team'}</p>
+                  <div className="overflow-hidden">
+                    <p className="text-lg md:text-xl font-black truncate">{student?.counselorName || 'Admissions Team'}</p>
                     <p className="text-[9px] font-black uppercase text-slate-500">Assigned Expert</p>
                   </div>
                </div>
             </div>
-            <Button variant="outline" className="h-12 rounded-xl text-[9px] font-black uppercase tracking-widest border-slate-800 text-white hover:bg-white hover:text-slate-950 mt-8">Secure Line</Button>
+            <Button variant="outline" className="w-full h-12 rounded-xl text-[9px] font-black uppercase tracking-widest border-slate-800 text-white hover:bg-white hover:text-slate-950">Secure Line</Button>
          </Card>
       </div>
 
       <Dialog open={isDetailOpen} onOpenChange={setIsDetailOpen}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[3rem] p-10 dark:bg-slate-900 dark:border-slate-800">
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2rem] md:rounded-[3rem] p-6 md:p-10 dark:bg-slate-900 dark:border-slate-800">
           <DialogHeader>
-            <DialogTitle className="text-2xl font-black uppercase tracking-tight dark:text-white">Authorized dossier</DialogTitle>
+            <DialogTitle className="text-xl md:text-2xl font-black uppercase tracking-tight dark:text-white">Authorized dossier</DialogTitle>
             <DialogDescription className="text-[10px] font-black uppercase tracking-widest text-slate-400">Verified academic and identity record</DialogDescription>
           </DialogHeader>
           {student && <StudentDossierContent student={student} />}
@@ -1449,20 +1474,20 @@ function MyHubView() {
 
 function StudentDossierContent({ student }: { student: Student }) {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-10 py-8">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-10 py-6 md:py-8">
       <div className="space-y-6">
           <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700">
             <p className="text-[9px] font-black uppercase text-slate-400 mb-1">Legal Identity</p>
             <p className="text-sm font-black dark:text-white">{student.name || "Unnamed Student"}</p>
-            <p className="text-[10px] font-bold text-slate-400">{student.email}</p>
+            <p className="text-[10px] font-bold text-slate-400 truncate">{student.email}</p>
           </div>
           
           <div className="grid grid-cols-2 gap-4">
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700">
+            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 text-center md:text-left">
                 <p className="text-[9px] font-black uppercase text-slate-400 mb-1">Academic Program</p>
                 <p className="text-xs font-black dark:text-white">{student.program || "TBD"}</p>
             </div>
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700">
+            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 text-center md:text-left">
                 <p className="text-[9px] font-black uppercase text-slate-400 mb-1">System Status</p>
                 <Badge className="bg-primary/10 text-primary border-none text-[8px] uppercase">{student.status || "Created"}</Badge>
             </div>
@@ -1470,8 +1495,8 @@ function StudentDossierContent({ student }: { student: Student }) {
 
           <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700">
             <p className="text-[9px] font-black uppercase text-slate-400 mb-1">Authorized Destination</p>
-            <p className="text-sm font-black dark:text-white">{student.university || "Pending Selection"}</p>
-            <p className="text-[10px] font-bold text-slate-400">{student.course || "Pending Course"}</p>
+            <p className="text-sm font-black dark:text-white truncate">{student.university || "Pending Selection"}</p>
+            <p className="text-[10px] font-bold text-slate-400 truncate">{student.course || "Pending Course"}</p>
           </div>
       </div>
 
@@ -1486,8 +1511,8 @@ function StudentDossierContent({ student }: { student: Student }) {
             <div className="grid grid-cols-1 gap-2">
                 {student.documentsStatus && Object.entries(student.documentsStatus).map(([key, val]) => (
                   <div key={key} className="flex justify-between items-center p-3 rounded-xl bg-white dark:bg-slate-950 border border-slate-50 dark:border-slate-800">
-                      <span className="text-[10px] font-bold uppercase dark:text-slate-300">{key.replace(/([A-Z])/g, ' $1')}</span>
-                      {val ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <AlertCircle className="w-4 h-4 text-slate-300" />}
+                      <span className="text-[9px] md:text-[10px] font-bold uppercase dark:text-slate-300 truncate mr-2">{key.replace(/([A-Z])/g, ' $1')}</span>
+                      {val ? <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" /> : <AlertCircle className="w-4 h-4 text-slate-300 shrink-0" />}
                   </div>
                 ))}
             </div>
@@ -1537,17 +1562,17 @@ function StudentEditContent({ student, onSave }: { student: Student, onSave: () 
   const currentSchoolProgrammes = schools.find(s => s.name === form.university)?.programmes || [];
 
   return (
-    <div className="space-y-8 py-8">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+    <div className="space-y-6 md:space-y-8 py-4 md:py-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-10">
           <div className="space-y-6">
             <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase text-slate-400">Full Legal Name</Label>
-                <Input value={form.name || ""} onChange={e => setForm({...form, name: e.target.value})} />
+                <Input className="w-full" value={form.name || ""} onChange={e => setForm({...form, name: e.target.value})} />
             </div>
             <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase text-slate-400">Authorized University</Label>
                 <Select value={form.university || ""} onValueChange={v => setForm({...form, university: v, course: ""})}>
-                  <SelectTrigger><SelectValue placeholder="Identify Institution..." /></SelectTrigger>
+                  <SelectTrigger className="w-full"><SelectValue placeholder="Identify Institution..." /></SelectTrigger>
                   <SelectContent>
                       {schools.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}
                   </SelectContent>
@@ -1556,7 +1581,7 @@ function StudentEditContent({ student, onSave }: { student: Student, onSave: () 
             <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase text-slate-400">programme catalog</Label>
                 <Select value={form.course || ""} onValueChange={v => setForm({...form, course: v})}>
-                  <SelectTrigger disabled={!form.university}><SelectValue placeholder="Identify programme..." /></SelectTrigger>
+                  <SelectTrigger className="w-full" disabled={!form.university}><SelectValue placeholder="Identify programme..." /></SelectTrigger>
                   <SelectContent>
                       {currentSchoolProgrammes.map(p => <SelectItem key={p.name} value={p.name}>{p.name}</SelectItem>)}
                   </SelectContent>
@@ -1565,7 +1590,7 @@ function StudentEditContent({ student, onSave }: { student: Student, onSave: () 
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase text-slate-400">Admissions Advisor</Label>
               <Select value={form.counselorId || ""} onValueChange={v => setForm({...form, counselorId: v})}>
-                <SelectTrigger><SelectValue placeholder="Identify Staff Portfolio..." /></SelectTrigger>
+                <SelectTrigger className="w-full"><SelectValue placeholder="Identify Staff Portfolio..." /></SelectTrigger>
                 <SelectContent>
                   {counselors.map(c => <SelectItem key={c.uid} value={c.uid}>{c.name}</SelectItem>)}
                 </SelectContent>
@@ -1576,7 +1601,7 @@ function StudentEditContent({ student, onSave }: { student: Student, onSave: () 
             <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase text-slate-400">System Status</Label>
                 <Select value={form.status || "Created"} onValueChange={(v: any) => setForm({...form, status: v})}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                   <SelectContent>
                       {['Created', 'Welcome Message', 'Welcome Call', 'Counselling Booked', 'Counselling Done', 'Converted', 'Disqualified'].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                   </SelectContent>
@@ -1584,11 +1609,11 @@ function StudentEditContent({ student, onSave }: { student: Student, onSave: () 
             </div>
             <div className="space-y-4">
                 <Label className="text-[10px] font-black uppercase text-slate-400">Authorized Dossier Verification</Label>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {Object.keys(form.documentsStatus || {}).map((key) => (
                       <div key={key} className="flex items-center space-x-2 p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border">
                         <Checkbox checked={!!(form.documentsStatus as any)?.[key]} onCheckedChange={(v) => setForm({...form, documentsStatus: {...form.documentsStatus, [key]: !!v}})} />
-                        <Label className="text-[9px] font-bold uppercase">{key.replace(/([A-Z])/g, ' $1')}</Label>
+                        <Label className="text-[9px] font-bold uppercase truncate">{key.replace(/([A-Z])/g, ' $1')}</Label>
                       </div>
                   ))}
                 </div>
@@ -1650,29 +1675,29 @@ function ChatPanel({ student, onClose }: { student: Student, onClose: () => void
 
   return (
     <div className="flex flex-col h-full bg-slate-50 dark:bg-slate-950">
-       <div className="p-6 bg-white dark:bg-slate-900 border-b dark:border-slate-800 flex justify-between items-center">
+       <div className="p-4 md:p-6 bg-white dark:bg-slate-900 border-b dark:border-slate-800 flex justify-between items-center">
           <div className="flex items-center gap-3">
-             <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-black text-xs">{getInitials(student.name)}</div>
-             <div>
-                <p className="text-sm font-black uppercase leading-none mb-1 dark:text-white">{student.name || "Unnamed Student"}</p>
+             <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-black text-xs shrink-0">{getInitials(student.name)}</div>
+             <div className="overflow-hidden">
+                <p className="text-sm font-black uppercase leading-none mb-1 dark:text-white truncate">{student.name || "Unnamed Student"}</p>
                 <p className="text-[9px] font-black text-slate-400 uppercase">Authorized Secure Line</p>
              </div>
           </div>
-          <Button variant="ghost" size="icon" onClick={onClose}><X className="w-5 h-5" /></Button>
+          <Button variant="ghost" size="icon" onClick={onClose} className="h-10 w-10"><X className="w-5 h-5" /></Button>
        </div>
-       <ScrollArea className="flex-1 p-6">
+       <ScrollArea className="flex-1 p-4 md:p-6">
           <div className="space-y-4">
              {messages.map(m => (
-               <div key={m.id} className={cn("max-w-[80%] p-4 rounded-2xl text-xs font-medium", m.senderId === profile?.uid ? "ml-auto bg-primary text-white rounded-tr-none" : "bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-tl-none")}>
+               <div key={m.id} className={cn("max-w-[85%] p-3 md:p-4 rounded-2xl text-[11px] md:text-xs font-medium leading-relaxed", m.senderId === profile?.uid ? "ml-auto bg-primary text-white rounded-tr-none" : "bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-tl-none")}>
                   {m.text}
                </div>
              ))}
              <div ref={scrollRef}></div>
           </div>
        </ScrollArea>
-       <form onSubmit={handleSend} className="p-6 bg-white dark:bg-slate-900 border-t dark:border-slate-800 flex gap-4">
-          <Input value={newMessage} onChange={e => setNewMessage(e.target.value)} placeholder="Personnel response..." className="h-12 rounded-xl bg-slate-50 dark:bg-slate-950 border-none px-6 dark:text-white" />
-          <Button type="submit" size="icon" className="h-12 w-12 rounded-xl bg-primary text-white"><Send className="w-5 h-5" /></Button>
+       <form onSubmit={handleSend} className="p-4 md:p-6 bg-white dark:bg-slate-900 border-t dark:border-slate-800 flex gap-2 md:gap-4">
+          <Input value={newMessage} onChange={e => setNewMessage(e.target.value)} placeholder="Type a response..." className="h-12 rounded-xl bg-slate-50 dark:bg-slate-950 border-none px-6 dark:text-white flex-1" />
+          <Button type="submit" size="icon" className="h-12 w-12 rounded-xl bg-primary text-white shrink-0 shadow-lg shadow-primary/20"><Send className="w-5 h-5" /></Button>
        </form>
     </div>
   );
