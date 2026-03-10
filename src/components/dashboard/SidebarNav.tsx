@@ -49,6 +49,9 @@ export function SidebarNav() {
       return ['overview', 'settings'].includes(item.id);
     }
 
+    // Admins don't have direct Student Hub access (view via Counselor Hub)
+    if (item.id === 'students' && isAdmin) return false;
+
     if (item.adminOnly && !isAdmin) return false;
     
     // counselors see student hub
