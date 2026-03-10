@@ -1,3 +1,4 @@
+
 "use client";
 
 import { 
@@ -22,9 +23,7 @@ import { Badge } from "@/components/ui/badge";
 
 const navItems = [
   { id: "overview", name: "Overview", icon: LayoutDashboard },
-  { id: "leads", name: "My Leads", icon: UserCheck, counselorOnly: true },
-  { id: "students", name: "Student CRM", icon: Users, permissionKey: 'showCRM' },
-  { id: "chat", name: "Secure Chat", icon: MessageSquare },
+  { id: "students", name: "Student Hub", icon: Users }, // Merged tab
   { id: "pof", name: "POF Tracker", icon: WalletCards, permissionKey: 'showPOF' },
   { id: "reports", name: "Analytics", icon: FileText, permissionKey: 'showAnalytics' },
   { id: "admin", name: "Admin Center", icon: ShieldCheck, adminOnly: true },
@@ -42,23 +41,22 @@ export function SidebarNav() {
   const filteredNavItems = navItems.filter(item => {
     if (isSuperAdmin) return true;
     if (item.adminOnly && !isAdmin) return false;
-    if (item.counselorOnly && !isCounselor) return false;
     
-    // Students only see Dashboard, Chat, and Profile
+    // Students only see Dashboard and Profile
     if (isStudent) {
-      return ['overview', 'chat', 'settings'].includes(item.id);
+      return ['overview', 'settings'].includes(item.id);
     }
 
     if (item.permissionKey && profile?.permissions) {
       return !!(profile.permissions as any)[item.permissionKey];
     }
     
-    if (item.permissionKey && !profile?.permissions) {
-      // Global CRM only for Admin/Staff with ViewAll. Counselors use "My Leads".
-      if (item.id === 'students' && isAdmin) return true;
-      if (item.id === 'leads' && isCounselor) return true;
-      if (item.id === 'pof' && (isAdmin || profile?.isFinance || isCounselor)) return true;
-      if (item.id === 'reports' && (isAdmin || profile?.isFinance)) return true;
+    // Global defaults if no custom permissions
+    if (item.id === 'pof' && !profile?.permissions) {
+      return isAdmin || profile?.isFinance || isCounselor;
+    }
+    if (item.id === 'reports' && !profile?.permissions) {
+      return isAdmin || profile?.isFinance;
     }
 
     return true;

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState, useMemo, useRef } from "react";
@@ -69,7 +70,8 @@ import {
   Loader2,
   Trash2,
   UserCheck,
-  Briefcase
+  Briefcase,
+  Monitor
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -219,9 +221,7 @@ export default function DashboardPage() {
         <div className="flex items-center gap-3">
           <div className="text-primary flex items-center justify-center p-2 rounded-lg bg-primary/10">
             {activeTab === 'overview' && <LayoutDashboard className="w-6 h-6" />}
-            {activeTab === 'leads' && <UserCheck className="w-6 h-6" />}
             {activeTab === 'students' && <Users className="w-6 h-6" />}
-            {activeTab === 'chat' && <MessageSquare className="w-6 h-6" />}
             {activeTab === 'pof' && <Wallet className="w-6 h-6" />}
             {activeTab === 'admin' && <ShieldCheck className="w-6 h-6" />}
             {activeTab === 'settings' && <Settings className="w-6 h-6" />}
@@ -231,6 +231,7 @@ export default function DashboardPage() {
             <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white uppercase">
               {profile?.role === 'student' && activeTab === 'overview' ? 'My Progress Hub' : 
                activeTab === 'overview' ? 'BSIhub Overview' : 
+               activeTab === 'students' ? 'Student CRM & Secure Chat' :
                activeTab.toUpperCase()}
             </h1>
             <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest leading-none">
@@ -317,9 +318,7 @@ export default function DashboardPage() {
       <main className="flex-1 overflow-y-auto scrollbar-hide pb-24 md:pb-8 p-6">
         <div className="max-w-7xl mx-auto w-full">
           {activeTab === "overview" && (profile?.role === 'student' ? <StudentDashboardView /> : <OverviewView />)}
-          {activeTab === "students" && <StudentsView isAddOpen={isAddStudentOpen} setIsAddOpen={setIsAddStudentOpen} />}
-          {activeTab === "leads" && <LeadsView />}
-          {activeTab === "chat" && <ChatView />}
+          {activeTab === "students" && <StudentsHubView />}
           {activeTab === "pof" && <POFPage />}
           {activeTab === "reports" && <IntelligenceView />}
           {activeTab === "admin" && isAdmin && <AdminCenterView />}
@@ -406,7 +405,7 @@ function StudentDashboardView() {
                    <h4 className="text-xl font-black uppercase tracking-tight">Institutional Target</h4>
                    <p className="text-slate-400 text-xs font-medium">{student?.course || 'Degree Programme'} @ {student?.university || 'Selected Institution'}</p>
                 </div>
-                <Button variant="secondary" onClick={() => setActiveTab('chat')} className="h-12 rounded-xl font-black uppercase tracking-widest text-[10px] gap-2 px-8">
+                <Button variant="secondary" onClick={() => setActiveTab('students')} className="h-12 rounded-xl font-black uppercase tracking-widest text-[10px] gap-2 px-8">
                    <MessageSquare className="w-4 h-4" /> Message Counselor
                 </Button>
              </div>
@@ -451,7 +450,7 @@ function StudentDashboardView() {
                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Global Intake Counselor</p>
                     </div>
                  </div>
-                 <Button onClick={() => setActiveTab('chat')} variant="outline" className="w-full mt-6 h-12 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2">
+                 <Button onClick={() => setActiveTab('students')} variant="outline" className="w-full mt-6 h-12 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2">
                     <Send className="w-3 h-3" /> Initialize Secure Chat
                  </Button>
               </CardContent>
@@ -785,200 +784,7 @@ function IntelligenceView() {
   );
 }
 
-function LeadsView() {
-  const { profile } = useAuth();
-  const [leads, setLeads] = useState<Student[]>([]);
-  const { setActiveTab } = useTab();
-
-  useEffect(() => {
-    const q = query(collection(db, "students"), where("counselorId", "==", profile?.uid || ''));
-    const unsubscribe = onSnapshot(q, (snap) => {
-      setLeads(snap.docs.map(d => ({ id: d.id, ...d.data() } as Student)));
-    });
-    return () => unsubscribe();
-  }, [profile]);
-
-  return (
-    <div className="space-y-8 animate-in fade-in duration-500">
-      <div className="flex justify-between items-center">
-        <div>
-          <h3 className="text-3xl font-black uppercase tracking-tight">Assigned Leads</h3>
-          <p className="text-sm text-slate-500 font-bold uppercase tracking-widest mt-1">Total Portfolio: {leads.length}</p>
-        </div>
-      </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {leads.map(lead => (
-          <Card key={lead.id} className="rounded-3xl border-none shadow-xl bg-white dark:bg-slate-900 overflow-hidden group hover:-translate-y-1 transition-all">
-            <CardContent className="p-6 space-y-6">
-              <div className="flex justify-between items-start">
-                 <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-2xl bg-secondary flex items-center justify-center text-primary font-black text-xs">
-                       {getInitials(lead.name)}
-                    </div>
-                    <div>
-                       <h4 className="text-base font-black text-slate-900 dark:text-white leading-tight">{lead.name}</h4>
-                       <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">@{lead.username || 'unlinked'}</p>
-                    </div>
-                 </div>
-                 <Badge className="bg-primary/10 text-primary border-none text-[8px] uppercase font-black">{lead.status}</Badge>
-              </div>
-              <div className="space-y-3 pt-4 border-t border-slate-50 dark:border-slate-800">
-                 <div className="flex items-center gap-3 text-[10px] font-bold text-slate-500">
-                    <Phone className="w-3.5 h-3.5 text-primary" /> {lead.phoneNumber || 'No contact provided'}
-                 </div>
-                 <div className="flex items-center gap-3 text-[10px] font-bold text-slate-500">
-                    <GraduationCap className="w-3.5 h-3.5 text-primary" /> {lead.university || 'Uni TBD'}
-                 </div>
-              </div>
-              <Button onClick={() => setActiveTab('chat')} className="w-full h-11 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2 bg-slate-900 text-white">
-                 <MessageSquare className="w-3.5 h-3.5" /> Start Consultation
-              </Button>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function ChatView() {
-  const { profile, isAdmin } = useAuth();
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [newMessage, setNewMessage] = useState("");
-  const [chats, setChats] = useState<any[]>([]);
-  const [selectedChat, setSelectedChat] = useState<any>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!profile) return;
-    
-    // Strict Hierarchical Permissions
-    let q;
-    if (profile.role === 'student') {
-      // Students only speak with their own assigned counselor
-      q = query(collection(db, "chats"), where("studentId", "==", profile.uid));
-    } else if (profile.role === 'counselor') {
-      // Counselors see Admin and their assigned Students
-      q = query(collection(db, "chats"), where("participants", "array-contains", profile.uid));
-    } else if (isAdmin) {
-      // Admins see all Counselors
-      q = query(collection(db, "chats"), where("type", "==", "admin_counselor"));
-    } else {
-      q = query(collection(db, "chats"), limit(0));
-    }
-
-    const unsubscribe = onSnapshot(q, (snap) => {
-      const data = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      setChats(data);
-      if (data.length > 0 && !selectedChat) {
-        setSelectedChat(data[0]);
-      }
-    });
-    return () => unsubscribe();
-  }, [profile, isAdmin]);
-
-  useEffect(() => {
-    if (!selectedChat) return;
-    const q = query(collection(db, "chats", selectedChat.id, "messages"), orderBy("createdAt", "asc"));
-    const unsubscribe = onSnapshot(q, (snap) => {
-      setMessages(snap.docs.map(d => ({ id: d.id, ...d.data() } as ChatMessage)));
-    });
-    return () => unsubscribe();
-  }, [selectedChat]);
-
-  useEffect(() => {
-    scrollRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
-
-  const handleSendMessage = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newMessage.trim() || !selectedChat) return;
-
-    await addDoc(collection(db, "chats", selectedChat.id, "messages"), {
-      senderId: profile?.uid,
-      senderName: profile?.name,
-      text: newMessage,
-      createdAt: Timestamp.now()
-    });
-    setNewMessage("");
-  };
-
-  return (
-    <div className="h-[calc(100vh-180px)] bg-white dark:bg-slate-900 rounded-3xl shadow-2xl flex overflow-hidden border border-slate-100 dark:border-slate-800">
-       <div className="w-80 border-r border-slate-100 dark:border-slate-800 flex flex-col">
-          <div className="p-6 border-b border-slate-100 dark:border-slate-800">
-             <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400">Conversations</h4>
-          </div>
-          <ScrollArea className="flex-1">
-             {chats.map(chat => (
-               <button 
-                key={chat.id} 
-                onClick={() => setSelectedChat(chat)}
-                className={cn("w-full p-6 flex items-center gap-4 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors text-left", selectedChat?.id === chat.id && "bg-slate-50 dark:bg-slate-800")}
-               >
-                  <div className="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">
-                     {profile?.role === 'student' ? getInitials(chat.counselorName) : getInitials(chat.studentName || chat.title || 'Support Thread')}
-                  </div>
-                  <div className="flex-1 overflow-hidden">
-                     <p className="text-sm font-bold truncate text-slate-900 dark:text-white">
-                        {profile?.role === 'student' ? chat.counselorName : (chat.studentName || chat.title || 'Support Thread')}
-                     </p>
-                     <p className="text-[10px] text-slate-400 font-medium uppercase tracking-widest">{chat.type?.replace('_', ' ')}</p>
-                  </div>
-               </button>
-             ))}
-          </ScrollArea>
-       </div>
-
-       <div className="flex-1 flex flex-col">
-          {selectedChat ? (
-            <>
-              <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-800/20">
-                 <div className="flex items-center gap-3">
-                    <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
-                    <p className="text-sm font-black uppercase tracking-tight">
-                       {profile?.role === 'student' ? selectedChat.counselorName : (selectedChat.studentName || selectedChat.title || 'Channel')}
-                    </p>
-                 </div>
-              </div>
-              <ScrollArea className="flex-1 p-6">
-                 <div className="space-y-4">
-                    {messages.map((m) => (
-                      <div key={m.id} className={cn("flex flex-col max-w-[80%]", m.senderId === profile?.uid ? "ml-auto items-end" : "mr-auto items-start")}>
-                         <div className={cn("p-4 rounded-2xl text-xs font-medium leading-relaxed shadow-sm", m.senderId === profile?.uid ? "bg-primary text-white rounded-tr-none" : "bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-white rounded-tl-none")}>
-                            {m.text}
-                         </div>
-                         <p className="text-[8px] font-black uppercase text-slate-400 mt-2 tracking-tighter">{m.senderName} • {m.createdAt ? format(m.createdAt.toDate(), 'p') : '...'}</p>
-                      </div>
-                    ))}
-                    <div ref={scrollRef}></div>
-                 </div>
-              </ScrollArea>
-              <form onSubmit={handleSendMessage} className="p-6 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 flex gap-4 items-center">
-                 <Input 
-                  value={newMessage} 
-                  onChange={(e) => setNewMessage(e.target.value)}
-                  placeholder="Transmit message to terminal..." 
-                  className="flex-1 h-14 rounded-2xl bg-slate-50 dark:bg-slate-800 border-none px-6 dark:text-white"
-                 />
-                 <Button type="submit" size="icon" className="h-14 w-14 rounded-2xl bg-primary shadow-xl hover:scale-105 transition-transform shrink-0">
-                    <Send className="w-6 h-6 text-white" />
-                 </Button>
-              </form>
-            </>
-          ) : (
-            <div className="flex-1 flex flex-col items-center justify-center text-center p-12 space-y-4">
-               <div className="w-20 h-20 rounded-[2rem] bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-slate-300"><MessageSquare className="w-10 h-10" /></div>
-               <h4 className="text-xl font-black uppercase tracking-tight">No Active Node</h4>
-               <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest max-w-xs">Select a secure conversation thread to begin data transmission with your advisor.</p>
-            </div>
-          )}
-       </div>
-    </div>
-  );
-}
-
-function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAddOpen: (v: boolean) => void }) {
+function StudentsHubView() {
   const [students, setStudents] = useState<Student[]>([]);
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [schools, setSchools] = useState<PartnerSchool[]>([]);
@@ -986,11 +792,15 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
   const [searchUni, setSearchUni] = useState("");
   const [searchCourse, setSearchCourse] = useState("");
   const { toast } = useToast();
-  const { profile, isAdmin, isStudent } = useAuth();
-  const { setActiveTab } = useTab();
+  const { profile, isAdmin, isStudent, isCounselor } = useAuth();
   
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [isEditOpen, setIsEditOpen] = useState(false);
+  const [isAddOpen, setIsAddOpen] = useState(false);
+  
+  // Unified Chat Panel State
+  const [isChatOpen, setIsChatOpen] = useState(false);
+  const [activeChatStudent, setActiveChatStudent] = useState<Student | null>(null);
 
   const [formStudent, setFormStudent] = useState({ 
     name: "", 
@@ -1040,74 +850,81 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
 
   const selectedUniData = schools.find(s => s.name === formStudent.university);
 
-  const handleStartChat = async (student: Student) => {
-    setActiveTab('chat');
-  };
-
   return (
-    <div className="space-y-6 animate-in slide-in-from-bottom-2 duration-500">
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-          <Input placeholder="Search student name..." className="pl-10 h-12 rounded-xl dark:bg-slate-800 border-slate-200 dark:border-slate-700 dark:text-white" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
+    <div className="flex h-[calc(100vh-140px)] gap-6 animate-in slide-in-from-bottom-2 duration-500 overflow-hidden">
+      {/* CRM Main List */}
+      <div className={cn("flex-1 space-y-6 overflow-y-auto pr-2 pb-8", isChatOpen ? "hidden lg:block" : "block")}>
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 sticky top-0 bg-background z-10 py-2">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Input placeholder="Search student name..." className="pl-10 h-12 rounded-xl dark:bg-slate-800 border-slate-200 dark:border-slate-700 dark:text-white" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
+          </div>
+          <div className="relative">
+            <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Input placeholder="Filter by university..." className="pl-10 h-12 rounded-xl dark:bg-slate-800 border-slate-200 dark:border-slate-700 dark:text-white" value={searchUni} onChange={(e) => setSearchUni(e.target.value)} />
+          </div>
+          <div className="relative">
+            <GraduationCap className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Input placeholder="Filter by course..." className="pl-10 h-12 rounded-xl dark:bg-slate-800 border-slate-200 dark:border-slate-700 dark:text-white" value={searchCourse} onChange={(e) => setSearchCourse(e.target.value)} />
+          </div>
+          {!isStudent && (
+            <Button onClick={() => setIsAddOpen(true)} className="h-12 rounded-xl bg-primary text-white font-bold uppercase tracking-widest text-[10px] gap-2 shadow-lg shadow-primary/20">
+              <Plus className="w-4 h-4" /> New Student Prospect
+            </Button>
+          )}
         </div>
-        <div className="relative">
-          <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-          <Input placeholder="Filter by university..." className="pl-10 h-12 rounded-xl dark:bg-slate-800 border-slate-200 dark:border-slate-700 dark:text-white" value={searchUni} onChange={(e) => setSearchUni(e.target.value)} />
-        </div>
-        <div className="relative">
-          <GraduationCap className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-          <Input placeholder="Filter by course..." className="pl-10 h-12 rounded-xl dark:bg-slate-800 border-slate-200 dark:border-slate-700 dark:text-white" value={searchCourse} onChange={(e) => setSearchCourse(e.target.value)} />
-        </div>
-        {!isStudent && (
-          <Button onClick={() => setIsAddOpen(true)} className="h-12 rounded-xl bg-primary text-white font-bold uppercase tracking-widest text-[10px] gap-2 shadow-lg shadow-primary/20">
-            <Plus className="w-4 h-4" /> New Student Prospect
-          </Button>
-        )}
+
+        <Card className="rounded-[2rem] border-none shadow-xl bg-white dark:bg-slate-900 overflow-hidden">
+          <Table>
+            <TableHeader className="bg-slate-50 dark:bg-slate-800/50">
+               <TableRow>
+                  <TableHead className="px-8 py-5 text-[10px] font-black uppercase text-slate-400">Student Information</TableHead>
+                  <TableHead className="px-8 py-5 text-[10px] font-black uppercase text-slate-400">University / Status</TableHead>
+                  <TableHead className="px-8 py-5 text-[10px] font-black uppercase text-slate-400 text-right">Actions</TableHead>
+               </TableRow>
+            </TableHeader>
+            <TableBody>
+               {filtered.map(s => (
+                 <TableRow key={s.id} className={cn("hover:bg-slate-50/50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer", activeChatStudent?.id === s.id && "bg-primary/5")}>
+                    <TableCell className="px-8 py-6" onClick={() => { setActiveChatStudent(s); setIsChatOpen(true); }}>
+                       <div className="flex items-center gap-4">
+                          <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-black text-xs">{getInitials(s.name)}</div>
+                          <div>
+                             <p className="text-base font-bold text-slate-900 dark:text-white">{s.name}</p>
+                             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{s.email}</p>
+                             {!s.linkedUserId && <Badge variant="destructive" className="mt-1 text-[7px] py-0 uppercase">No Account Linked</Badge>}
+                          </div>
+                       </div>
+                    </TableCell>
+                    <TableCell className="px-8 py-6" onClick={() => { setActiveChatStudent(s); setIsChatOpen(true); }}>
+                       <div className="space-y-1">
+                          <p className="text-xs font-bold text-slate-800 dark:text-slate-200">{s.university || 'Not Selected'}</p>
+                          <Badge className="text-[8px] uppercase font-black bg-secondary/20 text-primary border-none">{s.status}</Badge>
+                       </div>
+                    </TableCell>
+                    <TableCell className="px-8 py-6 text-right space-x-2">
+                       <Button variant="ghost" size="icon" onClick={() => { setActiveChatStudent(s); setIsChatOpen(true); }} className={cn("rounded-xl transition-all", activeChatStudent?.id === s.id ? "text-primary bg-primary/10" : "text-slate-400 hover:text-emerald-500")}>
+                          <MessageSquare className="w-4 h-4" />
+                       </Button>
+                       <Button variant="ghost" size="icon" onClick={() => { setSelectedStudent(s); setFormStudent({...s as any, linkedUserId: s.linkedUserId || ""}); setIsEditOpen(true); }} className="rounded-xl text-slate-400 hover:text-primary">
+                          <Edit className="w-4 h-4" />
+                       </Button>
+                    </TableCell>
+                 </TableRow>
+               ))}
+            </TableBody>
+          </Table>
+        </Card>
       </div>
 
-      <Card className="rounded-[2rem] border-none shadow-xl bg-white dark:bg-slate-900 overflow-hidden">
-        <Table>
-          <TableHeader className="bg-slate-50 dark:bg-slate-800/50">
-             <TableRow>
-                <TableHead className="px-8 py-5 text-[10px] font-black uppercase text-slate-400">Student Information</TableHead>
-                <TableHead className="px-8 py-5 text-[10px] font-black uppercase text-slate-400">University / Pathway</TableHead>
-                <TableHead className="px-8 py-5 text-[10px] font-black uppercase text-slate-400 text-right">Actions</TableHead>
-             </TableRow>
-          </TableHeader>
-          <TableBody>
-             {filtered.map(s => (
-               <TableRow key={s.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50 transition-colors">
-                  <TableCell className="px-8 py-6">
-                     <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-black text-xs">{getInitials(s.name)}</div>
-                        <div>
-                           <p className="text-base font-bold text-slate-900 dark:text-white">{s.name}</p>
-                           <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{s.email}</p>
-                           {!s.linkedUserId && <Badge variant="destructive" className="mt-1 text-[7px] py-0 uppercase">No Account Linked</Badge>}
-                        </div>
-                     </div>
-                  </TableCell>
-                  <TableCell className="px-8 py-6">
-                     <div className="space-y-1">
-                        <p className="text-xs font-bold text-slate-800 dark:text-slate-200">{s.university || 'Not Selected'}</p>
-                        <p className="text-[10px] font-medium text-slate-400">{s.course || 'Degree Pathway TBD'}</p>
-                     </div>
-                  </TableCell>
-                  <TableCell className="px-8 py-6 text-right space-x-2">
-                     <Button variant="ghost" size="icon" onClick={() => handleStartChat(s)} className="rounded-xl text-slate-400 hover:text-emerald-500">
-                        <MessageSquare className="w-4 h-4" />
-                     </Button>
-                     <Button variant="ghost" size="icon" onClick={() => { setSelectedStudent(s); setFormStudent({...s as any, linkedUserId: s.linkedUserId || ""}); setIsEditOpen(true); }} className="rounded-xl text-slate-400 hover:text-primary">
-                        <Edit className="w-4 h-4" />
-                     </Button>
-                  </TableCell>
-               </TableRow>
-             ))}
-          </TableBody>
-        </Table>
-      </Card>
+      {/* Integrated Chat Panel */}
+      {isChatOpen && activeChatStudent && (
+        <div className="w-full lg:w-[450px] bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-2xl flex flex-col overflow-hidden border border-slate-100 dark:border-slate-800 animate-in slide-in-from-right-4 duration-500">
+           <ChatPanel student={activeChatStudent} onClose={() => setIsChatOpen(false)} />
+        </div>
+      )}
 
+      {/* Shared Modals */}
       <Dialog open={isAddOpen || isEditOpen} onOpenChange={(v) => { setIsAddOpen(false); setIsEditOpen(false); }}>
         <DialogContent className="sm:max-w-[550px] rounded-[2.5rem] p-10 bg-white dark:bg-slate-900 border-none shadow-2xl">
           <DialogHeader className="mb-8">
@@ -1186,6 +1003,113 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
   );
 }
 
+function ChatPanel({ student, onClose }: { student: Student, onClose: () => void }) {
+  const { profile } = useAuth();
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [newMessage, setNewMessage] = useState("");
+  const [chatId, setChatId] = useState<string | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!profile || !student) return;
+
+    // Find or create chat node
+    const findChat = async () => {
+      const q = query(
+        collection(db, "chats"), 
+        where("studentId", "==", student.linkedUserId || student.id),
+        where("counselorId", "==", profile.uid)
+      );
+      const snap = await getDocs(q);
+      
+      if (!snap.empty) {
+        setChatId(snap.docs[0].id);
+      } else {
+        const newChat = await addDoc(collection(db, "chats"), {
+          type: 'counselor_student',
+          studentId: student.linkedUserId || student.id,
+          studentName: student.name,
+          counselorId: profile.uid,
+          counselorName: profile.name,
+          participants: [profile.uid, student.linkedUserId || student.id],
+          createdAt: Timestamp.now()
+        });
+        setChatId(newChat.id);
+      }
+    };
+    findChat();
+  }, [student, profile]);
+
+  useEffect(() => {
+    if (!chatId) return;
+    const q = query(collection(db, "chats", chatId, "messages"), orderBy("createdAt", "asc"));
+    const unsubscribe = onSnapshot(q, (snap) => {
+      setMessages(snap.docs.map(d => ({ id: d.id, ...d.data() } as ChatMessage)));
+    });
+    return () => unsubscribe();
+  }, [chatId]);
+
+  useEffect(() => {
+    scrollRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
+
+  const handleSendMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newMessage.trim() || !chatId) return;
+
+    await addDoc(collection(db, "chats", chatId, "messages"), {
+      senderId: profile?.uid,
+      senderName: profile?.name,
+      text: newMessage,
+      createdAt: Timestamp.now()
+    });
+    setNewMessage("");
+  };
+
+  return (
+    <div className="flex flex-col h-full bg-slate-50 dark:bg-slate-950">
+      <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-white dark:bg-slate-900">
+         <div className="flex items-center gap-4">
+            <div className="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center font-black text-xs">
+               {getInitials(student.name)}
+            </div>
+            <div>
+               <p className="text-sm font-black uppercase tracking-tight dark:text-white">{student.name}</p>
+               <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Secure Consultation Thread</p>
+            </div>
+         </div>
+         <Button variant="ghost" size="icon" onClick={onClose} className="rounded-full hover:bg-slate-100 dark:hover:bg-slate-800"><X className="w-5 h-5" /></Button>
+      </div>
+
+      <ScrollArea className="flex-1 p-6">
+         <div className="space-y-6">
+            {messages.map((m) => (
+              <div key={m.id} className={cn("flex flex-col max-w-[85%]", m.senderId === profile?.uid ? "ml-auto items-end" : "mr-auto items-start")}>
+                 <div className={cn("p-4 rounded-3xl text-[11px] font-medium leading-relaxed shadow-sm", m.senderId === profile?.uid ? "bg-primary text-white rounded-tr-none" : "bg-white dark:bg-slate-800 text-slate-800 dark:text-white rounded-tl-none")}>
+                    {m.text}
+                 </div>
+                 <p className="text-[8px] font-black uppercase text-slate-400 mt-2 tracking-tighter">{m.senderName} • {m.createdAt ? format(m.createdAt.toDate(), 'p') : '...'}</p>
+              </div>
+            ))}
+            <div ref={scrollRef}></div>
+         </div>
+      </ScrollArea>
+
+      <form onSubmit={handleSendMessage} className="p-6 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 flex gap-4 items-center">
+         <Input 
+          value={newMessage} 
+          onChange={(e) => setNewMessage(e.target.value)}
+          placeholder="Transmit instruction..." 
+          className="flex-1 h-12 rounded-2xl bg-slate-50 dark:bg-slate-800 border-none px-6 dark:text-white text-xs"
+         />
+         <Button type="submit" size="icon" className="h-12 w-12 rounded-2xl bg-primary shadow-xl hover:scale-105 transition-transform shrink-0">
+            <Send className="w-5 h-5 text-white" />
+         </Button>
+      </form>
+    </div>
+  );
+}
+
 function AdminCenterView() { 
   const [metrics, setMetrics] = useState({
     totalUsers: 0,
@@ -1199,8 +1123,13 @@ function AdminCenterView() {
   const [schools, setSchools] = useState<PartnerSchool[]>([]);
   const [userFilter, setUserFilter] = useState<'all' | 'active' | 'inactive' | 'student' | 'counselor' | 'admin'>('all');
   const { toast } = useToast();
+  
   const [isSchoolOpen, setIsSchoolOpen] = useState(false);
   const [selectedSchool, setSelectedSchool] = useState<PartnerSchool | null>(null);
+
+  // Access Control State
+  const [isAccessOpen, setIsAccessOpen] = useState(false);
+  const [selectedUserForAccess, setSelectedUserForAccess] = useState<UserProfile | null>(null);
 
   useEffect(() => {
     const unsubscribeUsers = onSnapshot(collection(db, "users"), (snap) => {
@@ -1279,6 +1208,12 @@ function AdminCenterView() {
     toast({ title: "Counselor Linked", description: `${studentUser?.name} is now managed by ${counselor?.name}` });
   };
 
+  const updatePermissions = async (userId: string, permissions: any) => {
+    await updateDoc(doc(db, "users", userId), { permissions });
+    toast({ title: "Access Terminal Updated" });
+    setIsAccessOpen(false);
+  };
+
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
@@ -1334,7 +1269,15 @@ function AdminCenterView() {
                               )}
                            </TableCell>
                            <TableCell className="px-8 py-6 text-right">
-                              <Button variant="ghost" size="sm" className="text-[9px] font-black uppercase text-slate-400 hover:text-primary">Configure Access</Button>
+                              <Button 
+                                onClick={() => { setSelectedUserForAccess(u); setIsAccessOpen(true); }}
+                                variant="ghost" 
+                                size="sm" 
+                                className="text-[9px] font-black uppercase text-slate-400 hover:text-primary gap-2"
+                              >
+                                <Monitor className="w-3.5 h-3.5" />
+                                Configure Access
+                              </Button>
                            </TableCell>
                         </TableRow>
                       ))}
@@ -1414,6 +1357,7 @@ function AdminCenterView() {
           </TabsContent>
        </Tabs>
 
+       {/* School Dialog */}
        <Dialog open={isSchoolOpen} onOpenChange={setIsSchoolOpen}>
           <DialogContent className="sm:max-w-[500px] rounded-[2.5rem] bg-white dark:bg-slate-900 border-none shadow-2xl">
              <DialogHeader>
@@ -1467,6 +1411,90 @@ function AdminCenterView() {
                    <Button type="submit" className="w-full h-14 bg-primary text-white rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-xl">Confirm Deployment</Button>
                 </DialogFooter>
              </form>
+          </DialogContent>
+       </Dialog>
+
+       {/* Access Control Dialog */}
+       <Dialog open={isAccessOpen} onOpenChange={setIsAccessOpen}>
+          <DialogContent className="sm:max-w-[450px] rounded-[2.5rem] p-10 bg-white dark:bg-slate-900 border-none shadow-2xl">
+             <DialogHeader className="mb-6">
+                <DialogTitle className="text-2xl font-black uppercase tracking-tight dark:text-white">Terminal Authorization</DialogTitle>
+                <DialogDescription className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Configuring module access for {selectedUserForAccess?.name}</DialogDescription>
+             </DialogHeader>
+             
+             <div className="space-y-8">
+                <div className="space-y-4">
+                   <p className="text-[10px] font-black uppercase text-primary tracking-[0.2em]">Module Visibility</p>
+                   {[
+                     { id: 'showCRM', label: 'Student CRM Module' },
+                     { id: 'showPOF', label: 'Financial Readiness Hub' },
+                     { id: 'showAnalytics', label: 'Intelligence Analytics' }
+                   ].map(perm => (
+                     <div key={perm.id} className="flex items-center justify-between p-4 rounded-2xl bg-slate-50 dark:bg-slate-800">
+                        <Label className="text-xs font-bold text-slate-700 dark:text-slate-300">{perm.label}</Label>
+                        <Switch 
+                          checked={(selectedUserForAccess?.permissions as any)?.[perm.id]} 
+                          onCheckedChange={(checked) => {
+                             if (selectedUserForAccess) {
+                               const newPerms = { ...(selectedUserForAccess.permissions || {}), [perm.id]: checked };
+                               setSelectedUserForAccess({ ...selectedUserForAccess, permissions: newPerms as any });
+                             }
+                          }}
+                        />
+                     </div>
+                   ))}
+                </div>
+
+                <div className="space-y-4">
+                   <p className="text-[10px] font-black uppercase text-primary tracking-[0.2em]">Data Constraints</p>
+                   <div className="flex items-center justify-between p-4 rounded-2xl bg-primary/5 border border-primary/10">
+                      <div className="space-y-1">
+                         <Label className="text-xs font-bold text-slate-900 dark:text-white">Global Data Visibility</Label>
+                         <p className="text-[9px] text-slate-400 uppercase font-medium">Bypass counselor-specific filters</p>
+                      </div>
+                      <Switch 
+                        checked={selectedUserForAccess?.permissions?.canViewAllData}
+                        onCheckedChange={(checked) => {
+                          if (selectedUserForAccess) {
+                            const newPerms = { ...(selectedUserForAccess.permissions || {}), canViewAllData: checked };
+                            setSelectedUserForAccess({ ...selectedUserForAccess, permissions: newPerms as any });
+                          }
+                        }}
+                      />
+                   </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2">
+                   {[
+                     { id: 'canAdd', label: 'ADD' },
+                     { id: 'canEdit', label: 'EDIT' },
+                     { id: 'canDelete', label: 'DELETE' }
+                   ].map(perm => (
+                     <Button 
+                       key={perm.id}
+                       variant={(selectedUserForAccess?.permissions as any)?.[perm.id] ? 'default' : 'outline'}
+                       onClick={() => {
+                          if (selectedUserForAccess) {
+                            const newPerms = { ...(selectedUserForAccess.permissions || {}), [perm.id]: !(selectedUserForAccess.permissions as any)?.[perm.id] };
+                            setSelectedUserForAccess({ ...selectedUserForAccess, permissions: newPerms as any });
+                          }
+                       }}
+                       className="rounded-xl h-12 text-[9px] font-black uppercase tracking-widest"
+                     >
+                       {perm.label}
+                     </Button>
+                   ))}
+                </div>
+             </div>
+
+             <DialogFooter className="mt-10">
+                <Button 
+                  onClick={() => selectedUserForAccess && updatePermissions(selectedUserForAccess.uid, selectedUserForAccess.permissions)}
+                  className="w-full h-14 bg-primary text-white rounded-2xl font-black uppercase tracking-widest text-[10px]"
+                >
+                   Update Personnel Node
+                </Button>
+             </DialogFooter>
           </DialogContent>
        </Dialog>
     </div>
