@@ -12,7 +12,8 @@ import {
   addDoc,
   getDoc,
   where,
-  arrayUnion
+  arrayUnion,
+  deleteDoc
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Student, POFRecord, POFStatus, AppConfig, UserProfile, BankTransaction } from "@/lib/types";
@@ -54,7 +55,9 @@ import {
   FileText,
   Upload,
   Loader2,
-  ArrowRight
+  ArrowRight,
+  Edit,
+  Trash2
 } from "lucide-react";
 import { cn, getInitials } from "@/lib/utils";
 import { format } from "date-fns";
@@ -72,6 +75,7 @@ export default function POFPage() {
   const { isAdmin, isFinance, profile } = useAuth();
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isEditMode, setIsEditMode] = useState(false);
   const [isAnalysisOpen, setIsAnalysisOpen] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
   const [selectedRecord, setSelectedRecord] = useState<POFRecord | null>(null);
@@ -143,11 +147,63 @@ export default function POFPage() {
         }]
       });
       setIsDialogOpen(false);
-      setNewPOF({ studentId: "", tuitionFees: 0, livingExpenses: 0, currency: 'GBP', currentBalance: 0, maturityDate: "", linkedUserId: "" });
+      resetForm();
       toast({ title: "Financial Tracker Initialized" });
     } catch (error: any) {
       toast({ variant: "destructive", title: "Failed", description: error.message });
     }
+  };
+
+  const handleEditPOF = (record: POFRecord) => {
+    setSelectedRecord(record);
+    setNewPOF({
+      studentId: record.studentId,
+      tuitionFees: record.tuitionFees,
+      livingExpenses: record.livingExpenses,
+      currency: record.currency,
+      currentBalance: record.currentBalance,
+      maturityDate: record.maturityDate ? format(record.maturityDate.toDate(), 'yyyy-MM-dd') : "",
+      linkedUserId: record.linkedUserId || ""
+    });
+    setIsEditMode(true);
+    setIsDialogOpen(true);
+  };
+
+  const handleUpdatePOF = async () => {
+    if (!selectedRecord) return;
+    try {
+      await updateDoc(doc(db, "pof_records", selectedRecord.id), {
+        tuitionFees: newPOF.tuitionFees,
+        livingExpenses: newPOF.livingExpenses,
+        requiredAmount: newPOF.tuitionFees + newPOF.livingExpenses,
+        currentBalance: newPOF.currentBalance,
+        currency: newPOF.currency,
+        updatedAt: Timestamp.now(),
+        maturityDate: newPOF.maturityDate ? Timestamp.fromDate(new Date(newPOF.maturityDate)) : null,
+      });
+      setIsDialogOpen(false);
+      resetForm();
+      toast({ title: "Financial Node Adjusted" });
+    } catch (error: any) {
+      toast({ variant: "destructive", title: "Update Failed", description: error.message });
+    }
+  };
+
+  const handleDeletePOF = async (id: string) => {
+    if (confirm("Terminate this financial track? This action is permanent.")) {
+      try {
+        await deleteDoc(doc(db, "pof_records", id));
+        toast({ title: "Track Purged" });
+      } catch (error: any) {
+        toast({ variant: "destructive", title: "Deletion Failed", description: error.message });
+      }
+    }
+  };
+
+  const resetForm = () => {
+    setNewPOF({ studentId: "", tuitionFees: 0, livingExpenses: 0, currency: 'GBP', currentBalance: 0, maturityDate: "", linkedUserId: "" });
+    setSelectedRecord(null);
+    setIsEditMode(false);
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -236,7 +292,7 @@ export default function POFPage() {
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-          <Button onClick={() => setIsDialogOpen(true)} size="lg" className="gap-2 bg-primary hover:bg-primary/90 shadow-xl shadow-primary/20 rounded-xl px-8 font-black uppercase tracking-widest text-[10px]">
+          <Button onClick={() => { resetForm(); setIsDialogOpen(true); }} size="lg" className="gap-2 bg-primary hover:bg-primary/90 shadow-xl shadow-primary/20 rounded-xl px-8 font-black uppercase tracking-widest text-[10px]">
             <Plus className="w-5 h-5" /> New Financial Track
           </Button>
         </div>
@@ -250,7 +306,7 @@ export default function POFPage() {
           const gapNGN = calculateTotalNGN(gap, record.currency);
           
           return (
-            <Card key={record.id} className="bg-white dark:bg-slate-900 rounded-[2rem] shadow-sm border-none overflow-hidden transition-all hover:shadow-2xl hover:-translate-y-1 group">
+            <Card key={record.id} className="bg-white dark:bg-slate-900 rounded-[2rem] shadow-sm border-none overflow-hidden transition-all hover:shadow-2xl hover:-translate-y-1 group relative">
               <div className="p-8 border-b border-slate-50 dark:border-slate-800 flex justify-between items-start">
                 <div className="flex items-center gap-4">
                   <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-black text-xs shadow-inner">
@@ -261,7 +317,13 @@ export default function POFPage() {
                     <div className="flex items-center gap-1.5 text-slate-400 text-[9px] font-black uppercase tracking-widest"><MapPin className="w-3.5 h-3.5" /><span>{student?.country || "DESTINATION TBD"}</span></div>
                   </div>
                 </div>
-                <Badge className={cn("text-[8px] font-black px-3 py-1 rounded-full uppercase border-none", record.status === 'Verified' ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700")}>{record.status}</Badge>
+                <div className="flex flex-col items-end gap-2">
+                  <Badge className={cn("text-[8px] font-black px-3 py-1 rounded-full uppercase border-none", record.status === 'Verified' ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700")}>{record.status}</Badge>
+                  <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <Button variant="ghost" size="icon" onClick={() => handleEditPOF(record)} className="h-7 w-7 rounded-lg text-slate-400 hover:text-primary"><Edit className="w-3.5 h-3.5" /></Button>
+                    <Button variant="ghost" size="icon" onClick={() => handleDeletePOF(record.id)} className="h-7 w-7 rounded-lg text-slate-400 hover:text-red-500"><Trash2 className="w-3.5 h-3.5" /></Button>
+                  </div>
+                </div>
               </div>
               <CardContent className="p-8 space-y-8">
                 <div className="space-y-4">
@@ -396,16 +458,16 @@ export default function POFPage() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+      <Dialog open={isDialogOpen} onOpenChange={(v) => { if(!v) resetForm(); setIsDialogOpen(v); }}>
         <DialogContent className="sm:max-w-[550px] rounded-[2.5rem] p-10 dark:bg-slate-900 dark:border-slate-800">
           <DialogHeader className="mb-8">
-            <DialogTitle className="text-2xl font-black uppercase tracking-tight dark:text-white">Financial Tracker Node</DialogTitle>
-            <DialogDescription className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Initialize Proof of Funds pipeline for intake</DialogDescription>
+            <DialogTitle className="text-2xl font-black uppercase tracking-tight dark:text-white">{isEditMode ? 'Adjust Financial Node' : 'Financial Tracker Node'}</DialogTitle>
+            <DialogDescription className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{isEditMode ? 'Modify tracking parameters' : 'Initialize Proof of Funds pipeline for intake'}</DialogDescription>
           </DialogHeader>
           <div className="grid gap-8 py-6">
             <div className="grid gap-3">
               <Label className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Target Student Record</Label>
-              <Select value={newPOF.studentId} onValueChange={(v) => {
+              <Select disabled={isEditMode} value={newPOF.studentId} onValueChange={(v) => {
                 const s = students.find(x => x.id === v);
                 setNewPOF({...newPOF, studentId: v, linkedUserId: s?.linkedUserId || ""});
               }}>
@@ -443,15 +505,18 @@ export default function POFPage() {
             </div>
             
             <div className="grid gap-3">
-                <Label className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Initial Balance Injection</Label>
+                <Label className="text-[10px] font-black uppercase text-slate-400 tracking-widest">{isEditMode ? 'Override Current Balance' : 'Initial Balance Injection'}</Label>
                 <Input type="number" className="h-14 rounded-2xl bg-primary/5 border-primary/20 font-black text-primary" value={newPOF.currentBalance} onChange={e => setNewPOF({...newPOF, currentBalance: Number(e.target.value)})} />
             </div>
           </div>
           <DialogFooter className="mt-6">
-            <Button onClick={handleAddPOF} className="w-full h-14 text-[10px] font-black uppercase tracking-[0.2em] bg-primary rounded-2xl shadow-2xl shadow-primary/30">Deploy Financial Engine</Button>
+            <Button onClick={isEditMode ? handleUpdatePOF : handleAddPOF} className="w-full h-14 text-[10px] font-black uppercase tracking-[0.2em] bg-primary rounded-2xl shadow-2xl shadow-primary/30">
+                {isEditMode ? 'Apply Protocol Adjustments' : 'Deploy Financial Engine'}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
   );
 }
+

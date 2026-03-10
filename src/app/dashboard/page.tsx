@@ -491,7 +491,7 @@ function MyHubView() {
                     </div>
                  </div>
                  <Button onClick={() => setActiveTab('students')} variant="outline" className="w-full mt-6 h-12 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2">
-                    <Send className="w-3 h-3" /> Initialize Secure Chat
+                    <MessageSquare className="w-3 h-3" /> Initialize Secure Chat
                  </Button>
               </CardContent>
            </Card>
@@ -624,7 +624,7 @@ function IntelligenceView() {
 
     setProcessing(true);
     
-    // Check if it's a binary file (PDF/Word) vs Spreadsheet
+    // Multi-format support (PDF/Word/Spreadsheet)
     if (file.name.match(/\.(pdf|docx?)$/i)) {
       const reader = new FileReader();
       reader.onload = async (event) => {
@@ -632,7 +632,6 @@ function IntelligenceView() {
         try {
           const result = await analyzeBankStatement({ documentDataUri: dataUri });
           toast({ title: "Deep Scan Complete", description: "Document intelligence extracted successfully." });
-          // In a real scenario, we'd map this data to the state
           console.log("AI Extracted:", result);
         } catch (err: any) {
           toast({ variant: "destructive", title: "Intelligence Failure", description: err.message });
@@ -1360,7 +1359,7 @@ function ChatPanel({ student, onClose }: { student: Student, onClose: () => void
                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Secure Consultation Thread</p>
             </div>
          </div>
-         <Button variant="ghost" size="icon" onClose={onClose} className="rounded-full hover:bg-slate-100 dark:hover:bg-slate-800"><X className="w-5 h-5" /></Button>
+         <Button variant="ghost" size="icon" onClick={onClose} className="rounded-full hover:bg-slate-100 dark:hover:bg-slate-800"><X className="w-5 h-5" /></Button>
       </div>
 
       <ScrollArea className="flex-1 p-6">
