@@ -10,7 +10,8 @@ import {
   Building2,
   Settings,
   ShieldCheck,
-  Users2
+  MessageSquare,
+  UserCheck
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { auth } from "@/lib/firebase";
@@ -22,7 +23,9 @@ import { Badge } from "@/components/ui/badge";
 
 const navItems = [
   { id: "overview", name: "Overview", icon: LayoutDashboard },
+  { id: "leads", name: "My Leads", icon: UserCheck, counselorOnly: true },
   { id: "students", name: "Student CRM", icon: Users, permissionKey: 'showCRM' },
+  { id: "chat", name: "Secure Chat", icon: MessageSquare },
   { id: "pof", name: "POF Tracker", icon: WalletCards, permissionKey: 'showPOF' },
   { id: "reports", name: "Analytics", icon: FileText, permissionKey: 'showAnalytics' },
   { id: "admin", name: "Admin Center", icon: ShieldCheck, adminOnly: true },
@@ -30,7 +33,7 @@ const navItems = [
 ];
 
 export function SidebarNav() {
-  const { profile, isAdmin, isSuperAdmin } = useAuth();
+  const { profile, isAdmin, isSuperAdmin, isCounselor, isStudent } = useAuth();
   const { activeTab, setActiveTab } = useTab();
 
   const handleLogout = () => {
@@ -40,14 +43,20 @@ export function SidebarNav() {
   const filteredNavItems = navItems.filter(item => {
     if (isSuperAdmin) return true;
     if (item.adminOnly && !isAdmin) return false;
+    if (item.counselorOnly && !isCounselor) return false;
     
+    // Students only see Dashboard, Chat, and Profile
+    if (isStudent) {
+      return ['overview', 'chat', 'settings'].includes(item.id);
+    }
+
     if (item.permissionKey && profile?.permissions) {
       return !!(profile.permissions as any)[item.permissionKey];
     }
     
     if (item.permissionKey && !profile?.permissions) {
-      if (item.id === 'students' && (isAdmin || profile?.isCounselor)) return true;
-      if (item.id === 'pof' && (isAdmin || profile?.isFinance || profile?.isCounselor)) return true;
+      if (item.id === 'students' && (isAdmin || isCounselor)) return true;
+      if (item.id === 'pof' && (isAdmin || profile?.isFinance || isCounselor)) return true;
       if (item.id === 'reports' && (isAdmin || profile?.isFinance)) return true;
     }
 
@@ -67,7 +76,9 @@ export function SidebarNav() {
         </div>
         <div>
           <h1 className="text-2xl font-black tracking-tighter leading-none">BSIhub</h1>
-          <p className="text-[10px] uppercase font-bold tracking-[0.2em] text-sidebar-foreground/40 mt-1">Enterprise</p>
+          <p className="text-[10px] uppercase font-bold tracking-[0.2em] text-sidebar-foreground/40 mt-1">
+            {isStudent ? 'Student Terminal' : 'Enterprise'}
+          </p>
         </div>
       </div>
 
@@ -76,6 +87,7 @@ export function SidebarNav() {
         {filteredNavItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
+          const name = (item.id === 'overview' && isStudent) ? 'Dashboard' : item.name;
 
           return (
             <button
@@ -89,7 +101,7 @@ export function SidebarNav() {
               )}
             >
               <Icon className={cn("w-5 h-5 transition-transform duration-300 group-hover:scale-110", !isActive && "text-sidebar-foreground/60 group-hover:text-sidebar-accent-foreground")} />
-              {item.name}
+              {name}
             </button>
           );
         })}

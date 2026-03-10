@@ -37,6 +37,7 @@ export interface UserProfile {
   createdAt: Timestamp;
   studentId?: string; 
   permissions?: UserPermissions;
+  counselorId?: string;
 }
 
 export type StaffProfile = UserProfile;
@@ -76,11 +77,15 @@ export interface Student {
   counselorName?: string;
   source?: 'Instagram' | 'Referral' | 'Website' | 'Walk-in' | 'Facebook';
   course?: string;
+  university?: string;
   cgpa?: string;
   documents?: StudentDocument[];
   timeline?: InteractionLog[];
   payments?: PaymentMilestone[];
   isArchived?: boolean;
+  linkedUserId?: string;
+  phoneNumber?: string;
+  username?: string;
 }
 
 export type POFStatus = 'Pending' | 'Verified';
@@ -122,6 +127,14 @@ export interface PartnerSchool {
   lastUpdated: Timestamp;
 }
 
+export interface ChatMessage {
+  id: string;
+  senderId: string;
+  senderName: string;
+  text: string;
+  createdAt: Timestamp;
+}
+
 export interface AppConfig {
   exchangeRates: {
     USD: number;
@@ -140,14 +153,4 @@ export interface AppConfig {
     serviceFee: number;
     visaSuccessFee: number;
   };
-}
-
-export interface AuditLog {
-  id: string;
-  userId: string;
-  userName: string;
-  action: string;
-  targetId?: string;
-  timestamp: Timestamp;
-  details?: string;
 }
