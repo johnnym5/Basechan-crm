@@ -620,9 +620,9 @@ function InstitutionalHubView() {
                     <TableBody>
                        {sheetData.slice(0, 5).map((row, i) => (
                          <TableRow key={i}>
-                            <TableCell className="text-xs font-bold text-slate-800 dark:text-slate-200">{row['COURSE']}</TableCell>
-                            <TableCell className="text-[10px] font-medium text-slate-500">{row['ENTRY REQUIREMENT']}</TableCell>
-                            <TableCell className="text-xs font-black text-primary">{row['TUITION']}</TableCell>
+                            <TableCell className="text-xs font-bold text-slate-800 dark:text-slate-200">{String(row['COURSE'] || '')}</TableCell>
+                            <TableCell className="text-[10px] font-medium text-slate-500">{String(row['ENTRY REQUIREMENT'] || '')}</TableCell>
+                            <TableCell className="text-xs font-black text-primary">{String(row['TUITION'] || '')}</TableCell>
                          </TableRow>
                        ))}
                     </TableBody>
@@ -687,11 +687,11 @@ function InstitutionalHubView() {
                <div className="grid grid-cols-2 gap-6">
                   <div className="space-y-2">
                      <Label className="text-[10px] font-black uppercase text-slate-400">School Name</Label>
-                     <Input className="h-12 rounded-xl dark:bg-slate-950 dark:border-slate-800 dark:text-white" value={editingSchool?.name} onChange={e => setEditingSchool({...editingSchool!, name: e.target.value})} />
+                     <Input className="h-12 rounded-xl dark:bg-slate-950 dark:border-slate-800 dark:text-white" value={editingSchool?.name || ""} onChange={e => setEditingSchool({...editingSchool!, name: e.target.value})} />
                   </div>
                   <div className="space-y-2">
                      <Label className="text-[10px] font-black uppercase text-slate-400">Location Country</Label>
-                     <Input className="h-12 rounded-xl dark:bg-slate-950 dark:border-slate-800 dark:text-white" value={editingSchool?.country} onChange={e => setEditingSchool({...editingSchool!, country: e.target.value})} />
+                     <Input className="h-12 rounded-xl dark:bg-slate-950 dark:border-slate-800 dark:text-white" value={editingSchool?.country || ""} onChange={e => setEditingSchool({...editingSchool!, country: e.target.value})} />
                   </div>
                </div>
                <div className="space-y-2">
@@ -724,7 +724,7 @@ function InstitutionalHubView() {
                            <div className="grid grid-cols-2 gap-4">
                               <div className="space-y-1">
                                  <Label className="text-[8px] font-black uppercase text-slate-400">Course Name</Label>
-                                 <Input className="h-9 text-xs dark:bg-slate-950" value={p.name} onChange={e => {
+                                 <Input className="h-9 text-xs dark:bg-slate-950" value={p.name || ""} onChange={e => {
                                     const newList = [...editingSchool.programmes!];
                                     newList[idx].name = e.target.value;
                                     setEditingSchool({...editingSchool, programmes: newList});
@@ -749,7 +749,7 @@ function InstitutionalHubView() {
                            <div className="grid grid-cols-2 gap-4">
                               <div className="space-y-1">
                                  <Label className="text-[8px] font-black uppercase text-slate-400">Entry Requirement</Label>
-                                 <Input className="h-9 text-xs dark:bg-slate-950" value={p.requirement} onChange={e => {
+                                 <Input className="h-9 text-xs dark:bg-slate-950" value={p.requirement || ""} onChange={e => {
                                     const newList = [...editingSchool.programmes!];
                                     newList[idx].requirement = e.target.value;
                                     setEditingSchool({...editingSchool, programmes: newList});
@@ -757,7 +757,7 @@ function InstitutionalHubView() {
                               </div>
                               <div className="space-y-1">
                                  <Label className="text-[8px] font-black uppercase text-slate-400">Tuition Fee</Label>
-                                 <Input className="h-9 text-xs dark:bg-slate-950" value={p.tuition} onChange={e => {
+                                 <Input className="h-9 text-xs dark:bg-slate-950" value={p.tuition || ""} onChange={e => {
                                     const newList = [...editingSchool.programmes!];
                                     newList[idx].tuition = e.target.value;
                                     setEditingSchool({...editingSchool, programmes: newList});
@@ -1137,7 +1137,7 @@ function StudentsHubView() {
     }
     const unsubS = onSnapshot(q, (snapshot) => {
       const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Student[];
-      const sorted = data.sort((a, b) => {
+      const sorted = [...data].sort((a, b) => {
         const timeA = a.lastContacted?.toMillis() || 0;
         const timeB = b.lastContacted?.toMillis() || 0;
         return timeB - timeA;
@@ -1269,16 +1269,16 @@ function StudentsHubView() {
                <div className="space-y-6">
                   <div className="space-y-2">
                      <Label className="text-[10px] font-black uppercase text-slate-400">Full Legal Name</Label>
-                     <Input className="h-12 rounded-xl dark:bg-slate-950 dark:border-slate-800 dark:text-white" value={formStudent.name} onChange={e => setFormStudent({...formStudent, name: e.target.value})} />
+                     <Input className="h-12 rounded-xl dark:bg-slate-950 dark:border-slate-800 dark:text-white" value={formStudent.name || ""} onChange={e => setFormStudent({...formStudent, name: e.target.value})} />
                   </div>
                   <div className="space-y-2">
                      <Label className="text-[10px] font-black uppercase text-slate-400">Email Address</Label>
-                     <Input className="h-12 rounded-xl dark:bg-slate-950 dark:border-slate-800 dark:text-white" value={formStudent.email} onChange={e => setFormStudent({...formStudent, email: e.target.value})} />
+                     <Input className="h-12 rounded-xl dark:bg-slate-950 dark:border-slate-800 dark:text-white" value={formStudent.email || ""} onChange={e => setFormStudent({...formStudent, email: e.target.value})} />
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                      <div className="space-y-2">
                         <Label className="text-[10px] font-black uppercase text-slate-400">Program</Label>
-                        <Select value={formStudent.program} onValueChange={(v: AcademicProgram) => setFormStudent({...formStudent, program: v})}>
+                        <Select value={formStudent.program || "Msc"} onValueChange={(v: AcademicProgram) => setFormStudent({...formStudent, program: v})}>
                            <SelectTrigger className="h-12 rounded-xl dark:bg-slate-950 dark:border-slate-800 dark:text-white"><SelectValue /></SelectTrigger>
                            <SelectContent className="dark:bg-slate-900 dark:border-slate-800">
                               <SelectItem value="Msc">Msc</SelectItem>
@@ -1290,7 +1290,7 @@ function StudentsHubView() {
                      </div>
                      <div className="space-y-2">
                         <Label className="text-[10px] font-black uppercase text-slate-400">Status</Label>
-                        <Select value={formStudent.status} onValueChange={(v: StudentStatus) => setFormStudent({...formStudent, status: v})}>
+                        <Select value={formStudent.status || "Created"} onValueChange={(v: StudentStatus) => setFormStudent({...formStudent, status: v})}>
                            <SelectTrigger className="h-12 rounded-xl dark:bg-slate-950 dark:border-slate-800 dark:text-white"><SelectValue /></SelectTrigger>
                            <SelectContent className="dark:bg-slate-900 dark:border-slate-800">
                               {['Created', 'Welcome Message', 'Welcome Call', 'Counselling Booked', 'Counselling Done', 'Converted', 'Disqualified'].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
@@ -1300,7 +1300,7 @@ function StudentsHubView() {
                   </div>
                   <div className="space-y-2">
                      <Label className="text-[10px] font-black uppercase text-slate-400">Target University</Label>
-                     <Select value={formStudent.university} onValueChange={(v) => setFormStudent({...formStudent, university: v, course: ""})}>
+                     <Select value={formStudent.university || ""} onValueChange={(v) => setFormStudent({...formStudent, university: v, course: ""})}>
                         <SelectTrigger className="h-12 rounded-xl dark:bg-slate-950 dark:border-slate-800 dark:text-white"><SelectValue placeholder="Select Institution" /></SelectTrigger>
                         <SelectContent className="dark:bg-slate-900 dark:border-slate-800">
                            {schools.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}
@@ -1309,7 +1309,7 @@ function StudentsHubView() {
                   </div>
                   <div className="space-y-2">
                      <Label className="text-[10px] font-black uppercase text-slate-400">Available Courses</Label>
-                     <Select value={formStudent.course} onValueChange={(v) => setFormStudent({...formStudent, course: v})}>
+                     <Select value={formStudent.course || ""} onValueChange={(v) => setFormStudent({...formStudent, course: v})}>
                         <SelectTrigger className="h-12 rounded-xl dark:bg-slate-950 dark:border-slate-800 dark:text-white" disabled={!formStudent.university}><SelectValue placeholder="Select Programme" /></SelectTrigger>
                         <SelectContent className="dark:bg-slate-900 dark:border-slate-800">
                            {selectedSchoolProgrammes.map(p => <SelectItem key={p.name} value={p.name}>{p.name} ({p.status})</SelectItem>)}
@@ -1319,7 +1319,7 @@ function StudentsHubView() {
 
                   <div className="space-y-2">
                     <Label className="text-[10px] font-black uppercase text-slate-400">Assigned Counselor</Label>
-                    <Select value={formStudent.counselorId} onValueChange={(v) => setFormStudent({...formStudent, counselorId: v})}>
+                    <Select value={formStudent.counselorId || ""} onValueChange={(v) => setFormStudent({...formStudent, counselorId: v})}>
                       <SelectTrigger className="h-12 rounded-xl dark:bg-slate-950 dark:border-slate-800 dark:text-white">
                         <SelectValue placeholder="Select Staff Member" />
                       </SelectTrigger>
@@ -1334,7 +1334,7 @@ function StudentsHubView() {
                   <div className="grid grid-cols-2 gap-4">
                      <div className="space-y-2">
                         <Label className="text-[10px] font-black uppercase text-slate-400">Sponsorship</Label>
-                        <Select value={formStudent.sponsorship} onValueChange={(v: SponsorshipType) => setFormStudent({...formStudent, sponsorship: v})}>
+                        <Select value={formStudent.sponsorship || "Self-funded"} onValueChange={(v: SponsorshipType) => setFormStudent({...formStudent, sponsorship: v})}>
                            <SelectTrigger className="h-12 rounded-xl dark:bg-slate-950 dark:border-slate-800 dark:text-white"><SelectValue /></SelectTrigger>
                            <SelectContent className="dark:bg-slate-900 dark:border-slate-800">
                               <SelectItem value="Self-funded">Self-funded</SelectItem>
@@ -1345,7 +1345,7 @@ function StudentsHubView() {
                      </div>
                      <div className="space-y-2">
                         <Label className="text-[10px] font-black uppercase text-slate-400">Branch Location</Label>
-                        <Select value={formStudent.branch} onValueChange={(v) => setFormStudent({...formStudent, branch: v})}>
+                        <Select value={formStudent.branch || "Head Office"} onValueChange={(v) => setFormStudent({...formStudent, branch: v})}>
                            <SelectTrigger className="h-12 rounded-xl dark:bg-slate-950 dark:border-slate-800 dark:text-white"><SelectValue /></SelectTrigger>
                            <SelectContent className="dark:bg-slate-900 dark:border-slate-800">
                               {['Head Office', 'Lagos Office', 'Abuja Office', 'Benin City'].map(b => <SelectItem key={b} value={b}>{b}</SelectItem>)}
@@ -1356,23 +1356,23 @@ function StudentsHubView() {
                   <div className="grid grid-cols-2 gap-4">
                      <div className="space-y-2">
                         <Label className="text-[10px] font-black uppercase text-slate-400">Preferred Country</Label>
-                        <Input className="h-12 rounded-xl dark:bg-slate-950 dark:border-slate-800 dark:text-white" value={formStudent.country} onChange={e => setFormStudent({...formStudent, country: e.target.value})} />
+                        <Input className="h-12 rounded-xl dark:bg-slate-950 dark:border-slate-800 dark:text-white" value={formStudent.country || ""} onChange={e => setFormStudent({...formStudent, country: e.target.value})} />
                      </div>
                      <div className="space-y-2">
                         <Label className="text-[10px] font-black uppercase text-slate-400">Preferred Location</Label>
-                        <Input className="h-12 rounded-xl dark:bg-slate-950 dark:border-slate-800 dark:text-white" value={formStudent.preferredLocation} onChange={e => setFormStudent({...formStudent, preferredLocation: e.target.value})} />
+                        <Input className="h-12 rounded-xl dark:bg-slate-950 dark:border-slate-800 dark:text-white" value={formStudent.preferredLocation || ""} onChange={e => setFormStudent({...formStudent, preferredLocation: e.target.value})} />
                      </div>
                   </div>
                   <div className="space-y-2">
                      <Label className="text-[10px] font-black uppercase text-slate-400">Visa History / Alerts</Label>
-                     <Input className="h-12 rounded-xl dark:bg-slate-950 dark:border-slate-800 dark:text-white" value={formStudent.visaRefusal} onChange={e => setFormStudent({...formStudent, visaRefusal: e.target.value})} placeholder="Describe any previous refusals..." />
+                     <Input className="h-12 rounded-xl dark:bg-slate-950 dark:border-slate-800 dark:text-white" value={formStudent.visaRefusal || ""} onChange={e => setFormStudent({...formStudent, visaRefusal: e.target.value})} placeholder="Describe any previous refusals..." />
                   </div>
                   <div className="space-y-4">
                      <Label className="text-[10px] font-black uppercase text-slate-400">Document Center Status</Label>
                      <div className="grid grid-cols-2 gap-2">
                         {Object.keys(formStudent.documentsStatus || {}).map((key) => (
                            <div key={key} className="flex items-center space-x-2 p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700">
-                              <Checkbox id={key} checked={(formStudent.documentsStatus as any)[key]} onCheckedChange={(v) => setFormStudent({...formStudent, documentsStatus: {...formStudent.documentsStatus, [key]: !!v}})} />
+                              <Checkbox id={key} checked={!!(formStudent.documentsStatus as any)?.[key]} onCheckedChange={(v) => setFormStudent({...formStudent, documentsStatus: {...formStudent.documentsStatus, [key]: !!v}})} />
                               <Label htmlFor={key} className="text-[9px] font-bold uppercase cursor-pointer dark:text-white">{key.replace(/([A-Z])/g, ' $1')}</Label>
                            </div>
                         ))}
@@ -1594,11 +1594,11 @@ function StudentEditContent({ student, onSave }: { student: Student, onSave: () 
           <div className="space-y-6">
             <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase text-slate-400">Full Legal Name</Label>
-                <Input value={form.name} onChange={e => setForm({...form, name: e.target.value})} />
+                <Input value={form.name || ""} onChange={e => setForm({...form, name: e.target.value})} />
             </div>
             <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase text-slate-400">Target University</Label>
-                <Select value={form.university} onValueChange={v => setForm({...form, university: v, course: ""})}>
+                <Select value={form.university || ""} onValueChange={v => setForm({...form, university: v, course: ""})}>
                   <SelectTrigger><SelectValue placeholder="Select Institution" /></SelectTrigger>
                   <SelectContent>
                       {schools.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}
@@ -1607,7 +1607,7 @@ function StudentEditContent({ student, onSave }: { student: Student, onSave: () 
             </div>
             <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase text-slate-400">Available Courses</Label>
-                <Select value={form.course} onValueChange={v => setForm({...form, course: v})}>
+                <Select value={form.course || ""} onValueChange={v => setForm({...form, course: v})}>
                   <SelectTrigger disabled={!form.university}><SelectValue placeholder="Select Programme" /></SelectTrigger>
                   <SelectContent>
                       {currentSchoolProgrammes.map(p => <SelectItem key={p.name} value={p.name}>{p.name}</SelectItem>)}
@@ -1616,7 +1616,7 @@ function StudentEditContent({ student, onSave }: { student: Student, onSave: () 
             </div>
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase text-slate-400">Assigned Counselor</Label>
-              <Select value={form.counselorId} onValueChange={v => setForm({...form, counselorId: v})}>
+              <Select value={form.counselorId || ""} onValueChange={v => setForm({...form, counselorId: v})}>
                 <SelectTrigger><SelectValue placeholder="Reassign Staff" /></SelectTrigger>
                 <SelectContent>
                   {counselors.map(c => <SelectItem key={c.uid} value={c.uid}>{c.name}</SelectItem>)}
@@ -1627,7 +1627,7 @@ function StudentEditContent({ student, onSave }: { student: Student, onSave: () 
           <div className="space-y-6">
             <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase text-slate-400">Status</Label>
-                <Select value={form.status} onValueChange={(v: any) => setForm({...form, status: v})}>
+                <Select value={form.status || "Created"} onValueChange={(v: any) => setForm({...form, status: v})}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                       {['Created', 'Welcome Message', 'Welcome Call', 'Counselling Booked', 'Counselling Done', 'Converted', 'Disqualified'].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
@@ -1639,7 +1639,7 @@ function StudentEditContent({ student, onSave }: { student: Student, onSave: () 
                 <div className="grid grid-cols-2 gap-2">
                   {Object.keys(form.documentsStatus || {}).map((key) => (
                       <div key={key} className="flex items-center space-x-2 p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border">
-                        <Checkbox checked={(form.documentsStatus as any)[key]} onCheckedChange={(v) => setForm({...form, documentsStatus: {...form.documentsStatus, [key]: !!v}})} />
+                        <Checkbox checked={!!(form.documentsStatus as any)?.[key]} onCheckedChange={(v) => setForm({...form, documentsStatus: {...form.documentsStatus, [key]: !!v}})} />
                         <Label className="text-[9px] font-bold uppercase">{key.replace(/([A-Z])/g, ' $1')}</Label>
                       </div>
                   ))}
