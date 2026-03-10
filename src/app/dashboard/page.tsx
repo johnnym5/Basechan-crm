@@ -73,7 +73,8 @@ import {
   CheckSquare,
   Square,
   ArrowRight,
-  Copy
+  Copy,
+  Table as TableIcon
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -141,6 +142,18 @@ import { cn } from "@/lib/utils";
 import { signOut } from "firebase/auth";
 import { format, differenceInDays, subMonths, isAfter } from "date-fns";
 import * as XLSX from 'xlsx';
+
+// Fuzzy header mapping for intelligent asset scanning
+const FUZZY_HEADER_MAP: Record<string, string[]> = {
+  name: ["name", "full name", "student name", "student", "candidate", "full_name", "first name", "names"],
+  email: ["email", "e-mail", "email address", "email_address", "contact email"],
+  country: ["country", "destination", "target country", "country of interest", "target_country", "location"],
+  course: ["course", "program", "programme", "course of interest", "intended course", "intended_course", "study"],
+  cgpa: ["cgpa", "gpa", "grade", "academic grade", "academic_grade", "result"],
+  source: ["source", "lead source", "how did you hear", "channel", "lead_source"],
+  phoneNumber: ["phone", "number", "mobile", "contact", "phone number", "phone_number", "whatsapp"],
+  notes: ["notes", "remarks", "comment", "details", "additional info", "description"]
+};
 
 export default function DashboardPage() {
   const { activeTab, setActiveTab } = useTab();
@@ -454,7 +467,7 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
   const [students, setStudents] = useState<Student[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [isImportOpen, setIsImportOpen] = useState(false);
-  const [importWorkbook, setImportWorkbook] = useState<Record<string, any[]> | null>(null);
+  const [importWorkbook, setImportWorkbook] = useState<Record<string, { data: any[], headers: string[], mappings: Record<string, string> }> | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const { toast } = useToast();
   const { profile, isAdmin, isStudent, isFinance } = useAuth();
@@ -500,14 +513,32 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
       try {
         const bstr = evt.target?.result;
         const wb = XLSX.read(bstr, { type: 'binary' });
-        const workbookData: Record<string, any[]> = {};
+        const workbookData: Record<string, { data: any[], headers: string[], mappings: Record<string, string> }> = {};
 
         wb.SheetNames.forEach(sheetName => {
           const ws = wb.Sheets[sheetName];
-          workbookData[sheetName] = XLSX.utils.sheet_to_json(ws);
+          const rawData = XLSX.utils.sheet_to_json(ws);
+          if (rawData.length > 0) {
+            const headers = Object.keys(rawData[0] as object);
+            const mappings: Record<string, string> = {};
+
+            // Intelligent Fuzzy Mapping
+            headers.forEach(h => {
+              const lowerH = h.toLowerCase().trim();
+              for (const [key, variants] of Object.entries(FUZZY_HEADER_MAP)) {
+                if (variants.some(v => lowerH.includes(v))) {
+                  mappings[h] = key;
+                  break;
+                }
+              }
+            });
+
+            workbookData[sheetName] = { data: rawData, headers, mappings };
+          }
         });
 
         setImportWorkbook(workbookData);
+        toast({ title: "Workbook Scanned", description: `${Object.keys(workbookData).length} sheets identified with intelligent mapping.` });
       } catch (err: any) {
         toast({ variant: "destructive", title: "Parsing Failed", description: err.message });
       }
@@ -517,23 +548,8 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
 
   const handleImportSheet = async (sheetName: string) => {
     if (!importWorkbook || !importWorkbook[sheetName]) return;
-    const rawData = importWorkbook[sheetName];
-    if (rawData.length === 0) return;
-
-    const firstRow = rawData[0];
-    const headers = Object.keys(firstRow);
-    const mappedHeaders: Record<string, string> = {};
-
-    headers.forEach(h => {
-      const lowerH = h.toLowerCase().trim();
-      for (const [key, variants] of Object.entries(FUZZY_HEADER_MAP)) {
-        if (variants.includes(lowerH)) {
-          mappedHeaders[h] = key;
-          break;
-        }
-      }
-    });
-
+    const { data: rawData, mappings } = importWorkbook[sheetName];
+    
     const batch = writeBatch(db);
     rawData.forEach((row) => {
       const newDocRef = doc(collection(db, "students"));
@@ -552,14 +568,14 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
         timeline: [{
           id: 'import',
           type: 'Note',
-          content: `Record imported from sheet: ${sheetName}`,
+          content: `Record imported from asset sheet: ${sheetName}`,
           staffName: profile?.name || 'System',
           createdAt: Timestamp.now()
         }]
       };
 
       Object.entries(row).forEach(([rawHeader, value]) => {
-        const mappedKey = mappedHeaders[rawHeader];
+        const mappedKey = mappings[rawHeader];
         if (mappedKey) {
           studentData[mappedKey] = value;
         }
@@ -569,12 +585,20 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
     });
 
     await batch.commit();
-    toast({ title: "Import Successful", description: `${rawData.length} records added from ${sheetName}.` });
+    toast({ title: "Asset Migration Complete", description: `${rawData.length} student profiles merged from ${sheetName}.` });
     
     // Remove sheet from workbook
     const updated = { ...importWorkbook };
     delete updated[sheetName];
     setImportWorkbook(Object.keys(updated).length > 0 ? updated : null);
+  };
+
+  const handleImportAll = async () => {
+    if (!importWorkbook) return;
+    const sheetNames = Object.keys(importWorkbook);
+    for (const name of sheetNames) {
+      await handleImportSheet(name);
+    }
   };
 
   const handleExport = () => {
@@ -688,9 +712,16 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
       {/* Import Modal */}
       <Dialog open={isImportOpen} onOpenChange={(v) => { setIsImportOpen(v); if(!v) setImportWorkbook(null); }}>
         <DialogContent className="max-w-5xl dark:bg-slate-950 dark:border-slate-900 rounded-3xl p-8 border-slate-200 bg-slate-50 overflow-y-auto max-h-[90vh]">
-          <DialogHeader className="mb-8">
-            <DialogTitle className="text-2xl font-black uppercase tracking-tight text-slate-900 dark:text-white">Excel Asset Terminal</DialogTitle>
-            <DialogDescription className="text-slate-500 font-bold uppercase tracking-widest text-[10px]">Deep scanning workbook for mapped CRM entities</DialogDescription>
+          <DialogHeader className="mb-8 flex flex-row items-center justify-between gap-4">
+            <div>
+              <DialogTitle className="text-2xl font-black uppercase tracking-tight text-slate-900 dark:text-white">Excel Asset Terminal</DialogTitle>
+              <DialogDescription className="text-slate-500 font-bold uppercase tracking-widest text-[10px]">Deep scanning workbook for mapped CRM entities</DialogDescription>
+            </div>
+            {importWorkbook && (
+              <Button onClick={handleImportAll} className="bg-primary text-white font-bold uppercase tracking-widest text-[10px] h-11 px-6 rounded-xl">
+                Migrate All Sheets
+              </Button>
+            )}
           </DialogHeader>
 
           {!importWorkbook ? (
@@ -707,14 +738,14 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-in zoom-in-95 duration-500">
-              {Object.entries(importWorkbook).map(([sheetName, records]) => (
+              {Object.entries(importWorkbook).map(([sheetName, sheet]) => (
                 <Card key={sheetName} className="bg-white dark:bg-slate-900 border-none shadow-2xl rounded-3xl overflow-hidden relative group">
                   <div className="p-6 space-y-6">
                     <div className="flex justify-between items-start">
                       <div className="space-y-1">
                         <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">{sheetName}</h4>
                         <div className="flex items-center gap-2">
-                           <p className="text-4xl font-black tracking-tighter text-slate-900 dark:text-white leading-none">{records.length}</p>
+                           <p className="text-4xl font-black tracking-tighter text-slate-900 dark:text-white leading-none">{sheet.data.length}</p>
                            <div className="bg-slate-100 dark:bg-slate-800 p-1.5 rounded-lg">
                              <Copy className="w-4 h-4 text-slate-400" />
                            </div>
@@ -733,19 +764,31 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
                       </DropdownMenu>
                     </div>
 
-                    <div className="space-y-2 pt-2 border-t border-slate-50 dark:border-slate-800">
-                       <div className="flex justify-between text-[8px] font-black uppercase text-slate-400 tracking-widest">
-                         <span>Verification</span>
-                         <span>0 / {records.length}</span>
+                    <div className="space-y-3 pt-2 border-t border-slate-50 dark:border-slate-800">
+                       <div className="flex flex-wrap gap-1">
+                          {Object.values(sheet.mappings).map((key, idx) => (
+                            <Badge key={idx} variant="outline" className="text-[8px] uppercase font-bold text-emerald-500 bg-emerald-50 dark:bg-emerald-900/10 border-emerald-200">
+                              {key}
+                            </Badge>
+                          ))}
+                          {sheet.headers.length > Object.keys(sheet.mappings).length && (
+                            <Badge variant="outline" className="text-[8px] uppercase font-bold text-slate-400">
+                              +{sheet.headers.length - Object.keys(sheet.mappings).length} ignored
+                            </Badge>
+                          )}
                        </div>
-                       <Progress value={0} className="h-1 bg-slate-100 dark:bg-slate-800" />
+                       <div className="flex justify-between text-[8px] font-black uppercase text-slate-400 tracking-widest">
+                         <span>Mapping Readiness</span>
+                         <span>{Math.round((Object.keys(sheet.mappings).length / sheet.headers.length) * 100)}%</span>
+                       </div>
+                       <Progress value={(Object.keys(sheet.mappings).length / sheet.headers.length) * 100} className="h-1 bg-slate-100 dark:bg-slate-800" />
                     </div>
 
                     <Button 
                       onClick={() => handleImportSheet(sheetName)}
                       className="w-full h-14 bg-slate-900 dark:bg-black hover:bg-primary hover:text-white transition-all duration-300 rounded-2xl flex items-center justify-center gap-3 font-black uppercase tracking-widest text-[10px] group/btn"
                     >
-                      View Records <ArrowRight className="w-4 h-4 transition-transform group-hover/btn:translate-x-1" />
+                      View & Migrate <ArrowRight className="w-4 h-4 transition-transform group-hover/btn:translate-x-1" />
                     </Button>
                   </div>
                 </Card>
