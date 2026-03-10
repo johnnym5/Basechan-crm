@@ -8,6 +8,16 @@ export interface NotificationPrefs {
   inApp: boolean;
 }
 
+export interface UserPermissions {
+  canAdd: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
+  canViewAllData: boolean;
+  showCRM: boolean;
+  showPOF: boolean;
+  showAnalytics: boolean;
+}
+
 export interface UserProfile {
   id: string;
   uid: string;
@@ -24,6 +34,7 @@ export interface UserProfile {
   isActive?: boolean;
   createdAt: Timestamp;
   studentId?: string; 
+  permissions?: UserPermissions;
 }
 
 export type StaffProfile = UserProfile;

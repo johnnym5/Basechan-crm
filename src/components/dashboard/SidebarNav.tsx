@@ -1,3 +1,4 @@
+
 "use client";
 
 import { 
@@ -21,16 +22,16 @@ import { Badge } from "@/components/ui/badge";
 
 const navItems = [
   { id: "overview", name: "Overview", icon: LayoutDashboard },
-  { id: "students", name: "Student CRM", icon: Users },
-  { id: "pof", name: "POF Tracker", icon: WalletCards },
-  { id: "reports", name: "Analytics", icon: FileText },
+  { id: "students", name: "Student CRM", icon: Users, permissionKey: 'showCRM' },
+  { id: "pof", name: "POF Tracker", icon: WalletCards, permissionKey: 'showPOF' },
+  { id: "reports", name: "Analytics", icon: FileText, permissionKey: 'showAnalytics' },
   { id: "users", name: "User Directory", icon: Users2, adminOnly: true },
   { id: "admin", name: "Admin Center", icon: ShieldCheck, adminOnly: true },
   { id: "settings", name: "Profile", icon: Settings },
 ];
 
 export function SidebarNav() {
-  const { profile, isAdmin } = useAuth();
+  const { profile, isAdmin, isSuperAdmin } = useAuth();
   const { activeTab, setActiveTab } = useTab();
 
   const handleLogout = () => {
@@ -38,7 +39,25 @@ export function SidebarNav() {
   };
 
   const filteredNavItems = navItems.filter(item => {
-    if (item.adminOnly) return isAdmin;
+    // Superadmin sees everything
+    if (isSuperAdmin) return true;
+    
+    // Check admin-only sections
+    if (item.adminOnly && !isAdmin) return false;
+    
+    // Check granular permissions for specific modules
+    if (item.permissionKey && profile?.permissions) {
+      return !!(profile.permissions as any)[item.permissionKey];
+    }
+    
+    // Default to true for standard items if no permissions are defined yet
+    if (item.permissionKey && !profile?.permissions) {
+      // Default behavior before permissions are set (admins/counselors/finance see their modules)
+      if (item.id === 'students' && (isAdmin || profile?.isCounselor)) return true;
+      if (item.id === 'pof' && (isAdmin || profile?.isFinance || profile?.isCounselor)) return true;
+      if (item.id === 'reports' && (isAdmin || profile?.isFinance)) return true;
+    }
+
     return true;
   });
 
@@ -59,7 +78,7 @@ export function SidebarNav() {
         </div>
       </div>
 
-      <nav className="flex-1 px-4 py-8 space-y-2">
+      <nav className="flex-1 px-4 py-8 space-y-2 overflow-y-auto">
         <div className="px-4 mb-4 text-[10px] font-bold uppercase tracking-[0.3em] text-sidebar-foreground/20">Main Terminal</div>
         {filteredNavItems.map((item) => {
           const Icon = item.icon;
@@ -70,7 +89,7 @@ export function SidebarNav() {
               key={item.id}
               onClick={() => setActiveTab(item.id)}
               className={cn(
-                "w-full flex items-center gap-4 px-4 py-4 rounded-2xl text-xs font-bold transition-all duration-300 group uppercase tracking-widest relative overflow-hidden",
+                "w-full flex items-center gap-4 px-4 py-4 rounded-2xl text-xs font-bold transition-all duration-300 group uppercase tracking-widest relative overflow-hidden text-left",
                 isActive 
                   ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-2xl shadow-primary/40 scale-105 z-10" 
                   : "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground opacity-60 hover:opacity-100"
@@ -85,7 +104,7 @@ export function SidebarNav() {
 
       <div className="p-6 mt-auto border-t border-sidebar-border/30 bg-black/10">
         <div className="mb-8 flex items-center gap-4 p-2">
-          <div className="w-11 h-11 rounded-2xl bg-secondary flex items-center justify-center text-sm font-bold text-primary shadow-xl border-2 border-white/10">
+          <div className="w-11 h-11 rounded-2xl bg-secondary flex items-center justify-center text-sm font-bold text-primary shadow-xl border-2 border-white/10 shrink-0">
             {getInitials(profile?.name || 'User')}
           </div>
           <div className="overflow-hidden">

@@ -20,7 +20,7 @@ import {
   writeBatch
 } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
-import { Student, POFRecord, POFStatus, StudentStatus, UserProfile, InteractionLog, AppConfig, AuditLog, UserRole } from "@/lib/types";
+import { Student, POFRecord, POFStatus, StudentStatus, UserProfile, InteractionLog, AppConfig, AuditLog, UserRole, UserPermissions } from "@/lib/types";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { 
   Users, 
@@ -75,7 +75,11 @@ import {
   Square,
   ArrowRight,
   Copy,
-  Table as TableIcon
+  Table as TableIcon,
+  Eye,
+  Lock,
+  UserCheck,
+  UserMinus
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -216,7 +220,7 @@ export default function DashboardPage() {
             </button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button className="h-10 w-10 rounded-full bg-secondary flex items-center justify-center text-primary font-bold border-2 border-white shadow-sm hover:scale-105 transition-transform">
+                <button className="h-10 w-10 rounded-full bg-secondary flex items-center justify-center text-primary font-bold border-2 border-white shadow-sm hover:scale-105 transition-transform shrink-0">
                   {getInitials(profile?.name || 'User')}
                 </button>
               </DropdownMenuTrigger>
@@ -298,7 +302,7 @@ function OverviewView() {
 
   useEffect(() => {
     let q;
-    if (isAdmin) {
+    if (isAdmin || profile?.permissions?.canViewAllData) {
       q = collection(db, "students");
     } else if (isStudent) {
       q = query(collection(db, "students"), where("email", "==", profile?.email || ''));
@@ -491,7 +495,7 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
 
   useEffect(() => {
     let q;
-    if (isAdmin || isFinance) {
+    if (isAdmin || isFinance || profile?.permissions?.canViewAllData) {
       q = query(collection(db, "students"), orderBy("lastContacted", "desc"));
     } else if (isStudent) {
       q = query(collection(db, "students"), where("email", "==", profile?.email || ''));
@@ -665,6 +669,10 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
     return nameStr.split(' ').filter(Boolean).map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'S';
   };
 
+  const canAdd = isAdmin || profile?.permissions?.canAdd || profile?.role === 'counselor';
+  const canEdit = isAdmin || profile?.permissions?.canEdit || profile?.role === 'counselor';
+  const canDelete = isAdmin || profile?.permissions?.canDelete;
+
   return (
     <div className="space-y-6 animate-in slide-in-from-bottom-2 duration-500">
       {!isStudent && (
@@ -692,7 +700,9 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
                     <DropdownMenuItem onClick={() => handleBatchStatusUpdate('Applied')}>Move to Applied</DropdownMenuItem>
                     <DropdownMenuItem onClick={() => handleBatchStatusUpdate('Visa')}>Mark Visa Issued</DropdownMenuItem>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={handleBatchDelete} className="text-red-500"><Trash2 className="w-4 h-4 mr-2" /> Delete Selected</DropdownMenuItem>
+                    {canDelete && (
+                      <DropdownMenuItem onClick={handleBatchDelete} className="text-red-500"><Trash2 className="w-4 h-4 mr-2" /> Delete Selected</DropdownMenuItem>
+                    )}
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
@@ -700,12 +710,16 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
             <Button variant="outline" onClick={handleExport} className="gap-2 rounded-xl h-11 border-slate-200 dark:border-slate-800">
               <Download className="w-4 h-4" /> Export
             </Button>
-            <Button variant="outline" onClick={() => setIsImportOpen(true)} className="gap-2 rounded-xl h-11 border-slate-200 dark:border-slate-800">
-              <FileSpreadsheet className="w-4 h-4" /> Import
-            </Button>
-            <Button onClick={() => setIsAddOpen(true)} className="flex-1 md:flex-none gap-2 bg-primary hover:bg-primary/90 text-white rounded-xl h-11 px-6">
-              <Plus className="w-5 h-5" /> New Lead
-            </Button>
+            {isAdmin && (
+              <Button variant="outline" onClick={() => setIsImportOpen(true)} className="gap-2 rounded-xl h-11 border-slate-200 dark:border-slate-800">
+                <FileSpreadsheet className="w-4 h-4" /> Import
+              </Button>
+            )}
+            {canAdd && (
+              <Button onClick={() => setIsAddOpen(true)} className="flex-1 md:flex-none gap-2 bg-primary hover:bg-primary/90 text-white rounded-xl h-11 px-6">
+                <Plus className="w-5 h-5" /> New Lead
+              </Button>
+            )}
           </div>
         </div>
       )}
@@ -976,10 +990,12 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-56">
                           <DropdownMenuItem onClick={() => { setSelectedStudent(s); setIsDetailsOpen(true); }}><FileText className="w-4 h-4 mr-2" /> Academic Docs</DropdownMenuItem>
-                          {!isStudent && !isFinance && (
+                          {!isStudent && (
                             <>
                               <DropdownMenuSeparator />
-                              <DropdownMenuItem onClick={() => { setSelectedStudent(s); setFormStudent({ ...s, source: s.source || 'Website' }); setIsEditOpen(true); }}><Edit className="w-4 h-4 mr-2" /> Edit Profile</DropdownMenuItem>
+                              {canEdit && (
+                                <DropdownMenuItem onClick={() => { setSelectedStudent(s); setFormStudent({ ...s, source: s.source || 'Website' }); setIsEditOpen(true); }}><Edit className="w-4 h-4 mr-2" /> Edit Profile</DropdownMenuItem>
+                              )}
                               <DropdownMenuSeparator />
                               <DropdownMenuItem onClick={() => updateDoc(doc(db, "students", s.id), { status: 'Prospect', lastContacted: Timestamp.now() })}>Move to Prospect</DropdownMenuItem>
                               <DropdownMenuItem onClick={() => updateDoc(doc(db, "students", s.id), { status: 'Applied', lastContacted: Timestamp.now() })}>Mark as Applied</DropdownMenuItem>
@@ -989,7 +1005,7 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
                               <DropdownMenuItem onClick={() => updateDoc(doc(db, "students", s.id), { isArchived: true })} className="text-amber-600">
                                 <Archive className="w-4 h-4 mr-2" /> Archive Record
                               </DropdownMenuItem>
-                              {isAdmin && (
+                              {canDelete && (
                                 <DropdownMenuItem onClick={() => deleteDoc(doc(db, "students", s.id))} className="text-red-500">
                                   <Trash2 className="w-4 h-4 mr-2" /> Delete Permanently
                                 </DropdownMenuItem>
@@ -1130,6 +1146,9 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
 
 function UserManagementView() {
   const [users, setUsers] = useState<UserProfile[]>([]);
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('active');
+  const [isAccessDialogOpen, setIsAccessDialogOpen] = useState(false);
+  const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
   const { toast } = useToast();
   const { profile, isSuperAdmin } = useAuth();
 
@@ -1142,8 +1161,6 @@ function UserManagementView() {
 
   const handleRoleUpdate = async (uid: string, newRole: UserRole) => {
     const userRef = doc(db, "users", uid);
-    
-    // Clear all boolean flags first
     const updatePayload: any = {
       role: newRole,
       isAdmin: false,
@@ -1153,7 +1170,6 @@ function UserManagementView() {
       isSuperAdmin: false
     };
 
-    // Set specific flag based on selected role
     if (newRole === 'admin') updatePayload.isAdmin = true;
     if (newRole === 'superadmin') {
       updatePayload.isAdmin = true;
@@ -1167,83 +1183,235 @@ function UserManagementView() {
     toast({ title: "Permissions Synchronized" });
   };
 
+  const handleToggleStatus = async (uid: string, currentStatus: boolean) => {
+    await updateDoc(doc(db, "users", uid), { isActive: !currentStatus });
+    toast({ title: !currentStatus ? "User Activated" : "User Deactivated" });
+  };
+
+  const handleUpdatePermissions = async (uid: string, permissions: UserPermissions) => {
+    await updateDoc(doc(db, "users", uid), { permissions });
+    toast({ title: "Granular Access Updated" });
+  };
+
+  const filteredUsers = users.filter(u => {
+    if (statusFilter === 'active') return u.isActive !== false;
+    if (statusFilter === 'inactive') return u.isActive === false;
+    return true;
+  });
+
+  const usersByRole = {
+    superadmin: filteredUsers.filter(u => u.role === 'superadmin'),
+    admin: filteredUsers.filter(u => u.role === 'admin'),
+    counselor: filteredUsers.filter(u => u.role === 'counselor'),
+    finance: filteredUsers.filter(u => u.role === 'finance'),
+    student: filteredUsers.filter(u => u.role === 'student'),
+    user: filteredUsers.filter(u => u.role === 'user'),
+  };
+
   const getInitials = (name: any) => {
     const nameStr = String(name || '');
     return nameStr.split(' ').filter(Boolean).map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'U';
   };
 
   return (
-    <div className="space-y-8 animate-in slide-in-from-bottom-2 duration-500">
-      <div className="flex items-center justify-between">
+    <div className="space-y-8 animate-in slide-in-from-bottom-2 duration-500 pb-12">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h3 className="text-2xl font-bold text-slate-900 dark:text-white uppercase tracking-tight">User Directory</h3>
-          <p className="text-sm text-slate-500 mt-1">Manage all system users, roles, and access levels.</p>
+          <p className="text-sm text-slate-500 mt-1">Manage all system users, roles, and granular access levels.</p>
+        </div>
+        <div className="flex items-center gap-3">
+           <Select value={statusFilter} onValueChange={(v: any) => setStatusFilter(v)}>
+             <SelectTrigger className="w-[180px] h-11 rounded-xl bg-white dark:bg-slate-900">
+               <SelectValue placeholder="Status Filter" />
+             </SelectTrigger>
+             <SelectContent>
+               <SelectItem value="all">All Users</SelectItem>
+               <SelectItem value="active">Active Only</SelectItem>
+               <SelectItem value="inactive">Inactive/Offline</SelectItem>
+             </SelectContent>
+           </Select>
         </div>
       </div>
 
-      <Card className="bg-white dark:bg-slate-900 rounded-2xl border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
-        <Table>
-          <TableHeader className="bg-slate-50 dark:bg-slate-800/50">
-            <TableRow>
-              <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4">User Details</TableHead>
-              <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4">Current Terminal Access</TableHead>
-              <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4">Status</TableHead>
-              <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4 text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {users.map((u) => (
-              <TableRow key={u.uid} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/20 transition-colors">
-                <TableCell className="px-6 py-5">
-                  <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center text-primary font-bold text-xs">
-                      {getInitials(u.name)}
-                    </div>
-                    <div>
-                      <div className="font-bold text-slate-900 dark:text-white text-base">{u.name}</div>
-                      <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">{u.email}</div>
-                    </div>
+      <Tabs defaultValue="counselor" className="space-y-6">
+        <TabsList className="bg-slate-100 dark:bg-slate-800 p-1 rounded-2xl h-14 w-full md:w-fit overflow-x-auto justify-start">
+          <TabsTrigger value="admin" className="rounded-xl px-6 h-12 text-xs font-bold uppercase tracking-widest">Admins ({usersByRole.admin.length + usersByRole.superadmin.length})</TabsTrigger>
+          <TabsTrigger value="counselor" className="rounded-xl px-6 h-12 text-xs font-bold uppercase tracking-widest">Counselors ({usersByRole.counselor.length})</TabsTrigger>
+          <TabsTrigger value="finance" className="rounded-xl px-6 h-12 text-xs font-bold uppercase tracking-widest">Finance ({usersByRole.finance.length})</TabsTrigger>
+          <TabsTrigger value="student" className="rounded-xl px-6 h-12 text-xs font-bold uppercase tracking-widest">Students ({usersByRole.student.length})</TabsTrigger>
+          <TabsTrigger value="user" className="rounded-xl px-6 h-12 text-xs font-bold uppercase tracking-widest">Unassigned ({usersByRole.user.length})</TabsTrigger>
+        </TabsList>
+
+        {Object.entries(usersByRole).map(([role, roleUsers]) => (
+          <TabsContent key={role} value={role === 'superadmin' ? 'admin' : role} className="mt-0">
+             <Card className="bg-white dark:bg-slate-900 rounded-2xl border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
+                <Table>
+                  <TableHeader className="bg-slate-50 dark:bg-slate-800/50">
+                    <TableRow>
+                      <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4">User Details</TableHead>
+                      <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4">Terminal Role</TableHead>
+                      <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4">Status</TableHead>
+                      <TableHead className="text-xs font-bold uppercase text-slate-500 px-6 py-4 text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {roleUsers.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={4} className="h-24 text-center text-slate-400 font-medium">No {role} users found in this filter.</TableCell>
+                      </TableRow>
+                    ) : (
+                      roleUsers.map((u) => (
+                        <TableRow key={u.uid} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/20 transition-colors">
+                          <TableCell className="px-6 py-5">
+                            <div className="flex items-center gap-4">
+                              <div className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center text-primary font-bold text-xs shrink-0">
+                                {getInitials(u.name)}
+                              </div>
+                              <div className="overflow-hidden">
+                                <div className="font-bold text-slate-900 dark:text-white text-base truncate">{u.name}</div>
+                                <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider truncate">{u.email}</div>
+                              </div>
+                            </div>
+                          </TableCell>
+                          <TableCell className="px-6 py-5">
+                             <Select value={u.role} onValueChange={(v: UserRole) => handleRoleUpdate(u.uid, v)}>
+                               <SelectTrigger className="w-[180px] h-9 text-[10px] font-bold uppercase tracking-widest rounded-xl border-slate-200 dark:border-slate-800">
+                                 <SelectValue />
+                               </SelectTrigger>
+                               <SelectContent>
+                                 <SelectItem value="user">Normal User</SelectItem>
+                                 <SelectItem value="student">Student Tracker</SelectItem>
+                                 <SelectItem value="counselor">Counselor Terminal</SelectItem>
+                                 <SelectItem value="finance">Finance Hub</SelectItem>
+                                 <SelectItem value="admin">Admin Level</SelectItem>
+                                 {isSuperAdmin && <SelectItem value="superadmin">Super Admin Access</SelectItem>}
+                               </SelectContent>
+                             </Select>
+                          </TableCell>
+                          <TableCell className="px-6 py-5">
+                             <Badge className={cn("text-[9px] uppercase font-bold", u.isActive !== false ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700")}>
+                              {u.isActive !== false ? "Active" : "Offline"}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-right px-6 py-5">
+                            <div className="flex items-center justify-end gap-2">
+                               <Button variant="outline" size="sm" onClick={() => { setSelectedUser(u); setIsAccessDialogOpen(true); }} className="h-9 gap-2 uppercase text-[10px] font-bold rounded-xl px-4 border-primary/20 text-primary hover:bg-primary/5">
+                                 <Lock className="w-3.5 h-3.5" /> Access
+                               </Button>
+                               <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button variant="ghost" size="icon" className="h-9 w-9 text-slate-400 hover:text-primary rounded-full">
+                                    <MoreVertical className="w-4 h-4" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end" className="w-56">
+                                  <DropdownMenuItem onClick={() => handleToggleStatus(u.uid, u.isActive !== false)} className={cn(u.isActive !== false ? "text-red-500" : "text-emerald-500")}>
+                                    {u.isActive !== false ? <><UserMinus className="w-4 h-4 mr-2" /> Deactivate Terminal</> : <><UserCheck className="w-4 h-4 mr-2" /> Restore Access</>}
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+             </Card>
+          </TabsContent>
+        ))}
+      </Tabs>
+
+      {/* Access Permissions Dialog */}
+      <Dialog open={isAccessDialogOpen} onOpenChange={setIsAccessDialogOpen}>
+        <DialogContent className="sm:max-w-[500px] rounded-3xl p-8">
+          <DialogHeader className="mb-6">
+            <div className="flex items-center gap-4 mb-4">
+               <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-bold">
+                 {getInitials(selectedUser?.name)}
+               </div>
+               <div>
+                  <DialogTitle className="text-xl font-black uppercase tracking-tight">Granular Access Control</DialogTitle>
+                  <DialogDescription className="text-slate-500 font-bold uppercase tracking-widest text-[10px]">Configuring terminal constraints for {selectedUser?.name}</DialogDescription>
+               </div>
+            </div>
+          </DialogHeader>
+          
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 gap-6">
+               <div className="space-y-4">
+                  <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 border-b pb-2">Module Visibility</h4>
+                  <PermissionSwitch 
+                    label="Student CRM Terminal" 
+                    description="Allow access to the CRM module."
+                    checked={selectedUser?.permissions?.showCRM ?? true}
+                    onCheckedChange={(v) => handleUpdatePermissions(selectedUser!.uid, { ...selectedUser?.permissions, showCRM: v } as any)}
+                  />
+                  <PermissionSwitch 
+                    label="POF Financial Tracker" 
+                    description="Allow access to the finance module."
+                    checked={selectedUser?.permissions?.showPOF ?? true}
+                    onCheckedChange={(v) => handleUpdatePermissions(selectedUser!.uid, { ...selectedUser?.permissions, showPOF: v } as any)}
+                  />
+                  <PermissionSwitch 
+                    label="Analytics & Reports" 
+                    description="Allow access to business intelligence."
+                    checked={selectedUser?.permissions?.showAnalytics ?? true}
+                    onCheckedChange={(v) => handleUpdatePermissions(selectedUser!.uid, { ...selectedUser?.permissions, showAnalytics: v } as any)}
+                  />
+               </div>
+
+               <div className="space-y-4">
+                  <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 border-b pb-2">Action Permissions</h4>
+                  <div className="grid grid-cols-2 gap-4">
+                     <PermissionSwitch 
+                        compact
+                        label="Add Records" 
+                        checked={selectedUser?.permissions?.canAdd ?? true}
+                        onCheckedChange={(v) => handleUpdatePermissions(selectedUser!.uid, { ...selectedUser?.permissions, canAdd: v } as any)}
+                      />
+                      <PermissionSwitch 
+                        compact
+                        label="Edit Records" 
+                        checked={selectedUser?.permissions?.canEdit ?? true}
+                        onCheckedChange={(v) => handleUpdatePermissions(selectedUser!.uid, { ...selectedUser?.permissions, canEdit: v } as any)}
+                      />
+                      <PermissionSwitch 
+                        compact
+                        label="Delete Records" 
+                        checked={selectedUser?.permissions?.canDelete ?? false}
+                        onCheckedChange={(v) => handleUpdatePermissions(selectedUser!.uid, { ...selectedUser?.permissions, canDelete: v } as any)}
+                      />
+                      <PermissionSwitch 
+                        compact
+                        label="View All Data" 
+                        checked={selectedUser?.permissions?.canViewAllData ?? false}
+                        onCheckedChange={(v) => handleUpdatePermissions(selectedUser!.uid, { ...selectedUser?.permissions, canViewAllData: v } as any)}
+                      />
                   </div>
-                </TableCell>
-                <TableCell className="px-6 py-5">
-                   <Select value={u.role} onValueChange={(v: UserRole) => handleRoleUpdate(u.uid, v)}>
-                     <SelectTrigger className="w-[180px] h-9 text-[10px] font-bold uppercase tracking-widest rounded-xl border-slate-200 dark:border-slate-800">
-                       <SelectValue />
-                     </SelectTrigger>
-                     <SelectContent>
-                       <SelectItem value="user">Normal User</SelectItem>
-                       <SelectItem value="student">Student Tracker</SelectItem>
-                       <SelectItem value="counselor">Counselor Terminal</SelectItem>
-                       <SelectItem value="finance">Finance Hub</SelectItem>
-                       <SelectItem value="admin">Admin Level</SelectItem>
-                       {isSuperAdmin && <SelectItem value="superadmin">Super Admin Access</SelectItem>}
-                     </SelectContent>
-                   </Select>
-                </TableCell>
-                <TableCell className="px-6 py-5">
-                   <Badge className={cn("text-[9px] uppercase font-bold", u.isActive !== false ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700")}>
-                    {u.isActive !== false ? "Active" : "Disabled"}
-                  </Badge>
-                </TableCell>
-                <TableCell className="text-right px-6 py-5">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="outline" size="sm" className="h-9 gap-3 uppercase text-[10px] font-bold rounded-xl px-4">
-                        System <MoreVertical className="w-4 h-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-56">
-                      <DropdownMenuItem onClick={() => updateDoc(doc(db, "users", u.uid), { isActive: u.isActive === false })} className={cn(u.isActive !== false ? "text-red-500" : "text-emerald-500")}>
-                        {u.isActive !== false ? "Disable Terminal" : "Restore Terminal"}
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </Card>
+                  <p className="text-[9px] text-slate-400 italic mt-2">"View All Data" allows seeing students across all counselors. If disabled, user only sees their assigned leads.</p>
+               </div>
+            </div>
+          </div>
+
+          <DialogFooter className="mt-8">
+            <Button onClick={() => setIsAccessDialogOpen(false)} className="w-full h-12 bg-slate-900 font-black uppercase text-[10px] tracking-widest rounded-2xl">Synchronize Constraints</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+function PermissionSwitch({ label, description, checked, onCheckedChange, compact }: { label: string, description?: string, checked: boolean, onCheckedChange: (v: boolean) => void, compact?: boolean }) {
+  return (
+    <div className={cn("flex items-center justify-between gap-4 p-3 bg-slate-50 dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-800", compact && "p-2")}>
+       <div className="space-y-0.5">
+          <Label className="text-[11px] font-black uppercase tracking-tight text-slate-800 dark:text-slate-200">{label}</Label>
+          {description && <p className="text-[9px] text-slate-400 font-medium leading-tight">{description}</p>}
+       </div>
+       <Switch checked={checked} onCheckedChange={onCheckedChange} className="data-[state=checked]:bg-primary" />
     </div>
   );
 }
@@ -1304,7 +1472,7 @@ function POFView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAddOpen
     fetchConfig();
 
     let studentsQ;
-    if (isAdmin || isFinance) {
+    if (isAdmin || isFinance || profile?.permissions?.canViewAllData) {
       studentsQ = collection(db, "students");
     } else if (isStudent) {
       studentsQ = query(collection(db, "students"), where("email", "==", profile?.email || ''));
@@ -1358,7 +1526,7 @@ function POFView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAddOpen
     const s = students.find(st => st.id === r.studentId);
     if (!s) return false;
     
-    const hasAccess = isAdmin || s.counselorId === profile?.uid || s.email === profile?.email;
+    const hasAccess = isAdmin || profile?.permissions?.canViewAllData || s.counselorId === profile?.uid || s.email === profile?.email;
     if (!hasAccess) return false;
 
     const search = searchTerm.toLowerCase();
@@ -1386,7 +1554,7 @@ function POFView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAddOpen
             <Card key={record.id} className="bg-white dark:bg-slate-900 p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 transition-all hover:shadow-lg hover:-translate-y-1">
               <div className="flex justify-between items-start mb-6">
                 <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-primary font-bold text-sm shadow-inner border border-slate-200 dark:border-slate-800">
+                  <div className="w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-primary font-bold text-sm shadow-inner border border-slate-200 dark:border-slate-800 shrink-0">
                     {getInitials(student?.name || 'S')}
                   </div>
                   <div>
@@ -1424,7 +1592,7 @@ function AnalyticsView() {
 
   useEffect(() => {
     let q;
-    if (isAdmin || isFinance) { q = collection(db, "students"); } 
+    if (isAdmin || isFinance || profile?.permissions?.canViewAllData) { q = collection(db, "students"); } 
     else { q = query(collection(db, "students"), where("counselorId", "==", profile?.uid || '')); }
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
@@ -1466,7 +1634,7 @@ function AnalyticsView() {
 }
 
 function SettingsView({ handleLogout }: { handleLogout: () => void }) {
-  const { profile, isAdmin, theme, setTheme } = useAuth();
+  const { profile, theme, setTheme } = useAuth();
   const { toast } = useToast();
   const [profileForm, setProfileForm] = useState({ name: profile?.name || "", phoneNumber: profile?.phoneNumber || "" });
 
