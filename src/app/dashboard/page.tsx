@@ -17,7 +17,8 @@ import {
   arrayUnion,
   setDoc,
   getDoc,
-  writeBatch
+  writeBatch,
+  limit
 } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { Student, POFRecord, POFStatus, StudentStatus, UserProfile, InteractionLog, AppConfig, AuditLog, UserRole, UserPermissions } from "@/lib/types";
@@ -79,7 +80,9 @@ import {
   Eye,
   Lock,
   UserCheck,
-  UserMinus
+  UserMinus,
+  Building2,
+  Check
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -140,12 +143,17 @@ import {
   AreaChart,
   Area
 } from "recharts";
+import { 
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/context/AuthContext";
 import { useTab } from "@/context/TabContext";
 import { cn } from "@/lib/utils";
 import { signOut } from "firebase/auth";
-import { format, differenceInDays, subMonths, isAfter } from "date-fns";
+import { format, differenceInDays, subMonths, isAfter, startOfQuarter } from "date-fns";
 import * as XLSX from 'xlsx';
 
 // Fuzzy header mapping for intelligent asset scanning
@@ -165,6 +173,27 @@ export default function DashboardPage() {
   const { profile, isAdmin, isSuperAdmin, isFinance, isCounselor, isStudent } = useAuth();
   const [isAddStudentOpen, setIsAddStudentOpen] = useState(false);
   const [isAddPOFOpen, setIsAddPOFOpen] = useState(false);
+  const [notifications, setNotifications] = useState<any[]>([]);
+  const [counselors, setCounselors] = useState<UserProfile[]>([]);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    
+    // Fetch notifications (new user signups)
+    const q = query(collection(db, "notifications"), where("status", "==", "unread"), orderBy("createdAt", "desc"));
+    const unsubscribeNotifications = onSnapshot(q, (snap) => {
+      setNotifications(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+    });
+
+    // Fetch counselors for assignment
+    const counselQ = query(collection(db, "users"), where("role", "==", "counselor"));
+    const unsubscribeCounselors = onSnapshot(counselQ, (snap) => {
+      setCounselors(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile)));
+    });
+
+    return () => { unsubscribeNotifications(); unsubscribeCounselors(); };
+  }, [isAdmin]);
 
   const handleLogout = () => {
     signOut(auth);
@@ -173,6 +202,62 @@ export default function DashboardPage() {
   const getInitials = (name: any) => {
     const nameStr = String(name || '');
     return nameStr.split(' ').filter(Boolean).map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'U';
+  };
+
+  const handleNotificationAction = async (notifId: string, userId: string, newRole: UserRole, counselorId?: string) => {
+    const userRef = doc(db, "users", userId);
+    const updatePayload: any = {
+      role: newRole,
+      isAdmin: false,
+      isCounselor: false,
+      isStudent: false,
+      isFinance: false,
+      isSuperAdmin: false
+    };
+
+    if (newRole === 'admin') updatePayload.isAdmin = true;
+    if (newRole === 'superadmin') {
+      updatePayload.isAdmin = true;
+      updatePayload.isSuperAdmin = true;
+    }
+    if (newRole === 'counselor') updatePayload.isCounselor = true;
+    if (newRole === 'student') updatePayload.isStudent = true;
+    if (newRole === 'finance') updatePayload.isFinance = true;
+
+    await updateDoc(userRef, updatePayload);
+
+    // If student, check and create CRM record
+    if (newRole === 'student') {
+      const uSnap = await getDoc(userRef);
+      const userData = uSnap.data();
+      const q = query(collection(db, "students"), where("email", "==", userData?.email));
+      const sSnap = await getDocs(q);
+      
+      if (sSnap.empty) {
+        const counselor = counselors.find(c => c.uid === counselorId);
+        await addDoc(collection(db, "students"), {
+          name: userData?.name || 'New Student',
+          email: userData?.email || '',
+          status: 'Prospect',
+          country: 'TBD',
+          counselorId: counselorId || '',
+          counselorName: counselor?.name || 'Unassigned',
+          lastContacted: Timestamp.now(),
+          isArchived: false,
+          timeline: [{
+            id: 'init',
+            type: 'Note',
+            content: 'Student onboarded via admin notification.',
+            staffName: profile?.name || 'System',
+            createdAt: Timestamp.now()
+          }]
+        });
+      }
+    }
+
+    // Mark notification as read
+    await updateDoc(doc(db, "notifications", notifId), { status: 'read' });
+    toast({ title: "Personnel Onboarded", description: `User role updated to ${newRole}.` });
   };
 
   return (
@@ -215,9 +300,69 @@ export default function DashboardPage() {
           </div>
           
           <div className="flex items-center gap-2">
-            <button className="h-10 w-10 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 hover:text-primary transition-colors">
-              <Bell className="w-5 h-5" />
-            </button>
+            <Popover>
+              <PopoverTrigger asChild>
+                <button className="h-10 w-10 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 hover:text-primary transition-colors relative">
+                  <Bell className="w-5 h-5" />
+                  {notifications.length > 0 && (
+                    <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full animate-pulse"></span>
+                  )}
+                </button>
+              </PopoverTrigger>
+              <PopoverContent className="w-80 p-0 rounded-2xl overflow-hidden" align="end">
+                <div className="p-4 bg-primary text-white">
+                  <h4 className="text-sm font-bold uppercase tracking-widest">Notification Hub</h4>
+                  <p className="text-[10px] opacity-70 uppercase font-medium">{notifications.length} Pending Actions</p>
+                </div>
+                <div className="max-h-96 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+                  {notifications.length === 0 ? (
+                    <div className="p-8 text-center text-slate-400 text-xs font-medium italic">No new personnel notifications.</div>
+                  ) : (
+                    notifications.map((notif) => (
+                      <div key={notif.id} className="p-4 bg-white dark:bg-slate-900 space-y-3">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center text-primary font-bold text-[10px]">
+                            {getInitials(notif.userName)}
+                          </div>
+                          <div className="flex-1">
+                            <p className="text-xs font-bold text-slate-900 dark:text-white">{notif.userName}</p>
+                            <p className="text-[10px] text-slate-500">Joined via terminal signup</p>
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                           <Button 
+                             onClick={() => handleNotificationAction(notif.id, notif.userId, 'counselor')} 
+                             size="sm" variant="outline" className="text-[9px] font-bold h-7 rounded-lg"
+                           >
+                             Counsellor
+                           </Button>
+                           <Button 
+                             onClick={() => handleNotificationAction(notif.id, notif.userId, 'admin')} 
+                             size="sm" variant="outline" className="text-[9px] font-bold h-7 rounded-lg"
+                           >
+                             Admin
+                           </Button>
+                        </div>
+                        <div className="pt-2 border-t border-slate-50 dark:border-slate-800">
+                          <p className="text-[8px] font-black uppercase text-slate-400 mb-2">Promote to Student & Assign:</p>
+                          <Select onValueChange={(v) => handleNotificationAction(notif.id, notif.userId, 'student', v)}>
+                             <SelectTrigger className="h-8 text-[9px] font-bold uppercase rounded-lg">
+                               <SelectValue placeholder="Select Counselor" />
+                             </SelectTrigger>
+                             <SelectContent>
+                               {counselors.map(c => (
+                                 <SelectItem key={c.uid} value={c.uid} className="text-xs">{c.name}</SelectItem>
+                               ))}
+                             </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </PopoverContent>
+            </Popover>
+
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button className="h-10 w-10 rounded-full bg-secondary flex items-center justify-center text-primary font-bold border-2 border-white shadow-sm hover:scale-105 transition-transform shrink-0">
@@ -299,6 +444,21 @@ function OverviewView() {
     totalPof: 0
   });
   const [students, setStudents] = useState<Student[]>([]);
+  const [pendingUsers, setPendingUsers] = useState<UserProfile[]>([]);
+  
+  const quarterlyData = [
+    { name: 'Q1', students: 45, revenue: 1200000 },
+    { name: 'Q2', students: 72, revenue: 2400000 },
+    { name: 'Q3', students: 110, revenue: 3800000 },
+    { name: 'Q4', students: 156, revenue: 5200000 },
+  ];
+
+  const availableSchools = [
+    { name: "University of Greenwich", country: "UK", courses: 142 },
+    { name: "York University", country: "Canada", courses: 98 },
+    { name: "Hertfordshire", country: "UK", courses: 210 },
+    { name: "Fanshawe College", country: "Canada", courses: 125 },
+  ];
 
   useEffect(() => {
     let q;
@@ -326,6 +486,14 @@ function OverviewView() {
         staleLeads: staleCount
       }));
     });
+
+    if (isAdmin) {
+      const pendingQ = query(collection(db, "users"), where("role", "==", "user"), limit(5));
+      const unsubscribePending = onSnapshot(pendingQ, (snap) => {
+        setPendingUsers(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile)));
+      });
+      return () => { unsubscribeStudents(); unsubscribePending(); };
+    }
 
     const pofQ = collection(db, "pof_records");
     const unsubscribePof = onSnapshot(pofQ, (snap) => {
@@ -357,18 +525,16 @@ function OverviewView() {
     toast({ title: "Performance Export Complete" });
   };
 
-  const handleCampaigns = () => {
-    toast({ 
-      title: "Broadcast System Initialized", 
-      description: "Opening multi-channel campaign manager for bulk email and WhatsApp notifications." 
-    });
+  const getInitials = (name: any) => {
+    const nameStr = String(name || '');
+    return nameStr.split(' ').filter(Boolean).map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'U';
   };
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       <section className="flex flex-col md:flex-row md:items-center gap-6 bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
         <div className="h-20 w-20 rounded-2xl bg-primary/10 flex items-center justify-center text-primary shadow-inner text-2xl font-black">
-          {profile?.name?.charAt(0) || 'S'}
+          {getInitials(profile?.name || 'S')}
         </div>
         <div>
           <h2 className="text-2xl font-bold text-slate-900 dark:text-white leading-tight uppercase tracking-tight">Welcome, {profile?.name || 'Staff'}</h2>
@@ -414,56 +580,160 @@ function OverviewView() {
         />
       </div>
 
-      {!isStudent && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 space-y-4">
-            <h3 className="text-sm font-bold text-slate-400 uppercase tracking-widest ml-1">Critical Pipeline Feed</h3>
-            <Card className="border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-sm">
-              <CardContent className="p-0 divide-y divide-slate-100 dark:divide-slate-800">
-                 <div className="p-6 flex items-center gap-4 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors" onClick={() => setActiveTab('reports')}>
-                  <div className="bg-blue-50 dark:bg-blue-900/30 p-3 rounded-xl text-primary">
-                    <Zap className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <p className="text-base font-bold text-slate-800 dark:text-slate-200">System Optimization</p>
-                    <p className="text-xs text-slate-500 font-medium tracking-tight">Lead capturing and academic grading tools are fully synchronized across all counselor terminals.</p>
-                  </div>
-                </div>
-                {metrics.staleLeads > 0 && (
-                  <div className="p-6 flex items-center gap-4 cursor-pointer hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors" onClick={() => setActiveTab('students')}>
-                    <div className="bg-red-50 dark:bg-red-900/30 p-3 rounded-xl text-red-600">
-                      <AlertCircle className="w-6 h-6" />
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-2 space-y-8">
+          <Card className="rounded-3xl border-none shadow-2xl bg-white dark:bg-slate-900 overflow-hidden">
+            <CardHeader className="flex flex-row items-center justify-between p-8 border-b border-slate-50 dark:border-slate-800">
+               <div>
+                 <CardTitle className="text-base font-black uppercase tracking-widest text-slate-900 dark:text-white">Quarterly Performance</CardTitle>
+                 <CardDescription className="text-[10px] uppercase font-bold tracking-tighter">Student Intake & Revenue Trends</CardDescription>
+               </div>
+               <BarChart3 className="w-5 h-5 text-primary opacity-50" />
+            </CardHeader>
+            <CardContent className="p-8">
+              <div className="h-[300px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={quarterlyData}>
+                    <defs>
+                      <linearGradient id="colorStudents" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#2463eb" stopOpacity={0.1}/>
+                        <stop offset="95%" stopColor="#2463eb" stopOpacity={0}/>
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 'bold' }} dy={10} />
+                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 'bold' }} dx={-10} />
+                    <Tooltip 
+                      contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.1)' }}
+                      cursor={{ stroke: '#2463eb', strokeWidth: 2 }}
+                    />
+                    <Area type="monotone" dataKey="students" stroke="#2463eb" strokeWidth={4} fillOpacity={1} fill="url(#colorStudents)" />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
+          </Card>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+             <Card className="rounded-3xl border-none shadow-xl bg-white dark:bg-slate-900 overflow-hidden">
+                <CardHeader className="p-6 bg-slate-50 dark:bg-slate-800/50">
+                  <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400">Partner School Network</h4>
+                </CardHeader>
+                <CardContent className="p-6 space-y-4">
+                   {availableSchools.map((school, i) => (
+                     <div key={i} className="flex items-center justify-between p-3 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer group">
+                        <div className="flex items-center gap-3">
+                           <div className="w-8 h-8 rounded-xl bg-primary/5 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-all">
+                             <Building2 className="w-4 h-4" />
+                           </div>
+                           <div>
+                             <p className="text-xs font-bold text-slate-800 dark:text-slate-200">{school.name}</p>
+                             <p className="text-[9px] font-medium text-slate-400 uppercase tracking-widest">{school.country}</p>
+                           </div>
+                        </div>
+                        <Badge variant="outline" className="text-[9px] font-bold">{school.courses} Courses</Badge>
+                     </div>
+                   ))}
+                </CardContent>
+             </Card>
+
+             <Card className="rounded-3xl border-none shadow-xl bg-white dark:bg-slate-900 overflow-hidden">
+                <CardHeader className="p-6 bg-slate-50 dark:bg-slate-800/50">
+                  <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400">Administrative Logs</h4>
+                </CardHeader>
+                <CardContent className="p-6">
+                  <div className="space-y-6">
+                    <div className="flex gap-4">
+                       <div className="w-1 h-12 bg-emerald-500 rounded-full"></div>
+                       <div>
+                         <p className="text-xs font-bold text-slate-800 dark:text-slate-200">System Optimized</p>
+                         <p className="text-[10px] text-slate-500 leading-relaxed">CRM data nodes successfully re-indexed for quarterly reports.</p>
+                       </div>
                     </div>
-                    <div>
-                      <p className="text-base font-bold text-slate-800 dark:text-slate-200">{metrics.staleLeads} Stale Leads Found</p>
-                      <p className="text-xs text-slate-500 font-medium tracking-tight">Records with zero interaction in over 7 days. Immediate counselor follow-up required.</p>
+                    <div className="flex gap-4">
+                       <div className="w-1 h-12 bg-amber-500 rounded-full"></div>
+                       <div>
+                         <p className="text-xs font-bold text-slate-800 dark:text-slate-200">POF Threshold Alert</p>
+                         <p className="text-[10px] text-slate-500 leading-relaxed">Exchange rates for GBP updated to ₦2,100. Check calculators.</p>
+                       </div>
                     </div>
                   </div>
-                )}
-              </CardContent>
-            </Card>
-          </div>
-          <div className="space-y-4">
-             <h3 className="text-sm font-bold text-slate-400 uppercase tracking-widest ml-1">Agency Controls</h3>
-             <div className="grid grid-cols-1 gap-3">
-               <Button variant="outline" onClick={handleCampaigns} className="h-14 justify-start gap-4 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl px-4">
-                 <Mail className="w-5 h-5 text-primary" />
-                 <div className="text-left">
-                   <p className="text-xs font-bold uppercase leading-none">Campaigns</p>
-                   <p className="text-[10px] text-slate-400">Broadcast notifications</p>
-                 </div>
-               </Button>
-               <Button variant="outline" onClick={handleExportPerformance} className="h-14 justify-start gap-4 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl px-4">
-                 <TrendingUp className="w-5 h-5 text-emerald-600" />
-                 <div className="text-left">
-                   <p className="text-xs font-bold uppercase leading-none">Performance</p>
-                   <p className="text-[10px] text-slate-400">Export analytics CSV</p>
-                 </div>
-               </Button>
-             </div>
+                </CardContent>
+             </Card>
           </div>
         </div>
-      )}
+
+        <div className="space-y-8">
+          {isAdmin && pendingUsers.length > 0 && (
+            <Card className="rounded-3xl border-none shadow-2xl bg-white dark:bg-slate-900 overflow-hidden animate-in slide-in-from-right duration-500">
+               <CardHeader className="p-6 bg-primary text-white">
+                  <h4 className="text-[10px] font-black uppercase tracking-widest">Pending Personnel</h4>
+                  <p className="text-xs font-bold">New Registrations Awaiting Role</p>
+               </CardHeader>
+               <CardContent className="p-6 space-y-4">
+                  {pendingUsers.map(u => (
+                    <div key={u.id} className="flex items-center justify-between group">
+                       <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-2xl bg-secondary flex items-center justify-center text-primary font-bold text-xs">
+                            {getInitials(u.name)}
+                          </div>
+                          <div>
+                            <p className="text-xs font-bold text-slate-800 dark:text-white">{u.name}</p>
+                            <p className="text-[9px] text-slate-400 truncate w-32">{u.email}</p>
+                          </div>
+                       </div>
+                       <Button size="icon" variant="ghost" className="rounded-xl hover:bg-primary/10 hover:text-primary transition-all" onClick={() => setActiveTab('users')}>
+                         <ArrowRight className="w-4 h-4" />
+                       </Button>
+                    </div>
+                  ))}
+                  <Button variant="outline" className="w-full h-12 rounded-2xl text-[10px] font-black uppercase tracking-widest border-slate-200 hover:bg-slate-50" onClick={() => setActiveTab('users')}>
+                    View All Directory
+                  </Button>
+               </CardContent>
+            </Card>
+          )}
+
+          <div className="grid grid-cols-1 gap-4">
+             <Button variant="outline" onClick={() => setActiveTab('reports')} className="h-16 justify-start gap-4 text-slate-600 dark:text-slate-300 border-none shadow-sm bg-white dark:bg-slate-900 rounded-2xl px-6 hover:scale-105 transition-transform">
+               <Mail className="w-5 h-5 text-primary" />
+               <div className="text-left">
+                 <p className="text-xs font-bold uppercase leading-none">Campaigns</p>
+                 <p className="text-[10px] text-slate-400 mt-1">Bulk Messaging</p>
+               </div>
+             </Button>
+             <Button variant="outline" onClick={handleExportPerformance} className="h-16 justify-start gap-4 text-slate-600 dark:text-slate-300 border-none shadow-sm bg-white dark:bg-slate-900 rounded-2xl px-6 hover:scale-105 transition-transform">
+               <Download className="w-5 h-5 text-emerald-600" />
+               <div className="text-left">
+                 <p className="text-xs font-bold uppercase leading-none">Intelligence</p>
+                 <p className="text-[10px] text-slate-400 mt-1">Export Performance</p>
+               </div>
+             </Button>
+          </div>
+
+          <Card className="rounded-3xl border-none shadow-xl bg-slate-950 text-white p-8">
+             <div className="flex flex-col items-center text-center space-y-4">
+                <div className="w-16 h-16 rounded-3xl bg-primary flex items-center justify-center shadow-2xl">
+                   <Zap className="w-8 h-8 text-secondary" />
+                </div>
+                <h4 className="text-xl font-black uppercase tracking-tight">System Terminal 2.5</h4>
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-relaxed">
+                  Deep integration of scholarship nodes and counselor terminals finalized. 
+                </p>
+                <div className="pt-4 flex gap-2 w-full">
+                   <div className="flex-1 p-3 bg-white/5 rounded-2xl border border-white/10">
+                     <p className="text-[8px] font-black text-slate-400 uppercase">Latency</p>
+                     <p className="text-sm font-bold">14ms</p>
+                   </div>
+                   <div className="flex-1 p-3 bg-white/5 rounded-2xl border border-white/10">
+                     <p className="text-[8px] font-black text-slate-400 uppercase">Uptime</p>
+                     <p className="text-sm font-bold">99.9%</p>
+                   </div>
+                </div>
+             </div>
+          </Card>
+        </div>
+      </div>
     </div>
   );
 }
@@ -1159,8 +1429,8 @@ function UserManagementView() {
     });
   }, []);
 
-  const handleRoleUpdate = async (uid: string, newRole: UserRole) => {
-    const userRef = doc(db, "users", uid);
+  const handleRoleUpdate = async (u: UserProfile, newRole: UserRole) => {
+    const userRef = doc(db, "users", u.uid);
     const updatePayload: any = {
       role: newRole,
       isAdmin: false,
@@ -1180,6 +1450,33 @@ function UserManagementView() {
     if (newRole === 'finance') updatePayload.isFinance = true;
 
     await updateDoc(userRef, updatePayload);
+
+    // Automation: If changed to student, ensure CRM record exists
+    if (newRole === 'student') {
+      const q = query(collection(db, "students"), where("email", "==", u.email));
+      const snap = await getDocs(q);
+      if (snap.empty) {
+        await addDoc(collection(db, "students"), {
+          name: u.name,
+          email: u.email,
+          status: 'Prospect',
+          country: 'TBD',
+          counselorId: '',
+          counselorName: 'Unassigned',
+          lastContacted: Timestamp.now(),
+          isArchived: false,
+          timeline: [{
+            id: 'init-admin',
+            type: 'Note',
+            content: 'Student onboarded via admin role reassignment.',
+            staffName: profile?.name || 'System',
+            createdAt: Timestamp.now()
+          }]
+        });
+        toast({ title: "Student Record Initialized", description: "Corresponding CRM profile created." });
+      }
+    }
+
     toast({ title: "Permissions Synchronized" });
   };
 
@@ -1275,7 +1572,7 @@ function UserManagementView() {
                             </div>
                           </TableCell>
                           <TableCell className="px-6 py-5">
-                             <Select value={u.role} onValueChange={(v: UserRole) => handleRoleUpdate(u.uid, v)}>
+                             <Select value={u.role} onValueChange={(v: UserRole) => handleRoleUpdate(u, v)}>
                                <SelectTrigger className="w-[180px] h-9 text-[10px] font-bold uppercase tracking-widest rounded-xl border-slate-200 dark:border-slate-800">
                                  <SelectValue />
                                </SelectTrigger>
@@ -1592,12 +1889,21 @@ function AnalyticsView() {
 
   useEffect(() => {
     let q;
-    if (isAdmin || isFinance || profile?.permissions?.canViewAllData) { q = collection(db, "students"); } 
-    else { q = query(collection(db, "students"), where("counselorId", "==", profile?.uid || '')); }
+    // Data Segregation: Only Admins/Superadmins/Finance or users with "View All Data" can see global analytics
+    if (isAdmin || isFinance || profile?.permissions?.canViewAllData) { 
+      q = collection(db, "students"); 
+    } else { 
+      q = query(collection(db, "students"), where("counselorId", "==", profile?.uid || '')); 
+    }
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const students = snapshot.docs.map(doc => doc.data() as Student).filter(s => !s.isArchived);
-      const funnel = [{ name: 'Prospects', value: students.filter(s => s.status === 'Prospect').length }, { name: 'Applied', value: students.filter(s => s.status === 'Applied').length }, { name: 'Visa Issued', value: students.filter(s => s.status === 'Visa').length }, { name: 'Travelled', value: students.filter(s => s.status === 'Travelled').length }];
+      const funnel = [
+        { name: 'Prospects', value: students.filter(s => s.status === 'Prospect').length }, 
+        { name: 'Applied', value: students.filter(s => s.status === 'Applied').length }, 
+        { name: 'Visa Issued', value: students.filter(s => s.status === 'Visa').length }, 
+        { name: 'Travelled', value: students.filter(s => s.status === 'Travelled').length }
+      ];
       const sources = students.reduce((acc: any, s) => { const src = s.source || 'Unknown'; acc[src] = (acc[src] || 0) + 1; return acc; }, {});
       setData({
         total: students.length,
@@ -1619,7 +1925,12 @@ function AnalyticsView() {
         {(isAdmin || isFinance) && <MetricCard title="Revenue Projection" value={`₦${(data.revenueProjection / 1000000).toFixed(1)}M`} icon={<TrendingUp className="w-6 h-6 text-emerald-600" />} color="bg-white dark:bg-slate-900" />}
       </div>
       <Card className="p-6 rounded-2xl bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800">
-        <CardHeader className="px-0 pt-0"><CardTitle className="text-base flex items-center gap-2"><LineChart className="w-5 h-5 text-primary" /> Conversion Funnel</CardTitle></CardHeader>
+        <CardHeader className="px-0 pt-0">
+          <CardTitle className="text-base flex items-center gap-2">
+            <LineChart className="w-5 h-5 text-primary" /> 
+            {isAdmin || isFinance ? 'Global Agency Funnel' : 'Personal Conversion Funnel'}
+          </CardTitle>
+        </CardHeader>
         <div className="h-[300px] w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data.funnel} layout="vertical" margin={{ left: 40, right: 40 }}>

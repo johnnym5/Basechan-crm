@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { createUserWithEmailAndPassword } from "firebase/auth";
-import { doc, setDoc, Timestamp, collection, query, where, getDocs } from "firebase/firestore";
+import { doc, setDoc, Timestamp, collection, query, where, getDocs, addDoc } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -63,6 +63,24 @@ export default function SignupPage() {
         role: "user",
         isActive: true,
         createdAt: Timestamp.now(),
+        permissions: {
+          showCRM: true,
+          showPOF: false,
+          showAnalytics: false,
+          canAdd: false,
+          canEdit: false,
+          canDelete: false,
+          canViewAllData: false
+        }
+      });
+
+      // Create admin notification
+      await addDoc(collection(db, "notifications"), {
+        type: "new_user",
+        userId: user.uid,
+        userName: name,
+        status: "unread",
+        createdAt: Timestamp.now()
       });
 
       toast({
