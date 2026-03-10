@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
@@ -709,6 +710,107 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
         </div>
       )}
 
+      {/* Add Student Dialog */}
+      <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
+        <DialogContent className="sm:max-w-[500px] rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold uppercase tracking-tight">Create Student Prospect</DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label className="text-xs font-bold uppercase text-slate-500">Full Name</Label>
+              <Input 
+                value={formStudent.name} 
+                onChange={e => setFormStudent({...formStudent, name: e.target.value})} 
+                placeholder="Student's name"
+                className="rounded-xl h-11"
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label className="text-xs font-bold uppercase text-slate-500">Email Address</Label>
+              <Input 
+                value={formStudent.email} 
+                onChange={e => setFormStudent({...formStudent, email: e.target.value})} 
+                placeholder="contact@example.com"
+                className="rounded-xl h-11"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-2">
+                <Label className="text-xs font-bold uppercase text-slate-500">Target Country</Label>
+                <Input 
+                  value={formStudent.country} 
+                  onChange={e => setFormStudent({...formStudent, country: e.target.value})} 
+                  placeholder="Canada, UK, etc."
+                  className="rounded-xl h-11"
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label className="text-xs font-bold uppercase text-slate-500">Source</Label>
+                <Select value={formStudent.source} onValueChange={(v: any) => setFormStudent({...formStudent, source: v})}>
+                  <SelectTrigger className="rounded-xl h-11"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Instagram">Instagram</SelectItem>
+                    <SelectItem value="Referral">Referral</SelectItem>
+                    <SelectItem value="Website">Website</SelectItem>
+                    <SelectItem value="Walk-in">Walk-in</SelectItem>
+                    <SelectItem value="Facebook">Facebook</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-2">
+                <Label className="text-xs font-bold uppercase text-slate-500">Course</Label>
+                <Input 
+                  value={formStudent.course} 
+                  onChange={e => setFormStudent({...formStudent, course: e.target.value})} 
+                  className="rounded-xl h-11"
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label className="text-xs font-bold uppercase text-slate-500">CGPA</Label>
+                <Input 
+                  value={formStudent.cgpa} 
+                  onChange={e => setFormStudent({...formStudent, cgpa: e.target.value})} 
+                  className="rounded-xl h-11"
+                />
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button onClick={async () => {
+              if (!formStudent.name || !formStudent.email) return;
+              await addDoc(collection(db, "students"), {
+                ...formStudent,
+                lastContacted: Timestamp.now(),
+                counselorId: profile?.uid || "anonymous",
+                counselorName: profile?.name || "Staff",
+                isArchived: false,
+                timeline: [{
+                  id: Math.random().toString(36).substr(2, 9),
+                  type: 'Note',
+                  content: 'Record created in CRM',
+                  staffName: profile?.name || 'System',
+                  createdAt: Timestamp.now()
+                }]
+              });
+              setIsAddOpen(false);
+              setFormStudent({ 
+                name: "", 
+                email: "", 
+                country: "", 
+                status: "Prospect",
+                source: "Website",
+                course: "",
+                cgpa: ""
+              });
+              toast({ title: "Lead Created", description: `${formStudent.name} added to pipeline.` });
+            }} className="w-full h-12 bg-primary font-bold uppercase tracking-widest text-xs rounded-xl">Initialize Prospect</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* Import Modal */}
       <Dialog open={isImportOpen} onOpenChange={(v) => { setIsImportOpen(v); if(!v) setImportWorkbook(null); }}>
         <DialogContent className="max-w-5xl dark:bg-slate-950 dark:border-slate-900 rounded-3xl p-8 border-slate-200 bg-slate-50 overflow-y-auto max-h-[90vh]">
@@ -905,6 +1007,48 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
         </Table>
       </Card>
       
+      {/* Edit Profile Dialog */}
+      <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
+        <DialogContent className="sm:max-w-[500px] rounded-2xl">
+          <DialogHeader><DialogTitle>Edit Student: {selectedStudent?.name}</DialogTitle></DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label className="text-xs font-bold uppercase text-slate-500">Full Name</Label>
+              <Input value={formStudent.name} onChange={e => setFormStudent({...formStudent, name: e.target.value})} className="rounded-xl h-11" />
+            </div>
+            <div className="grid gap-2">
+              <Label className="text-xs font-bold uppercase text-slate-500">Email Address</Label>
+              <Input value={formStudent.email} onChange={e => setFormStudent({...formStudent, email: e.target.value})} className="rounded-xl h-11" />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-2">
+                <Label className="text-xs font-bold uppercase text-slate-500">Target Country</Label>
+                <Input value={formStudent.country} onChange={e => setFormStudent({...formStudent, country: e.target.value})} className="rounded-xl h-11" />
+              </div>
+              <div className="grid gap-2">
+                <Label className="text-xs font-bold uppercase text-slate-500">Source</Label>
+                <Select value={formStudent.source} onValueChange={(v: any) => setFormStudent({...formStudent, source: v})}>
+                  <SelectTrigger className="rounded-xl h-11"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Instagram">Instagram</SelectItem><SelectItem value="Referral">Referral</SelectItem>
+                    <SelectItem value="Website">Website</SelectItem><SelectItem value="Walk-in">Walk-in</SelectItem>
+                    <SelectItem value="Facebook">Facebook</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button onClick={async () => {
+              if (!selectedStudent || !formStudent.name) return;
+              await updateDoc(doc(db, "students", selectedStudent.id), { ...formStudent, lastContacted: Timestamp.now() });
+              setIsEditOpen(false);
+              toast({ title: "Profile Updated" });
+            }} className="w-full h-12 bg-primary font-bold rounded-xl">Save Changes</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* Detail & Log Modals */}
       <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
         <DialogContent className="dark:bg-slate-900 sm:max-w-[500px]">
