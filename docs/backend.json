@@ -49,7 +49,7 @@
     },
     "Student": {
       "title": "Student",
-      "description": "Student prospect or applicant record.",
+      "description": "Student prospect or applicant record with academic and identity details.",
       "type": "object",
       "properties": {
         "name": {
@@ -62,27 +62,62 @@
         "status": {
           "type": "string",
           "enum": [
-            "Prospect",
-            "Applied",
-            "Visa",
-            "Travelled"
+            "Created",
+            "Welcome Message",
+            "Welcome Call",
+            "Counselling Booked",
+            "Counselling Done",
+            "Converted",
+            "Disqualified"
           ]
         },
-        "lastContacted": {
+        "program": {
           "type": "string",
-          "format": "date-time"
+          "enum": [
+            "Msc",
+            "Bsc",
+            "Undergraduate",
+            "PG"
+          ]
+        },
+        "sponsorship": {
+          "type": "string",
+          "enum": [
+            "Self-funded",
+            "Sponsorship",
+            "Parents/Relative"
+          ]
+        },
+        "startMonth": {
+          "type": "string"
+        },
+        "startYear": {
+          "type": "string"
         },
         "country": {
+          "type": "string"
+        },
+        "preferredLocation": {
           "type": "string"
         },
         "counselorId": {
           "type": "string"
         },
-        "counselorName": {
+        "visaRefusal": {
           "type": "string"
         },
-        "isArchived": {
-          "type": "boolean"
+        "documentsStatus": {
+          "type": "object",
+          "properties": {
+            "degreeCertificate": { "type": "boolean" },
+            "academicTranscripts": { "type": "boolean" },
+            "cv": { "type": "boolean" },
+            "englishTest": { "type": "boolean" },
+            "passportDataPage": { "type": "boolean" },
+            "academicReferenceLetter": { "type": "boolean" },
+            "professionalReferenceLetter": { "type": "boolean" },
+            "marriageCertificate": { "type": "boolean" }
+          }
         }
       },
       "required": [

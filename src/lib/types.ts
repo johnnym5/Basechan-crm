@@ -87,6 +87,7 @@ export interface Student {
   source: StudentSource;
   lastContacted: Timestamp;
   country: string;
+  preferredLocation?: string;
   city?: string;
   branch?: string;
   counselorId: string;
