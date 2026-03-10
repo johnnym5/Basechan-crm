@@ -64,7 +64,10 @@ import {
   AlertCircle,
   CheckCircle,
   Lightbulb,
-  ArrowUpRight
+  ArrowUpRight,
+  FileSpreadsheet,
+  FileText,
+  Loader2
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -137,16 +140,7 @@ import { cn } from "@/lib/utils";
 import { signOut } from "firebase/auth";
 import { format, differenceInDays } from "date-fns";
 import * as XLSX from 'xlsx';
-
-// Fuzzy header mapping
-const FUZZY_HEADER_MAP: Record<string, string[]> = {
-  name: ["name", "full name", "student name", "student", "candidate", "full_name", "first name", "names"],
-  email: ["email", "e-mail", "email address", "email_address", "contact email"],
-  country: ["country", "destination", "target country", "country of interest", "target_country", "location"],
-  course: ["course", "program", "programme", "course of interest", "intended course", "intended_course", "study"],
-  cgpa: ["cgpa", "gpa", "grade", "academic grade", "academic_grade", "result"],
-  phoneNumber: ["phone", "number", "mobile", "contact", "phone number", "phone_number", "whatsapp"]
-};
+import POFPage from "./pof/page";
 
 export default function DashboardPage() {
   const { activeTab, setActiveTab } = useTab();
@@ -233,6 +227,7 @@ export default function DashboardPage() {
             {activeTab === 'pof' && <Wallet className="w-6 h-6" />}
             {activeTab === 'admin' && <ShieldCheck className="w-6 h-6" />}
             {activeTab === 'settings' && <Settings className="w-6 h-6" />}
+            {activeTab === 'reports' && <BarChart3 className="w-6 h-6" />}
           </div>
           <div>
             <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white uppercase">
@@ -327,7 +322,7 @@ export default function DashboardPage() {
           {activeTab === "students" && <StudentsView isAddOpen={isAddStudentOpen} setIsAddOpen={setIsAddStudentOpen} />}
           {activeTab === "leads" && <LeadsView />}
           {activeTab === "chat" && <ChatView />}
-          {activeTab === "pof" && <POFView />}
+          {activeTab === "pof" && <POFPage />}
           {activeTab === "reports" && <IntelligenceView />}
           {activeTab === "admin" && isAdmin && <AdminCenterView />}
           {activeTab === "settings" && <SettingsView handleLogout={handleLogout} />}
@@ -575,6 +570,200 @@ function OverviewView() {
            </Card>
         </div>
       </div>
+    </div>
+  );
+}
+
+// FUZZY HEADER MAP for Intelligence Scanner
+const FUZZY_HEADER_MAP: Record<string, string[]> = {
+  name: ["name", "full name", "student name", "student", "candidate", "full_name", "first name", "names"],
+  email: ["email", "e-mail", "email address", "email_address", "contact email"],
+  country: ["country", "destination", "target country", "country of interest", "target_country", "location"],
+  course: ["course", "program", "programme", "course of interest", "intended course", "intended_course", "study"],
+  cgpa: ["cgpa", "gpa", "grade", "academic grade", "academic_grade", "result"],
+  phoneNumber: ["phone", "number", "mobile", "contact", "phone number", "phone_number", "whatsapp"]
+};
+
+function IntelligenceView() {
+  const [workbook, setWorkbook] = useState<XLSX.WorkBook | null>(null);
+  const [sheets, setSheets] = useState<string[]>([]);
+  const [selectedSheet, setSelectedSheet] = useState<string>("");
+  const [sheetData, setSheetData] = useState<any[]>([]);
+  const [headers, setHeaders] = useState<string[]>([]);
+  const [mapping, setMapping] = useState<Record<string, string>>({});
+  const [processing, setProcessing] = useState(false);
+  const { toast } = useToast();
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setProcessing(true);
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const data = new Uint8Array(event.target?.result as ArrayBuffer);
+      const wb = XLSX.read(data, { type: 'array' });
+      setWorkbook(wb);
+      setSheets(wb.SheetNames);
+      setSelectedSheet(wb.SheetNames[0]);
+      parseSheet(wb, wb.SheetNames[0]);
+      setProcessing(false);
+    };
+    reader.readAsArrayBuffer(file);
+  };
+
+  const parseSheet = (wb: XLSX.WorkBook, sheetName: string) => {
+    const ws = wb.Sheets[sheetName];
+    const data = XLSX.utils.sheet_to_json(ws, { header: 1 });
+    if (data.length > 0) {
+      const detectedHeaders = (data[0] as any[]).map(h => String(h).trim());
+      setHeaders(detectedHeaders);
+      
+      const jsonData = XLSX.utils.sheet_to_json(ws);
+      setSheetData(jsonData);
+
+      // Intelligent mapping
+      const newMapping: Record<string, string> = {};
+      Object.entries(FUZZY_HEADER_MAP).forEach(([key, aliases]) => {
+        const found = detectedHeaders.find(h => aliases.includes(h.toLowerCase()));
+        if (found) newMapping[key] = found;
+      });
+      setMapping(newMapping);
+    }
+  };
+
+  const handleImport = async () => {
+    if (sheetData.length === 0) return;
+    setProcessing(true);
+    
+    try {
+      const batch = writeBatch(db);
+      sheetData.forEach(row => {
+        const studentData: any = {
+          lastContacted: Timestamp.now(),
+          isArchived: false,
+          status: 'Prospect'
+        };
+
+        Object.entries(mapping).forEach(([key, header]) => {
+          if (row[header]) studentData[key] = row[header];
+        });
+
+        if (studentData.name && studentData.email) {
+          const newDocRef = doc(collection(db, "students"));
+          batch.set(newDocRef, studentData);
+        }
+      });
+
+      await batch.commit();
+      toast({ title: "Import Successful", description: `${sheetData.length} records processed.` });
+      setWorkbook(null);
+      setSheetData([]);
+    } catch (err: any) {
+      toast({ variant: "destructive", title: "Import Failed", description: err.message });
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  return (
+    <div className="space-y-8 animate-in fade-in duration-500">
+      <section className="bg-white dark:bg-slate-900 p-10 rounded-[2.5rem] border border-slate-100 dark:border-slate-800 shadow-xl relative overflow-hidden">
+        <div className="absolute -top-12 -right-12 w-48 h-48 bg-primary/5 rounded-full blur-3xl"></div>
+        <div className="relative z-10 space-y-6">
+          <div className="flex items-center gap-4">
+             <div className="p-3 bg-primary rounded-2xl shadow-lg shadow-primary/20"><FileSpreadsheet className="w-8 h-8 text-white" /></div>
+             <div>
+                <h2 className="text-3xl font-black text-slate-900 dark:text-white uppercase tracking-tight">Excel Intelligence Terminal</h2>
+                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Multi-Sheet Workbook Intelligence Scanner</p>
+             </div>
+          </div>
+          
+          <div className="p-8 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-[2rem] bg-slate-50/50 dark:bg-slate-800/20 flex flex-col items-center justify-center text-center space-y-4 transition-all hover:border-primary/50 group">
+             <div className="w-16 h-16 rounded-full bg-white dark:bg-slate-900 shadow-xl flex items-center justify-center text-slate-400 group-hover:scale-110 transition-transform"><Upload className="w-8 h-8" /></div>
+             <div className="space-y-1">
+                <p className="text-sm font-bold text-slate-900 dark:text-white">Drop agency workbooks here</p>
+                <p className="text-[10px] font-medium text-slate-500 uppercase tracking-widest italic">Supports .xlsx, .xls, and .csv formats</p>
+             </div>
+             <input type="file" accept=".xlsx, .xls, .csv" onChange={handleFileUpload} className="absolute inset-0 opacity-0 cursor-pointer" />
+          </div>
+        </div>
+      </section>
+
+      {workbook && (
+        <Card className="rounded-[2.5rem] border-none shadow-2xl bg-white dark:bg-slate-900 overflow-hidden animate-in slide-in-from-bottom-4 duration-500">
+          <CardHeader className="p-10 border-b border-slate-50 dark:border-slate-800 bg-slate-50/30">
+            <div className="flex justify-between items-center">
+               <div className="space-y-1">
+                  <CardTitle className="text-xl font-black uppercase">Intelligence Scan Result</CardTitle>
+                  <CardDescription className="text-[10px] font-bold uppercase tracking-widest">Detecting sheet structures and mapping academic fields</CardDescription>
+               </div>
+               <Select value={selectedSheet} onValueChange={(v) => { setSelectedSheet(v); parseSheet(workbook, v); }}>
+                  <SelectTrigger className="w-64 h-12 rounded-xl bg-white"><SelectValue placeholder="Switch Sheet" /></SelectTrigger>
+                  <SelectContent>
+                    {sheets.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                  </SelectContent>
+               </Select>
+            </div>
+          </CardHeader>
+          <CardContent className="p-10 space-y-10">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+               {Object.keys(FUZZY_HEADER_MAP).map(key => (
+                 <div key={key} className="space-y-3">
+                    <Label className="text-[10px] font-black uppercase text-slate-400 tracking-widest">{key.replace(/([A-Z])/g, ' $1')}</Label>
+                    <Select value={mapping[key]} onValueChange={(v) => setMapping({...mapping, [key]: v})}>
+                       <SelectTrigger className={cn("h-12 rounded-xl", mapping[key] ? "border-primary/50 bg-primary/5" : "border-slate-200")}>
+                          <SelectValue placeholder={`Map ${key}...`} />
+                       </SelectTrigger>
+                       <SelectContent>
+                          {headers.map(h => <SelectItem key={h} value={h}>{h}</SelectItem>)}
+                       </SelectContent>
+                    </Select>
+                 </div>
+               ))}
+            </div>
+
+            <div className="space-y-4">
+               <div className="flex justify-between items-center px-4">
+                  <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400">Sheet Preview ({sheetData.length} records detected)</h4>
+                  <div className="flex gap-2">
+                     <Badge variant="outline" className="text-[9px] font-black">{selectedSheet}</Badge>
+                     <Badge className="bg-emerald-50 text-emerald-600 border-none text-[9px] font-black uppercase">{headers.length} Headers</Badge>
+                  </div>
+               </div>
+               <div className="rounded-[2rem] border border-slate-100 dark:border-slate-800 overflow-hidden">
+                  <Table>
+                    <TableHeader className="bg-slate-50 dark:bg-slate-800/50">
+                       <TableRow>
+                          {headers.slice(0, 5).map(h => <TableHead key={h} className="text-[9px] font-black uppercase">{h}</TableHead>)}
+                          <TableHead className="text-[9px] font-black uppercase">...</TableHead>
+                       </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                       {sheetData.slice(0, 5).map((row, i) => (
+                         <TableRow key={i}>
+                            {headers.slice(0, 5).map(h => <TableCell key={h} className="text-xs font-medium text-slate-600">{row[h] || '-'}</TableCell>)}
+                            <TableCell>...</TableCell>
+                         </TableRow>
+                       ))}
+                    </TableBody>
+                  </Table>
+               </div>
+            </div>
+          </CardContent>
+          <CardFooter className="p-10 bg-slate-50/50 flex justify-end gap-4 border-t border-slate-50 dark:border-slate-800">
+             <Button variant="ghost" className="rounded-xl font-bold uppercase tracking-widest text-[10px]" onClick={() => setWorkbook(null)}>Discard Node</Button>
+             <Button 
+               disabled={processing}
+               onClick={handleImport}
+               className="h-14 px-10 rounded-2xl bg-primary text-white font-black uppercase tracking-widest text-[10px] gap-3 shadow-xl shadow-primary/20"
+             >
+                {processing ? <Loader2 className="w-5 h-5 animate-spin" /> : <Database className="w-5 h-5" />}
+                Inject Into Agency CRM
+             </Button>
+          </CardFooter>
+        </Card>
+      )}
     </div>
   );
 }
@@ -883,7 +1072,6 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
         </Table>
       </Card>
 
-      {/* Add/Edit Dialogs */}
       <Dialog open={isAddOpen || isEditOpen} onOpenChange={(v) => { setIsAddOpen(false); setIsEditOpen(false); }}>
         <DialogContent className="sm:max-w-[550px] rounded-[2.5rem] p-10">
           <DialogHeader className="mb-8">
@@ -962,9 +1150,132 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
   );
 }
 
-function IntelligenceView() { return <div className="p-8 text-center text-slate-400 uppercase font-black">Excel Intelligence Terminal Active</div>; }
-function POFView() { return <div className="p-8 text-center text-slate-400 uppercase font-black">Financial Readiness Hub Active</div>; }
-function AdminCenterView() { return <div className="p-8 text-center text-slate-400 uppercase font-black">Super Admin Command Center Active</div>; }
+function AdminCenterView() { 
+  const [metrics, setMetrics] = useState({
+    totalUsers: 0,
+    active7d: 0,
+    students: 0,
+    counselors: 0,
+    admins: 0
+  });
+  const [users, setUsers] = useState<UserProfile[]>([]);
+  const [schools, setSchools] = useState<PartnerSchool[]>([]);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    const unsubscribeUsers = onSnapshot(collection(db, "users"), (snap) => {
+      const data = snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile));
+      setUsers(data);
+      
+      const now = new Date();
+      const activeCount = data.filter(u => u.lastActive && differenceInDays(now, u.lastActive.toDate()) <= 7).length;
+      
+      setMetrics({
+        totalUsers: data.length,
+        active7d: activeCount,
+        students: data.filter(u => u.role === 'student').length,
+        counselors: data.filter(u => u.role === 'counselor').length,
+        admins: data.filter(u => u.role === 'admin' || u.role === 'superadmin').length
+      });
+    });
+
+    const unsubscribeSchools = onSnapshot(collection(db, "schools"), (snap) => {
+      setSchools(snap.docs.map(d => ({ id: d.id, ...d.data() } as PartnerSchool)));
+    });
+
+    return () => { unsubscribeUsers(); unsubscribeSchools(); };
+  }, []);
+
+  return (
+    <div className="space-y-8 animate-in fade-in duration-500">
+       <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
+          <MetricCard title="Total Directory" value={metrics.totalUsers} icon={<Database className="w-5 h-5" />} color="bg-white" />
+          <MetricCard title="Active (7d)" value={metrics.active7d} icon={<Activity className="w-5 h-5 text-emerald-500" />} color="bg-white" />
+          <MetricCard title="Students" value={metrics.students} icon={<GraduationCap className="w-5 h-5 text-blue-500" />} color="bg-white" />
+          <MetricCard title="Counselors" value={metrics.counselors} icon={<Users className="w-5 h-5 text-amber-500" />} color="bg-white" />
+          <MetricCard title="Admins" value={metrics.admins} icon={<ShieldCheck className="w-5 h-5 text-red-500" />} color="bg-white" />
+       </div>
+
+       <Tabs defaultValue="users" className="space-y-8">
+          <TabsList className="bg-slate-100 p-1 rounded-2xl h-14">
+             <TabsTrigger value="users" className="rounded-xl h-12 px-8 font-bold uppercase tracking-widest text-[10px]">Personnel Management</TabsTrigger>
+             <TabsTrigger value="schools" className="rounded-xl h-12 px-8 font-bold uppercase tracking-widest text-[10px]">Institutional Nodes</TabsTrigger>
+          </TabsList>
+          
+          <TabsContent value="users">
+             <Card className="rounded-[2.5rem] border-none shadow-xl overflow-hidden">
+                <Table>
+                   <TableHeader className="bg-slate-50">
+                      <TableRow>
+                         <TableHead className="px-8 py-5 text-[10px] font-black uppercase">User Identity</TableHead>
+                         <TableHead className="px-8 py-5 text-[10px] font-black uppercase">Assigned Node</TableHead>
+                         <TableHead className="px-8 py-5 text-[10px] font-black uppercase text-right">Access Terminal</TableHead>
+                      </TableRow>
+                   </TableHeader>
+                   <TableBody>
+                      {users.map(u => (
+                        <TableRow key={u.id}>
+                           <TableCell className="px-8 py-6">
+                              <div className="flex items-center gap-4">
+                                 <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center font-bold text-xs uppercase">{u.name.slice(0, 1)}</div>
+                                 <div>
+                                    <p className="text-sm font-bold">{u.name}</p>
+                                    <p className="text-[9px] text-slate-400 font-bold uppercase">{u.role}</p>
+                                 </div>
+                              </div>
+                           </TableCell>
+                           <TableCell className="px-8 py-6">
+                              <Badge className={cn("text-[8px] font-black uppercase", u.isActive ? "bg-emerald-50 text-emerald-600" : "bg-slate-100 text-slate-400")}>{u.isActive ? 'Active' : 'Offline'}</Badge>
+                           </TableCell>
+                           <TableCell className="px-8 py-6 text-right">
+                              <Button variant="ghost" size="sm" className="text-[9px] font-black uppercase">Configure</Button>
+                           </TableCell>
+                        </TableRow>
+                      ))}
+                   </TableBody>
+                </Table>
+             </Card>
+          </TabsContent>
+
+          <TabsContent value="schools" className="space-y-6">
+             <div className="flex justify-end">
+                <Button className="rounded-xl gap-2 font-black uppercase text-[10px] tracking-widest">
+                   <Plus className="w-4 h-4" /> Initialize School Node
+                </Button>
+             </div>
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {schools.map(s => (
+                  <Card key={s.id} className="rounded-3xl border-none shadow-xl bg-white p-6 space-y-6 group">
+                     <div className="flex justify-between items-start">
+                        <div className="flex items-center gap-4">
+                           <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center"><Building2 className="w-6 h-6" /></div>
+                           <div>
+                              <h4 className="text-base font-black uppercase leading-none mb-2">{s.name}</h4>
+                              <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{s.country}</p>
+                           </div>
+                        </div>
+                        <Badge className={cn("text-[8px] uppercase", s.intakeStatus === 'Open' ? "bg-emerald-50 text-emerald-600" : "bg-amber-50 text-amber-600")}>{s.intakeStatus}</Badge>
+                     </div>
+                     <div className="space-y-3">
+                        <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">Academic Pathways</p>
+                        <div className="flex flex-wrap gap-2">
+                           {s.programmes.map((p, pi) => (
+                             <Badge key={pi} variant="outline" className={cn("text-[7px] py-0 px-1.5 uppercase font-bold", p.status === 'Available' ? "border-emerald-200 text-emerald-600" : "opacity-30")}>{p.name}</Badge>
+                           ))}
+                        </div>
+                     </div>
+                     <div className="pt-4 border-t border-slate-50 flex justify-end gap-2">
+                        <Button variant="ghost" size="icon" className="text-slate-400 hover:text-primary"><Edit className="w-4 h-4" /></Button>
+                        <Button variant="ghost" size="icon" className="text-slate-400 hover:text-red-500"><X className="w-4 h-4" /></Button>
+                     </div>
+                  </Card>
+                ))}
+             </div>
+          </TabsContent>
+       </Tabs>
+    </div>
+  ); 
+}
 function SettingsView({ handleLogout }: { handleLogout: () => void }) { return <div className="p-8 text-center"><Button onClick={handleLogout}>Sign Out</Button></div>; }
 
 function MetricCard({ title, value, icon, color, subValue, onClick }: any) {
@@ -981,3 +1292,4 @@ function MetricCard({ title, value, icon, color, subValue, onClick }: any) {
     </Card>
   );
 }
+
