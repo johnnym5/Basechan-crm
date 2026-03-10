@@ -84,7 +84,8 @@ import {
   Building2,
   Check,
   Activity,
-  School
+  School,
+  Database
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -182,16 +183,14 @@ export default function DashboardPage() {
   useEffect(() => {
     if (!isAdmin) return;
     
-    // Simplified query to avoid composite index requirement for status + createdAt
-    const q = query(collection(db, "notifications"), where("status", "==", "unread"));
+    // Simplified query for Spark Plan compatibility
+    const q = query(collection(db, "notifications"), where("status", "==", "unread"), limit(20));
     const unsubscribeNotifications = onSnapshot(q, (snap) => {
-      // Sort client-side to avoid Firestore "failed-precondition" error
       const data = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       const sorted = data.sort((a: any, b: any) => (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0));
       setNotifications(sorted);
     });
 
-    // Fetch counselors for assignment
     const counselQ = query(collection(db, "users"), where("role", "==", "counselor"));
     const unsubscribeCounselors = onSnapshot(counselQ, (snap) => {
       setCounselors(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile)));
@@ -213,25 +212,15 @@ export default function DashboardPage() {
     const userRef = doc(db, "users", userId);
     const updatePayload: any = {
       role: newRole,
-      isAdmin: false,
-      isCounselor: false,
-      isStudent: false,
-      isFinance: false,
-      isSuperAdmin: false
+      isAdmin: newRole === 'admin' || newRole === 'superadmin',
+      isCounselor: newRole === 'counselor',
+      isStudent: newRole === 'student',
+      isFinance: newRole === 'finance',
+      isSuperAdmin: newRole === 'superadmin'
     };
-
-    if (newRole === 'admin') updatePayload.isAdmin = true;
-    if (newRole === 'superadmin') {
-      updatePayload.isAdmin = true;
-      updatePayload.isSuperAdmin = true;
-    }
-    if (newRole === 'counselor') updatePayload.isCounselor = true;
-    if (newRole === 'student') updatePayload.isStudent = true;
-    if (newRole === 'finance') updatePayload.isFinance = true;
 
     await updateDoc(userRef, updatePayload);
 
-    // If student, check and create CRM record
     if (newRole === 'student') {
       const uSnap = await getDoc(userRef);
       const userData = uSnap.data();
@@ -239,7 +228,7 @@ export default function DashboardPage() {
       const sSnap = await getDocs(q);
       
       if (sSnap.empty) {
-        const counselor = counselors.find(c => c.uid === counselorId);
+        const counselor = counselors.find(c => c.uid === (counselorId || ''));
         await addDoc(collection(db, "students"), {
           name: userData?.name || 'New Student',
           email: userData?.email || '',
@@ -260,7 +249,6 @@ export default function DashboardPage() {
       }
     }
 
-    // Mark notification as read
     await updateDoc(doc(db, "notifications", notifId), { status: 'read' });
     toast({ title: "Personnel Onboarded", description: `User role updated to ${newRole}.` });
   };
@@ -894,7 +882,7 @@ function AdminCenterView() {
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
   const [schools, setSchools] = useState<PartnerSchool[]>([]);
-  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('active');
+  const [directoryFilter, setDirectoryFilter] = useState<'all' | 'active' | 'inactive' | 'staff' | 'students'>('active');
   const [isAccessDialogOpen, setIsAccessDialogOpen] = useState(false);
   const [isAddSchoolOpen, setIsAddSchoolOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
@@ -939,32 +927,35 @@ function AdminCenterView() {
     const userRef = doc(db, "users", u.uid);
     const updatePayload: any = {
       role: newRole,
-      isAdmin: false,
-      isCounselor: false,
-      isStudent: false,
-      isFinance: false,
-      isSuperAdmin: false
+      isAdmin: newRole === 'admin' || newRole === 'superadmin',
+      isCounselor: newRole === 'counselor',
+      isStudent: newRole === 'student',
+      isFinance: newRole === 'finance',
+      isSuperAdmin: newRole === 'superadmin'
     };
-
-    if (newRole === 'admin') updatePayload.isAdmin = true;
-    if (newRole === 'superadmin') {
-      updatePayload.isAdmin = true;
-      updatePayload.isSuperAdmin = true;
-    }
-    if (newRole === 'counselor') updatePayload.isCounselor = true;
-    if (newRole === 'student') updatePayload.isStudent = true;
-    if (newRole === 'finance') updatePayload.isFinance = true;
 
     await updateDoc(userRef, updatePayload);
     toast({ title: "Permissions Synchronized" });
   };
 
-  const filteredUsers = users.filter(u => {
-    const active = u.lastActive ? differenceInDays(new Date(), u.lastActive.toDate()) <= 7 : false;
-    if (statusFilter === 'active') return active && u.isActive !== false;
-    if (statusFilter === 'inactive') return !active || u.isActive === false;
-    return true;
-  });
+  const filteredUsers = useMemo(() => {
+    return users.filter(u => {
+      const isActive = u.lastActive ? differenceInDays(new Date(), u.lastActive.toDate()) <= 7 : false;
+      
+      switch (directoryFilter) {
+        case 'active':
+          return isActive && u.isActive !== false;
+        case 'inactive':
+          return !isActive || u.isActive === false;
+        case 'students':
+          return u.role === 'student';
+        case 'staff':
+          return ['admin', 'superadmin', 'counselor', 'finance'].includes(u.role);
+        default:
+          return true;
+      }
+    });
+  }, [users, directoryFilter]);
 
   const getInitials = (name: any) => {
     const nameStr = String(name || '');
@@ -986,10 +977,34 @@ function AdminCenterView() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        <MetricCard title="System Directory" value={users.length} icon={<Users2 className="w-5 h-5" />} color="bg-white dark:bg-slate-900" />
-        <MetricCard title="Active (7 Days)" value={users.filter(u => u.lastActive && differenceInDays(new Date(), u.lastActive.toDate()) <= 7).length} icon={<Activity className="w-5 h-5 text-emerald-500" />} color="bg-white dark:bg-slate-900" />
-        <MetricCard title="Student Assets" value={students.length} icon={<GraduationCap className="w-5 h-5 text-primary" />} color="bg-white dark:bg-slate-900" />
-        <MetricCard title="Partner Schools" value={schools.length} icon={<Building2 className="w-5 h-5 text-amber-500" />} color="bg-white dark:bg-slate-900" />
+        <MetricCard 
+          title="Total Directory" 
+          value={users.length} 
+          icon={<Users2 className="w-5 h-5" />} 
+          color={directoryFilter === 'all' ? 'bg-primary text-white' : 'bg-white dark:bg-slate-900'} 
+          onClick={() => setDirectoryFilter('all')}
+        />
+        <MetricCard 
+          title="Active Personnel" 
+          value={users.filter(u => u.lastActive && differenceInDays(new Date(), u.lastActive.toDate()) <= 7).length} 
+          icon={<Activity className="w-5 h-5 text-emerald-500" />} 
+          color={directoryFilter === 'active' ? 'bg-primary text-white' : 'bg-white dark:bg-slate-900'} 
+          onClick={() => setDirectoryFilter('active')}
+        />
+        <MetricCard 
+          title="Student Assets" 
+          value={users.filter(u => u.role === 'student').length} 
+          icon={<GraduationCap className="w-5 h-5 text-primary" />} 
+          color={directoryFilter === 'students' ? 'bg-primary text-white' : 'bg-white dark:bg-slate-900'} 
+          onClick={() => setDirectoryFilter('students')}
+        />
+        <MetricCard 
+          title="Offline Nodes" 
+          value={users.filter(u => !u.lastActive || differenceInDays(new Date(), u.lastActive.toDate()) > 7).length} 
+          icon={<XCircle className="w-5 h-5 text-red-500" />} 
+          color={directoryFilter === 'inactive' ? 'bg-primary text-white' : 'bg-white dark:bg-slate-900'} 
+          onClick={() => setDirectoryFilter('inactive')}
+        />
       </div>
 
       <Tabs defaultValue="personnel" className="space-y-8">
@@ -1001,17 +1016,25 @@ function AdminCenterView() {
          <TabsContent value="personnel" className="mt-0">
             <Card className="rounded-[2rem] border-none shadow-2xl bg-white dark:bg-slate-900 overflow-hidden">
                <div className="p-8 border-b border-slate-50 dark:border-slate-800 flex justify-between items-center">
-                  <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">Security Directory</h4>
-                  <Select value={statusFilter} onValueChange={(v: any) => setStatusFilter(v)}>
-                    <SelectTrigger className="w-[180px] h-10 rounded-xl bg-slate-50 border-none font-bold text-[10px] uppercase">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Personnel</SelectItem>
-                      <SelectItem value="active">Active Terminal</SelectItem>
-                      <SelectItem value="inactive">Offline Nodes</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">Security Directory ({directoryFilter.toUpperCase()})</h4>
+                  <div className="flex gap-2">
+                    <Button 
+                      variant={directoryFilter === 'staff' ? 'default' : 'outline'} 
+                      size="sm" 
+                      onClick={() => setDirectoryFilter('staff')}
+                      className="h-9 rounded-xl text-[9px] font-black uppercase tracking-widest"
+                    >
+                      Staff Only
+                    </Button>
+                    <Button 
+                      variant={directoryFilter === 'all' ? 'default' : 'outline'} 
+                      size="sm" 
+                      onClick={() => setDirectoryFilter('all')}
+                      className="h-9 rounded-xl text-[9px] font-black uppercase tracking-widest"
+                    >
+                      Reset Filter
+                    </Button>
+                  </div>
                </div>
                <Table>
                  <TableHeader className="bg-slate-50 dark:bg-slate-800/50">
@@ -1022,41 +1045,47 @@ function AdminCenterView() {
                     </TableRow>
                  </TableHeader>
                  <TableBody>
-                    {filteredUsers.map(u => (
-                      <TableRow key={u.uid} className="hover:bg-slate-50/50 transition-colors">
-                        <TableCell className="px-8 py-6">
-                           <div className="flex items-center gap-4">
-                              <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-black text-xs">
-                                {getInitials(u.name)}
-                              </div>
-                              <div>
-                                 <p className="text-base font-bold text-slate-900 dark:text-white">{u.name}</p>
-                                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{u.email}</p>
-                              </div>
-                           </div>
-                        </TableCell>
-                        <TableCell className="px-8 py-6">
-                           <Select value={u.role} onValueChange={(v: UserRole) => handleRoleUpdate(u, v)}>
-                             <SelectTrigger className="w-[180px] h-10 rounded-xl border-slate-100 font-black text-[9px] uppercase tracking-widest">
-                               <SelectValue />
-                             </SelectTrigger>
-                             <SelectContent>
-                               <SelectItem value="user">USER NODE</SelectItem>
-                               <SelectItem value="student">STUDENT PROXY</SelectItem>
-                               <SelectItem value="counselor">COUNSELOR TERMINAL</SelectItem>
-                               <SelectItem value="finance">FINANCE HUB</SelectItem>
-                               <SelectItem value="admin">ADMIN LEVEL</SelectItem>
-                               {isSuperAdmin && <SelectItem value="superadmin">SUPER ADMIN</SelectItem>}
-                             </SelectContent>
-                           </Select>
-                        </TableCell>
-                        <TableCell className="px-8 py-6 text-right">
-                           <Button variant="outline" size="sm" onClick={() => { setSelectedUser(u); setIsAccessDialogOpen(true); }} className="h-10 rounded-xl font-black uppercase text-[9px] tracking-widest px-6 border-slate-100">
-                             <Lock className="w-3.5 h-3.5 mr-2" /> Permissions
-                           </Button>
-                        </TableCell>
+                    {filteredUsers.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={3} className="h-32 text-center text-slate-400 italic text-xs">No users matching current filter.</TableCell>
                       </TableRow>
-                    ))}
+                    ) : (
+                      filteredUsers.map(u => (
+                        <TableRow key={u.uid} className="hover:bg-slate-50/50 transition-colors">
+                          <TableCell className="px-8 py-6">
+                             <div className="flex items-center gap-4">
+                                <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-black text-xs">
+                                  {getInitials(u.name)}
+                                </div>
+                                <div>
+                                   <p className="text-base font-bold text-slate-900 dark:text-white">{u.name}</p>
+                                   <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{u.email}</p>
+                                </div>
+                             </div>
+                          </TableCell>
+                          <TableCell className="px-8 py-6">
+                             <Select value={u.role} onValueChange={(v: UserRole) => handleRoleUpdate(u, v)}>
+                               <SelectTrigger className="w-[180px] h-10 rounded-xl border-slate-100 font-black text-[9px] uppercase tracking-widest">
+                                 <SelectValue />
+                               </SelectTrigger>
+                               <SelectContent>
+                                 <SelectItem value="user">USER NODE</SelectItem>
+                                 <SelectItem value="student">STUDENT PROXY</SelectItem>
+                                 <SelectItem value="counselor">COUNSELOR TERMINAL</SelectItem>
+                                 <SelectItem value="finance">FINANCE HUB</SelectItem>
+                                 <SelectItem value="admin">ADMIN LEVEL</SelectItem>
+                                 {isSuperAdmin && <SelectItem value="superadmin">SUPER ADMIN</SelectItem>}
+                               </SelectContent>
+                             </Select>
+                          </TableCell>
+                          <TableCell className="px-8 py-6 text-right">
+                             <Button variant="outline" size="sm" onClick={() => { setSelectedUser(u); setIsAccessDialogOpen(true); }} className="h-10 rounded-xl font-black uppercase text-[9px] tracking-widest px-6 border-slate-100">
+                               <Lock className="w-3.5 h-3.5 mr-2" /> Permissions
+                             </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
                  </TableBody>
                </Table>
             </Card>
@@ -1232,13 +1261,15 @@ function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAd
     return () => { unsubscribeStudents(); unsubscribeUsers(); };
   }, [isAdmin, isStudent, isFinance, profile]);
 
-  const filtered = students.filter(s => {
-    const search = searchTerm.toLowerCase();
-    const nameStr = String(s.name || "").toLowerCase();
-    const countryStr = String(s.country || "").toLowerCase();
-    const courseStr = String(s.course || "").toLowerCase();
-    return nameStr.includes(search) || countryStr.includes(search) || courseStr.includes(search);
-  });
+  const filtered = useMemo(() => {
+    return students.filter(s => {
+      const search = searchTerm.toLowerCase();
+      const nameStr = String(s.name || "").toLowerCase();
+      const countryStr = String(s.country || "").toLowerCase();
+      const courseStr = String(s.course || "").toLowerCase();
+      return nameStr.includes(search) || countryStr.includes(search) || courseStr.includes(search);
+    });
+  }, [students, searchTerm]);
 
   const getInitials = (name: any) => {
     const nameStr = String(name || '');
@@ -1415,11 +1446,13 @@ function POFView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAddOpen
     return amount * rate;
   };
 
-  const filtered = pofRecords.filter(r => {
-    const s = students.find(st => st.id === r.studentId);
-    if (!s) return false;
-    return s.name.toLowerCase().includes(searchTerm.toLowerCase());
-  });
+  const filtered = useMemo(() => {
+    return pofRecords.filter(r => {
+      const s = students.find(st => st.id === r.studentId);
+      if (!s) return false;
+      return s.name.toLowerCase().includes(searchTerm.toLowerCase());
+    });
+  }, [pofRecords, students, searchTerm]);
 
   const getInitials = (name: any) => {
     const nameStr = String(name || '');
@@ -1570,7 +1603,7 @@ function MetricCard({ title, value, icon, color, subValue, onClick }: any) {
       onClick={onClick}
       className={cn(
         "p-8 rounded-[2rem] shadow-sm flex flex-col justify-between h-44 transition-all border-none group hover:shadow-2xl hover:-translate-y-1 cursor-pointer", 
-        color === 'bg-primary text-white' ? "bg-primary text-white" : "bg-white dark:bg-slate-900 shadow-xl"
+        color === 'bg-primary text-white' ? "bg-primary text-white scale-[1.02]" : "bg-white dark:bg-slate-900 shadow-xl"
       )}
     >
       <div className="flex justify-between items-start">
@@ -1593,25 +1626,4 @@ function getStatusClass(status: string) {
     case 'Prospect': return 'bg-amber-50 text-amber-600 border-amber-100';
     default: return 'bg-slate-50 text-slate-500 border-slate-100';
   }
-}
-
-function Database(props: any) {
-  return (
-    <svg
-      {...props}
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <ellipse cx="12" cy="5" rx="9" ry="3" />
-      <path d="M3 5V19A9 3 0 0 0 21 19V5" />
-      <path d="M3 12A9 3 0 0 0 21 12" />
-    </svg>
-  );
 }
