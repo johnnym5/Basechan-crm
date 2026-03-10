@@ -1,4 +1,3 @@
-
 "use client";
 
 import { 
@@ -27,7 +26,7 @@ const navItems = [
   { id: "reports", name: "Analytics", icon: FileText },
   { id: "users", name: "User Directory", icon: Users2, adminOnly: true },
   { id: "admin", name: "Admin Center", icon: ShieldCheck, adminOnly: true },
-  { id: "settings", name: "Settings", icon: Settings },
+  { id: "settings", name: "Profile", icon: Settings },
 ];
 
 export function SidebarNav() {
@@ -43,8 +42,9 @@ export function SidebarNav() {
     return true;
   });
 
-  const getInitials = (name: string) => {
-    return name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'U';
+  const getInitials = (name: any) => {
+    const nameStr = String(name || '');
+    return nameStr.split(' ').filter(Boolean).map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'U';
   };
 
   return (

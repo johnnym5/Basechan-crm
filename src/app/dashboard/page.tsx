@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
@@ -173,7 +172,11 @@ export default function DashboardPage() {
           </div>
           <div>
             <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white uppercase">
-              {activeTab === 'overview' ? 'BSIhub Overview' : activeTab === 'pof' ? 'Financial Hub' : activeTab === 'reports' ? 'CRM Analytics' : activeTab.toUpperCase()}
+              {activeTab === 'overview' ? 'BSIhub Overview' : 
+               activeTab === 'pof' ? 'Financial Hub' : 
+               activeTab === 'reports' ? 'CRM Analytics' : 
+               activeTab === 'settings' ? 'Personnel Profile' :
+               activeTab.toUpperCase()}
             </h1>
             <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest leading-none">Multipurpose Agency ERP</p>
           </div>
@@ -210,7 +213,7 @@ export default function DashboardPage() {
                 </div>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => setActiveTab('settings')}>
-                  <Settings className="w-4 h-4 mr-2" /> Settings
+                  <Settings className="w-4 h-4 mr-2" /> Profile
                 </DropdownMenuItem>
                 {isAdmin && (
                   <DropdownMenuItem onClick={() => setActiveTab('admin')}>
@@ -260,7 +263,7 @@ export default function DashboardPage() {
         )}
         <button onClick={() => setActiveTab("settings")} className={cn("flex flex-1 flex-col items-center gap-1 transition-all", activeTab === "settings" ? "text-primary scale-105" : "text-slate-400")}>
           <Settings className="w-6 h-6" />
-          <p className="text-[10px] font-bold uppercase tracking-tighter">Settings</p>
+          <p className="text-[10px] font-bold uppercase tracking-tighter">Profile</p>
         </button>
       </nav>
     </div>
@@ -446,16 +449,6 @@ function OverviewView() {
     </div>
   );
 }
-
-const FUZZY_HEADER_MAP: Record<string, string[]> = {
-  name: ['name', 'full name', 'student name', 'fullname', 'student'],
-  email: ['email', 'email address', 'mail', 'contact'],
-  country: ['country', 'target country', 'destination', 'nation'],
-  status: ['status', 'pipeline', 'stage', 'phase'],
-  source: ['source', 'lead source', 'channel', 'origin'],
-  course: ['course', 'program', 'major', 'study'],
-  cgpa: ['cgpa', 'grade', 'gpa', 'score']
-};
 
 function StudentsView({ isAddOpen, setIsAddOpen }: { isAddOpen: boolean, setIsAddOpen: (v: boolean) => void }) {
   const [students, setStudents] = useState<Student[]>([]);

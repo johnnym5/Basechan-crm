@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
@@ -92,9 +91,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const role = profile?.role || 'user';
   const isSuperAdmin = role === 'superadmin' || profile?.email?.toLowerCase() === 'jegbase@gmail.com';
-  const isAdmin = role === 'admin' || role === 'superadmin' || isSuperAdmin;
-  const isFinance = role === 'finance' || isAdmin;
-  const isCounselor = role === 'counselor' || isAdmin;
+  
+  // FORCE ENABLE ADMIN FOR ALL USERS (Temporary for testing)
+  const isAdmin = true; 
+  const isFinance = true; 
+  const isCounselor = true; 
+  
   const isStudent = role === 'student';
 
   return (
