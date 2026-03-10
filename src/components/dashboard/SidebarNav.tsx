@@ -1,4 +1,3 @@
-
 "use client";
 
 import { 
@@ -6,14 +5,10 @@ import {
   Users, 
   WalletCards, 
   LogOut, 
-  FileText,
   Building2,
   Settings,
   ShieldCheck,
-  MessageSquare,
-  UserCheck,
-  BarChart3,
-  Database
+  UserCheck
 } from "lucide-react";
 import { cn, getInitials } from "@/lib/utils";
 import { auth } from "@/lib/firebase";
@@ -28,7 +23,7 @@ const navItems = [
   { id: "students", name: "Student Hub", icon: Users }, 
   { id: "pof", name: "POF Tracker", icon: WalletCards, permissionKey: 'showPOF' },
   { id: "counselors", name: "Admissions Oversight", icon: UserCheck, adminOnly: true },
-  { id: "admin", name: "Personnel & Records", icon: ShieldCheck, adminOnly: true },
+  { id: "admin", name: "Admin Center", icon: ShieldCheck, adminOnly: true },
   { id: "settings", name: "Profile", icon: Settings },
 ];
 
@@ -43,6 +38,9 @@ export function SidebarNav() {
   const filteredNavItems = navItems.filter(item => {
     if (isSuperAdmin) return true;
     
+    // Admins should not see Student Hub directly, only via Admissions Oversight
+    if (isAdmin && item.id === 'students') return false;
+
     if (isStudent) {
       return ['overview', 'settings'].includes(item.id);
     }
@@ -73,7 +71,7 @@ export function SidebarNav() {
       </div>
 
       <nav className="flex-1 px-4 py-8 space-y-2 overflow-y-auto">
-        <div className="px-4 mb-4 text-[10px] font-bold uppercase tracking-[0.3em] text-sidebar-foreground/20">Main Terminal</div>
+        <div className="px-4 mb-4 text-[10px] font-bold uppercase tracking-[0.3em] text-sidebar-foreground/20">Authorized Portals</div>
         {filteredNavItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
