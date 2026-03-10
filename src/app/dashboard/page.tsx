@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState, useMemo, useRef } from "react";
@@ -46,7 +47,6 @@ import {
   TrendingUp,
   MapPin,
   Share2,
-  Filter,
   Trash2,
   UserPlus,
   FileSpreadsheet,
@@ -62,7 +62,9 @@ import {
   Loader2,
   AlertCircle,
   Menu,
-  MessageSquare
+  MessageSquare,
+  ShieldCheck,
+  GraduationCap
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -160,11 +162,18 @@ export default function DashboardPage() {
     signOut(auth);
   };
 
-  const handleNotificationAction = async (notifId: string, userId: string, newRole: UserRole) => {
-    const userRef = doc(db, "users", userId);
-    await updateDoc(userRef, { role: newRole });
-    await updateDoc(doc(db, "notifications", notifId), { status: 'read' });
-    toast({ title: "Authorized Portal Updated", description: `Assigned role ${newRole} to personnel.` });
+  const getHeaderTitle = () => {
+    if (isStudent) return 'My Hub';
+    switch (activeTab) {
+      case 'overview': return 'Overview';
+      case 'students': return 'Student Hub';
+      case 'pof': return 'POF Tracker';
+      case 'counselors': return 'Counselors Hub';
+      case 'institutions': return 'Institutional Hub';
+      case 'admin': return 'Admin Center';
+      case 'settings': return 'Profile Settings';
+      default: return 'Dashboard';
+    }
   };
 
   return (
@@ -183,7 +192,7 @@ export default function DashboardPage() {
           </Sheet>
           
           <h1 className="text-sm md:text-xl font-bold tracking-tight text-slate-800 dark:text-white uppercase truncate max-w-[150px] md:max-w-none">
-            {activeTab === 'overview' ? (isStudent ? 'My Hub' : 'Admissions Oversight') : activeTab.toUpperCase().replace('STUDENTS', 'STUDENT HUB').replace('COUNSELORS', 'ADMISSIONS OVERSIGHT').replace('ADMIN', 'ADMIN CENTER')}
+            {getHeaderTitle()}
           </h1>
         </div>
         
@@ -211,8 +220,7 @@ export default function DashboardPage() {
                     <div key={notif.id} className="p-4 border-b border-slate-50 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
                       <p className="text-xs font-bold dark:text-white">{notif.userName} joined portal.</p>
                       <div className="flex gap-2 mt-2">
-                         <Button onClick={() => handleNotificationAction(notif.id, notif.userId, 'counselor')} size="sm" variant="outline" className="text-[9px] h-7">Counselor</Button>
-                         <Button onClick={() => handleNotificationAction(notif.id, notif.userId, 'student')} size="sm" variant="ghost" className="text-[9px] h-7 dark:text-white">Student</Button>
+                         <Button onClick={() => addDoc(collection(db, "notifications"), { status: 'read' })} size="sm" variant="outline" className="text-[9px] h-7">Acknowledge</Button>
                       </div>
                     </div>
                   ))
@@ -247,7 +255,8 @@ export default function DashboardPage() {
           {activeTab === "overview" && (isStudent ? <MyHubView /> : <OverviewView />)}
           {activeTab === "students" && !isAdmin && <StudentsHubView />}
           {activeTab === "pof" && <POFPage />}
-          {activeTab === "counselors" && isAdmin && <AdmissionsOversightView />}
+          {activeTab === "counselors" && isAdmin && <CounselorsHubView />}
+          {activeTab === "institutions" && isAdmin && <InstitutionalHubView />}
           {activeTab === "admin" && isAdmin && <AdminCenterView />}
           {activeTab === "settings" && <SettingsView handleLogout={handleLogout} />}
         </div>
@@ -576,7 +585,7 @@ function InstitutionalHubView() {
            <CardHeader className="p-6 md:p-10 border-b border-slate-50 dark:border-slate-800 flex flex-col md:flex-row items-center justify-between gap-4">
               <div className="text-center md:text-left">
                  <CardTitle className="text-xl font-black uppercase dark:text-white">Scan Preview</CardTitle>
-                 <CardDescription className="text-[10px] font-bold uppercase text-slate-400">{sheets.length} Instititutional sheets detected</CardDescription>
+                 <CardDescription className="text-[10px] font-bold uppercase text-slate-400">{sheets.length} Institutional sheets detected</CardDescription>
               </div>
               <Select value={selectedSheet} onValueChange={(v) => { setSelectedSheet(v); parseInstitutionalSheet(workbook, v); }}>
                  <SelectTrigger className="w-full md:w-64 h-12 rounded-xl dark:bg-slate-950 dark:border-slate-800"><SelectValue /></SelectTrigger>
@@ -754,7 +763,7 @@ function InstitutionalHubView() {
   );
 }
 
-function AdmissionsOversightView() {
+function CounselorsHubView() {
   const [counselors, setCounselors] = useState<UserProfile[]>([]);
   const [allStudents, setAllStudents] = useState<Student[]>([]);
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
@@ -799,7 +808,7 @@ function AdmissionsOversightView() {
                        </div>
                        <div>
                           <h4 className="text-base md:text-lg font-black text-slate-900 dark:text-white uppercase tracking-tight leading-none mb-1">{c.name}</h4>
-                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Intake Command</p>
+                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Counselor Portfolio</p>
                        </div>
                     </div>
                     <div className="grid grid-cols-2 gap-4">
@@ -817,7 +826,7 @@ function AdmissionsOversightView() {
                       <Popover>
                          <PopoverTrigger asChild>
                             <Button variant="outline" className="flex-1 h-12 rounded-xl text-[9px] md:text-[10px] font-black uppercase tracking-widest border-slate-200 dark:border-slate-800 dark:text-white">
-                               Manage <ChevronDown className="ml-1 md:ml-2 w-3 h-3 md:w-4 md:h-4" />
+                               Manage <ChevronDown className="ml-1 md:ml-2 w-3 h-3 md:w-4 h-4" />
                             </Button>
                          </PopoverTrigger>
                          <PopoverContent className="w-72 p-0 rounded-2xl overflow-hidden shadow-2xl dark:bg-slate-900 dark:border-slate-800">
@@ -854,7 +863,7 @@ function AdmissionsOversightView() {
        <Dialog open={isAssignDialogOpen} onOpenChange={setIsAssignDialogOpen}>
           <DialogContent className="max-w-md rounded-[2rem] p-6 md:p-10 dark:bg-slate-900 dark:border-slate-800">
             <DialogHeader>
-              <DialogTitle className="text-xl font-black uppercase tracking-tight dark:text-white">Portfolio Steering</DialogTitle>
+              <DialogTitle className="text-xl font-black uppercase tracking-tight dark:text-white">Portfolio Assignment</DialogTitle>
               <DialogDescription className="text-[10px] font-bold uppercase text-slate-400">Assign unassigned students to {activeCounselor?.name}</DialogDescription>
             </DialogHeader>
             <ScrollArea className="max-h-96 mt-4">
@@ -961,106 +970,91 @@ function AdminCenterView() {
 
   return (
     <div className="space-y-6 md:space-y-8 animate-in fade-in duration-500">
-       <Tabs defaultValue="personnel" className="w-full">
-         <ScrollArea className="w-full pb-4">
-           <TabsList className="bg-slate-100 dark:bg-slate-900 p-1 rounded-2xl mb-6 inline-flex w-auto min-w-full">
-             <TabsTrigger value="personnel" className="rounded-xl px-6 md:px-8 uppercase font-black text-[9px] md:text-[10px] flex-1">Staff Profiles</TabsTrigger>
-             <TabsTrigger value="institutions" className="rounded-xl px-6 md:px-8 uppercase font-black text-[9px] md:text-[10px] flex-1">Institutional Records</TabsTrigger>
-           </TabsList>
-         </ScrollArea>
-         
-         <TabsContent value="personnel" className="space-y-6 md:space-y-8">
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
-              <button onClick={() => setFilterType('all')} className={cn("p-4 md:p-6 rounded-2xl md:rounded-[2rem] bg-white dark:bg-slate-900 border text-left transition-all", filterType === 'all' ? "border-primary shadow-xl" : "border-slate-100 dark:border-slate-800 hover:shadow-lg")}>
-                  <p className="text-[8px] md:text-[10px] font-black uppercase text-slate-400 tracking-widest mb-1">Total</p>
-                  <p className="text-xl md:text-3xl font-black text-slate-900 dark:text-white">{metrics.total}</p>
-              </button>
-              <button onClick={() => setFilterType('online')} className={cn("p-4 md:p-6 rounded-2xl md:rounded-[2rem] bg-white dark:bg-slate-900 border text-left transition-all", filterType === 'online' ? "border-emerald-500 shadow-xl" : "border-slate-100 dark:border-slate-800 hover:shadow-lg")}>
-                  <p className="text-[8px] md:text-[10px] font-black uppercase text-emerald-500 tracking-widest mb-1">Active</p>
-                  <div className="flex items-center gap-2">
-                    <p className="text-xl md:text-3xl font-black text-slate-900 dark:text-white">{metrics.online}</p>
-                    <div className="w-1.5 h-1.5 md:w-2 md:h-2 rounded-full bg-emerald-500 animate-pulse"></div>
-                  </div>
-              </button>
-              <button onClick={() => setFilterType('counselor')} className={cn("p-4 md:p-6 rounded-2xl md:rounded-[2rem] bg-white dark:bg-slate-900 border text-left transition-all", filterType === 'counselor' ? "border-blue-500 shadow-xl" : "border-slate-100 dark:border-slate-800 hover:shadow-lg")}>
-                  <p className="text-[8px] md:text-[10px] font-black uppercase text-blue-500 tracking-widest mb-1">Counselors</p>
-                  <p className="text-xl md:text-3xl font-black text-slate-900 dark:text-white">{metrics.counselors}</p>
-              </button>
-              <button onClick={() => setFilterType('student')} className={cn("p-4 md:p-6 rounded-2xl md:rounded-[2rem] bg-white dark:bg-slate-900 border text-left transition-all", filterType === 'student' ? "border-amber-500 shadow-xl" : "border-slate-100 dark:border-slate-800 hover:shadow-lg")}>
-                  <p className="text-[8px] md:text-[10px] font-black uppercase text-amber-500 tracking-widest mb-1">Students</p>
-                  <p className="text-xl md:text-3xl font-black text-slate-900 dark:text-white">{metrics.students}</p>
-              </button>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+        <button onClick={() => setFilterType('all')} className={cn("p-4 md:p-6 rounded-2xl md:rounded-[2rem] bg-white dark:bg-slate-900 border text-left transition-all", filterType === 'all' ? "border-primary shadow-xl" : "border-slate-100 dark:border-slate-800 hover:shadow-lg")}>
+            <p className="text-[8px] md:text-[10px] font-black uppercase text-slate-400 tracking-widest mb-1">Total</p>
+            <p className="text-xl md:text-3xl font-black text-slate-900 dark:text-white">{metrics.total}</p>
+        </button>
+        <button onClick={() => setFilterType('online')} className={cn("p-4 md:p-6 rounded-2xl md:rounded-[2rem] bg-white dark:bg-slate-900 border text-left transition-all", filterType === 'online' ? "border-emerald-500 shadow-xl" : "border-slate-100 dark:border-slate-800 hover:shadow-lg")}>
+            <p className="text-[8px] md:text-[10px] font-black uppercase text-emerald-500 tracking-widest mb-1">Active</p>
+            <div className="flex items-center gap-2">
+              <p className="text-xl md:text-3xl font-black text-slate-900 dark:text-white">{metrics.online}</p>
+              <div className="w-1.5 h-1.5 md:w-2 md:h-2 rounded-full bg-emerald-500 animate-pulse"></div>
             </div>
+        </button>
+        <button onClick={() => setFilterType('counselor')} className={cn("p-4 md:p-6 rounded-2xl md:rounded-[2rem] bg-white dark:bg-slate-900 border text-left transition-all", filterType === 'counselor' ? "border-blue-500 shadow-xl" : "border-slate-100 dark:border-slate-800 hover:shadow-lg")}>
+            <p className="text-[8px] md:text-[10px] font-black uppercase text-blue-500 tracking-widest mb-1">Counselors</p>
+            <p className="text-xl md:text-3xl font-black text-slate-900 dark:text-white">{metrics.counselors}</p>
+        </button>
+        <button onClick={() => setFilterType('student')} className={cn("p-4 md:p-6 rounded-2xl md:rounded-[2rem] bg-white dark:bg-slate-900 border text-left transition-all", filterType === 'student' ? "border-amber-500 shadow-xl" : "border-slate-100 dark:border-slate-800 hover:shadow-lg")}>
+            <p className="text-[8px] md:text-[10px] font-black uppercase text-amber-500 tracking-widest mb-1">Students</p>
+            <p className="text-xl md:text-3xl font-black text-slate-900 dark:text-white">{metrics.students}</p>
+        </button>
+      </div>
 
-            <div className="flex flex-col md:flex-row justify-between items-center bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-100 dark:border-slate-800 gap-4">
-              <div className="relative w-full md:w-96">
-                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                  <Input placeholder="Search staff directory..." className="h-12 pl-12 rounded-xl bg-slate-50 dark:bg-slate-950 border-none w-full" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
-              </div>
-            </div>
+      <div className="flex flex-col md:flex-row justify-between items-center bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-100 dark:border-slate-800 gap-4">
+        <div className="relative w-full md:w-96">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Input placeholder="Search staff directory..." className="h-12 pl-12 rounded-xl bg-slate-50 dark:bg-slate-950 border-none w-full" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
+        </div>
+      </div>
 
-            <Card className="rounded-[1.5rem] md:rounded-[2.5rem] border-none shadow-xl bg-white dark:bg-slate-900 overflow-hidden">
-              <div className="overflow-x-auto">
-                <Table>
-                    <TableHeader className="bg-slate-50 dark:bg-slate-800">
-                      <TableRow>
-                          <TableHead className="px-6 md:px-8 py-4 md:py-5 text-[10px] font-black uppercase text-slate-400">Staff Profile</TableHead>
-                          <TableHead className="px-6 md:px-8 py-4 md:py-5 text-[10px] font-black uppercase text-slate-400">Security Clearance</TableHead>
-                          <TableHead className="px-6 md:px-8 py-4 md:py-5 text-[10px] font-black uppercase text-slate-400 hidden sm:table-cell">Status</TableHead>
-                          <TableHead className="px-6 md:px-8 py-4 md:py-5 text-[10px] font-black uppercase text-slate-400 text-right">Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {filtered.map(u => {
-                        const now = Date.now();
-                        const isOnline = u.lastActive && (now - u.lastActive.toMillis()) < 300000;
-                        return (
-                          <TableRow key={u.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50 transition-colors">
-                              <TableCell className="px-6 md:px-8 py-4 md:py-6">
-                                <div className="flex items-center gap-3 md:gap-4">
-                                    <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl md:rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center font-black text-xs text-primary shrink-0">{getInitials(u.name)}</div>
-                                    <div className="overflow-hidden">
-                                      <p className="text-xs md:text-sm font-black text-slate-900 dark:text-white leading-none mb-1 truncate">{u.name || "Unnamed"}</p>
-                                      <p className="text-[9px] md:text-[10px] text-slate-400 font-bold truncate">{u.email}</p>
-                                    </div>
-                                </div>
-                              </TableCell>
-                              <TableCell className="px-6 md:px-8 py-4 md:py-6">
-                                <Select value={u.role || "user"} onValueChange={(v: UserRole) => handleUpdateRole(u.id, v)}>
-                                    <SelectTrigger className="h-9 w-32 md:w-40 text-[9px] font-black uppercase border-none bg-slate-100 dark:bg-slate-800 rounded-lg dark:text-white"><SelectValue /></SelectTrigger>
-                                    <SelectContent className="dark:bg-slate-900 dark:border-slate-800">
-                                      <SelectItem value="superadmin">Super Admin</SelectItem>
-                                      <SelectItem value="admin">Admin</SelectItem>
-                                      <SelectItem value="counselor">Counselor</SelectItem>
-                                      <SelectItem value="finance">Finance</SelectItem>
-                                      <SelectItem value="student">Student</SelectItem>
-                                      <SelectItem value="user">Guest</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                              </TableCell>
-                              <TableCell className="px-6 md:px-8 py-4 md:py-6 hidden sm:table-cell">
-                                <div className="flex items-center gap-2">
-                                    <div className={cn("w-2 h-2 rounded-full", isOnline ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" : "bg-slate-300")}></div>
-                                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">{isOnline ? 'Online' : 'Offline'}</span>
-                                </div>
-                              </TableCell>
-                              <TableCell className="px-6 md:px-8 py-4 md:py-6 text-right space-x-1 md:space-x-2">
-                                <Button variant="ghost" size="icon" onClick={() => { setEditingUser(u); setIsPermissionDialogOpen(true); }} className="text-slate-400 hover:text-primary rounded-xl transition-colors h-8 w-8"><Edit className="w-3.5 h-3.5" /></Button>
-                                <Button variant="ghost" size="icon" onClick={() => handleDeleteUser(u.id)} className="text-slate-400 hover:text-red-500 rounded-xl transition-colors h-8 w-8"><Trash2 className="w-3.5 h-3.5" /></Button>
-                              </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                </Table>
-              </div>
-            </Card>
-         </TabsContent>
-
-         <TabsContent value="institutions">
-           <InstitutionalHubView />
-         </TabsContent>
-       </Tabs>
+      <Card className="rounded-[1.5rem] md:rounded-[2.5rem] border-none shadow-xl bg-white dark:bg-slate-900 overflow-hidden">
+        <div className="overflow-x-auto">
+          <Table>
+              <TableHeader className="bg-slate-50 dark:bg-slate-800">
+                <TableRow>
+                    <TableHead className="px-6 md:px-8 py-4 md:py-5 text-[10px] font-black uppercase text-slate-400">Staff Profile</TableHead>
+                    <TableHead className="px-6 md:px-8 py-4 md:py-5 text-[10px] font-black uppercase text-slate-400">Security Clearance</TableHead>
+                    <TableHead className="px-6 md:px-8 py-4 md:py-5 text-[10px] font-black uppercase text-slate-400 hidden sm:table-cell">Status</TableHead>
+                    <TableHead className="px-6 md:px-8 py-4 md:py-5 text-[10px] font-black uppercase text-slate-400 text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filtered.map(u => {
+                  const now = Date.now();
+                  const isOnline = u.lastActive && (now - u.lastActive.toMillis()) < 300000;
+                  return (
+                    <TableRow key={u.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50 transition-colors">
+                        <TableCell className="px-6 md:px-8 py-4 md:py-6">
+                          <div className="flex items-center gap-3 md:gap-4">
+                              <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl md:rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center font-black text-xs text-primary shrink-0">{getInitials(u.name)}</div>
+                              <div className="overflow-hidden">
+                                <p className="text-xs md:text-sm font-black text-slate-900 dark:text-white leading-none mb-1 truncate">{u.name || "Unnamed"}</p>
+                                <p className="text-[9px] md:text-[10px] text-slate-400 font-bold truncate">{u.email}</p>
+                              </div>
+                          </div>
+                        </TableCell>
+                        <TableCell className="px-6 md:px-8 py-4 md:py-6">
+                          <Select value={u.role || "user"} onValueChange={(v: UserRole) => handleUpdateRole(u.id, v)}>
+                              <SelectTrigger className="h-9 w-32 md:w-40 text-[9px] font-black uppercase border-none bg-slate-100 dark:bg-slate-800 rounded-lg dark:text-white"><SelectValue /></SelectTrigger>
+                              <SelectContent className="dark:bg-slate-900 dark:border-slate-800">
+                                <SelectItem value="superadmin">Super Admin</SelectItem>
+                                <SelectItem value="admin">Admin</SelectItem>
+                                <SelectItem value="counselor">Counselor</SelectItem>
+                                <SelectItem value="finance">Finance</SelectItem>
+                                <SelectItem value="student">Student</SelectItem>
+                                <SelectItem value="user">Guest</SelectItem>
+                              </SelectContent>
+                          </Select>
+                        </TableCell>
+                        <TableCell className="px-6 md:px-8 py-4 md:py-6 hidden sm:table-cell">
+                          <div className="flex items-center gap-2">
+                              <div className={cn("w-2 h-2 rounded-full", isOnline ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" : "bg-slate-300")}></div>
+                              <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">{isOnline ? 'Online' : 'Offline'}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="px-6 md:px-8 py-4 md:py-6 text-right space-x-1 md:space-x-2">
+                          <Button variant="ghost" size="icon" onClick={() => { setEditingUser(u); setIsPermissionDialogOpen(true); }} className="text-slate-400 hover:text-primary rounded-xl transition-colors h-8 w-8"><ShieldCheck className="w-3.5 h-3.5" /></Button>
+                          <Button variant="ghost" size="icon" onClick={() => handleDeleteUser(u.id)} className="text-slate-400 hover:text-red-500 rounded-xl transition-colors h-8 w-8"><Trash2 className="w-3.5 h-3.5" /></Button>
+                        </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+          </Table>
+        </div>
+      </Card>
 
        <Dialog open={isPermissionDialogOpen} onOpenChange={setIsPermissionDialogOpen}>
           <DialogContent className="max-w-md rounded-[2rem] p-6 md:p-10 dark:bg-slate-900 dark:border-slate-800">

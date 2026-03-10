@@ -1,3 +1,4 @@
+
 "use client";
 
 import { 
@@ -9,7 +10,8 @@ import {
   Settings,
   ShieldCheck,
   UserCheck,
-  X
+  X,
+  GraduationCap
 } from "lucide-react";
 import { cn, getInitials } from "@/lib/utils";
 import { auth } from "@/lib/firebase";
@@ -23,7 +25,8 @@ const navItems = [
   { id: "overview", name: "Overview", icon: LayoutDashboard },
   { id: "students", name: "Student Hub", icon: Users }, 
   { id: "pof", name: "POF Tracker", icon: WalletCards, permissionKey: 'showPOF' },
-  { id: "counselors", name: "Admissions Oversight", icon: UserCheck, adminOnly: true },
+  { id: "counselors", name: "Counselors Hub", icon: UserCheck, adminOnly: true },
+  { id: "institutions", name: "Institutional Hub", icon: GraduationCap, adminOnly: true },
   { id: "admin", name: "Admin Center", icon: ShieldCheck, adminOnly: true },
   { id: "settings", name: "Profile", icon: Settings },
 ];
@@ -48,11 +51,13 @@ export function NavContent({ onClose }: NavContentProps) {
   const filteredNavItems = navItems.filter(item => {
     if (isSuperAdmin) return true;
     
-    if (isAdmin && item.id === 'students') return false;
-
+    // Students only see Overview (My Hub) and Settings
     if (isStudent) {
       return ['overview', 'settings'].includes(item.id);
     }
+
+    // Admins don't have the direct "Student Hub" (they view students via Counselors Hub)
+    if (isAdmin && item.id === 'students') return false;
 
     if (item.adminOnly && !isAdmin) return false;
     
