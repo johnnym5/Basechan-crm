@@ -508,6 +508,8 @@ function AdminCenterView() {
     }
     try {
       const userRef = doc(collection(db, "users"));
+      const isNewStudent = newUser.role === 'student';
+      
       await setDoc(userRef, {
         ...newUser,
         uid: userRef.id,
@@ -515,13 +517,13 @@ function AdminCenterView() {
         isActive: true,
         createdAt: Timestamp.now(),
         permissions: {
-          canAdd: true,
-          canEdit: true,
+          canAdd: !isNewStudent,
+          canEdit: !isNewStudent,
           canDelete: false,
-          canViewAllData: true,
+          canViewAllData: !isNewStudent,
           showCRM: true,
-          showPOF: true,
-          showAnalytics: true
+          showPOF: !isNewStudent,
+          showAnalytics: !isNewStudent
         }
       });
       setIsAddUserDialogOpen(false);
@@ -561,7 +563,7 @@ function AdminCenterView() {
               <Input placeholder="Search personnel directory..." className="h-12 pl-12 rounded-xl border-none bg-white shadow-sm" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
             </div>
             <Button onClick={() => setIsAddUserDialogOpen(true)} className="h-12 px-6 rounded-xl bg-primary text-white font-black uppercase text-[10px]">
-              <UserPlus className="w-4 h-4 mr-2" /> Create Personnel
+              <UserPlus className="w-4 h-4 mr-2" /> Create Identity
             </Button>
           </div>
 
@@ -569,7 +571,7 @@ function AdminCenterView() {
             <Table>
                 <TableHeader className="bg-slate-50 dark:bg-slate-800">
                   <TableRow>
-                      <TableHead className="px-8 py-5 text-[10px] font-black uppercase">Staff Identity</TableHead>
+                      <TableHead className="px-8 py-5 text-[10px] font-black uppercase">Identity</TableHead>
                       <TableHead className="px-8 py-5 text-[10px] font-black uppercase">Terminal Role</TableHead>
                       <TableHead className="px-8 py-5 text-[10px] font-black uppercase text-right">Actions</TableHead>
                   </TableRow>
@@ -740,8 +742,8 @@ function AdminCenterView() {
       <Dialog open={isAddUserDialogOpen} onOpenChange={setIsAddUserDialogOpen}>
         <DialogContent className="max-w-2xl rounded-[2rem] p-8">
           <DialogHeader>
-            <DialogTitle className="text-xl font-black uppercase">Create Personnel</DialogTitle>
-            <DialogDescription className="text-[10px] font-black uppercase tracking-widest text-slate-400">Add new staff to the BSIhub registry</DialogDescription>
+            <DialogTitle className="text-xl font-black uppercase">Create Identity</DialogTitle>
+            <DialogDescription className="text-[10px] font-black uppercase tracking-widest text-slate-400">Add new staff or student to the registry</DialogDescription>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-6 py-6 border-b mb-6">
             <div className="space-y-2">
@@ -765,13 +767,14 @@ function AdminCenterView() {
               <Input type="password" value={newUser.password} onChange={e => setNewUser({...newUser, password: e.target.value})} />
             </div>
             <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase">Personnel Role</Label>
+              <Label className="text-[10px] font-black uppercase">Role</Label>
               <Select value={newUser.role} onValueChange={(v: any) => setNewUser({...newUser, role: v})}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="admin">Admin</SelectItem>
                   <SelectItem value="counselor">Counselor</SelectItem>
                   <SelectItem value="finance">Finance</SelectItem>
+                  <SelectItem value="student">Student</SelectItem>
                 </SelectContent>
               </Select>
             </div>
