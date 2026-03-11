@@ -76,7 +76,9 @@ import {
   X,
   PlusCircle,
   Clock,
-  ArrowUpRight
+  ArrowUpRight,
+  SearchCheck,
+  Upload
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
