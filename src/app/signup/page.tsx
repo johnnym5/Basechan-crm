@@ -55,15 +55,15 @@ export default function SignupPage() {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
 
-      // Save user to database with custom username, phone and password fields
+      // Save user to database with student role as default for normal signup
       await setDoc(doc(db, "users", user.uid), {
         uid: user.uid,
         username: username.toLowerCase(),
         name,
         email,
         phoneNumber,
-        password, // Stored in DB for custom administrative oversight
-        role: "user",
+        password, 
+        role: "student", // Normal signup is always a student
         isActive: true,
         createdAt: Timestamp.now(),
         permissions: {
@@ -88,7 +88,7 @@ export default function SignupPage() {
 
       toast({
         title: "Account created",
-        description: "Welcome to BSIhub! Your account is pending role assignment by an admin.",
+        description: "Welcome to BSIhub! Your authorized student portal is ready.",
       });
       
       router.push("/dashboard");
@@ -112,7 +112,7 @@ export default function SignupPage() {
           </div>
           <div>
             <CardTitle className="text-3xl font-bold text-slate-900 dark:text-white">Join BSIhub</CardTitle>
-            <CardDescription className="text-slate-500 font-medium">Create your terminal account</CardDescription>
+            <CardDescription className="text-slate-500 font-medium">Create your authorized student account</CardDescription>
           </div>
         </CardHeader>
         <CardContent>
@@ -193,7 +193,7 @@ export default function SignupPage() {
               className="w-full h-12 text-lg font-semibold bg-primary hover:bg-primary/90 transition-bsi shadow-lg shadow-primary/25"
               disabled={loading}
             >
-              {loading ? "Creating Account..." : "Sign Up"}
+              {loading ? "Authorizing..." : "Sign Up"}
               {!loading && <ArrowRight className="ml-2 w-5 h-5" />}
             </Button>
           </form>

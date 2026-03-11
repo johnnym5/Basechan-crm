@@ -146,7 +146,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/context/AuthContext";
 import { useTab } from "@/context/TabContext";
 import { cn, getInitials } from "@/lib/utils";
-import { signOut } from "firebase/auth";
+import { signOut, createUserWithEmailAndPassword } from "firebase/auth";
 import { format, startOfDay, subDays } from "date-fns";
 import POFPage from "./pof/page";
 import { NavContent } from "@/components/dashboard/SidebarNav";
@@ -473,6 +473,8 @@ function AdminCenterView() {
   const [isPermissionDialogOpen, setIsPermissionDialogOpen] = useState(false);
   const [isSchoolDialogOpen, setIsSchoolDialogOpen] = useState(false);
   const [editingSchool, setEditingSchool] = useState<Partial<PartnerSchool> | null>(null);
+  const [isAddUserDialogOpen, setIsAddUserDialogOpen] = useState(false);
+  const [newUser, setNewUser] = useState({ name: '', username: '', email: '', phone: '', password: '', role: 'counselor' as UserRole });
   const { toast } = useToast();
 
   useEffect(() => {
@@ -499,6 +501,37 @@ function AdminCenterView() {
     }
   };
 
+  const handleCreateUser = async () => {
+    if (!newUser.username || !newUser.password) {
+      toast({ variant: "destructive", title: "Missing Fields", description: "Username and password are required." });
+      return;
+    }
+    try {
+      const userRef = doc(collection(db, "users"));
+      await setDoc(userRef, {
+        ...newUser,
+        uid: userRef.id,
+        id: userRef.id,
+        isActive: true,
+        createdAt: Timestamp.now(),
+        permissions: {
+          canAdd: true,
+          canEdit: true,
+          canDelete: false,
+          canViewAllData: true,
+          showCRM: true,
+          showPOF: true,
+          showAnalytics: true
+        }
+      });
+      setIsAddUserDialogOpen(false);
+      setNewUser({ name: '', username: '', email: '', phone: '', password: '', role: 'counselor' });
+      toast({ title: "Personnel Created", description: `Account for ${newUser.name} is now active.` });
+    } catch (error: any) {
+      toast({ variant: "destructive", title: "Creation Failed", description: error.message });
+    }
+  };
+
   const handleSaveSchool = async () => {
     if (!editingSchool?.name) return;
     const data = { ...editingSchool, lastUpdated: Timestamp.now() };
@@ -522,9 +555,14 @@ function AdminCenterView() {
         </TabsList>
 
         <TabsContent value="personnel" className="space-y-6">
-          <div className="relative w-full md:w-96 mb-6">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-            <Input placeholder="Search personnel directory..." className="h-12 pl-12 rounded-xl border-none bg-white shadow-sm" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
+          <div className="flex flex-col md:flex-row justify-between items-center gap-4 mb-6">
+            <div className="relative w-full md:w-96">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+              <Input placeholder="Search personnel directory..." className="h-12 pl-12 rounded-xl border-none bg-white shadow-sm" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
+            </div>
+            <Button onClick={() => setIsAddUserDialogOpen(true)} className="h-12 px-6 rounded-xl bg-primary text-white font-black uppercase text-[10px]">
+              <UserPlus className="w-4 h-4 mr-2" /> Create Personnel
+            </Button>
           </div>
 
           <Card className="rounded-[2rem] border-none shadow-xl bg-white dark:bg-slate-900 overflow-hidden">
@@ -690,12 +728,58 @@ function AdminCenterView() {
                       <SelectItem value="admin">Admin</SelectItem>
                       <SelectItem value="counselor">Counselor</SelectItem>
                       <SelectItem value="finance">Finance</SelectItem>
+                      <SelectItem value="student">Student</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
              </div>
              <Button onClick={() => setIsPermissionDialogOpen(false)} className="w-full h-12 bg-primary rounded-xl font-black uppercase text-[10px]">Close Node</Button>
           </DialogContent>
+      </Dialog>
+
+      <Dialog open={isAddUserDialogOpen} onOpenChange={setIsAddUserDialogOpen}>
+        <DialogContent className="max-w-2xl rounded-[2rem] p-8">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-black uppercase">Create Personnel</DialogTitle>
+            <DialogDescription className="text-[10px] font-black uppercase tracking-widest text-slate-400">Add new staff to the BSIhub registry</DialogDescription>
+          </DialogHeader>
+          <div className="grid grid-cols-2 gap-6 py-6 border-b mb-6">
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase">Full Name</Label>
+              <Input placeholder="John Doe" value={newUser.name} onChange={e => setNewUser({...newUser, name: e.target.value})} />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase">Username</Label>
+              <Input placeholder="jdoe_BS" value={newUser.username} onChange={e => setNewUser({...newUser, username: e.target.value})} />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase">Email Address</Label>
+              <Input placeholder="jdoe@bsihub.com" value={newUser.email} onChange={e => setNewUser({...newUser, email: e.target.value})} />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase">Phone Number</Label>
+              <Input placeholder="+234..." value={newUser.phone} onChange={e => setNewUser({...newUser, phone: e.target.value})} />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase">Initial Password</Label>
+              <Input type="password" value={newUser.password} onChange={e => setNewUser({...newUser, password: e.target.value})} />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase">Personnel Role</Label>
+              <Select value={newUser.role} onValueChange={(v: any) => setNewUser({...newUser, role: v})}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="admin">Admin</SelectItem>
+                  <SelectItem value="counselor">Counselor</SelectItem>
+                  <SelectItem value="finance">Finance</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button onClick={handleCreateUser} className="w-full h-12 bg-primary rounded-xl font-black uppercase text-[10px]">Deploy Identity Node</Button>
+          </DialogFooter>
+        </DialogContent>
       </Dialog>
 
       <Dialog open={isSchoolDialogOpen} onOpenChange={setIsSchoolDialogOpen}>
