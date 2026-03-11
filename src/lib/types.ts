@@ -18,7 +18,7 @@ export interface UserProfile {
   uid: string;
   username: string;
   email: string;
-  password?: string; // Stored for administrative oversight
+  password?: string;
   phoneNumber?: string;
   name: string;
   role: UserRole;
@@ -69,12 +69,15 @@ export interface Student {
   phoneNumber?: string;
   city?: string;
   branch?: string;
+  source?: string;
   counselorId: string;
   counselorName?: string;
   university?: string;
   course?: string;
   program?: AcademicProgram;
   sponsorship?: SponsorshipType;
+  startMonth?: string;
+  startYear?: string;
   documentsStatus?: {
     degreeCertificate: boolean;
     academicTranscripts: boolean;
@@ -116,6 +119,7 @@ export interface PartnerSchool {
   country: string;
   intakeStatus: 'Open' | 'Closed' | 'Limited'; 
   programmes: {
+    id: string;
     name: string;
     status: 'Available' | 'Unavailable';
     requirement?: string;
@@ -142,4 +146,11 @@ export interface ChatMessage {
   senderName: string;
   text: string;
   createdAt: Timestamp;
+}
+
+export interface BankTransaction {
+  date: string;
+  description: string;
+  amount: number;
+  type: 'credit' | 'debit';
 }

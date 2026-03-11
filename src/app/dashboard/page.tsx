@@ -70,7 +70,8 @@ import {
   BookOpen,
   Clock,
   X,
-  PlusCircle
+  PlusCircle,
+  GraduationCap
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -296,6 +297,7 @@ function OverviewView() {
       if (s.city) counts.city[s.city] = (counts.city[s.city] || 0) + 1;
       if (s.country) counts.dest[s.country] = (counts.dest[s.country] || 0) + 1;
       if (s.branch) counts.branch[s.branch] = (counts.branch[s.branch] || 0) + 1;
+      if (s.source) counts.source[s.source] = (counts.source[s.source] || 0) + 1;
       
       if (s.status in counts.status) counts.status[s.status as keyof typeof counts.status]++;
       if (s.program && s.program in counts.programs) counts.programs[s.program as keyof typeof counts.programs]++;
@@ -469,6 +471,8 @@ function AdminCenterView() {
   const [searchTerm, setSearchTerm] = useState("");
   const [editingUser, setEditingUser] = useState<UserProfile | null>(null);
   const [isPermissionDialogOpen, setIsPermissionDialogOpen] = useState(false);
+  const [isSchoolDialogOpen, setIsSchoolDialogOpen] = useState(false);
+  const [editingSchool, setEditingSchool] = useState<Partial<PartnerSchool> | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -493,6 +497,19 @@ function AdminCenterView() {
       await deleteDoc(doc(db, "users", u.id));
       toast({ title: "Identity Purged" });
     }
+  };
+
+  const handleSaveSchool = async () => {
+    if (!editingSchool?.name) return;
+    const data = { ...editingSchool, lastUpdated: Timestamp.now() };
+    if (editingSchool.id) {
+      await updateDoc(doc(db, "schools", editingSchool.id), data);
+    } else {
+      await addDoc(collection(db, "schools"), data);
+    }
+    setIsSchoolDialogOpen(false);
+    setEditingSchool(null);
+    toast({ title: "Institutional Registry Updated" });
   };
 
   return (
@@ -545,40 +562,98 @@ function AdminCenterView() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="global">
-          <Card className="rounded-[2rem] bg-white dark:bg-slate-900 p-10 shadow-xl border-none max-w-4xl">
-              <div className="flex items-center gap-4 mb-10 border-b pb-6">
-                  <div className="p-3 bg-primary/10 rounded-xl text-primary"><Settings className="w-6 h-6" /></div>
-                  <h3 className="text-xl font-black uppercase">System Parameters</h3>
-              </div>
-              <div className="grid md:grid-cols-2 gap-10">
-                  <div className="space-y-6">
-                      <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Exchange Rates (vs NGN)</h4>
-                      {['GBP', 'USD', 'EUR', 'CAD'].map((curr) => (
-                          <div key={curr} className="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-800 rounded-xl">
-                              <span className="text-[10px] font-black">{curr} Index</span>
-                              <Input 
-                                className="w-32 h-10 font-black text-xs text-right" 
-                                type="number"
-                                value={config?.exchangeRates[curr as keyof typeof config.exchangeRates] || 0}
-                                onChange={(e) => {
-                                  const newRates = { ...config?.exchangeRates, [curr]: Number(e.target.value) };
-                                  handleUpdateConfig({ exchangeRates: newRates as any });
-                                }}
-                              />
-                          </div>
-                      ))}
+        <TabsContent value="registry" className="space-y-6">
+          <div className="flex justify-between items-center mb-6">
+            <h3 className="text-xl font-black uppercase">Partner Catalog</h3>
+            <Button onClick={() => { setEditingSchool({ name: '', country: '', programmes: [], intakeStatus: 'Open' }); setIsSchoolDialogOpen(true); }} className="h-12 px-6 rounded-xl bg-primary text-white font-black uppercase text-[10px]"><Plus className="w-4 h-4 mr-2" /> Add Institution</Button>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {schools.map(s => (
+              <Card key={s.id} className="p-6 rounded-[2rem] bg-white shadow-lg border-none hover:-translate-y-1 transition-transform group">
+                <div className="flex justify-between items-start mb-4">
+                  <div>
+                    <h4 className="font-black text-lg leading-none mb-1">{s.name}</h4>
+                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">{s.country}</p>
                   </div>
-                  <div className="space-y-6">
-                      <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Service Controls</h4>
-                      <div className="p-6 bg-slate-50 dark:bg-slate-800 rounded-xl space-y-4">
-                        <div className="flex items-center justify-between">
-                          <Label className="text-[10px] font-black uppercase">2FA Protocol</Label>
-                          <Switch checked={!!config?.enforce2FA} onCheckedChange={(v) => handleUpdateConfig({ enforce2FA: v })} />
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <Label className="text-[10px] font-black uppercase">Operational Logging</Label>
-                          <Switch checked={!!config?.operationalLogging} onCheckedChange={(v) => handleUpdateConfig({ operationalLogging: v })} />
+                  <Badge variant="outline" className="text-[9px] font-black uppercase">{s.intakeStatus}</Badge>
+                </div>
+                <div className="space-y-2 mb-6">
+                  <p className="text-[10px] font-black text-slate-500 uppercase">Available Programmes: {s.programmes.length}</p>
+                  <div className="flex flex-wrap gap-2">
+                    {s.programmes.slice(0, 3).map(p => <Badge key={p.id} variant="secondary" className="text-[8px] font-bold">{p.name}</Badge>)}
+                    {s.programmes.length > 3 && <Badge variant="secondary" className="text-[8px] font-bold">+{s.programmes.length - 3}</Badge>}
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <Button variant="outline" className="flex-1 h-10 rounded-xl text-[9px] font-black uppercase" onClick={() => { setEditingSchool(s); setIsSchoolDialogOpen(true); }}>Edit Registry</Button>
+                  <Button variant="ghost" size="icon" className="h-10 w-10 text-red-500 hover:bg-red-50" onClick={async () => { if(confirm(`Purge ${s.name} from registry?`)) await deleteDoc(doc(db, "schools", s.id)); }}><Trash2 className="w-4 h-4" /></Button>
+                </div>
+              </Card>
+            ))}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="global">
+          <Card className="rounded-[2.5rem] bg-white dark:bg-slate-900 p-8 md:p-12 shadow-xl border-none">
+              <div className="flex flex-col md:flex-row gap-12">
+                  <div className="flex-1 space-y-8">
+                      <div>
+                        <h3 className="text-2xl font-black uppercase tracking-tight">Global System Parameters</h3>
+                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Authorized agency configuration suite</p>
+                      </div>
+                      
+                      <div className="space-y-6">
+                          <h4 className="text-[10px] font-black uppercase tracking-widest text-primary border-b pb-2">Exchange Rate Index (NGN)</h4>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            {['GBP', 'USD', 'EUR', 'CAD'].map((curr) => (
+                                <div key={curr} className="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-800 rounded-2xl border">
+                                    <div>
+                                      <span className="text-[10px] font-black uppercase text-slate-500">{curr} Index</span>
+                                      <p className="text-[8px] font-bold text-slate-400">Official Market Rate</p>
+                                    </div>
+                                    <div className="relative">
+                                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] font-black text-slate-400">₦</span>
+                                      <Input 
+                                        className="w-32 h-10 pl-6 font-black text-xs text-right rounded-lg" 
+                                        type="number"
+                                        value={config?.exchangeRates[curr as keyof typeof config.exchangeRates] || 0}
+                                        onChange={(e) => {
+                                          const newRates = { ...config?.exchangeRates, [curr]: Number(e.target.value) };
+                                          handleUpdateConfig({ exchangeRates: newRates as any });
+                                        }}
+                                      />
+                                    </div>
+                                </div>
+                            ))}
+                          </div>
+                      </div>
+                  </div>
+
+                  <div className="w-full md:w-96 space-y-8">
+                      <div className="space-y-6">
+                          <h4 className="text-[10px] font-black uppercase tracking-widest text-primary border-b pb-2">Service Access Control</h4>
+                          <div className="p-8 bg-slate-900 text-white rounded-[2rem] space-y-8 shadow-2xl">
+                            <div className="flex items-center justify-between">
+                              <div><p className="text-[10px] font-black uppercase">Enforce 2FA Protocol</p><p className="text-[8px] text-white/40 font-bold uppercase">Security Tier 2</p></div>
+                              <Switch checked={!!config?.enforce2FA} onCheckedChange={(v) => handleUpdateConfig({ enforce2FA: v })} />
+                            </div>
+                            <div className="flex items-center justify-between">
+                              <div><p className="text-[10px] font-black uppercase">Operational Logging</p><p className="text-[8px] text-white/40 font-bold uppercase">Audit Trail Tracking</p></div>
+                              <Switch checked={!!config?.operationalLogging} onCheckedChange={(v) => handleUpdateConfig({ operationalLogging: v })} />
+                            </div>
+                            <div className="flex items-center justify-between">
+                              <div><p className="text-[10px] font-black uppercase">Automatic Lead Assignment</p><p className="text-[8px] text-white/40 font-bold uppercase">Algorithmic Steering</p></div>
+                              <Switch checked={!!config?.autoLeadAssignment} onCheckedChange={(v) => handleUpdateConfig({ autoLeadAssignment: v })} />
+                            </div>
+                          </div>
+                      </div>
+
+                      <div className="p-8 rounded-[2rem] bg-emerald-50 border border-emerald-100 flex items-center gap-6">
+                        <Activity className="w-8 h-8 text-emerald-500" />
+                        <div>
+                          <p className="text-xs font-black uppercase text-emerald-900">System Health Node</p>
+                          <Badge className="bg-emerald-500 text-white border-none text-[8px] font-black uppercase">STABLE</Badge>
+                          <p className="text-[8px] font-bold text-emerald-700 mt-2">All terminal nodes responding. Cross-region data synchronization operational.</p>
                         </div>
                       </div>
                   </div>
@@ -621,6 +696,42 @@ function AdminCenterView() {
              </div>
              <Button onClick={() => setIsPermissionDialogOpen(false)} className="w-full h-12 bg-primary rounded-xl font-black uppercase text-[10px]">Close Node</Button>
           </DialogContent>
+      </Dialog>
+
+      <Dialog open={isSchoolDialogOpen} onOpenChange={setIsSchoolDialogOpen}>
+        <DialogContent className="max-w-4xl rounded-[3rem] p-10 max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-black uppercase">Institutional Registry</DialogTitle>
+            <DialogDescription className="text-[10px] font-black uppercase text-slate-400">Manage school profiles and course catalogues</DialogDescription>
+          </DialogHeader>
+          <div className="grid md:grid-cols-2 gap-10 py-8 border-b mb-8">
+            <div className="space-y-6">
+              <div className="space-y-2"><Label className="text-[10px] font-black uppercase">Institution Name</Label><Input value={editingSchool?.name || ""} onChange={e => setEditingSchool({...editingSchool, name: e.target.value})} /></div>
+              <div className="space-y-2"><Label className="text-[10px] font-black uppercase">Host Country</Label><Input value={editingSchool?.country || ""} onChange={e => setEditingSchool({...editingSchool, country: e.target.value})} /></div>
+              <div className="space-y-2"><Label className="text-[10px] font-black uppercase">Intake Status</Label><Select value={editingSchool?.intakeStatus} onValueChange={(v: any) => setEditingSchool({...editingSchool, intakeStatus: v})}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Open">Open</SelectItem><SelectItem value="Closed">Closed</SelectItem><SelectItem value="Limited">Limited</SelectItem></SelectContent></Select></div>
+            </div>
+            <div className="space-y-4">
+              <div className="flex justify-between items-center"><Label className="text-[10px] font-black uppercase">Programme Catalogue</Label><Button variant="outline" size="sm" className="h-8 rounded-lg text-[9px] font-black uppercase" onClick={() => { const p = [...(editingSchool?.programmes || [])]; p.push({ id: Math.random().toString(36).substr(2, 9), name: 'New Programme', status: 'Available' }); setEditingSchool({...editingSchool, programmes: p}); }}><Plus className="w-3 h-3 mr-2" /> Add Course</Button></div>
+              <ScrollArea className="h-64 border rounded-2xl p-4 bg-slate-50">
+                <div className="space-y-3">
+                  {(editingSchool?.programmes || []).map((p, idx) => (
+                    <div key={p.id} className="p-3 bg-white rounded-xl border flex flex-col gap-2">
+                      <div className="flex gap-2">
+                        <Input className="h-8 text-[10px] font-bold" value={p.name} onChange={e => { const pr = [...editingSchool!.programmes!]; pr[idx].name = e.target.value; setEditingSchool({...editingSchool, programmes: pr}); }} />
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-red-500" onClick={() => { const pr = editingSchool!.programmes!.filter((_, i) => i !== idx); setEditingSchool({...editingSchool, programmes: pr}); }}><X className="w-3 h-3" /></Button>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <Input className="h-8 text-[9px]" placeholder="Tuition" value={p.tuition || ""} onChange={e => { const pr = [...editingSchool!.programmes!]; pr[idx].tuition = e.target.value; setEditingSchool({...editingSchool, programmes: pr}); }} />
+                        <Select value={p.status} onValueChange={v => { const pr = [...editingSchool!.programmes!]; pr[idx].status = v as any; setEditingSchool({...editingSchool, programmes: pr}); }}><SelectTrigger className="h-8 text-[9px]"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Available">Available</SelectItem><SelectItem value="Unavailable">Unavailable</SelectItem></SelectContent></Select>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </ScrollArea>
+            </div>
+          </div>
+          <DialogFooter><Button onClick={handleSaveSchool} className="w-full h-14 bg-primary rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-xl">Synchronize Registry Node</Button></DialogFooter>
+        </DialogContent>
       </Dialog>
     </div>
   );
@@ -764,6 +875,7 @@ function CounselorsHubView() {
 function StudentsHubView() {
   const [students, setStudents] = useState<Student[]>([]);
   const [counselors, setCounselors] = useState<UserProfile[]>([]);
+  const [schools, setSchools] = useState<PartnerSchool[]>([]);
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const { profile, isAdmin } = useAuth();
@@ -777,13 +889,14 @@ function StudentsHubView() {
     const q = isAdmin ? collection(db, "students") : query(collection(db, "students"), where("counselorId", "==", profile?.uid || ''));
     const unsubS = onSnapshot(q, (snapshot) => setStudents(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Student[]));
     onSnapshot(query(collection(db, "users"), where("role", "==", "counselor")), (snap) => setCounselors(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile))));
+    onSnapshot(query(collection(db, "schools"), orderBy("name", "asc")), (snap) => setSchools(snap.docs.map(d => ({ id: d.id, ...d.data() } as PartnerSchool))));
     onSnapshot(query(collection(db, "users"), where("role", "==", "student")), (snap) => setUsers(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile))));
   }, [isAdmin, profile]);
 
   const filtered = students.filter(s => !s.isArchived && (s.name.toLowerCase().includes(searchTerm.toLowerCase()) || s.email.toLowerCase().includes(searchTerm.toLowerCase())));
 
   const [form, setForm] = useState<Partial<Student>>({
-    name: "", email: "", status: "Created", country: "", counselorId: "", program: "Msc", sponsorship: "Self-funded",
+    name: "", email: "", status: "Created", country: "", counselorId: "", university: "", course: "", program: "Msc", sponsorship: "Self-funded",
     documentsStatus: { degreeCertificate: false, academicTranscripts: false, cv: false, englishTest: false, passportDataPage: false, academicReferenceLetter: false, professionalReferenceLetter: false, marriageCertificate: false }
   });
 
@@ -800,6 +913,8 @@ function StudentsHubView() {
     }
     setIsAddOpen(false); setIsEditOpen(false); setSelectedStudent(null);
   };
+
+  const selectedSchool = schools.find(s => s.name === form.university);
 
   return (
     <div className="space-y-6">
@@ -849,6 +964,20 @@ function StudentsHubView() {
                 <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Email Address</Label><Input value={form.email || ""} onChange={e => setForm({...form, email: e.target.value})} /></div>
                 <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Target Country</Label><Input value={form.country || ""} onChange={e => setForm({...form, country: e.target.value})} /></div>
                 <div className="space-y-1">
+                   <Label className="text-[10px] font-black uppercase">Target Institution</Label>
+                   <Select value={form.university || ""} onValueChange={v => setForm({...form, university: v, course: ""})}>
+                      <SelectTrigger><SelectValue placeholder="Select Institution" /></SelectTrigger>
+                      <SelectContent>{schools.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}</SelectContent>
+                   </Select>
+                </div>
+                <div className="space-y-1">
+                   <Label className="text-[10px] font-black uppercase">Target Programme</Label>
+                   <Select disabled={!selectedSchool} value={form.course || ""} onValueChange={v => setForm({...form, course: v})}>
+                      <SelectTrigger><SelectValue placeholder="Select Course" /></SelectTrigger>
+                      <SelectContent>{selectedSchool?.programmes.map(p => <SelectItem key={p.id} value={p.name}>{p.name}</SelectItem>)}</SelectContent>
+                   </Select>
+                </div>
+                <div className="space-y-1">
                    <Label className="text-[10px] font-black uppercase">Link Portal User</Label>
                    <Select value={form.linkedUserId || "unlinked"} onValueChange={v => setForm({...form, linkedUserId: v === "unlinked" ? "" : v})}>
                       <SelectTrigger><SelectValue placeholder="Sync with student user" /></SelectTrigger>
@@ -859,6 +988,17 @@ function StudentsHubView() {
              <div className="space-y-6">
                 <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Recruitment Status</Label><Select value={form.status || "Created"} onValueChange={(v: any) => setForm({...form, status: v})}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{['Created', 'Welcome Message', 'Welcome Call', 'Counselling Booked', 'Counselling Done', 'Converted', 'Disqualified'].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select></div>
                 <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Academic Advisor</Label><Select value={form.counselorId || ""} onValueChange={v => setForm({...form, counselorId: v})}><SelectTrigger><SelectValue placeholder="Assign advisor" /></SelectTrigger><SelectContent>{counselors.map(c => <SelectItem key={c.uid} value={c.uid}>{c.name}</SelectItem>)}</SelectContent></Select></div>
+                <div className="space-y-4 border-t pt-4">
+                   <h4 className="text-[10px] font-black uppercase text-slate-400">Dossier Checklist</h4>
+                   <div className="grid grid-cols-2 gap-x-6 gap-y-3">
+                      {Object.entries(form.documentsStatus || {}).map(([key, value]) => (
+                        <div key={key} className="flex items-center justify-between">
+                           <Label className="text-[9px] font-bold uppercase text-slate-500">{key.replace(/([A-Z])/g, ' $1')}</Label>
+                           <Switch checked={value} onCheckedChange={(checked) => setForm({...form, documentsStatus: {...form.documentsStatus!, [key]: checked}})} />
+                        </div>
+                      ))}
+                   </div>
+                </div>
                 <div className="pt-4"><Button onClick={handleSave} className="w-full h-14 bg-primary rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-xl">Synchronize Dossier</Button></div>
              </div>
           </div>
