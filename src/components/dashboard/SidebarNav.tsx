@@ -11,7 +11,9 @@ import {
   ShieldCheck,
   UserCheck,
   X,
-  GraduationCap
+  GraduationCap,
+  SearchCheck,
+  FileSearch
 } from "lucide-react";
 import { cn, getInitials } from "@/lib/utils";
 import { auth } from "@/lib/firebase";
@@ -24,9 +26,9 @@ import { Badge } from "@/components/ui/badge";
 const navItems = [
   { id: "overview", name: "Overview", icon: LayoutDashboard },
   { id: "students", name: "Student Hub", icon: Users }, 
+  { id: "intelligence", name: "Intelligence Hub", icon: FileSearch },
   { id: "pof", name: "POF Tracker", icon: WalletCards, permissionKey: 'showPOF' },
   { id: "counselors", name: "Counselors Hub", icon: UserCheck, adminOnly: true },
-  { id: "institutions", name: "Institutional Hub", icon: GraduationCap, adminOnly: true },
   { id: "admin", name: "Admin Center", icon: ShieldCheck, adminOnly: true },
   { id: "settings", name: "Profile", icon: Settings },
 ];
@@ -51,16 +53,17 @@ export function NavContent({ onClose }: NavContentProps) {
   const filteredNavItems = navItems.filter(item => {
     if (isSuperAdmin) return true;
     
-    // Students only see Overview (My Hub) and Settings
+    // Students only see My Hub and Settings
     if (isStudent) {
       return ['overview', 'settings'].includes(item.id);
     }
 
-    // Admins audit leads via Counselors Hub
+    // Admins audit via Counselors Hub, skip Student Hub
     if (isAdmin && item.id === 'students') return false;
 
     if (item.adminOnly && !isAdmin) return false;
     
+    // Counselors see Student Hub and Intelligence
     if (item.id === 'students' && !isCounselor && !isAdmin) return false;
 
     if (item.permissionKey && profile?.permissions) {
