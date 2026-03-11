@@ -128,6 +128,31 @@ export interface PartnerSchool {
   lastUpdated: Timestamp;
 }
 
+export interface Task {
+  id: string;
+  title: string;
+  description: string;
+  dueDate: Timestamp;
+  priority: 'low' | 'medium' | 'high';
+  status: 'pending' | 'completed';
+  assignedTo: string; // User UID
+  assignedName: string;
+  studentId?: string;
+  studentName?: string;
+  category: 'follow-up' | 'document' | 'payment' | 'other';
+  createdAt: Timestamp;
+}
+
+export interface SystemLog {
+  id: string;
+  action: string;
+  performedBy: string;
+  performedByName: string;
+  details: string;
+  createdAt: Timestamp;
+  type: 'info' | 'warning' | 'critical';
+}
+
 export interface AppConfig {
   exchangeRates: {
     USD: number;

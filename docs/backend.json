@@ -6,179 +6,60 @@
       "description": "Information about agency staff members.",
       "type": "object",
       "properties": {
-        "uid": {
-          "type": "string"
-        },
-        "username": {
-          "type": "string",
-          "description": "Unique identifier for login."
-        },
-        "email": {
-          "type": "string",
-          "format": "email"
-        },
-        "name": {
-          "type": "string"
-        },
-        "role": {
-          "type": "string",
-          "enum": [
-            "superadmin",
-            "admin",
-            "counselor",
-            "finance",
-            "student",
-            "user"
-          ]
-        },
-        "isActive": {
-          "type": "boolean"
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        }
+        "uid": { "type": "string" },
+        "username": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "name": { "type": "string" },
+        "role": { "type": "string", "enum": ["superadmin", "admin", "counselor", "finance", "student"] },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": [
-        "uid",
-        "username",
-        "email",
-        "name",
-        "role"
-      ]
+      "required": ["uid", "username", "email", "name", "role"]
     },
     "Student": {
       "title": "Student",
-      "description": "Student prospect or applicant record with academic and identity details.",
+      "description": "Student record with academic and identity details.",
       "type": "object",
       "properties": {
-        "name": {
-          "type": "string"
-        },
-        "email": {
-          "type": "string",
-          "format": "email"
-        },
-        "status": {
-          "type": "string",
-          "enum": [
-            "Created",
-            "Welcome Message",
-            "Welcome Call",
-            "Counselling Booked",
-            "Counselling Done",
-            "Converted",
-            "Disqualified"
-          ]
-        },
-        "program": {
-          "type": "string",
-          "enum": [
-            "Msc",
-            "Bsc",
-            "Undergraduate",
-            "PG"
-          ]
-        },
-        "sponsorship": {
-          "type": "string",
-          "enum": [
-            "Self-funded",
-            "Sponsorship",
-            "Parents/Relative"
-          ]
-        },
-        "startMonth": {
-          "type": "string"
-        },
-        "startYear": {
-          "type": "string"
-        },
-        "country": {
-          "type": "string"
-        },
-        "preferredLocation": {
-          "type": "string"
-        },
-        "counselorId": {
-          "type": "string"
-        },
-        "visaRefusal": {
-          "type": "string"
-        },
-        "documentsStatus": {
-          "type": "object",
-          "properties": {
-            "degreeCertificate": { "type": "boolean" },
-            "academicTranscripts": { "type": "boolean" },
-            "cv": { "type": "boolean" },
-            "englishTest": { "type": "boolean" },
-            "passportDataPage": { "type": "boolean" },
-            "academicReferenceLetter": { "type": "boolean" },
-            "professionalReferenceLetter": { "type": "boolean" },
-            "marriageCertificate": { "type": "boolean" }
-          }
-        }
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "status": { "type": "string" },
+        "country": { "type": "string" },
+        "counselorId": { "type": "string" },
+        "branch": { "type": "string" },
+        "startYear": { "type": "string" }
       },
-      "required": [
-        "name",
-        "email",
-        "status",
-        "country",
-        "counselorId"
-      ]
+      "required": ["name", "email", "status", "country", "counselorId"]
     },
-    "POFRecord": {
-      "title": "Proof of Funds Record",
-      "description": "Financial tracking for a student's proof of funds.",
+    "Task": {
+      "title": "Agency Task",
+      "description": "Operational task for staff.",
       "type": "object",
       "properties": {
-        "studentId": {
-          "type": "string"
-        },
-        "requiredAmount": {
-          "type": "number"
-        },
-        "currentBalance": {
-          "type": "number"
-        },
-        "status": {
-          "type": "string",
-          "enum": [
-            "Pending",
-            "Verified"
-          ]
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "studentId",
-        "requiredAmount",
-        "currentBalance",
-        "status"
-      ]
+        "title": { "type": "string" },
+        "assignedTo": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "completed"] },
+        "priority": { "type": "string", "enum": ["low", "medium", "high"] }
+      }
+    },
+    "SystemLog": {
+      "title": "System Audit Log",
+      "description": "Traceability for agency actions.",
+      "type": "object",
+      "properties": {
+        "action": { "type": "string" },
+        "performedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
     }
   },
   "auth": {
-    "providers": [
-      "password"
-    ]
+    "providers": ["password"]
   },
   "firestore": {
-    "/users/{uid}": {
-      "schema": "#/backend/entities/StaffProfile",
-      "description": "Staff profiles indexed by their Auth UID."
-    },
-    "/students/{studentId}": {
-      "schema": "#/backend/entities/Student",
-      "description": "Collection of student application records."
-    },
-    "/pof_records/{pofId}": {
-      "schema": "#/backend/entities/POFRecord",
-      "description": "Collection of Proof of Funds tracking records."
-    }
+    "/users/{uid}": { "schema": "#/backend/entities/StaffProfile", "description": "Staff profiles." },
+    "/students/{studentId}": { "schema": "#/backend/entities/Student", "description": "Student records." },
+    "/tasks/{taskId}": { "schema": "#/backend/entities/Task", "description": "Agency operational tasks." },
+    "/system_logs/{logId}": { "schema": "#/backend/entities/SystemLog", "description": "Audit trail." }
   }
 }

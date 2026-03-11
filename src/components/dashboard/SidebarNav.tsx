@@ -14,7 +14,9 @@ import {
   GraduationCap,
   SearchCheck,
   FileSearch,
-  BookOpen
+  BookOpen,
+  CheckSquare,
+  History
 } from "lucide-react";
 import { cn, getInitials } from "@/lib/utils";
 import { auth } from "@/lib/firebase";
@@ -27,6 +29,7 @@ import { Badge } from "@/components/ui/badge";
 const navItems = [
   { id: "overview", name: "Overview", icon: LayoutDashboard },
   { id: "students", name: "Student Hub", icon: Users }, 
+  { id: "tasks", name: "Task Center", icon: CheckSquare },
   { id: "intelligence", name: "Intelligence Hub", icon: FileSearch },
   { id: "pof", name: "POF Tracker", icon: WalletCards, permissionKey: 'showPOF' },
   { id: "counselors", name: "Counselors Hub", icon: UserCheck, adminOnly: true },
@@ -58,13 +61,7 @@ export function NavContent({ onClose }: NavContentProps) {
       return ['overview'].includes(item.id);
     }
 
-    // Admins audit via Counselors Hub, skip Student Hub
-    if (isAdmin && item.id === 'students') return false;
-
     if (item.adminOnly && !isAdmin) return false;
-    
-    // Counselors see Student Hub and Intelligence
-    if (item.id === 'students' && !isCounselor && !isAdmin) return false;
 
     if (item.permissionKey && profile?.permissions) {
       return !!(profile.permissions as any)[item.permissionKey];
