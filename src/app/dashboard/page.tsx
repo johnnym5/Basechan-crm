@@ -15,7 +15,8 @@ import {
   deleteDoc,
   setDoc,
   limit,
-  arrayUnion
+  arrayUnion,
+  getDocs
 } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { 
@@ -27,7 +28,8 @@ import {
   SystemLog,
   Broadcast,
   UniversityApplication,
-  Invoice
+  Invoice,
+  UserRole
 } from "@/lib/types";
 import { Card, CardContent } from "@/components/ui/card";
 import { 
@@ -63,7 +65,9 @@ import {
   Megaphone,
   Briefcase,
   Layers,
-  FileSpreadsheet
+  FileSpreadsheet,
+  ChevronRight,
+  UserCog
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -106,7 +110,7 @@ import {
   TabsContent, 
   TabsList, 
   TabsTrigger 
-} from "@/components/ui/tabs";
+} from "@/tabs";
 import {
   XAxis,
   YAxis,
@@ -137,7 +141,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/context/AuthContext";
 import { useTab } from "@/context/TabContext";
 import { cn, getInitials } from "@/lib/utils";
-import { signOut } from "firebase/auth";
+import { signOut, createUserWithEmailAndPassword } from "firebase/auth";
 import { format, startOfDay, subDays } from "date-fns";
 import POFPage from "./pof/page";
 import { NavContent } from "@/components/dashboard/SidebarNav";
@@ -188,7 +192,7 @@ export default function DashboardPage() {
               <Button variant="ghost" size="icon" className="md:hidden">
                 <Menu className="w-5 h-5" />
               </Button>
-            </SheetTrigger>
+            </Trigger>
             <SheetContent side="left" className="p-0 w-64 bg-sidebar border-none">
               <SheetHeader className="p-6 text-left border-b border-white/5">
                 <SheetTitle className="text-white text-xs font-black uppercase tracking-widest">Navigation</SheetTitle>
@@ -446,13 +450,13 @@ function StudentsHubView() {
     const q = isAdmin ? collection(db, "students") : query(collection(db, "students"), where("counselorId", "==", profile?.uid || ''));
     onSnapshot(q, (snapshot) => setStudents(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Student[]));
     onSnapshot(collection(db, "schools"), (snap) => setSchools(snap.docs.map(d => ({ id: d.id, ...d.data() } as PartnerSchool))));
-    onSnapshot(query(collection(db, "users"), where("role", "==", "student")), (snap) => setUsers(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile))));
+    onSnapshot(collection(db, "users"), (snap) => setUsers(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile))));
   }, [isAdmin, profile]);
 
   const filtered = students.filter(s => !s.isArchived && (s.name.toLowerCase().includes(searchTerm.toLowerCase()) || s.email.toLowerCase().includes(searchTerm.toLowerCase())));
 
   const [form, setForm] = useState<Partial<Student>>({
-    name: "", email: "", status: "Created", country: "", startYear: "2025", documentsStatus: {}
+    name: "", email: "", status: "Created", country: "", startYear: "2025", documentsStatus: {}, applications: []
   });
 
   const handleSave = async () => {
@@ -468,18 +472,15 @@ function StudentsHubView() {
     setIsAddOpen(false); setIsEditOpen(false); setSelectedStudent(null);
   };
 
-  const addApplication = async (studentId: string) => {
+  const addApplication = () => {
     const app: UniversityApplication = {
       id: Math.random().toString(36).substr(2, 9),
       universityId: '',
-      universityName: 'New Application',
-      programmeName: 'Pending Select',
+      universityName: '',
+      programmeName: '',
       status: 'Draft',
       updatedAt: Timestamp.now()
     };
-    await updateDoc(doc(db, "students", studentId), {
-       applications: arrayUnion(app)
-    });
     setForm(prev => ({ ...prev, applications: [...(prev.applications || []), app] }));
   };
 
@@ -573,7 +574,7 @@ function StudentsHubView() {
                 <TabsContent value="apps" className="space-y-6 mt-0">
                    <div className="flex justify-between items-center mb-4">
                       <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400">Institutional Application Tracker</h4>
-                      <Button onClick={() => selectedStudent && addApplication(selectedStudent.id)} variant="outline" className="h-9 px-4 text-[9px] font-black uppercase"><Plus className="w-3 h-3 mr-2" /> Add Selection</Button>
+                      <Button onClick={addApplication} variant="outline" className="h-9 px-4 text-[9px] font-black uppercase"><Plus className="w-3 h-3 mr-2" /> Add Selection</Button>
                    </div>
                    <div className="space-y-4">
                       {(form.applications || []).map((app, idx) => (
@@ -610,7 +611,7 @@ function StudentsHubView() {
                                  </Select>
                               </div>
                            </div>
-                           <Button variant="ghost" size="icon" className="absolute -top-2 -right-2 bg-white shadow-md text-red-500 rounded-full h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 className="w-4 h-4" /></Button>
+                           <Button variant="ghost" size="icon" className="absolute -top-2 -right-2 bg-white shadow-md text-red-500 rounded-full h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => setForm({ ...form, applications: (form.applications || []).filter((_, i) => i !== idx) })}><Trash2 className="w-4 h-4" /></Button>
                         </Card>
                       ))}
                    </div>
@@ -633,7 +634,7 @@ function StudentsHubView() {
                          <Label className="text-[10px] font-black uppercase text-white/40">Select Registered User</Label>
                          <Select value={form.linkedUserId || "none"} onValueChange={v => setForm({...form, linkedUserId: v === 'none' ? '' : v})}>
                             <SelectTrigger className="bg-white/10 border-white/10 h-12 rounded-xl text-white"><SelectValue /></SelectTrigger>
-                            <SelectContent><SelectItem value="none">Unlinked</SelectItem>{users.map(u => <SelectItem key={u.id} value={u.uid}>{u.name} ({u.email})</SelectItem>)}</SelectContent>
+                            <SelectContent><SelectItem value="none">Unlinked</SelectItem>{users.filter(u => u.role === 'student').map(u => <SelectItem key={u.id} value={u.uid}>{u.name} ({u.username})</SelectItem>)}</SelectContent>
                          </Select>
                       </div>
                    </div>
@@ -651,16 +652,54 @@ function StudentsHubView() {
 
 function AdminCenterView() { 
   const [users, setUsers] = useState<UserProfile[]>([]);
+  const [schools, setSchools] = useState<PartnerSchool[]>([]);
   const [broadcasts, setBroadcasts] = useState<Broadcast[]>([]);
+  
+  const [isUserDialogOpen, setIsUserDialogOpen] = useState(false);
+  const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
+  const [userForm, setUserForm] = useState<Partial<UserProfile>>({ name: '', username: '', email: '', password: '', role: 'counselor', phoneNumber: '' });
+  
+  const [isSchoolDialogOpen, setIsSchoolDialogOpen] = useState(false);
+  const [selectedSchool, setSelectedSchool] = useState<PartnerSchool | null>(null);
+  const [schoolForm, setSchoolForm] = useState<Partial<PartnerSchool>>({ name: '', country: '', intakeStatus: 'Open' });
+
   const [isBroadcastOpen, setIsBroadcastOpen] = useState(false);
   const [newBroadcast, setNewBroadcast] = useState<Partial<Broadcast>>({ title: '', content: '', target: 'all' });
+  
   const { profile } = useAuth();
   const { toast } = useToast();
 
   useEffect(() => {
     onSnapshot(collection(db, "users"), (snap) => setUsers(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile))));
+    onSnapshot(collection(db, "schools"), (snap) => setSchools(snap.docs.map(d => ({ id: d.id, ...d.data() } as PartnerSchool))));
     onSnapshot(query(collection(db, "broadcasts"), orderBy("createdAt", "desc")), (snap) => setBroadcasts(snap.docs.map(d => ({ id: d.id, ...d.data() } as Broadcast))));
   }, []);
+
+  const handleSaveUser = async () => {
+    if (!userForm.username || !userForm.password) return;
+    try {
+      if (selectedUser) {
+        await updateDoc(doc(db, "users", selectedUser.id), userForm);
+        toast({ title: "Personnel Profile Updated" });
+      } else {
+        const uid = Math.random().toString(36).substr(2, 9);
+        await setDoc(doc(db, "users", uid), { ...userForm, uid, createdAt: Timestamp.now(), isActive: true });
+        toast({ title: "New Personnel Onboarded" });
+      }
+      setIsUserDialogOpen(false);
+    } catch (e: any) { toast({ variant: 'destructive', title: "Error", description: e.message }); }
+  };
+
+  const handleSaveSchool = async () => {
+    if (!schoolForm.name) return;
+    if (selectedSchool) {
+      await updateDoc(doc(db, "schools", selectedSchool.id), schoolForm);
+    } else {
+      await addDoc(collection(db, "schools"), schoolForm);
+    }
+    setIsSchoolDialogOpen(false);
+    toast({ title: "Institutional Registry Updated" });
+  };
 
   const handleBroadcast = async () => {
     if (!newBroadcast.title || !newBroadcast.content) return;
@@ -678,9 +717,80 @@ function AdminCenterView() {
       <Tabs defaultValue="personnel">
         <TabsList className="bg-white dark:bg-slate-900 h-14 rounded-2xl p-1 mb-8 shadow-sm">
            <TabsTrigger value="personnel" className="rounded-xl px-8 font-black uppercase text-[10px] tracking-widest h-12">Personnel Command</TabsTrigger>
+           <TabsTrigger value="schools" className="rounded-xl px-8 font-black uppercase text-[10px] tracking-widest h-12">Institutional Registry</TabsTrigger>
            <TabsTrigger value="broadcasts" className="rounded-xl px-8 font-black uppercase text-[10px] tracking-widest h-12">Agency Transmissions</TabsTrigger>
-           <TabsTrigger value="global" className="rounded-xl px-8 font-black uppercase text-[10px] tracking-widest h-12">Global Parameters</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="personnel" className="space-y-6">
+           <div className="flex justify-between items-center mb-6">
+              <h3 className="text-xl font-black uppercase">Security Clearance Hub</h3>
+              <Button onClick={() => { setSelectedUser(null); setUserForm({ role: 'counselor' }); setIsUserDialogOpen(true); }} className="h-12 px-6 rounded-xl bg-primary text-white font-black uppercase text-[10px]"><UserPlus className="w-4 h-4 mr-2" /> Create Personnel</Button>
+           </div>
+           <Card className="rounded-[2rem] border-none shadow-xl bg-white dark:bg-slate-900 overflow-hidden">
+              <Table>
+                 <TableHeader className="bg-slate-50">
+                    <TableRow>
+                       <TableHead className="px-8 text-[10px] font-black uppercase">Identity</TableHead>
+                       <TableHead className="px-8 text-[10px] font-black uppercase">Role</TableHead>
+                       <TableHead className="px-8 text-[10px] font-black uppercase">Username</TableHead>
+                       <TableHead className="px-8 text-[10px] font-black uppercase">Password</TableHead>
+                       <TableHead className="px-8 text-right"></TableHead>
+                    </TableRow>
+                 </TableHeader>
+                 <TableBody>
+                    {users.map(u => (
+                      <TableRow key={u.id}>
+                         <TableCell className="px-8 py-4">
+                            <div className="flex items-center gap-3">
+                               <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-black text-[10px]">{getInitials(u.name)}</div>
+                               <div><p className="text-xs font-black">{u.name}</p><p className="text-[9px] text-slate-400 font-bold uppercase">{u.email}</p></div>
+                            </div>
+                         </TableCell>
+                         <TableCell className="px-8 py-4"><Badge className="text-[8px] font-black uppercase">{u.role}</Badge></TableCell>
+                         <TableCell className="px-8 py-4 text-xs font-mono">{u.username}</TableCell>
+                         <TableCell className="px-8 py-4 text-xs font-mono">{u.password}</TableCell>
+                         <TableCell className="px-8 py-4 text-right space-x-2">
+                            <Button variant="ghost" size="icon" onClick={() => { setSelectedUser(u); setUserForm(u); setIsUserDialogOpen(true); }}><Edit className="w-4 h-4 text-primary" /></Button>
+                            <Button variant="ghost" size="icon" disabled={u.uid === profile?.uid} onClick={async () => { if(confirm("Terminate user?")) { await deleteDoc(doc(db, "users", u.id)); toast({ title: "User Purged" }); } }}><Trash2 className="w-4 h-4 text-red-500" /></Button>
+                         </TableCell>
+                      </TableRow>
+                    ))}
+                 </TableBody>
+              </Table>
+           </Card>
+        </TabsContent>
+
+        <TabsContent value="schools" className="space-y-6">
+           <div className="flex justify-between items-center mb-6">
+              <h3 className="text-xl font-black uppercase">Authorized Catalog</h3>
+              <Button onClick={() => { setSelectedSchool(null); setSchoolForm({ intakeStatus: 'Open' }); setIsSchoolDialogOpen(true); }} className="h-12 px-6 rounded-xl bg-primary text-white font-black uppercase text-[10px]"><Building2 className="w-4 h-4 mr-2" /> Add Institution</Button>
+           </div>
+           <Card className="rounded-[2rem] border-none shadow-xl bg-white dark:bg-slate-900 overflow-hidden">
+              <Table>
+                 <TableHeader className="bg-slate-50">
+                    <TableRow>
+                       <TableHead className="px-8 text-[10px] font-black uppercase">Institution</TableHead>
+                       <TableHead className="px-8 text-[10px] font-black uppercase">Region</TableHead>
+                       <TableHead className="px-8 text-[10px] font-black uppercase">Status</TableHead>
+                       <TableHead className="px-8 text-right"></TableHead>
+                    </TableRow>
+                 </TableHeader>
+                 <TableBody>
+                    {schools.map(s => (
+                      <TableRow key={s.id}>
+                         <TableCell className="px-8 py-4 font-black text-xs">{s.name}</TableCell>
+                         <TableCell className="px-8 py-4 text-xs font-bold uppercase tracking-widest text-slate-400">{s.country}</TableCell>
+                         <TableCell className="px-8 py-4"><Badge variant="outline" className="text-[9px] font-black uppercase">{s.intakeStatus}</Badge></TableCell>
+                         <TableCell className="px-8 py-4 text-right">
+                            <Button variant="ghost" size="icon" onClick={() => { setSelectedSchool(s); setSchoolForm(s); setIsSchoolDialogOpen(true); }}><Edit className="w-4 h-4 text-primary" /></Button>
+                            <Button variant="ghost" size="icon" onClick={async () => { if(confirm("Remove school?")) await deleteDoc(doc(db, "schools", s.id)); }}><Trash2 className="w-4 h-4 text-red-500" /></Button>
+                         </TableCell>
+                      </TableRow>
+                    ))}
+                 </TableBody>
+              </Table>
+           </Card>
+        </TabsContent>
 
         <TabsContent value="broadcasts" className="space-y-6">
            <div className="flex justify-between items-center mb-6">
@@ -714,12 +824,58 @@ function AdminCenterView() {
               </Table>
            </Card>
         </TabsContent>
-
-        {/* Existing Personnel and Global content remain here */}
-        <TabsContent value="personnel">
-           {/* (Previous Personnel Table UI remains intact) */}
-        </TabsContent>
       </Tabs>
+
+      <Dialog open={isUserDialogOpen} onOpenChange={setIsUserDialogOpen}>
+         <DialogContent className="rounded-[2.5rem] p-10 max-w-2xl shadow-2xl">
+            <DialogHeader>
+               <DialogTitle className="text-xl font-black uppercase">{selectedUser ? 'Modify Personnel' : 'Initialize Personnel Node'}</DialogTitle>
+               <DialogDescription className="text-[10px] font-black uppercase tracking-widest text-slate-400">Security Clearance Registry</DialogDescription>
+            </DialogHeader>
+            <div className="grid md:grid-cols-2 gap-6 py-6 border-y my-6">
+               <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Full Name</Label><Input value={userForm.name} onChange={e => setUserForm({...userForm, name: e.target.value})} /></div>
+               <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Role Assignment</Label>
+                  <Select value={userForm.role} onValueChange={(v: any) => setUserForm({...userForm, role: v})}>
+                     <SelectTrigger><SelectValue /></SelectTrigger>
+                     <SelectContent>
+                        {['counselor', 'admin', 'finance', 'student', 'superadmin'].map(r => <SelectItem key={r} value={r}>{r.toUpperCase()}</SelectItem>)}
+                     </SelectContent>
+                  </Select>
+               </div>
+               <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Username</Label><Input value={userForm.username} onChange={e => setUserForm({...userForm, username: e.target.value.replace(/\s/g, '').toLowerCase()})} /></div>
+               <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Password</Label><Input value={userForm.password} onChange={e => setUserForm({...userForm, password: e.target.value})} /></div>
+               <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Email Address</Label><Input value={userForm.email} onChange={e => setUserForm({...userForm, email: e.target.value})} /></div>
+               <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Phone Number</Label><Input value={userForm.phoneNumber} onChange={e => setUserForm({...userForm, phoneNumber: e.target.value})} /></div>
+            </div>
+            <DialogFooter>
+               <Button onClick={handleSaveUser} className="w-full h-14 bg-primary text-white rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-xl">Synchronize Personnel Registry</Button>
+            </DialogFooter>
+         </DialogContent>
+      </Dialog>
+
+      <Dialog open={isSchoolDialogOpen} onOpenChange={setIsSchoolDialogOpen}>
+         <DialogContent className="rounded-[2.5rem] p-10 max-w-2xl shadow-2xl">
+            <DialogHeader>
+               <DialogTitle className="text-xl font-black uppercase">Authorized Institutional Entry</DialogTitle>
+               <DialogDescription className="text-[10px] font-black uppercase text-slate-400">Partner School Registry</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-6 py-6 border-y my-6">
+               <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Institution Name</Label><Input value={schoolForm.name} onChange={e => setSchoolForm({...schoolForm, name: e.target.value})} /></div>
+               <div className="grid grid-cols-2 gap-6">
+                  <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Country/Region</Label><Input value={schoolForm.country} onChange={e => setSchoolForm({...schoolForm, country: e.target.value})} /></div>
+                  <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Intake Status</Label>
+                     <Select value={schoolForm.intakeStatus} onValueChange={(v: any) => setSchoolForm({...schoolForm, intakeStatus: v})}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent><SelectItem value="Open">OPEN</SelectItem><SelectItem value="Closed">CLOSED</SelectItem><SelectItem value="Limited">LIMITED</SelectItem></SelectContent>
+                     </Select>
+                  </div>
+               </div>
+            </div>
+            <DialogFooter>
+               <Button onClick={handleSaveSchool} className="w-full h-14 bg-primary text-white rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-xl">Update Catalog Node</Button>
+            </DialogFooter>
+         </DialogContent>
+      </Dialog>
 
       <Dialog open={isBroadcastOpen} onOpenChange={setIsBroadcastOpen}>
          <DialogContent className="rounded-[2.5rem] p-10 max-w-2xl shadow-2xl">
@@ -747,7 +903,6 @@ function AdminCenterView() {
   );
 }
 
-// ... existing helper views remain ...
 function InsightCard({ title, icon, data }: any) {
   return (
     <Card className="rounded-[2rem] border-none shadow-md bg-white dark:bg-slate-900 p-6">
