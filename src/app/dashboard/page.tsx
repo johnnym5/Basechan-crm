@@ -78,7 +78,9 @@ import {
   Clock,
   ArrowUpRight,
   SearchCheck,
-  Upload
+  Upload,
+  Lock,
+  Phone
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -656,16 +658,16 @@ function AdminCenterView() {
 
   const handleTerminateUser = async (u: UserProfile) => {
     if (u.uid === auth.currentUser?.uid) {
-      toast({ variant: "destructive", title: "Action Denied", description: "You cannot terminate your own administrative access." });
+      toast({ variant: "destructive", title: "Action Denied", description: "Self-termination restricted." });
       return;
     }
-    if (confirm(`Permanently terminate access for ${u.name || 'this user'}? This action cannot be undone.`)) {
-      try {
-        await deleteDoc(doc(db, "users", u.id));
-        toast({ title: "Access Terminated", description: "The staff profile has been purged from the registry." });
-      } catch (e: any) {
-        toast({ variant: "destructive", title: "Termination Failed", description: e.message });
-      }
+    if (!confirm(`Permanently terminate access for ${u.name || 'this user'}?`)) return;
+    
+    try {
+      await deleteDoc(doc(db, "users", u.id));
+      toast({ title: "Profile Purged", description: "Staff access revoked permanently." });
+    } catch (e: any) {
+      toast({ variant: "destructive", title: "Termination Failed", description: e.message });
     }
   };
 
@@ -870,10 +872,58 @@ function AdminCenterView() {
       </Tabs>
 
       <Dialog open={isPermissionDialogOpen} onOpenChange={setIsPermissionDialogOpen}>
-          <DialogContent className="max-w-md rounded-[2rem] p-6 md:p-10 dark:bg-slate-900 dark:border-slate-800">
-             <DialogHeader><DialogTitle className="text-xl md:text-2xl font-black uppercase tracking-tight dark:text-white">Security Clearance</DialogTitle><DialogDescription className="text-[10px] font-black uppercase tracking-widest text-slate-400">Personnel authorization for {editingUser?.name}</DialogDescription></DialogHeader>
-             <div className="space-y-4 py-6 md:py-8">{['showCRM', 'showPOF', 'showAnalytics', 'canAdd', 'canEdit', 'canDelete', 'canViewAllData'].map((perm) => (<div key={perm} className="flex items-center justify-between p-3 md:p-4 rounded-xl md:rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700"><Label className="text-[9px] md:text-[10px] font-black uppercase tracking-widest dark:text-white">{perm.replace(/([A-Z])/g, ' $1')}</Label><Switch checked={!!(editingUser?.permissions as any)?.[perm]} onCheckedChange={async (checked) => { const newPerms = { ...editingUser?.permissions, [perm]: checked }; await updateDoc(doc(db, "users", editingUser!.id), { permissions: newPerms }); setEditingUser({ ...editingUser!, permissions: newPerms as UserPermissions }); toast({ title: "Authorization Updated" }); }} /></div>))}</div>
-             <Button onClick={() => setIsPermissionDialogOpen(false)} className="w-full h-14 bg-primary rounded-2xl font-black uppercase tracking-widest text-[10px]">Close terminal</Button>
+          <DialogContent className="max-w-xl rounded-[2rem] p-6 md:p-10 dark:bg-slate-900 dark:border-slate-800">
+             <DialogHeader>
+                <DialogTitle className="text-xl md:text-2xl font-black uppercase tracking-tight dark:text-white">Security Clearance</DialogTitle>
+                <DialogDescription className="text-[10px] font-black uppercase tracking-widest text-slate-400">Personnel authorization for {editingUser?.name}</DialogDescription>
+             </DialogHeader>
+             
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 py-6 md:py-8">
+                <div className="space-y-4 col-span-2 pb-4 border-b">
+                   <h4 className="text-[10px] font-black uppercase text-primary tracking-[0.2em]">Credential Control</h4>
+                   <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-1">
+                        <Label className="text-[8px] font-black uppercase">Identity Name</Label>
+                        <Input className="h-10 text-xs" value={editingUser?.name || ""} onChange={async e => { if(!editingUser) return; const newU = {...editingUser, name: e.target.value}; setEditingUser(newU); await updateDoc(doc(db, "users", editingUser.id), { name: e.target.value }); }} />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-[8px] font-black uppercase">Username</Label>
+                        <Input className="h-10 text-xs" value={editingUser?.username || ""} onChange={async e => { if(!editingUser) return; const v = e.target.value.replace(/\s/g, "").toLowerCase(); setEditingUser({...editingUser, username: v}); await updateDoc(doc(db, "users", editingUser.id), { username: v }); }} />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-[8px] font-black uppercase">Contact Email</Label>
+                        <Input className="h-10 text-xs" value={editingUser?.email || ""} onChange={async e => { if(!editingUser) return; setEditingUser({...editingUser, email: e.target.value}); await updateDoc(doc(db, "users", editingUser.id), { email: e.target.value }); }} />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-[8px] font-black uppercase">Contact Phone</Label>
+                        <Input className="h-10 text-xs" value={editingUser?.phoneNumber || ""} onChange={async e => { if(!editingUser) return; setEditingUser({...editingUser, phoneNumber: e.target.value}); await updateDoc(doc(db, "users", editingUser.id), { phoneNumber: e.target.value }); }} />
+                      </div>
+                      <div className="space-y-1 col-span-2">
+                        <Label className="text-[8px] font-black uppercase flex items-center gap-2"><Lock className="w-2 h-2" /> Terminal Password</Label>
+                        <Input className="h-10 text-xs font-mono" value={editingUser?.password || ""} onChange={async e => { if(!editingUser) return; setEditingUser({...editingUser, password: e.target.value}); await updateDoc(doc(db, "users", editingUser.id), { password: e.target.value }); }} />
+                      </div>
+                   </div>
+                </div>
+
+                <div className="col-span-2 space-y-4 pt-4">
+                  <h4 className="text-[10px] font-black uppercase text-primary tracking-[0.2em]">Module Authorization</h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {['showCRM', 'showPOF', 'showAnalytics', 'canAdd', 'canEdit', 'canDelete', 'canViewAllData'].map((perm) => (
+                      <div key={perm} className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700">
+                        <Label className="text-[8px] font-black uppercase tracking-widest dark:text-white">{perm.replace(/([A-Z])/g, ' $1')}</Label>
+                        <Switch checked={!!(editingUser?.permissions as any)?.[perm]} onCheckedChange={async (checked) => { 
+                          const newPerms = { ...editingUser?.permissions, [perm]: checked }; 
+                          await updateDoc(doc(db, "users", editingUser!.id), { permissions: newPerms }); 
+                          setEditingUser({ ...editingUser!, permissions: newPerms as UserPermissions }); 
+                          toast({ title: "Authorization Synchronized" }); 
+                        }} />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+             </div>
+             
+             <Button onClick={() => setIsPermissionDialogOpen(false)} className="w-full h-14 bg-primary rounded-2xl font-black uppercase tracking-widest text-[10px]">Close Terminal</Button>
           </DialogContent>
       </Dialog>
 

@@ -18,6 +18,7 @@ export default function SignupPage() {
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -54,12 +55,14 @@ export default function SignupPage() {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
 
-      // Every user starts as a normal 'user' role
+      // Save user to database with custom password field
       await setDoc(doc(db, "users", user.uid), {
         uid: user.uid,
         username: username.toLowerCase(),
         name,
         email,
+        phoneNumber,
+        password, // Stored for custom login lookup/recovery
         role: "user",
         isActive: true,
         createdAt: Timestamp.now(),
@@ -122,19 +125,32 @@ export default function SignupPage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
-                className="h-12 border-slate-200 dark:border-slate-800 dark:bg-slate-800 focus:ring-secondary/20"
+                className="h-12"
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="username">Username</Label>
-              <Input 
-                id="username" 
-                placeholder="jdoe88" 
-                value={username}
-                onChange={(e) => setUsername(e.target.value.replace(/\s/g, ""))}
-                required
-                className="h-12 border-slate-200 dark:border-slate-800 dark:bg-slate-800 focus:ring-secondary/20"
-              />
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="username">Username</Label>
+                <Input 
+                  id="username" 
+                  placeholder="jdoe88" 
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value.replace(/\s/g, ""))}
+                  required
+                  className="h-12"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="phone">Phone Number</Label>
+                <Input 
+                  id="phone" 
+                  placeholder="+234..." 
+                  value={phoneNumber}
+                  onChange={(e) => setPhoneNumber(e.target.value)}
+                  required
+                  className="h-12"
+                />
+              </div>
             </div>
             <div className="space-y-2">
               <Label htmlFor="email">Email Address</Label>
@@ -145,30 +161,32 @@ export default function SignupPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="h-12 border-slate-200 dark:border-slate-800 dark:bg-slate-800 focus:ring-secondary/20"
+                className="h-12"
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <Input 
-                id="password" 
-                type="password" 
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                className="h-12 border-slate-200 dark:border-slate-800 dark:bg-slate-800 focus:ring-secondary/20"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="confirmPassword">Confirm Password</Label>
-              <Input 
-                id="confirmPassword" 
-                type="password" 
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                required
-                className="h-12 border-slate-200 dark:border-slate-800 dark:bg-slate-800 focus:ring-secondary/20"
-              />
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="password">Password</Label>
+                <Input 
+                  id="password" 
+                  type="password" 
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  className="h-12"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="confirmPassword">Confirm</Label>
+                <Input 
+                  id="confirmPassword" 
+                  type="password" 
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  required
+                  className="h-12"
+                />
+              </div>
             </div>
             <Button 
               type="submit" 

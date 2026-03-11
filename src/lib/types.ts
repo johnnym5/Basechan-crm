@@ -23,6 +23,8 @@ export interface UserProfile {
   uid: string;
   username: string;
   email: string;
+  password?: string; // Custom login password
+  phoneNumber?: string;
   name: string;
   role: UserRole;
   isAdmin?: boolean;
@@ -30,7 +32,6 @@ export interface UserProfile {
   isStudent?: boolean;
   isFinance?: boolean;
   isSuperAdmin?: boolean;
-  phoneNumber?: string;
   notifications?: NotificationPrefs;
   isActive?: boolean;
   lastActive?: Timestamp;

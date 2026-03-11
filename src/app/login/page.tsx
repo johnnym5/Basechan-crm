@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -24,23 +25,35 @@ export default function LoginPage() {
     e.preventDefault();
     setLoading(true);
     try {
+      // Custom Registry Lookup: Username-based authentication
       const usernameQuery = query(collection(db, "users"), where("username", "==", username.toLowerCase()));
       const usernameSnap = await getDocs(usernameQuery);
 
       if (usernameSnap.empty) {
-        throw new Error("User not found with that username.");
+        throw new Error("Dossier not found. Verify username and try again.");
       }
 
       const staffData = usernameSnap.docs[0].data();
-      const email = staffData.email;
+      
+      // Verify password stored in DB (Custom Login requirement)
+      if (staffData.password !== password) {
+        throw new Error("Unauthorized credentials. Verify password.");
+      }
 
-      await signInWithEmailAndPassword(auth, email, password);
+      // Establish session via Firebase Auth behind the scenes
+      await signInWithEmailAndPassword(auth, staffData.email, password);
+      
+      toast({
+        title: "Session Authorized",
+        description: `Welcome back, ${staffData.name || username}.`,
+      });
+      
       router.push("/dashboard");
     } catch (error: any) {
       toast({
         variant: "destructive",
-        title: "Login failed",
-        description: error.message || "Invalid credentials. Please try again.",
+        title: "Authorization Failed",
+        description: error.message || "Invalid terminal credentials.",
       });
     } finally {
       setLoading(false);
@@ -62,28 +75,26 @@ export default function LoginPage() {
         <CardContent>
           <form onSubmit={handleLogin} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="username">Username</Label>
+              <Label htmlFor="username">Terminal Username</Label>
               <Input 
                 id="username" 
                 type="text" 
-                placeholder="Enter your username" 
+                placeholder="Enter your authorized username" 
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 required
-                className="h-12 border-slate-200 focus:ring-secondary/20"
+                className="h-12"
               />
             </div>
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="password">Password</Label>
-              </div>
+              <Label htmlFor="password">Security Password</Label>
               <Input 
                 id="password" 
                 type="password" 
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="h-12 border-slate-200 focus:ring-secondary/20"
+                className="h-12"
               />
             </div>
             <Button 
@@ -91,7 +102,7 @@ export default function LoginPage() {
               className="w-full h-12 text-lg font-semibold bg-primary hover:bg-primary/90 transition-bsi shadow-lg shadow-primary/25"
               disabled={loading}
             >
-              {loading ? "Authenticating..." : "Sign In"}
+              {loading ? "Authorizing..." : "Initiate Session"}
               {!loading && <ArrowRight className="ml-2 w-5 h-5" />}
             </Button>
           </form>
@@ -104,7 +115,7 @@ export default function LoginPage() {
             </Link>
           </p>
           <p className="text-sm text-slate-400">
-            Secure access for authorized personnel only. 
+            Authorized Personnel Only
           </p>
         </CardFooter>
       </Card>
