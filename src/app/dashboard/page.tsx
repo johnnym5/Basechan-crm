@@ -110,7 +110,7 @@ import {
   TabsContent, 
   TabsList, 
   TabsTrigger 
-} from "@/tabs";
+} from "@/components/ui/tabs";
 import {
   XAxis,
   YAxis,
@@ -192,7 +192,7 @@ export default function DashboardPage() {
               <Button variant="ghost" size="icon" className="md:hidden">
                 <Menu className="w-5 h-5" />
               </Button>
-            </Trigger>
+            </SheetTrigger>
             <SheetContent side="left" className="p-0 w-64 bg-sidebar border-none">
               <SheetHeader className="p-6 text-left border-b border-white/5">
                 <SheetTitle className="text-white text-xs font-black uppercase tracking-widest">Navigation</SheetTitle>
