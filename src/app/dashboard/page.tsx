@@ -1271,6 +1271,18 @@ function StudentsHubView() {
           </div>
           <div className="flex gap-2">
             <Button onClick={() => { setFormStudent({ name: "", email: "", status: "Created", program: "Msc", sponsorship: "Self-funded", university: "", course: "", linkedUserId: "" }); setIsAddOpen(true); }} className="h-12 rounded-xl bg-primary text-white font-black uppercase text-[10px] tracking-widest shadow-xl"><Plus className="w-4 h-4 mr-2" /> New Student Profile</Button>
+            <Button variant="outline" onClick={() => {
+              const headers = ["Name", "Email", "Status", "Program", "Sponsorship", "Country", "University", "Course", "Counselor"];
+              const rows = students.map(s => [s.name, s.email, s.status, s.program, s.sponsorship, s.country, s.university, s.course, s.counselorName]);
+              const csvContent = "data:text/csv;charset=utf-8," + [headers, ...rows].map(e => e.join(",")).join("\n");
+              const link = document.createElement("a");
+              link.setAttribute("href", encodeURI(csvContent));
+              link.setAttribute("download", "student_recruitment_data.csv");
+              document.body.appendChild(link);
+              link.click();
+              document.body.removeChild(link);
+              toast({ title: "Recruitment Data Exported" });
+            }} className="h-12 rounded-xl border-slate-200 uppercase font-black text-[10px] tracking-widest hidden md:flex"><Download className="w-4 h-4 mr-2" /> Export</Button>
           </div>
         </div>
         <Card className="rounded-[1.5rem] border-none shadow-xl bg-white dark:bg-slate-900 overflow-hidden">
@@ -1424,6 +1436,525 @@ function StudentsHubView() {
           )}
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+function StudentEditContent({ student, onSave }: { student: Student, onSave: () => void }) {
+  const [form, setForm] = useState<Student>(student);
+  const [activeSubTab, setActiveSubTab] = useState("dossier");
+  const [timelineMsg, setTimelineMsg] = useState("");
+  const [paymentAmount, setPaymentAmount] = useState("");
+  const [paymentTitle, setPaymentTitle] = useState("");
+  const { profile } = useAuth();
+  const { toast } = useToast();
+  const [schools, setSchools] = useState<PartnerSchool[]>([]);
+  const [users, setUsers] = useState<UserProfile[]>([]);
+
+  useEffect(() => {
+    onSnapshot(query(collection(db, "schools"), orderBy("name", "asc")), (snap) => setSchools(snap.docs.map(d => ({ id: d.id, ...d.data() } as PartnerSchool))));
+    onSnapshot(query(collection(db, "users"), where("role", "==", "student")), (snap) => setUsers(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile))));
+  }, []);
+
+  const selectedSchoolObj = schools.find(s => s.name === form.university);
+
+  const handleUpdate = async () => {
+    await updateDoc(doc(db, "students", student.id), { ...form, lastContacted: Timestamp.now() });
+    toast({ title: "Authorized Record Updated" });
+    onSave();
+  };
+
+  const addTimeline = async () => {
+    if(!timelineMsg) return;
+    const log: InteractionLog = { type: 'Note', content: timelineMsg, staffName: profile?.name || 'Staff', createdAt: Timestamp.now() };
+    await updateDoc(doc(db, "students", student.id), { timeline: arrayUnion(log) });
+    setForm({ ...form, timeline: [...(form.timeline || []), log] });
+    setTimelineMsg("");
+    toast({ title: "Interaction Logged" });
+  };
+
+  const addPayment = async () => {
+    if(!paymentTitle || !paymentAmount) return;
+    const p: PaymentMilestone = { title: paymentTitle, amount: Number(paymentAmount), status: 'Pending', date: Timestamp.now() };
+    await updateDoc(doc(db, "students", student.id), { payments: arrayUnion(p) });
+    setForm({ ...form, payments: [...(form.payments || []), p] });
+    setPaymentTitle("");
+    setPaymentAmount("");
+    toast({ title: "Financial Milestone Created" });
+  };
+
+  return (
+    <div className="space-y-6">
+       <Tabs value={activeSubTab} onValueChange={setActiveSubTab} className="w-full">
+          <TabsList className="bg-slate-50 dark:bg-slate-800 p-1 rounded-xl h-12 w-full md:w-auto overflow-x-auto overflow-y-hidden">
+             <TabsTrigger value="dossier" className="rounded-lg px-4 uppercase font-black text-[9px] h-10">Identity</TabsTrigger>
+             <TabsTrigger value="checklist" className="rounded-lg px-4 uppercase font-black text-[9px] h-10">Checklist</TabsTrigger>
+             <TabsTrigger value="timeline" className="rounded-lg px-4 uppercase font-black text-[9px] h-10">Timeline</TabsTrigger>
+             <TabsTrigger value="finance" className="rounded-lg px-4 uppercase font-black text-[9px] h-10">Finance</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="dossier" className="py-4 space-y-6">
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-4">
+                   <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Full Name</Label><Input className="h-11" value={form.name || ""} onChange={e => setForm({...form, name: e.target.value})} /></div>
+                   <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Email Address</Label><Input className="h-11" value={form.email || ""} onChange={e => setForm({...form, email: e.target.value})} /></div>
+                   <div className="space-y-1">
+                      <Label className="text-[10px] font-black uppercase">Linked User Account</Label>
+                      <Select value={form.linkedUserId || "unlinked"} onValueChange={(v) => { 
+                        const u = users.find(x => x.uid === v); 
+                        setForm({ 
+                          ...form, 
+                          linkedUserId: v === "unlinked" ? "" : v, 
+                          name: (v !== "unlinked" && !form.name) ? (u?.name || "") : form.name, 
+                          email: (v !== "unlinked" && !form.email) ? (u?.email || "") : form.email 
+                        }); 
+                      }}>
+                        <SelectTrigger className="h-11"><SelectValue placeholder="Link user account..." /></SelectTrigger>
+                        <SelectContent><SelectItem value="unlinked">No Linked Account</SelectItem>{users.map(u => (<SelectItem key={u.uid} value={u.uid}>{u.name} ({u.email})</SelectItem>))}</SelectContent>
+                      </Select>
+                   </div>
+                   <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Country</Label><Input className="h-11" value={form.country || ""} onChange={e => setForm({...form, country: e.target.value})} /></div>
+                      <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Phone</Label><Input className="h-11" value={form.phoneNumber || ""} onChange={e => setForm({...form, phoneNumber: e.target.value})} /></div>
+                   </div>
+                </div>
+                <div className="space-y-4">
+                   <div className="space-y-1">
+                      <Label className="text-[10px] font-black uppercase">Target Institution</Label>
+                      <Select value={form.university || ""} onValueChange={v => setForm({...form, university: v, course: ""})}>
+                         <SelectTrigger className="h-11"><SelectValue placeholder="Identify Target School" /></SelectTrigger>
+                         <SelectContent>{schools.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}</SelectContent>
+                      </Select>
+                   </div>
+                   <div className="space-y-1">
+                      <Label className="text-[10px] font-black uppercase">Target Programme</Label>
+                      <Select disabled={!form.university} value={form.course || ""} onValueChange={v => setForm({...form, course: v})}>
+                         <SelectTrigger className="h-11"><SelectValue placeholder={form.university ? "Select Programme" : "Select Institution First"} /></SelectTrigger>
+                         <SelectContent>
+                            {selectedSchoolObj?.programmes.map((p, idx) => (
+                              <SelectItem key={idx} value={p.name}>{p.name}</SelectItem>
+                            ))}
+                         </SelectContent>
+                      </Select>
+                   </div>
+                   <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Program</Label><Select value={form.program || "Msc"} onValueChange={(v: AcademicProgram) => setForm({...form, program: v})}><SelectTrigger className="h-11"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Msc">Msc</SelectItem><SelectItem value="Bsc">Bsc</SelectItem><SelectItem value="Undergraduate">Undergraduate</SelectItem><SelectItem value="PG">PG</SelectItem></SelectContent></Select></div>
+                      <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Status</Label><Select value={form.status || "Created"} onValueChange={(v: StudentStatus) => setForm({...form, status: v})}><SelectTrigger className="h-11"><SelectValue /></SelectTrigger><SelectContent>{['Created', 'Welcome Message', 'Welcome Call', 'Counselling Booked', 'Counselling Done', 'Converted', 'Disqualified'].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select></div>
+                   </div>
+                </div>
+             </div>
+          </TabsContent>
+
+          <TabsContent value="checklist" className="py-4">
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {Object.keys(form.documentsStatus || {}).map((docKey) => (
+                  <div key={docKey} className="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-100 dark:border-slate-700">
+                     <Label className="text-[10px] font-black uppercase tracking-tight truncate mr-2">{docKey.replace(/([A-Z])/g, ' $1')}</Label>
+                     <Switch checked={!!(form.documentsStatus as any)?.[docKey]} onCheckedChange={(v) => setForm({ ...form, documentsStatus: { ...form.documentsStatus!, [docKey]: v } })} />
+                  </div>
+                ))}
+             </div>
+          </TabsContent>
+
+          <TabsContent value="timeline" className="py-4 space-y-6">
+             <div className="flex gap-2">
+                <Input placeholder="Enter interaction log..." value={timelineMsg} onChange={e => setTimelineMsg(e.target.value)} className="h-12 bg-slate-50 dark:bg-slate-800 border-none" />
+                <Button onClick={addTimeline} className="h-12 w-12 rounded-xl bg-primary text-white"><Send className="w-4 h-4" /></Button>
+             </div>
+             <ScrollArea className="h-64 pr-4">
+                <div className="space-y-4">
+                   {form.timeline?.slice().reverse().map((log, i) => (
+                     <div key={i} className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800 border-l-4 border-primary">
+                        <div className="flex justify-between items-center mb-2">
+                           <p className="text-[10px] font-black uppercase text-primary">{log.staffName}</p>
+                           <p className="text-[9px] text-slate-400">{format(log.createdAt.toDate(), 'MMM d, p')}</p>
+                        </div>
+                        <p className="text-xs font-medium dark:text-white leading-relaxed">{log.content}</p>
+                     </div>
+                   ))}
+                </div>
+             </ScrollArea>
+          </TabsContent>
+
+          <TabsContent value="finance" className="py-4 space-y-6">
+             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <Input placeholder="Milestone Title" value={paymentTitle} onChange={e => setPaymentTitle(e.target.value)} className="h-12" />
+                <Input placeholder="Amount" type="number" value={paymentAmount} onChange={e => setPaymentAmount(e.target.value)} className="h-12" />
+                <Button onClick={addPayment} className="h-12 rounded-xl bg-secondary text-primary font-black uppercase text-[10px]">Create Entry</Button>
+             </div>
+             <div className="space-y-2">
+                {form.payments?.map((p, i) => (
+                  <div key={i} className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800 flex justify-between items-center">
+                     <div>
+                        <p className="text-xs font-black dark:text-white uppercase">{p.title}</p>
+                        <p className="text-[9px] text-slate-400 font-bold">{format(p.date.toDate(), 'MMM d, yyyy')}</p>
+                     </div>
+                     <div className="text-right">
+                        <p className="text-xs font-black text-primary">${p.amount.toLocaleString()}</p>
+                        <Badge onClick={async () => {
+                           const newPayments = [...form.payments!];
+                           newPayments[i].status = newPayments[i].status === 'Paid' ? 'Pending' : 'Paid';
+                           await updateDoc(doc(db, "students", student.id), { payments: newPayments });
+                           setForm({ ...form, payments: newPayments });
+                        }} className={cn("text-[8px] cursor-pointer", p.status === 'Paid' ? "bg-emerald-500" : "bg-amber-500")}>{p.status}</Badge>
+                     </div>
+                  </div>
+                ))}
+             </div>
+          </TabsContent>
+       </Tabs>
+       <Button onClick={handleUpdate} className="w-full h-14 bg-primary text-white rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-xl shadow-primary/20 mt-4">Synchronize Dossier</Button>
+    </div>
+  );
+}
+
+function StudentDossierContent({ student }: { student: Student }) {
+  const roadmap = [
+    { label: 'Created', icon: PlusCircle },
+    { label: 'Welcome Call', icon: Phone },
+    { label: 'Counselling Done', icon: BookOpen },
+    { label: 'Converted', icon: CheckCircle2 }
+  ];
+
+  const currentIdx = roadmap.findIndex(r => r.label === student.status);
+
+  return (
+    <div className="space-y-10 py-6">
+       <div className="flex flex-col md:flex-row items-center gap-8 bg-slate-50 dark:bg-slate-800 p-8 rounded-[2.5rem] border border-slate-100 dark:border-slate-700">
+          <div className="w-24 h-24 md:w-32 md:h-32 rounded-[2rem] bg-white dark:bg-slate-900 flex items-center justify-center text-3xl font-black text-primary shadow-2xl border-2 border-primary/10">{getInitials(student.name)}</div>
+          <div className="text-center md:text-left space-y-2">
+             <h3 className="text-2xl font-black uppercase dark:text-white leading-none">{student.name}</h3>
+             <p className="text-sm font-medium text-slate-400 uppercase tracking-widest">{student.email}</p>
+             <div className="flex flex-wrap justify-center md:justify-start gap-2 pt-2">
+                <Badge className="bg-primary text-white border-none text-[9px] px-3 font-black uppercase">{student.status}</Badge>
+                <Badge variant="outline" className="text-[9px] px-3 font-black uppercase">{student.country}</Badge>
+                <Badge variant="outline" className="text-[9px] px-3 font-black uppercase text-secondary border-secondary">{student.program}</Badge>
+             </div>
+          </div>
+       </div>
+
+       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div className="space-y-6">
+             <h4 className="text-[10px] font-black uppercase text-slate-400 tracking-widest border-b pb-2">Institutional Pathway</h4>
+             <div className="p-6 rounded-[2rem] bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 space-y-6 shadow-sm">
+                <div className="flex items-center gap-4"><div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl"><School className="text-primary w-5 h-5" /></div><div><p className="text-[9px] font-black uppercase text-slate-400">Target University</p><p className="text-sm font-black dark:text-white">{student.university || 'Not Identified'}</p></div></div>
+                <div className="flex items-center gap-4"><div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl"><BookOpen className="text-primary w-5 h-5" /></div><div><p className="text-[9px] font-black uppercase text-slate-400">Target Programme</p><p className="text-sm font-black dark:text-white">{student.course || 'Not Selected'}</p></div></div>
+                <div className="flex items-center gap-4"><div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl"><UserCheck className="text-primary w-5 h-5" /></div><div><p className="text-[9px] font-black uppercase text-slate-400">Assigned Advisor</p><p className="text-sm font-black dark:text-white">{student.counselorName || 'System Admin'}</p></div></div>
+             </div>
+          </div>
+
+          <div className="space-y-6">
+             <h4 className="text-[10px] font-black uppercase text-slate-400 tracking-widest border-b pb-2">Recruitment Roadmap</h4>
+             <div className="relative flex flex-col gap-6 pl-10 before:absolute before:left-[19px] before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-100 dark:before:bg-slate-800">
+                {roadmap.map((step, idx) => {
+                  const Icon = step.icon;
+                  const isActive = idx <= currentIdx;
+                  return (
+                    <div key={idx} className="relative">
+                       <div className={cn("absolute -left-10 w-10 h-10 rounded-full flex items-center justify-center border-4 border-white dark:border-slate-950 transition-colors z-10", isActive ? "bg-primary text-white" : "bg-slate-100 text-slate-400")}>
+                          <Icon className="w-4 h-4" />
+                       </div>
+                       <div>
+                          <p className={cn("text-xs font-black uppercase", isActive ? "text-slate-900 dark:text-white" : "text-slate-400")}>{step.label}</p>
+                          <p className="text-[10px] text-slate-400 font-medium">{isActive ? 'AUTHORIZED' : 'PENDING'}</p>
+                       </div>
+                    </div>
+                  );
+                })}
+             </div>
+          </div>
+       </div>
+
+       <div className="space-y-6">
+          <h4 className="text-[10px] font-black uppercase text-slate-400 tracking-widest border-b pb-2">Verification Matrix</h4>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+             {Object.entries(student.documentsStatus || {}).map(([key, verified]) => (
+               <div key={key} className={cn("p-4 rounded-2xl border flex flex-col items-center text-center gap-3 transition-all", verified ? "bg-emerald-50 dark:bg-emerald-950/20 border-emerald-100 dark:border-emerald-900/30" : "bg-slate-50 dark:bg-slate-800 border-slate-100 dark:border-slate-700 opacity-60")}>
+                  <div className={cn("w-8 h-8 rounded-lg flex items-center justify-center", verified ? "bg-emerald-500 text-white" : "bg-slate-200 dark:bg-slate-700 text-slate-400")}>
+                    {verified ? <CheckCircle2 className="w-4 h-4" /> : <Clock className="w-4 h-4" />}
+                  </div>
+                  <p className="text-[9px] font-black uppercase leading-tight">{key.replace(/([A-Z])/g, ' $1')}</p>
+               </div>
+             ))}
+          </div>
+       </div>
+    </div>
+  );
+}
+
+function ChatPanel({ student, onClose }: { student: Student, onClose: () => void }) {
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [input, setInput] = useState("");
+  const { profile } = useAuth();
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const q = query(collection(db, "chats", student.id, "messages"), orderBy("createdAt", "asc"), limit(50));
+    const unsubscribe = onSnapshot(q, (snap) => setMessages(snap.docs.map(d => ({ id: d.id, ...d.data() } as ChatMessage))));
+    return () => unsubscribe();
+  }, [student.id]);
+
+  useEffect(() => { scrollRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
+
+  const sendMessage = async () => {
+    if(!input.trim()) return;
+    const text = input;
+    setInput("");
+    await addDoc(collection(db, "chats", student.id, "messages"), {
+      senderId: profile?.uid,
+      senderName: profile?.name,
+      text,
+      createdAt: Timestamp.now()
+    });
+  };
+
+  return (
+    <>
+      <div className="p-4 md:p-6 border-b dark:border-slate-800 flex justify-between items-center bg-primary text-white shrink-0">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center font-black text-xs">{getInitials(student.name)}</div>
+          <div className="overflow-hidden">
+            <p className="text-sm font-black uppercase truncate">{student.name}</p>
+            <p className="text-[10px] font-bold opacity-60 uppercase tracking-widest">Authorized Channel</p>
+          </div>
+        </div>
+        <Button variant="ghost" size="icon" onClick={onClose} className="text-white hover:bg-white/10 rounded-xl"><X className="w-5 h-5" /></Button>
+      </div>
+      
+      <ScrollArea className="flex-1 p-4 md:p-6">
+        <div className="space-y-6">
+          {messages.length === 0 ? (
+            <div className="py-20 text-center space-y-4">
+              <MessageSquare className="w-12 h-12 text-slate-100 dark:text-slate-800 mx-auto" />
+              <p className="text-[10px] font-black uppercase text-slate-300 tracking-[0.3em]">Initialize session via secure node</p>
+            </div>
+          ) : (
+            messages.map((m, idx) => (
+              <div key={m.id || idx} className={cn("flex flex-col max-w-[85%]", m.senderId === profile?.uid ? "ml-auto items-end" : "mr-auto items-start")}>
+                <div className={cn("px-4 py-3 rounded-2xl text-sm font-medium shadow-sm", m.senderId === profile?.uid ? "bg-primary text-white rounded-tr-none" : "bg-slate-100 dark:bg-slate-800 dark:text-white rounded-tl-none")}>{m.text}</div>
+                <div className="flex items-center gap-2 mt-1 px-1">
+                  <span className="text-[8px] font-black uppercase text-slate-400">{m.senderName}</span>
+                  <span className="text-[8px] text-slate-300">|</span>
+                  <span className="text-[8px] text-slate-400">{m.createdAt ? format(m.createdAt.toDate(), 'HH:mm') : 'Sending...'}</span>
+                </div>
+              </div>
+            ))
+          )}
+          <div ref={scrollRef} />
+        </div>
+      </ScrollArea>
+
+      <div className="p-4 md:p-6 border-t dark:border-slate-800 shrink-0">
+        <div className="relative">
+          <Input 
+            value={input} 
+            onChange={e => setInput(e.target.value)} 
+            onKeyDown={e => e.key === 'Enter' && sendMessage()}
+            placeholder="Authorized secure transmission..." 
+            className="h-12 md:h-14 pr-14 rounded-2xl bg-slate-50 dark:bg-slate-950 border-none shadow-inner"
+          />
+          <Button onClick={sendMessage} size="icon" className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 md:h-10 md:w-10 rounded-xl bg-primary text-white shadow-xl shadow-primary/20"><Send className="w-4 h-4 md:w-5 h-5" /></Button>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function MyHubView() {
+  const { profile } = useAuth();
+  const [student, setStudent] = useState<Student | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [input, setInput] = useState("");
+
+  useEffect(() => {
+    if (!profile?.uid) return;
+    const q = query(collection(db, "students"), where("linkedUserId", "==", profile.uid), limit(1));
+    const unsubS = onSnapshot(q, (snap) => {
+      if (!snap.empty) setStudent({ id: snap.docs[0].id, ...snap.docs[0].data() } as Student);
+    });
+    return () => unsubS();
+  }, [profile]);
+
+  useEffect(() => {
+    if (!student?.id) return;
+    const q = query(collection(db, "chats", student.id, "messages"), orderBy("createdAt", "asc"), limit(50));
+    const unsubM = onSnapshot(q, (snap) => setMessages(snap.docs.map(d => ({ id: d.id, ...d.data() } as ChatMessage))));
+    return () => unsubM();
+  }, [student?.id]);
+
+  const sendMessage = async () => {
+    if (!input.trim() || !student?.id) return;
+    const text = input;
+    setInput("");
+    await addDoc(collection(db, "chats", student.id, "messages"), {
+      senderId: profile?.uid,
+      senderName: profile?.name,
+      text,
+      createdAt: Timestamp.now()
+    });
+  };
+
+  if (!student) {
+    return (
+      <div className="h-full flex flex-col items-center justify-center p-8 space-y-6 text-center animate-in fade-in duration-700">
+         <div className="w-24 h-24 bg-slate-50 dark:bg-slate-900 rounded-[2.5rem] flex items-center justify-center"><AlertCircle className="w-10 h-10 text-slate-200 dark:text-slate-800" /></div>
+         <div className="space-y-2">
+            <h3 className="text-xl font-black uppercase tracking-tight dark:text-white">Profile Synchronization Pending</h3>
+            <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest max-w-xs leading-relaxed">Your portal account has not been linked to an active recruitment dossier. Please coordinate with an admissions expert.</p>
+         </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 h-full animate-in slide-in-from-bottom-4 duration-700">
+       <div className="lg:col-span-2 space-y-8 overflow-y-auto pr-2 pb-8 scrollbar-hide">
+          <Card className="rounded-[2.5rem] border-none shadow-xl bg-white dark:bg-slate-900 overflow-hidden">
+             <div className="p-8 md:p-12 bg-primary text-white relative overflow-hidden">
+                <div className="absolute top-0 right-0 p-8 opacity-10"><Award className="w-32 h-32" /></div>
+                <div className="relative z-10 space-y-6">
+                   <div>
+                      <h2 className="text-2xl md:text-4xl font-black uppercase tracking-tight mb-2">Authorized Hub</h2>
+                      <p className="text-[10px] font-black uppercase tracking-[0.3em] opacity-60">Status: {student.status}</p>
+                   </div>
+                   <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                      <div className="space-y-1"><p className="text-[9px] font-black opacity-60 uppercase">Target Country</p><p className="text-sm font-black">{student.country}</p></div>
+                      <div className="space-y-1"><p className="text-[9px] font-black opacity-60 uppercase">Institution</p><p className="text-sm font-black truncate">{student.university || 'Pending'}</p></div>
+                      <div className="space-y-1"><p className="text-[9px] font-black opacity-60 uppercase">Academic Level</p><p className="text-sm font-black">{student.program}</p></div>
+                      <div className="space-y-1"><p className="text-[9px] font-black opacity-60 uppercase">Enrollment</p><p className="text-sm font-black">{student.startMonth} {student.startYear}</p></div>
+                   </div>
+                </div>
+             </div>
+             <CardContent className="p-8 md:p-12 space-y-12">
+                <section className="space-y-6">
+                   <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 border-b pb-2">Academic Roadmap</h4>
+                   <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                      {['Created', 'Counselling Done', 'Converted', 'Travelled'].map((step, i) => {
+                        const isActive = i <= ['Created', 'Counselling Done', 'Converted', 'Travelled'].indexOf(student.status);
+                        return (
+                          <div key={step} className={cn("p-4 rounded-2xl border flex flex-col items-center text-center gap-3 transition-all", isActive ? "bg-primary text-white border-primary shadow-lg scale-105" : "bg-slate-50 dark:bg-slate-800 border-slate-100 dark:border-slate-700 opacity-40")}>
+                             <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center", isActive ? "bg-white/20" : "bg-slate-200 dark:bg-slate-700")}>{isActive ? <CheckCircle2 className="w-5 h-5" /> : <Clock className="w-5 h-5" />}</div>
+                             <p className="text-[9px] font-black uppercase leading-tight">{step}</p>
+                          </div>
+                        );
+                      })}
+                   </div>
+                </section>
+
+                <section className="space-y-6">
+                   <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 border-b pb-2">Dossier Integrity</h4>
+                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                      {Object.entries(student.documentsStatus || {}).map(([key, verified]) => (
+                        <div key={key} className={cn("p-4 rounded-xl border flex flex-col items-center text-center gap-2", verified ? "bg-emerald-50 dark:bg-emerald-950/20 border-emerald-100 dark:border-emerald-900/30" : "bg-slate-50 dark:bg-slate-800 border-slate-100 dark:border-slate-700 opacity-60")}>
+                           <div className={cn("w-6 h-6 rounded-lg flex items-center justify-center", verified ? "bg-emerald-500 text-white" : "bg-slate-200 dark:bg-slate-700")}>{verified ? <CheckCircle2 className="w-3 h-3" /> : <Clock className="w-3 h-3" />}</div>
+                           <p className="text-[8px] font-black uppercase leading-tight truncate w-full">{key.replace(/([A-Z])/g, ' $1')}</p>
+                        </div>
+                      ))}
+                   </div>
+                </section>
+
+                <section className="space-y-6">
+                   <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 border-b pb-2">Financial Milestones</h4>
+                   <div className="space-y-3">
+                      {student.payments?.length ? student.payments.map((p, i) => (
+                        <div key={i} className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800 flex justify-between items-center border border-white/5 shadow-sm">
+                           <div><p className="text-xs font-black uppercase dark:text-white">{p.title}</p><p className="text-[9px] font-bold text-slate-400">{format(p.date.toDate(), 'MMM d, yyyy')}</p></div>
+                           <div className="text-right"><p className="text-sm font-black text-primary mb-1">${p.amount.toLocaleString()}</p><Badge className={cn("text-[8px] border-none uppercase font-black", p.status === 'Paid' ? "bg-emerald-500" : "bg-amber-500")}>{p.status}</Badge></div>
+                        </div>
+                      )) : (
+                        <div className="p-10 text-center text-[10px] font-black uppercase text-slate-400 tracking-widest italic bg-slate-50 dark:bg-slate-800 rounded-2xl">No financial milestones profiled.</div>
+                      )}
+                   </div>
+                </section>
+             </CardContent>
+          </Card>
+       </div>
+
+       <div className="space-y-8 flex flex-col h-full overflow-hidden">
+          <Card className="rounded-[2.5rem] border-none shadow-xl bg-white dark:bg-slate-900 p-8 space-y-6 shrink-0">
+             <div className="flex items-center gap-4">
+                <div className="w-12 h-12 rounded-2xl bg-secondary/10 text-primary flex items-center justify-center font-black shadow-inner"><Phone className="w-6 h-6" /></div>
+                <div><h4 className="text-[10px] font-black uppercase text-slate-400">Admissions Expert</h4><p className="text-sm font-black dark:text-white uppercase truncate">{student.counselorName || 'System Admin'}</p></div>
+             </div>
+             <p className="text-[10px] text-slate-500 font-medium leading-relaxed italic">"Authorized session active. I am monitoring your recruitment pathway to ensure institutional compliance."</p>
+          </Card>
+
+          <Card className="rounded-[2.5rem] border-none shadow-xl bg-white dark:bg-slate-900 flex-1 flex flex-col overflow-hidden">
+             <div className="p-6 border-b dark:border-slate-800 bg-slate-50 dark:bg-slate-800 shrink-0"><h4 className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Authorized Transmission</h4></div>
+             <ScrollArea className="flex-1 p-6">
+                <div className="space-y-4">
+                   {messages.map((m, i) => (
+                     <div key={i} className={cn("max-w-[85%] px-4 py-3 rounded-2xl text-xs font-medium", m.senderId === profile?.uid ? "ml-auto bg-primary text-white rounded-tr-none" : "mr-auto bg-slate-100 dark:bg-slate-800 dark:text-white rounded-tl-none")}>{m.text}</div>
+                   ))}
+                </div>
+             </ScrollArea>
+             <div className="p-6 border-t dark:border-slate-800 shrink-0">
+                <div className="relative">
+                   <Input value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && sendMessage()} placeholder="Send message..." className="h-12 pr-12 rounded-xl bg-slate-50 dark:bg-slate-950 border-none" />
+                   <Button onClick={sendMessage} size="icon" className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 rounded-lg bg-primary text-white"><Send className="w-4 h-4" /></Button>
+                </div>
+             </div>
+          </Card>
+       </div>
+    </div>
+  );
+}
+
+function SettingsView({ handleLogout }: { handleLogout: () => void }) {
+  const { profile, theme, setTheme } = useAuth();
+  const { toast } = useToast();
+  const [editingName, setEditingName] = useState(profile?.name || "");
+  const [editingPhone, setEditingPhone] = useState(profile?.phoneNumber || "");
+
+  const saveProfile = async () => {
+    if (!profile?.uid) return;
+    await updateDoc(doc(db, "users", profile.uid), { name: editingName, phoneNumber: editingPhone });
+    toast({ title: "Profile Configuration Updated" });
+  };
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-12 animate-in fade-in slide-in-from-bottom-8 duration-700">
+       <div className="flex flex-col md:flex-row items-center gap-8 md:gap-12">
+          <div className="relative group">
+             <div className="w-32 h-32 md:w-48 md:h-48 rounded-[3rem] bg-secondary flex items-center justify-center text-primary text-4xl md:text-6xl font-black shadow-2xl border-4 border-white dark:border-slate-800 group-hover:scale-105 transition-transform">{getInitials(profile?.name)}</div>
+             <button className="absolute bottom-2 right-2 w-10 h-10 md:w-12 md:h-12 bg-primary text-white rounded-2xl flex items-center justify-center shadow-xl hover:bg-slate-900 transition-colors"><Edit className="w-5 h-5" /></button>
+          </div>
+          <div className="text-center md:text-left space-y-4">
+             <h2 className="text-3xl md:text-5xl font-black uppercase tracking-tight dark:text-white">{profile?.name}</h2>
+             <div className="flex flex-wrap justify-center md:justify-start gap-3">
+                <Badge className="h-8 px-5 bg-primary text-white border-none uppercase font-black text-[10px] tracking-widest">{profile?.role}</Badge>
+                <Badge variant="outline" className="h-8 px-5 uppercase font-black text-[10px] tracking-widest border-slate-200 dark:border-slate-800 dark:text-white">{profile?.email}</Badge>
+             </div>
+          </div>
+       </div>
+
+       <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12">
+          <Card className="rounded-[2.5rem] border-none shadow-xl bg-white dark:bg-slate-900 p-8 md:p-10 space-y-10">
+             <h4 className="text-[10px] font-black uppercase tracking-widest text-primary border-b pb-4">Personal Configuration</h4>
+             <div className="space-y-6">
+                <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest">Authorized Name</Label><Input className="h-12 rounded-xl bg-slate-50 dark:bg-slate-800 border-none" value={editingName} onChange={e => setEditingName(e.target.value)} /></div>
+                <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest">Contact Signal (Phone)</Label><Input className="h-12 rounded-xl bg-slate-50 dark:bg-slate-800 border-none" value={editingPhone} onChange={e => setEditingPhone(e.target.value)} /></div>
+                <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest">Identity Identifier (Username)</Label><Input disabled className="h-12 rounded-xl bg-slate-100 dark:bg-slate-950 border-none opacity-60" value={profile?.username || ""} /></div>
+                <Button onClick={saveProfile} className="w-full h-14 bg-primary text-white rounded-2xl font-black uppercase tracking-widest text-[10px] shadow-xl shadow-primary/20">Sync Configuration</Button>
+             </div>
+          </Card>
+
+          <Card className="rounded-[2.5rem] border-none shadow-xl bg-white dark:bg-slate-900 p-8 md:p-10 space-y-10">
+             <h4 className="text-[10px] font-black uppercase tracking-widest text-primary border-b pb-4">Terminal Aesthetics</h4>
+             <div className="space-y-8">
+                <div className="grid grid-cols-3 gap-4">
+                   <button onClick={() => setTheme('light')} className={cn("p-4 rounded-2xl border-2 transition-all flex flex-col items-center gap-2", theme === 'light' ? "border-primary bg-primary/5" : "border-slate-100 dark:border-slate-800")}><div className="w-8 h-8 rounded-lg bg-white shadow-sm border"></div><span className="text-[9px] font-black uppercase">Light</span></button>
+                   <button onClick={() => setTheme('dark')} className={cn("p-4 rounded-2xl border-2 transition-all flex flex-col items-center gap-2", theme === 'dark' ? "border-primary bg-primary/5" : "border-slate-100 dark:border-slate-800")}><div className="w-8 h-8 rounded-lg bg-slate-900 shadow-sm"></div><span className="text-[9px] font-black uppercase">Dark</span></button>
+                   <button onClick={() => setTheme('amoled')} className={cn("p-4 rounded-2xl border-2 transition-all flex flex-col items-center gap-2", theme === 'amoled' ? "border-primary bg-primary/5" : "border-slate-100 dark:border-slate-800")}><div className="w-8 h-8 rounded-lg bg-black shadow-sm"></div><span className="text-[9px] font-black uppercase">OLED</span></button>
+                </div>
+                <div className="p-8 rounded-[2rem] bg-slate-950 text-white space-y-4">
+                   <h5 className="text-[10px] font-black uppercase opacity-60">Authorized Session Security</h5>
+                   <p className="text-xs leading-relaxed opacity-60">Your credentials are protected via encrypted secure-socket nodes. Unauthorized terminal access is strictly prohibited.</p>
+                   <Button variant="ghost" onClick={handleLogout} className="w-full h-12 bg-white/10 hover:bg-red-500 hover:text-white text-[10px] font-black uppercase rounded-xl">Terminate Session</Button>
+                </div>
+             </div>
+          </Card>
+       </div>
     </div>
   );
 }
