@@ -265,7 +265,7 @@ export default function DashboardPage() {
       <main className="flex-1 overflow-y-auto scrollbar-hide pb-24 md:pb-8 p-4 md:p-6 bg-[#F8FAFC] dark:bg-slate-950 transition-colors duration-300">
         <div className="max-w-7xl mx-auto w-full">
           {activeTab === "overview" && (isStudent ? <MyHubView /> : <OverviewView />)}
-          {activeTab === "students" && !isAdmin && <StudentsHubView />}
+          {activeTab === "students" && (isAdmin ? <div className="p-12 text-center text-slate-400 italic">Manage students through Counselors Hub.</div> : <StudentsHubView />)}
           {activeTab === "intelligence" && <IntelligenceHubView />}
           {activeTab === "pof" && <POFPage />}
           {activeTab === "counselors" && isAdmin && <CounselorsHubView />}
@@ -460,12 +460,6 @@ function AdminCenterView() {
   const [isPermissionDialogOpen, setIsPermissionDialogOpen] = useState(false);
   const { toast } = useToast();
 
-  const [workbook, setWorkbook] = useState<XLSX.WorkBook | null>(null);
-  const [sheets, setSheets] = useState<string[]>([]);
-  const [selectedSheet, setSelectedSheet] = useState<string>("");
-  const [sheetData, setSheetData] = useState<any[]>([]);
-  const [processing, setProcessing] = useState(false);
-
   const [isSchoolDialogOpen, setIsSchoolDialogOpen] = useState(false);
   const [editingSchool, setEditingSchool] = useState<Partial<PartnerSchool> | null>(null);
 
@@ -496,56 +490,6 @@ function AdminCenterView() {
     return matchesSearch;
   });
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setProcessing(true);
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const data = new Uint8Array(event.target?.result as ArrayBuffer);
-      const wb = XLSX.read(data, { type: 'array' });
-      setWorkbook(wb);
-      setSheets(wb.SheetNames);
-      setSelectedSheet(wb.SheetNames[0]);
-      parseInstitutionalSheet(wb, wb.SheetNames[0]);
-      setProcessing(false);
-    };
-    reader.readAsArrayBuffer(file);
-  };
-
-  const parseInstitutionalSheet = (wb: XLSX.WorkBook, sheetName: string) => {
-    const ws = wb.Sheets[sheetName];
-    const jsonData = XLSX.utils.sheet_to_json(ws, { range: 1 });
-    setSheetData(jsonData);
-  };
-
-  const handleImportInstitutional = async () => {
-    if (!workbook || sheetData.length === 0) return;
-    setProcessing(true);
-    try {
-      const batch = writeBatch(db);
-      for (const sheetName of sheets) {
-        const ws = workbook.Sheets[sheetName];
-        const data = XLSX.utils.sheet_to_json(ws, { range: 1 }) as any[];
-        const programmes: SchoolProgramme[] = data.map(row => ({
-          name: String(row['COURSE'] || 'Unknown Course'),
-          requirement: String(row['ENTRY REQUIREMENT'] || 'N/A'),
-          tuition: String(row['TUITION'] || ''),
-          status: 'Available'
-        })).filter(p => p.name !== 'Unknown Course');
-        if (programmes.length > 0) {
-          const schoolRef = doc(collection(db, "schools"));
-          batch.set(schoolRef, { name: sheetName, country: 'TBD', intakeStatus: 'Open', programmes, lastUpdated: Timestamp.now() });
-        }
-      }
-      await batch.commit();
-      toast({ title: "Institutional Database Synchronized", description: `${sheets.length} schools imported.` });
-      setWorkbook(null);
-    } catch (err: any) {
-      toast({ variant: "destructive", title: "Ingestion Failed", description: err.message });
-    } finally { setProcessing(false); }
-  };
-
   const handleSaveSchool = async () => {
     if (!editingSchool?.name) return;
     try {
@@ -567,6 +511,17 @@ function AdminCenterView() {
     } catch (err: any) { toast({ variant: "destructive", title: "Save Failed", description: err.message }); }
   };
 
+  const handleTerminateUser = async (u: UserProfile) => {
+    if (confirm(`Permanently terminate access for ${u.name || 'this user'}? This action cannot be undone.`)) {
+      try {
+        await deleteDoc(doc(db, "users", u.id));
+        toast({ title: "Access Terminated", description: "The staff profile has been purged from the registry." });
+      } catch (e: any) {
+        toast({ variant: "destructive", title: "Termination Failed", description: e.message });
+      }
+    }
+  };
+
   return (
     <div className="space-y-6 md:space-y-8 animate-in fade-in duration-500">
       <Tabs defaultValue="staff" className="w-full">
@@ -578,18 +533,18 @@ function AdminCenterView() {
         <TabsContent value="staff" className="space-y-8">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
             <button onClick={() => setFilterType('all')} className={cn("p-4 md:p-6 rounded-2xl md:rounded-[2rem] bg-white dark:bg-slate-900 border text-left transition-all", filterType === 'all' ? "border-primary shadow-xl" : "border-slate-100 dark:border-slate-800 hover:shadow-lg")}>
-                <p className="text-[8px] md:text-[10px] font-black uppercase text-slate-400 tracking-widest mb-1">Total</p>
+                <p className="text-[8px] md:text-[10px] font-black uppercase text-slate-400 tracking-widest mb-1">Total Profiles</p>
                 <p className="text-xl md:text-3xl font-black text-slate-900 dark:text-white">{metrics.total}</p>
             </button>
             <button onClick={() => setFilterType('online')} className={cn("p-4 md:p-6 rounded-2xl md:rounded-[2rem] bg-white dark:bg-slate-900 border text-left transition-all", filterType === 'online' ? "border-emerald-500 shadow-xl" : "border-slate-100 dark:border-slate-800 hover:shadow-lg")}>
-                <p className="text-[8px] md:text-[10px] font-black uppercase text-emerald-500 tracking-widest mb-1">Active</p>
+                <p className="text-[8px] md:text-[10px] font-black uppercase text-emerald-500 tracking-widest mb-1">Active Portals</p>
                 <div className="flex items-center gap-2">
                   <p className="text-xl md:text-3xl font-black text-slate-900 dark:text-white">{metrics.online}</p>
                   <div className="w-1.5 h-1.5 md:w-2 md:h-2 rounded-full bg-emerald-500 animate-pulse"></div>
                 </div>
             </button>
             <button onClick={() => setFilterType('counselor')} className={cn("p-4 md:p-6 rounded-2xl md:rounded-[2rem] bg-white dark:bg-slate-900 border text-left transition-all", filterType === 'counselor' ? "border-blue-500 shadow-xl" : "border-slate-100 dark:border-slate-800 hover:shadow-lg")}>
-                <p className="text-[8px] md:text-[10px] font-black uppercase text-blue-500 tracking-widest mb-1">Counselors</p>
+                <p className="text-[8px] md:text-[10px] font-black uppercase text-blue-500 tracking-widest mb-1">Advisors</p>
                 <p className="text-xl md:text-3xl font-black text-slate-900 dark:text-white">{metrics.counselors}</p>
             </button>
             <button onClick={() => setFilterType('student')} className={cn("p-4 md:p-6 rounded-2xl md:rounded-[2rem] bg-white dark:bg-slate-900 border text-left transition-all", filterType === 'student' ? "border-amber-500 shadow-xl" : "border-slate-100 dark:border-slate-800 hover:shadow-lg")}>
@@ -652,7 +607,7 @@ function AdminCenterView() {
                             </TableCell>
                             <TableCell className="px-6 md:px-8 py-4 md:py-6 text-right space-x-1 md:space-x-2">
                               <Button variant="ghost" size="icon" onClick={() => { setEditingUser(u); setIsPermissionDialogOpen(true); }} className="text-slate-400 hover:text-primary rounded-xl transition-colors h-8 w-8"><ShieldCheck className="w-3.5 h-3.5" /></Button>
-                              <Button variant="ghost" size="icon" onClick={async () => { if(confirm("Terminate profile?")) { await deleteDoc(doc(db, "users", u.id)); toast({ title: "Authorized Portal Terminated" }); } }} className="text-slate-400 hover:text-red-500 rounded-xl transition-colors h-8 w-8"><Trash2 className="w-3.5 h-3.5" /></Button>
+                              <Button variant="ghost" size="icon" onClick={() => handleTerminateUser(u)} className="text-slate-400 hover:text-red-500 rounded-xl transition-colors h-8 w-8"><Trash2 className="w-3.5 h-3.5" /></Button>
                             </TableCell>
                         </TableRow>
                       );
@@ -664,48 +619,6 @@ function AdminCenterView() {
         </TabsContent>
 
         <TabsContent value="institutional" className="space-y-12">
-          <section className="bg-white dark:bg-slate-900 p-6 md:p-10 rounded-[1.5rem] md:rounded-[3rem] border border-slate-100 dark:border-slate-800 shadow-xl relative overflow-hidden">
-            <div className="relative z-10 space-y-6">
-              <div className="flex items-center gap-4">
-                 <div className="p-3 bg-primary rounded-2xl shadow-lg shadow-primary/20"><FileSpreadsheet className="w-6 h-6 md:w-8 md:h-8 text-white" /></div>
-                 <div>
-                    <h2 className="text-xl md:text-2xl font-black text-slate-900 dark:text-white uppercase tracking-tight">Institutional Scanner</h2>
-                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest italic">Recursive scan for bulk data ingestion</p>
-                 </div>
-              </div>
-              <div className="p-8 md:p-12 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-[1.5rem] md:rounded-[2.5rem] bg-slate-50/50 dark:bg-slate-950/50 flex flex-col items-center justify-center text-center space-y-4 transition-all hover:border-primary/50 group relative">
-                 <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-white dark:bg-slate-900 shadow-xl flex items-center justify-center text-slate-400 group-hover:scale-110 transition-transform"><Upload className="w-8 h-8 md:w-10 md:h-10" /></div>
-                 <div className="space-y-1">
-                    <p className="text-sm font-black text-slate-900 dark:text-white">Inject Academic Workbook</p>
-                    <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest italic">Scanning: Row 1 void | Row 2 Titles</p>
-                 </div>
-                 <input type="file" accept=".xlsx, .xls, .csv" onChange={handleFileUpload} className="absolute inset-0 opacity-0 cursor-pointer" />
-              </div>
-            </div>
-          </section>
-
-          {workbook && (
-            <Card className="rounded-[1.5rem] md:rounded-[3rem] border-none shadow-2xl bg-white dark:bg-slate-900 overflow-hidden animate-in slide-in-from-bottom-8">
-               <CardHeader className="p-6 md:p-10 border-b border-slate-50 dark:border-slate-800 flex flex-col md:flex-row items-center justify-between gap-4">
-                  <div className="text-center md:text-left">
-                     <CardTitle className="text-xl font-black uppercase dark:text-white">Scan Preview</CardTitle>
-                     <CardDescription className="text-[10px] font-bold uppercase text-slate-400">{sheets.length} schools detected</CardDescription>
-                  </div>
-                  <Select value={selectedSheet} onValueChange={(v) => { setSelectedSheet(v); parseInstitutionalSheet(workbook, v); }}>
-                     <SelectTrigger className="w-full md:w-64 h-12 rounded-xl dark:bg-slate-950 dark:border-slate-800"><SelectValue /></SelectTrigger>
-                     <SelectContent className="dark:bg-slate-900 dark:border-slate-800">{sheets.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
-                  </Select>
-               </CardHeader>
-               <CardContent className="p-0 md:p-10"><div className="overflow-x-auto"><Table><TableHeader className="bg-slate-50 dark:bg-slate-800"><TableRow><TableHead className="text-[10px] font-black uppercase">Programme</TableHead><TableHead className="text-[10px] font-black uppercase">Requirement</TableHead><TableHead className="text-[10px] font-black uppercase">Tuition Fee</TableHead></TableRow></TableHeader><TableBody>{sheetData.slice(0, 5).map((row, i) => (<TableRow key={i}><TableCell className="text-xs font-bold text-slate-800 dark:text-slate-200">{String(row['COURSE'] || '')}</TableCell><TableCell className="text-[10px] font-medium text-slate-500">{String(row['ENTRY REQUIREMENT'] || '')}</TableCell><TableCell className="text-xs font-black text-primary">{String(row['TUITION'] || '')}</TableCell></TableRow>))}</TableBody></Table></div></CardContent>
-               <CardFooter className="p-6 md:p-10 bg-slate-50/50 dark:bg-slate-800/50 flex flex-col md:flex-row justify-end gap-4">
-                  <Button variant="ghost" onClick={() => setWorkbook(null)} className="dark:text-white">Discard</Button>
-                  <Button onClick={handleImportInstitutional} disabled={processing} className="h-14 px-10 rounded-2xl bg-primary text-white font-black uppercase tracking-widest text-[10px] shadow-xl shadow-primary/20">
-                     {processing ? <Loader2 className="w-5 h-5 animate-spin" /> : <Database className="w-5 h-5 mr-2" />} Deploy Intelligence
-                  </Button>
-               </CardFooter>
-            </Card>
-          )}
-
           <div className="flex justify-between items-center px-4">
             <h3 className="text-xl font-black uppercase text-slate-900 dark:text-white">Authorized Registry</h3>
             <Button onClick={() => { setEditingSchool({ name: "", country: "", intakeStatus: "Open", programmes: [] }); setIsSchoolDialogOpen(true); }} className="h-10 px-6 rounded-xl bg-primary text-white font-black uppercase text-[9px] tracking-widest">Profile New Institution</Button>
@@ -1037,3 +950,4 @@ function ChatPanel({ student, onClose }: { student: Student, onClose: () => void
     <div className="flex flex-col h-full bg-slate-50 dark:bg-slate-950"><div className="p-6 bg-white dark:bg-slate-900 border-b dark:border-slate-800 flex justify-between items-center"><div className="flex items-center gap-3"><div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-black text-xs shrink-0">{getInitials(student.name)}</div><div className="overflow-hidden"><p className="text-sm font-black uppercase leading-none mb-1 dark:text-white truncate">{student.name}</p><p className="text-[9px] font-black text-slate-400 uppercase">Authorized Secure Line</p></div></div><Button variant="ghost" size="icon" onClick={onClose}><X className="w-5 h-5" /></Button></div><ScrollArea className="flex-1 p-6"><div className="space-y-4">{messages.map(m => (<div key={m.id} className={cn("max-w-[85%] p-4 rounded-2xl text-xs font-medium leading-relaxed", m.senderId === profile?.uid ? "ml-auto bg-primary text-white rounded-tr-none" : "bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-tl-none")}>{m.text}</div>))}<div ref={scrollRef}></div></div></ScrollArea><form onSubmit={handleSend} className="p-6 bg-white dark:bg-slate-900 border-t dark:border-slate-800 flex gap-4"><Input value={newMessage} onChange={e => setNewMessage(e.target.value)} placeholder="Type a response..." className="h-12 rounded-xl bg-slate-50 dark:bg-slate-950 border-none px-6 dark:text-white flex-1" /><Button type="submit" size="icon" className="h-12 w-12 rounded-xl bg-primary text-white shrink-0 shadow-lg shadow-primary/20"><Send className="w-5 h-5" /></Button></form></div>
   );
 }
+
