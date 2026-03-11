@@ -64,7 +64,6 @@ export interface StudentDocument {
 }
 
 export interface InteractionLog {
-  id: string;
   type: 'Call' | 'Email' | 'Meeting' | 'Note';
   content: string;
   staffName: string;
@@ -72,7 +71,6 @@ export interface InteractionLog {
 }
 
 export interface PaymentMilestone {
-  id: string;
   title: string;
   amount: number;
   status: 'Paid' | 'Pending';

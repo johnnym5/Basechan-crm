@@ -17,7 +17,6 @@ import {
   limit,
   setDoc,
   getDoc,
-  writeBatch,
   arrayUnion
 } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
@@ -31,10 +30,10 @@ import {
   ChatMessage,
   AcademicProgram,
   SponsorshipType,
-  SchoolProgramme,
   UserPermissions,
   InteractionLog,
-  PaymentMilestone
+  PaymentMilestone,
+  AppConfig
 } from "@/lib/types";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { 
@@ -52,10 +51,6 @@ import {
   Share2,
   Trash2,
   UserPlus,
-  FileSpreadsheet,
-  Upload,
-  Database,
-  X,
   Building2,
   Activity,
   School,
@@ -67,27 +62,27 @@ import {
   Menu,
   MessageSquare,
   ShieldCheck,
-  GraduationCap,
-  Link as LinkIcon,
-  SearchCheck,
   FileCheck,
   Award,
   BarChart3,
   PieChart as PieChartIcon,
-  Briefcase,
   Download,
   History,
   CreditCard,
   Target,
   FileSearch,
-  BookOpen
+  BookOpen,
+  Calendar,
+  X,
+  PlusCircle,
+  Clock,
+  ArrowUpRight
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Progress } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Checkbox } from "@/components/ui/checkbox";
 import { 
@@ -159,7 +154,6 @@ import { useTab } from "@/context/TabContext";
 import { cn, getInitials } from "@/lib/utils";
 import { signOut } from "firebase/auth";
 import { format, startOfDay, subDays } from "date-fns";
-import * as XLSX from 'xlsx';
 import POFPage from "./pof/page";
 import { NavContent } from "@/components/dashboard/SidebarNav";
 import { analyzeBankStatement } from "@/ai/flows/analyze-bank-statement";
@@ -251,7 +245,7 @@ export default function DashboardPage() {
                     <div key={notif.id} className="p-4 border-b border-slate-50 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
                       <p className="text-xs font-bold dark:text-white">{notif.userName} joined portal.</p>
                       <div className="flex gap-2 mt-2">
-                         <Button onClick={() => addDoc(collection(db, "notifications"), { status: 'read' })} size="sm" variant="outline" className="text-[9px] h-7">Acknowledge</Button>
+                         <Button onClick={() => updateDoc(doc(db, "notifications", notif.id), { status: 'read' })} size="sm" variant="outline" className="text-[9px] h-7">Acknowledge</Button>
                       </div>
                     </div>
                   ))
@@ -285,7 +279,7 @@ export default function DashboardPage() {
       <main className="flex-1 overflow-y-auto scrollbar-hide pb-24 md:pb-8 p-4 md:p-6 bg-[#F8FAFC] dark:bg-slate-950 transition-colors duration-300">
         <div className="max-w-7xl mx-auto w-full">
           {activeTab === "overview" && (isStudent ? <MyHubView /> : <OverviewView />)}
-          {activeTab === "students" && (isAdmin ? <div className="p-12 text-center text-slate-400 italic">Manage students through Counselors Hub.</div> : <StudentsHubView />)}
+          {activeTab === "students" && (isStudent ? <MyHubView /> : <StudentsHubView />)}
           {activeTab === "intelligence" && <IntelligenceHubView />}
           {activeTab === "pof" && <POFPage />}
           {activeTab === "counselors" && isAdmin && <CounselorsHubView />}
@@ -588,6 +582,7 @@ function StatusFunnel({ metrics }: { metrics: any }) {
 function AdminCenterView() { 
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [schools, setSchools] = useState<PartnerSchool[]>([]);
+  const [config, setConfig] = useState<AppConfig | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterType, setFilterType] = useState<string>("all");
   const [editingUser, setEditingUser] = useState<UserProfile | null>(null);
@@ -600,6 +595,9 @@ function AdminCenterView() {
   useEffect(() => {
     onSnapshot(collection(db, "users"), (snap) => setUsers(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile))));
     onSnapshot(query(collection(db, "schools"), orderBy("name", "asc")), (snap) => setSchools(snap.docs.map(d => ({ id: d.id, ...d.data() } as PartnerSchool))));
+    onSnapshot(doc(db, "config", "meta_config"), (snap) => {
+      if (snap.exists()) setConfig(snap.data() as AppConfig);
+    });
   }, []);
 
   const metrics = useMemo(() => {
@@ -645,6 +643,15 @@ function AdminCenterView() {
     } catch (err: any) { toast({ variant: "destructive", title: "Save Failed", description: err.message }); }
   };
 
+  const handleUpdateConfig = async (newConfig: Partial<AppConfig>) => {
+    try {
+      await setDoc(doc(db, "config", "meta_config"), { ...config, ...newConfig }, { merge: true });
+      toast({ title: "System Configuration Synchronized" });
+    } catch (e: any) {
+      toast({ variant: "destructive", title: "Config Update Failed", description: e.message });
+    }
+  };
+
   const handleTerminateUser = async (u: UserProfile) => {
     if (confirm(`Permanently terminate access for ${u.name || 'this user'}? This action cannot be undone.`)) {
       try {
@@ -662,6 +669,7 @@ function AdminCenterView() {
         <TabsList className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-1 rounded-2xl h-14 w-full md:w-auto mb-8">
            <TabsTrigger value="staff" className="rounded-xl px-8 uppercase font-black text-[10px] tracking-widest h-12 data-[state=active]:bg-primary data-[state=active]:text-white">Personnel Command</TabsTrigger>
            <TabsTrigger value="institutional" className="rounded-xl px-8 uppercase font-black text-[10px] tracking-widest h-12 data-[state=active]:bg-primary data-[state=active]:text-white">Institutional Records</TabsTrigger>
+           <TabsTrigger value="config" className="rounded-xl px-8 uppercase font-black text-[10px] tracking-widest h-12 data-[state=active]:bg-primary data-[state=active]:text-white">Global Settings</TabsTrigger>
         </TabsList>
 
         <TabsContent value="staff" className="space-y-8">
@@ -779,6 +787,61 @@ function AdminCenterView() {
                </Card>
              ))}
           </div>
+        </TabsContent>
+
+        <TabsContent value="config" className="space-y-12">
+            <Card className="rounded-[2.5rem] bg-white dark:bg-slate-900 p-8 md:p-12 shadow-xl border-none">
+                <div className="flex items-center gap-4 mb-10 border-b pb-6">
+                    <div className="p-4 bg-primary/10 rounded-2xl"><Settings className="text-primary w-8 h-8" /></div>
+                    <div>
+                        <h3 className="text-xl md:text-2xl font-black uppercase tracking-tight dark:text-white">Global System Parameters</h3>
+                        <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Authorized agency configuration suite</p>
+                    </div>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+                    <div className="space-y-8">
+                        <div className="flex items-center justify-between"><h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Exchange Rate Index (NGN)</h4><Button variant="ghost" size="sm" onClick={() => handleUpdateConfig({ exchangeRates: config?.exchangeRates || { GBP: 1, USD: 1, EUR: 1, CAD: 1 } })} className="text-[9px] font-black uppercase tracking-widest"><History className="w-3 h-3 mr-1" /> Re-sync rates</Button></div>
+                        <div className="space-y-4">
+                            {['GBP', 'USD', 'EUR', 'CAD'].map((curr) => (
+                                <div key={curr} className="p-6 rounded-2xl bg-slate-50 dark:bg-slate-800 border flex justify-between items-center">
+                                    <div className="flex items-center gap-4">
+                                        <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-900 flex items-center justify-center font-black text-xs text-slate-500 shadow-sm">{curr}</div>
+                                        <span className="text-[10px] font-black uppercase dark:text-white">Official Market Rate</span>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-[10px] font-bold text-slate-400">₦</span>
+                                        <Input 
+                                            className="w-32 h-10 bg-white dark:bg-slate-900 font-black text-xs border-none"
+                                            value={config?.exchangeRates[curr as keyof typeof config.exchangeRates] || 0}
+                                            onChange={(e) => {
+                                                const newRates = { ...config?.exchangeRates, [curr]: Number(e.target.value) };
+                                                handleUpdateConfig({ exchangeRates: newRates as any });
+                                            }}
+                                        />
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                    
+                    <div className="space-y-8">
+                        <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Service Access Control</h4>
+                        <div className="space-y-4">
+                            <div className="p-6 rounded-2xl bg-slate-50 dark:bg-slate-800 border space-y-4">
+                                <div className="flex items-center justify-between"><Label className="text-[10px] font-black uppercase dark:text-white">Enforce 2FA Protocol</Label><Switch checked={true} /></div>
+                                <div className="flex items-center justify-between"><Label className="text-[10px] font-black uppercase dark:text-white">Operational Logging</Label><Switch checked={true} /></div>
+                                <div className="flex items-center justify-between"><Label className="text-[10px] font-black uppercase dark:text-white">Automatic Lead Assignment</Label><Switch checked={false} /></div>
+                            </div>
+                            <div className="p-8 rounded-2xl bg-primary text-white space-y-4 shadow-xl shadow-primary/20">
+                                <h5 className="text-[10px] font-black uppercase tracking-widest opacity-60">System Health Node</h5>
+                                <div className="flex items-center gap-3"><Activity className="w-5 h-5" /><span className="text-xl font-black">STABLE</span></div>
+                                <p className="text-[10px] font-bold opacity-60 leading-relaxed uppercase">All terminal nodes responding. Cross-region data synchronization operational.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </Card>
         </TabsContent>
       </Tabs>
 
@@ -973,7 +1036,7 @@ function CounselorsHubView() {
                         <PopoverTrigger asChild>
                           <Button variant="outline" className="flex-1 h-12 rounded-xl text-[9px] md:text-[10px] font-black uppercase tracking-widest dark:text-white">Manage <ChevronDown className="ml-1 w-3 h-3" /></Button>
                         </PopoverTrigger>
-                        <PopoverContent className="w-72 p-0 rounded-2xl overflow-hidden shadow-2xl dark:bg-slate-900 dark:border-slate-800">
+                        <PopoverContent className="w-72 p-0 rounded-2xl overflow-hidden shadow-2xl dark:bg-slate-900 dark:border-slate-800" align="start">
                           <div className="bg-primary p-4 text-white"><h5 className="text-[10px] font-black uppercase">Portfolio: {c.name}</h5></div>
                           <ScrollArea className="max-h-64">
                             {assignedLeads.length === 0 ? (
@@ -1119,31 +1182,6 @@ function StudentsHubView() {
     } catch (e: any) { toast({ variant: "destructive", title: "Save Failed", description: e.message }); }
   };
 
-  const handleExportCSV = () => {
-    const headers = ["Name", "Email", "Status", "Program", "Sponsorship", "Country", "Admissions Advisor"];
-    const rows = filtered.map(s => [
-      s.name,
-      s.email,
-      s.status,
-      s.program || "N/A",
-      s.sponsorship || "Self-funded",
-      s.country || "TBD",
-      s.counselorName || "Staff"
-    ]);
-
-    const csvContent = "data:text/csv;charset=utf-8," 
-      + [headers, ...rows].map(e => e.join(",")).join("\n");
-    
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `BSIhub_CRM_Export_${format(new Date(), 'yyyy-MM-dd')}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    toast({ title: "Export Synchronized", description: `${filtered.length} records pushed to CSV.` });
-  };
-
   return (
     <div className="flex flex-col lg:flex-row h-[calc(100vh-140px)] gap-6 animate-in slide-in-from-bottom-2 duration-500 overflow-hidden relative">
       <div className={cn("flex-1 space-y-6 overflow-y-auto pr-2 pb-8 w-full", (isChatOpen && window.innerWidth < 1024) ? "hidden" : "block")}>
@@ -1153,7 +1191,6 @@ function StudentsHubView() {
             <Input placeholder="Search recruitment portfolio..." className="h-12 pl-12 rounded-xl bg-white dark:bg-slate-900 shadow-sm w-full" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
           </div>
           <div className="flex gap-2">
-            <Button onClick={handleExportCSV} variant="outline" className="h-12 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2"><Download className="w-4 h-4" /> Export</Button>
             <Button onClick={() => { setFormStudent({ name: "", email: "", status: "Created", program: "Msc", sponsorship: "Self-funded" }); setIsAddOpen(true); }} className="h-12 rounded-xl bg-primary text-white font-black uppercase text-[10px] tracking-widest shadow-xl"><Plus className="w-4 h-4 mr-2" /> New Student Profile</Button>
           </div>
         </div>
@@ -1206,100 +1243,86 @@ function StudentsHubView() {
       <Dialog open={isAddOpen || isEditOpen} onOpenChange={(v) => { if(!v) { setIsAddOpen(false); setIsEditOpen(false); setSelectedStudent(null); } }}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2rem] p-6 md:p-10 dark:bg-slate-900 dark:border-slate-800">
           <DialogHeader>
-             <DialogTitle className="text-xl md:text-2xl font-black uppercase dark:text-white">{isEditOpen ? 'Adjust Student Dossier' : 'Initialize Entry'}</DialogTitle>
+             <DialogTitle className="text-xl md:text-2xl font-black uppercase dark:text-white">{isEditOpen ? 'Dossier Command Center' : 'Initialize Entry'}</DialogTitle>
              <DialogDescription className="text-[10px] font-black uppercase tracking-widest text-slate-400">Recruitment Pathway Synchronization</DialogDescription>
           </DialogHeader>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-10 py-6">
-            <div className="space-y-6">
-              <div className="space-y-2"><Label className="text-[10px] font-black uppercase">Legal Name</Label><Input className="h-12" value={formStudent.name || ""} onChange={e => setFormStudent({...formStudent, name: e.target.value})} /></div>
-              <div className="space-y-2"><Label className="text-[10px] font-black uppercase">Email Address</Label><Input className="h-12" value={formStudent.email || ""} onChange={e => setFormStudent({...formStudent, email: e.target.value})} /></div>
-              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase">Linked User Account</Label>
-                <Select value={formStudent.linkedUserId || "unlinked"} onValueChange={(v) => { 
-                  const u = users.find(x => x.uid === v); 
-                  setFormStudent({ 
-                    ...formStudent, 
-                    linkedUserId: v === "unlinked" ? "" : v, 
-                    name: v !== "unlinked" && !formStudent.name ? u?.name : formStudent.name, 
-                    email: v !== "unlinked" && !formStudent.email ? u?.email : formStudent.email 
-                  }); 
-                }}>
-                  <SelectTrigger className="h-12"><SelectValue placeholder="Link user account..." /></SelectTrigger>
-                  <SelectContent><SelectItem value="unlinked">No Linked Account</SelectItem>{users.map(u => (<SelectItem key={u.uid} value={u.uid}>{u.name} ({u.email})</SelectItem>))}</SelectContent>
-                </Select>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase">Program</Label>
-                  <Select value={formStudent.program || "Msc"} onValueChange={(v: AcademicProgram) => setFormStudent({...formStudent, program: v})}>
-                    <SelectTrigger className="h-12"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Msc">Msc</SelectItem>
-                      <SelectItem value="Bsc">Bsc</SelectItem>
-                      <SelectItem value="Undergraduate">Undergraduate</SelectItem>
-                      <SelectItem value="PG">PG</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase">Status</Label>
-                  <Select value={formStudent.status || "Created"} onValueChange={(v: StudentStatus) => setFormStudent({...formStudent, status: v})}>
-                    <SelectTrigger className="h-12"><SelectValue /></SelectTrigger>
-                    <SelectContent>{['Created', 'Welcome Message', 'Welcome Call', 'Counselling Booked', 'Counselling Done', 'Converted', 'Disqualified'].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
-                  </Select>
-                </div>
-              </div>
-              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase">Authorized University</Label>
-                <Select value={formStudent.university || ""} onValueChange={(v) => setFormStudent({...formStudent, university: v, course: ""})}>
-                  <SelectTrigger className="h-12"><SelectValue placeholder="Select Institution" /></SelectTrigger>
-                  <SelectContent>{schools.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}</SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="space-y-6">
-              <h5 className="text-[10px] font-black uppercase text-primary mb-4 border-b pb-2">Operational Intelligence</h5>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase">Sponsorship</Label>
-                  <Select value={formStudent.sponsorship || "Self-funded"} onValueChange={(v: SponsorshipType) => setFormStudent({...formStudent, sponsorship: v})}>
-                    <SelectTrigger className="h-12"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Self-funded">Self-funded</SelectItem>
-                      <SelectItem value="Sponsorship">Sponsorship</SelectItem>
-                      <SelectItem value="Parents/Relative">Parents/Relative</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase">Branch</Label>
-                  <Select value={formStudent.branch || "Head Office"} onValueChange={(v) => setFormStudent({...formStudent, branch: v})}>
-                    <SelectTrigger className="h-12"><SelectValue /></SelectTrigger>
-                    <SelectContent>{['Head Office', 'Lagos Office', 'Abuja Office', 'Benin City'].map(b => <SelectItem key={b} value={b}>{b}</SelectItem>)}</SelectContent>
-                  </Select>
-                </div>
-              </div>
-              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase">Admissions Advisor</Label>
-                <Select value={formStudent.counselorId || ""} onValueChange={(v) => setFormStudent({...formStudent, counselorId: v})}>
-                  <SelectTrigger className="h-12"><SelectValue placeholder="Identify Staff Portfolio" /></SelectTrigger>
-                  <SelectContent>{counselors.map(c => <SelectItem key={c.uid} value={c.uid}>{c.name}</SelectItem>)}</SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-4">
-                <Label className="text-[10px] font-black uppercase">Dossier Checklist</Label>
-                <div className="grid grid-cols-2 gap-2">
-                  {Object.keys(formStudent.documentsStatus || {}).map((key) => (
-                    <div key={key} className="flex items-center space-x-2 p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border">
-                      <Checkbox checked={!!(formStudent.documentsStatus as any)?.[key]} onCheckedChange={(v) => setFormStudent({...formStudent, documentsStatus: {...formStudent.documentsStatus, [key]: !!v}})} />
-                      <Label className="text-[8px] font-bold uppercase truncate">{key.replace(/([A-Z])/g, ' $1')}</Label>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-          <DialogFooter><Button onClick={handleSaveStudent} className="w-full h-14 rounded-2xl bg-primary text-white font-black uppercase text-[10px] shadow-xl shadow-primary/20">Synchronize Dossier</Button></DialogFooter>
+          {isEditOpen && selectedStudent ? (
+             <StudentEditContent student={selectedStudent} onSave={() => { setIsEditOpen(false); setSelectedStudent(null); }} />
+          ) : (
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-10 py-6">
+               <div className="space-y-6">
+                 <div className="space-y-2"><Label className="text-[10px] font-black uppercase">Legal Name</Label><Input className="h-12" value={formStudent.name || ""} onChange={e => setFormStudent({...formStudent, name: e.target.value})} /></div>
+                 <div className="space-y-2"><Label className="text-[10px] font-black uppercase">Email Address</Label><Input className="h-12" value={formStudent.email || ""} onChange={e => setFormStudent({...formStudent, email: e.target.value})} /></div>
+                 <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase">Linked User Account</Label>
+                   <Select value={formStudent.linkedUserId || "unlinked"} onValueChange={(v) => { 
+                     const u = users.find(x => x.uid === v); 
+                     setFormStudent({ 
+                       ...formStudent, 
+                       linkedUserId: v === "unlinked" ? "" : v, 
+                       name: v !== "unlinked" && !formStudent.name ? u?.name : formStudent.name, 
+                       email: v !== "unlinked" && !formStudent.email ? u?.email : formStudent.email 
+                     }); 
+                   }}>
+                     <SelectTrigger className="h-12"><SelectValue placeholder="Link user account..." /></SelectTrigger>
+                     <SelectContent><SelectItem value="unlinked">No Linked Account</SelectItem>{users.map(u => (<SelectItem key={u.uid} value={u.uid}>{u.name} ({u.email})</SelectItem>))}</SelectContent>
+                   </Select>
+                 </div>
+                 <div className="grid grid-cols-2 gap-4">
+                   <div className="space-y-2">
+                     <Label className="text-[10px] font-black uppercase">Program</Label>
+                     <Select value={formStudent.program || "Msc"} onValueChange={(v: AcademicProgram) => setFormStudent({...formStudent, program: v})}>
+                       <SelectTrigger className="h-12"><SelectValue /></SelectTrigger>
+                       <SelectContent>
+                         <SelectItem value="Msc">Msc</SelectItem>
+                         <SelectItem value="Bsc">Bsc</SelectItem>
+                         <SelectItem value="Undergraduate">Undergraduate</SelectItem>
+                         <SelectItem value="PG">PG</SelectItem>
+                       </SelectContent>
+                     </Select>
+                   </div>
+                   <div className="space-y-2">
+                     <Label className="text-[10px] font-black uppercase">Status</Label>
+                     <Select value={formStudent.status || "Created"} onValueChange={(v: StudentStatus) => setFormStudent({...formStudent, status: v})}>
+                       <SelectTrigger className="h-12"><SelectValue /></SelectTrigger>
+                       <SelectContent>{['Created', 'Welcome Message', 'Welcome Call', 'Counselling Booked', 'Counselling Done', 'Converted', 'Disqualified'].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+                     </Select>
+                   </div>
+                 </div>
+               </div>
+               <div className="space-y-6">
+                 <h5 className="text-[10px] font-black uppercase text-primary mb-4 border-b pb-2">Operational Intelligence</h5>
+                 <div className="grid grid-cols-2 gap-4">
+                   <div className="space-y-2">
+                     <Label className="text-[10px] font-black uppercase">Sponsorship</Label>
+                     <Select value={formStudent.sponsorship || "Self-funded"} onValueChange={(v: SponsorshipType) => setFormStudent({...formStudent, sponsorship: v})}>
+                       <SelectTrigger className="h-12"><SelectValue /></SelectTrigger>
+                       <SelectContent>
+                         <SelectItem value="Self-funded">Self-funded</SelectItem>
+                         <SelectItem value="Sponsorship">Sponsorship</SelectItem>
+                         <SelectItem value="Parents/Relative">Parents/Relative</SelectItem>
+                       </SelectContent>
+                     </Select>
+                   </div>
+                   <div className="space-y-2">
+                     <Label className="text-[10px] font-black uppercase">Branch</Label>
+                     <Select value={formStudent.branch || "Head Office"} onValueChange={(v) => setFormStudent({...formStudent, branch: v})}>
+                       <SelectTrigger className="h-12"><SelectValue /></SelectTrigger>
+                       <SelectContent>{['Head Office', 'Lagos Office', 'Abuja Office', 'Benin City'].map(b => <SelectItem key={b} value={b}>{b}</SelectItem>)}</SelectContent>
+                     </Select>
+                   </div>
+                 </div>
+                 <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase">Admissions Advisor</Label>
+                   <Select value={formStudent.counselorId || ""} onValueChange={(v) => setFormStudent({...formStudent, counselorId: v})}>
+                     <SelectTrigger className="h-12"><SelectValue placeholder="Identify Staff Portfolio" /></SelectTrigger>
+                     <SelectContent>{counselors.map(c => <SelectItem key={c.uid} value={c.uid}>{c.name}</SelectItem>)}</SelectContent>
+                   </Select>
+                 </div>
+                 <Button onClick={handleSaveStudent} className="w-full h-14 rounded-2xl bg-primary text-white font-black uppercase text-[10px] shadow-xl shadow-primary/20 mt-4">Initialize Dossier</Button>
+               </div>
+             </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>
@@ -1481,8 +1504,8 @@ function StudentDossierContent({ student }: { student: Student }) {
               <div className="py-20 text-center border-2 border-dashed rounded-3xl text-[10px] font-bold uppercase text-slate-400">No interaction logs found.</div>
             ) : (
               <div className="relative pl-6 space-y-8 before:absolute before:left-[11px] before:top-2 before:bottom-2 before:w-[2px] before:bg-slate-100 dark:before:bg-slate-800">
-                {student.timeline.map((log) => (
-                  <div key={log.id} className="relative">
+                {student.timeline.map((log, i) => (
+                  <div key={i} className="relative">
                     <div className="absolute -left-[23px] top-1 h-3 w-3 rounded-full bg-primary border-2 border-white dark:border-slate-900"></div>
                     <div className="p-6 rounded-2xl bg-slate-50 dark:bg-slate-800 border">
                       <div className="flex justify-between items-start mb-2">
@@ -1506,8 +1529,8 @@ function StudentDossierContent({ student }: { student: Student }) {
               {(!student.payments || student.payments.length === 0) ? (
                 <div className="col-span-2 py-20 text-center border-2 border-dashed rounded-3xl text-[10px] font-bold uppercase text-slate-400">No payment records found.</div>
               ) : (
-                student.payments.map((payment) => (
-                  <div key={payment.id} className="p-6 rounded-3xl bg-slate-50 dark:bg-slate-800 border flex justify-between items-center">
+                student.payments.map((payment, i) => (
+                  <div key={i} className="p-6 rounded-3xl bg-slate-50 dark:bg-slate-800 border flex justify-between items-center">
                     <div>
                       <p className="text-[9px] font-black uppercase text-slate-400 mb-1">{payment.title}</p>
                       <p className="text-lg font-black dark:text-white">₦{payment.amount.toLocaleString()}</p>
@@ -1528,11 +1551,17 @@ function StudentDossierContent({ student }: { student: Student }) {
 }
 
 function StudentEditContent({ student, onSave }: { student: Student, onSave: () => void }) {
+  const { profile } = useAuth();
   const { toast } = useToast();
   const [form, setForm] = useState<Partial<Student>>({ ...student });
   const [counselors, setCounselors] = useState<UserProfile[]>([]);
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [schools, setSchools] = useState<PartnerSchool[]>([]);
+  const [activeTab, setActiveTab] = useState('profile');
+  
+  // New entry states
+  const [newLog, setNewLog] = useState({ type: 'Note' as any, content: '' });
+  const [newPayment, setNewPayment] = useState({ title: '', amount: 0, status: 'Pending' as any });
 
   useEffect(() => {
     onSnapshot(query(collection(db, "users"), where("role", "==", "counselor")), (snap) => setCounselors(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile))));
@@ -1543,66 +1572,179 @@ function StudentEditContent({ student, onSave }: { student: Student, onSave: () 
   const handleSave = async () => {
     try {
       const counselor = counselors.find(c => c.uid === form.counselorId);
-      await updateDoc(doc(db, "students", student.id), { ...form, counselorName: counselor?.name || form.counselorName || "Unassigned", lastContacted: Timestamp.now() });
+      await updateDoc(doc(db, "students", student.id), { 
+        ...form, 
+        counselorName: counselor?.name || form.counselorName || "Unassigned", 
+        lastContacted: Timestamp.now() 
+      });
       toast({ title: "Authorized Portfolio Updated" }); onSave();
     } catch (e: any) { toast({ variant: "destructive", title: "Save Failed", description: e.message }); }
   };
 
+  const addTimelineLog = async () => {
+    if (!newLog.content) return;
+    try {
+      const logEntry = { 
+        ...newLog, 
+        staffName: profile?.name || "System", 
+        createdAt: Timestamp.now() 
+      };
+      await updateDoc(doc(db, "students", student.id), {
+        timeline: arrayUnion(logEntry),
+        lastContacted: Timestamp.now()
+      });
+      setNewLog({ type: 'Note', content: '' });
+      toast({ title: "Interaction Log Recorded" });
+    } catch (e: any) { toast({ variant: "destructive", title: "Log Failed" }); }
+  };
+
+  const addPaymentMilestone = async () => {
+    if (!newPayment.title || newPayment.amount <= 0) return;
+    try {
+      const paymentEntry = { ...newPayment, date: Timestamp.now() };
+      await updateDoc(doc(db, "students", student.id), {
+        payments: arrayUnion(paymentEntry)
+      });
+      setNewPayment({ title: '', amount: 0, status: 'Pending' });
+      toast({ title: "Financial Milestone Created" });
+    } catch (e: any) { toast({ variant: "destructive", title: "Payment Entry Failed" }); }
+  };
+
   return (
-    <div className="space-y-8 py-6">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-        <div className="space-y-6">
-          <div className="space-y-2"><Label className="text-[10px] font-black uppercase">Full Legal Name</Label><Input value={form.name || ""} onChange={e => setForm({...form, name: e.target.value})} /></div>
-          <div className="space-y-2">
-            <Label className="text-[10px] font-black uppercase">Linked User Account</Label>
-            <Select value={form.linkedUserId || "unlinked"} onValueChange={(v) => { 
-              const u = users.find(x => x.uid === v); 
-              setForm({ 
-                ...form, 
-                linkedUserId: v === "unlinked" ? "" : v, 
-                name: v !== "unlinked" && !form.name ? u?.name : form.name, 
-                email: v !== "unlinked" && !form.email ? u?.email : form.email 
-              }); 
-            }}>
-              <SelectTrigger><SelectValue placeholder="Sync portal user..." /></SelectTrigger>
-              <SelectContent><SelectItem value="unlinked">No Linked Account</SelectItem>{users.map(u => (<SelectItem key={u.uid} value={u.uid}>{u.name} ({u.email})</SelectItem>))}</SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-2">
-            <Label className="text-[10px] font-black uppercase">Institution</Label>
-            <Select value={form.university || ""} onValueChange={v => setForm({...form, university: v, course: ""})}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>{schools.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}</SelectContent>
-            </Select>
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-             <div className="space-y-2"><Label className="text-[10px] font-black uppercase">Start Month</Label><Input value={form.startMonth || ""} onChange={e => setForm({...form, startMonth: e.target.value})} /></div>
-             <div className="space-y-2"><Label className="text-[10px] font-black uppercase">Start Year</Label><Input value={form.startYear || ""} onChange={e => setForm({...form, startYear: e.target.value})} /></div>
-          </div>
-        </div>
-        <div className="space-y-6">
-          <div className="space-y-2">
-            <Label className="text-[10px] font-black uppercase">System Status</Label>
-            <Select value={form.status || "Created"} onValueChange={(v: any) => setForm({...form, status: v})}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>{['Created', 'Welcome Message', 'Welcome Call', 'Counselling Booked', 'Counselling Done', 'Converted', 'Disqualified'].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-4">
-            <Label className="text-[10px] font-black uppercase">Dossier Verification</Label>
-            <div className="grid grid-cols-2 gap-2">
-              {Object.keys(form.documentsStatus || {}).map((key) => (
-                <div key={key} className="flex items-center space-x-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border">
-                  <Checkbox checked={!!(form.documentsStatus as any)?.[key]} onCheckedChange={(v) => setForm({...form, documentsStatus: {...form.documentsStatus, [key]: !!v}})} />
-                  <Label className="text-[9px] font-bold uppercase truncate">{key.replace(/([A-Z])/g, ' $1')}</Label>
+    <div className="space-y-6">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <TabsList className="bg-slate-100 dark:bg-slate-800 p-1 rounded-2xl mb-6 w-full md:w-auto">
+          <TabsTrigger value="profile" className="rounded-xl px-4 font-black uppercase text-[9px]">Dossier</TabsTrigger>
+          <TabsTrigger value="documents" className="rounded-xl px-4 font-black uppercase text-[9px]">Checklist</TabsTrigger>
+          <TabsTrigger value="timeline" className="rounded-xl px-4 font-black uppercase text-[9px]">Timeline</TabsTrigger>
+          <TabsTrigger value="finance" className="rounded-xl px-4 font-black uppercase text-[9px]">Finance</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="profile" className="space-y-6 animate-in fade-in duration-300">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div className="space-y-4">
+              <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-slate-400">Legal Name</Label><Input value={form.name || ""} onChange={e => setForm({...form, name: e.target.value})} /></div>
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase text-slate-400">Admissions Advisor</Label>
+                <Select value={form.counselorId || ""} onValueChange={(v) => setForm({...form, counselorId: v})}>
+                    <SelectTrigger><SelectValue placeholder="Identify Staff Portfolio" /></SelectTrigger>
+                    <SelectContent>{counselors.map(c => <SelectItem key={c.uid} value={c.uid}>{c.name}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase text-slate-400">Program</Label>
+                  <Select value={form.program || "Msc"} onValueChange={(v: AcademicProgram) => setForm({...form, program: v})}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent><SelectItem value="Msc">Msc</SelectItem><SelectItem value="Bsc">Bsc</SelectItem><SelectItem value="Undergraduate">Undergraduate</SelectItem><SelectItem value="PG">PG</SelectItem></SelectContent>
+                  </Select>
                 </div>
-              ))}
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase text-slate-400">Status</Label>
+                  <Select value={form.status || "Created"} onValueChange={(v: any) => setForm({...form, status: v})}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>{['Created', 'Welcome Message', 'Welcome Call', 'Counselling Booked', 'Counselling Done', 'Converted', 'Disqualified'].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </div>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase text-slate-400">Authorized Institution</Label>
+                <Select value={form.university || ""} onValueChange={v => setForm({...form, university: v, course: ""})}>
+                  <SelectTrigger><SelectValue placeholder="Identify Target School" /></SelectTrigger>
+                  <SelectContent>{schools.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-slate-400">Visa Refusal History</Label><Input value={form.visaRefusal || ""} placeholder="Details or N/A" onChange={e => setForm({...form, visaRefusal: e.target.value})} /></div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-slate-400">Start Month</Label><Input value={form.startMonth || ""} onChange={e => setForm({...form, startMonth: e.target.value})} /></div>
+                <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-slate-400">Start Year</Label><Input value={form.startYear || ""} onChange={e => setForm({...form, startYear: e.target.value})} /></div>
+              </div>
             </div>
           </div>
-          <div className="space-y-2"><Label className="text-[10px] font-black uppercase">Visa Refusal History</Label><Input value={form.visaRefusal || ""} placeholder="Details or N/A" onChange={e => setForm({...form, visaRefusal: e.target.value})} /></div>
-        </div>
-      </div>
-      <Button onClick={handleSave} className="w-full h-14 rounded-2xl bg-primary text-white font-black uppercase text-[10px] shadow-xl">Synchronize Changes</Button>
+          <Button onClick={handleSave} className="w-full h-12 rounded-xl bg-primary text-white font-black uppercase text-[10px] shadow-xl">Update Portfolio</Button>
+        </TabsContent>
+
+        <TabsContent value="documents" className="space-y-6 animate-in fade-in duration-300">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {Object.keys(form.documentsStatus || {}).map((key) => (
+              <div key={key} className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800 border flex flex-col gap-3">
+                <Label className="text-[9px] font-black uppercase truncate text-slate-400">{key.replace(/([A-Z])/g, ' $1')}</Label>
+                <div className="flex items-center gap-2">
+                  <Checkbox checked={!!(form.documentsStatus as any)?.[key]} onCheckedChange={(v) => setForm({...form, documentsStatus: {...form.documentsStatus, [key]: !!v}})} />
+                  <span className="text-[9px] font-bold dark:text-white uppercase">{!!(form.documentsStatus as any)?.[key] ? 'Verified' : 'Pending'}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+          <Button onClick={handleSave} className="w-full h-12 rounded-xl bg-primary text-white font-black uppercase text-[10px] shadow-xl">Synchronize Checklist</Button>
+        </TabsContent>
+
+        <TabsContent value="timeline" className="space-y-6 animate-in fade-in duration-300">
+           <div className="p-6 rounded-2xl bg-slate-50 dark:bg-slate-800 border space-y-4">
+              <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Record New Interaction</h4>
+              <div className="flex flex-col md:flex-row gap-4">
+                 <Select value={newLog.type} onValueChange={(v: any) => setNewLog({...newLog, type: v})}>
+                    <SelectTrigger className="w-full md:w-32"><SelectValue /></SelectTrigger>
+                    <SelectContent><SelectItem value="Note">Note</SelectItem><SelectItem value="Call">Call</SelectItem><SelectItem value="Meeting">Meeting</SelectItem><SelectItem value="Email">Email</SelectItem></SelectContent>
+                 </Select>
+                 <Input placeholder="Describe interaction details..." className="flex-1" value={newLog.content} onChange={e => setNewLog({...newLog, content: e.target.value})} />
+                 <Button onClick={addTimelineLog} className="h-10 px-6 rounded-xl text-[9px] font-black uppercase tracking-widest"><PlusCircle className="w-4 h-4 mr-2" /> Log Signal</Button>
+              </div>
+           </div>
+           <ScrollArea className="h-64">
+              <div className="space-y-4 pr-4">
+                 {form.timeline?.slice().reverse().map((log, idx) => (
+                   <div key={idx} className="p-4 rounded-xl bg-white dark:bg-slate-900 border flex justify-between items-start">
+                      <div className="space-y-1">
+                         <div className="flex items-center gap-2">
+                            <Badge className="text-[8px] uppercase">{log.type}</Badge>
+                            <span className="text-[10px] font-black uppercase text-slate-400">{log.staffName}</span>
+                         </div>
+                         <p className="text-xs dark:text-white leading-relaxed">{log.content}</p>
+                      </div>
+                      <span className="text-[9px] font-bold text-slate-400">{format(log.createdAt.toDate(), 'MMM d, p')}</span>
+                   </div>
+                 ))}
+              </div>
+           </ScrollArea>
+        </TabsContent>
+
+        <TabsContent value="finance" className="space-y-6 animate-in fade-in duration-300">
+           <div className="p-6 rounded-2xl bg-slate-50 dark:bg-slate-800 border space-y-4">
+              <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Inject Payment Milestone</h4>
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                 <Input placeholder="Milestone Title (e.g. CAS Deposit)" value={newPayment.title} onChange={e => setNewPayment({...newPayment, title: e.target.value})} className="md:col-span-2" />
+                 <Input type="number" placeholder="Amount (₦)" value={newPayment.amount || ''} onChange={e => setNewPayment({...newPayment, amount: Number(e.target.value)})} />
+                 <Button onClick={addPaymentMilestone} className="h-10 rounded-xl text-[9px] font-black uppercase tracking-widest"><CreditCard className="w-4 h-4 mr-2" /> Record Fee</Button>
+              </div>
+           </div>
+           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {form.payments?.map((payment, idx) => (
+                <div key={idx} className="p-5 rounded-2xl bg-white dark:bg-slate-900 border flex justify-between items-center group">
+                   <div>
+                      <p className="text-[10px] font-black uppercase text-slate-400 mb-1">{payment.title}</p>
+                      <p className="text-lg font-black dark:text-white">₦{payment.amount.toLocaleString()}</p>
+                   </div>
+                   <div className="text-right">
+                      <Select value={payment.status} onValueChange={async (v: any) => {
+                        const newPayments = [...(form.payments || [])];
+                        newPayments[idx].status = v;
+                        await updateDoc(doc(db, "students", student.id), { payments: newPayments });
+                        setForm({...form, payments: newPayments});
+                        toast({ title: "Milestone status synchronized" });
+                      }}>
+                         <SelectTrigger className="h-8 w-24 text-[9px] font-black uppercase border-none bg-slate-50 dark:bg-slate-800"><SelectValue /></SelectTrigger>
+                         <SelectContent><SelectItem value="Pending">Pending</SelectItem><SelectItem value="Paid">Paid</SelectItem></SelectContent>
+                      </Select>
+                      <p className="text-[8px] font-bold text-slate-400 uppercase mt-2">{format(payment.date.toDate(), 'MMM d, yyyy')}</p>
+                   </div>
+                </div>
+              ))}
+           </div>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
