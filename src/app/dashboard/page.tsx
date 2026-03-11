@@ -548,7 +548,7 @@ function InsightCard({ title, icon, data }: { title: string, icon: React.ReactNo
           {data.map((item, i) => (
             <div key={i} className="space-y-1">
                <p className="text-[8px] md:text-[9px] text-slate-400 font-black uppercase tracking-tighter truncate">{item.label}</p>
-               <span className="text-base md:text-lg font-black text-slate-900 dark:text-white">{item.value}</span>
+               <span className="text-base md:text-lg font-black text-slate-900 dark:text-white">{item.value || 0}</span>
             </div>
           ))}
        </div>
@@ -1149,6 +1149,7 @@ function StudentsHubView() {
     university: "",
     course: "",
     sponsorship: "Self-funded",
+    linkedUserId: "",
     documentsStatus: {
       degreeCertificate: false,
       academicTranscripts: false,
@@ -1197,7 +1198,7 @@ function StudentsHubView() {
             <Input placeholder="Search recruitment portfolio..." className="h-12 pl-12 rounded-xl bg-white dark:bg-slate-900 shadow-sm w-full" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
           </div>
           <div className="flex gap-2">
-            <Button onClick={() => { setFormStudent({ name: "", email: "", status: "Created", program: "Msc", sponsorship: "Self-funded", university: "", course: "" }); setIsAddOpen(true); }} className="h-12 rounded-xl bg-primary text-white font-black uppercase text-[10px] tracking-widest shadow-xl"><Plus className="w-4 h-4 mr-2" /> New Student Profile</Button>
+            <Button onClick={() => { setFormStudent({ name: "", email: "", status: "Created", program: "Msc", sponsorship: "Self-funded", university: "", course: "", linkedUserId: "" }); setIsAddOpen(true); }} className="h-12 rounded-xl bg-primary text-white font-black uppercase text-[10px] tracking-widest shadow-xl"><Plus className="w-4 h-4 mr-2" /> New Student Profile</Button>
           </div>
         </div>
         <Card className="rounded-[1.5rem] border-none shadow-xl bg-white dark:bg-slate-900 overflow-hidden">
@@ -1266,8 +1267,8 @@ function StudentsHubView() {
                      setFormStudent({ 
                        ...formStudent, 
                        linkedUserId: v === "unlinked" ? "" : v, 
-                       name: v !== "unlinked" && !formStudent.name ? u?.name : formStudent.name, 
-                       email: v !== "unlinked" && !formStudent.email ? u?.email : formStudent.email 
+                       name: (v !== "unlinked" && !formStudent.name) ? (u?.name || "") : formStudent.name, 
+                       email: (v !== "unlinked" && !formStudent.email) ? (u?.email || "") : formStudent.email 
                      }); 
                    }}>
                      <SelectTrigger className="h-12"><SelectValue placeholder="Link user account..." /></SelectTrigger>
@@ -1389,7 +1390,8 @@ function MyHubView() {
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   
   useEffect(() => { 
-    const q = query(collection(db, "students"), where("email", "==", profile?.email || ''), limit(1)); 
+    if (!profile?.email) return;
+    const q = query(collection(db, "students"), where("email", "==", profile.email), limit(1)); 
     return onSnapshot(q, (snap) => { 
       if (!snap.empty) setStudent({ id: snap.docs[0].id, ...snap.docs[0].data() } as Student); 
     }); 
@@ -1652,6 +1654,21 @@ function StudentEditContent({ student, onSave }: { student: Student, onSave: () 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             <div className="space-y-4">
               <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-slate-400">Legal Name</Label><Input value={form.name || ""} onChange={e => setForm({...form, name: e.target.value})} /></div>
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase text-slate-400">Linked User Account</Label>
+                <Select value={form.linkedUserId || "unlinked"} onValueChange={(v) => { 
+                  const u = users.find(x => x.uid === v); 
+                  setForm({ 
+                    ...form, 
+                    linkedUserId: v === "unlinked" ? "" : v, 
+                    name: (v !== "unlinked" && !form.name) ? (u?.name || "") : form.name, 
+                    email: (v !== "unlinked" && !form.email) ? (u?.email || "") : form.email 
+                  }); 
+                }}>
+                  <SelectTrigger><SelectValue placeholder="Link user account..." /></SelectTrigger>
+                  <SelectContent><SelectItem value="unlinked">No Linked Account</SelectItem>{users.map(u => (<SelectItem key={u.uid} value={u.uid}>{u.name} ({u.email})</SelectItem>))}</SelectContent>
+                </Select>
+              </div>
               <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase text-slate-400">Admissions Advisor</Label>
                 <Select value={form.counselorId || ""} onValueChange={(v) => setForm({...form, counselorId: v})}>
