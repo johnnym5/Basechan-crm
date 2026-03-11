@@ -72,7 +72,8 @@ import {
   Award,
   BarChart3,
   PieChart as PieChartIcon,
-  Briefcase
+  Briefcase,
+  Download
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -1060,7 +1061,11 @@ function StudentsHubView() {
     onSnapshot(query(collection(db, "schools"), orderBy("name", "asc")), (snap) => setSchools(snap.docs.map(d => ({ id: d.id, ...d.data() } as PartnerSchool))));
   }, [isAdmin, profile]);
 
-  const filtered = students.filter(s => !s.isArchived && (s.name || "").toLowerCase().includes(searchTerm.toLowerCase()));
+  const filtered = students.filter(s => !s.isArchived && (
+    (s.name || "").toLowerCase().includes(searchTerm.toLowerCase()) || 
+    (s.email || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (s.country || "").toLowerCase().includes(searchTerm.toLowerCase())
+  ));
 
   const [formStudent, setFormStudent] = useState<Partial<Student>>({
     name: "",
@@ -1107,6 +1112,31 @@ function StudentsHubView() {
     } catch (e: any) { toast({ variant: "destructive", title: "Save Failed", description: e.message }); }
   };
 
+  const handleExportCSV = () => {
+    const headers = ["Name", "Email", "Status", "Program", "Sponsorship", "Country", "Admissions Advisor"];
+    const rows = filtered.map(s => [
+      s.name,
+      s.email,
+      s.status,
+      s.program || "N/A",
+      s.sponsorship || "Self-funded",
+      s.country || "TBD",
+      s.counselorName || "Staff"
+    ]);
+
+    const csvContent = "data:text/csv;charset=utf-8," 
+      + [headers, ...rows].map(e => e.join(",")).join("\n");
+    
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", `BSIhub_CRM_Export_${format(new Date(), 'yyyy-MM-dd')}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast({ title: "Export Synchronized", description: `${filtered.length} records pushed to CSV.` });
+  };
+
   return (
     <div className="flex flex-col lg:flex-row h-[calc(100vh-140px)] gap-6 animate-in slide-in-from-bottom-2 duration-500 overflow-hidden relative">
       <div className={cn("flex-1 space-y-6 overflow-y-auto pr-2 pb-8 w-full", (isChatOpen && window.innerWidth < 1024) ? "hidden" : "block")}>
@@ -1115,7 +1145,10 @@ function StudentsHubView() {
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <Input placeholder="Search recruitment portfolio..." className="h-12 pl-12 rounded-xl bg-white dark:bg-slate-900 shadow-sm w-full" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
           </div>
-          <Button onClick={() => { setFormStudent({ name: "", email: "", status: "Created", program: "Msc", sponsorship: "Self-funded" }); setIsAddOpen(true); }} className="h-12 rounded-xl bg-primary text-white font-black uppercase text-[10px] tracking-widest shadow-xl w-full md:w-auto"><Plus className="w-4 h-4 mr-2" /> New Student Profile</Button>
+          <div className="flex gap-2">
+            <Button onClick={handleExportCSV} variant="outline" className="h-12 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2"><Download className="w-4 h-4" /> Export</Button>
+            <Button onClick={() => { setFormStudent({ name: "", email: "", status: "Created", program: "Msc", sponsorship: "Self-funded" }); setIsAddOpen(true); }} className="h-12 rounded-xl bg-primary text-white font-black uppercase text-[10px] tracking-widest shadow-xl"><Plus className="w-4 h-4 mr-2" /> New Student Profile</Button>
+          </div>
         </div>
         <Card className="rounded-[1.5rem] border-none shadow-xl bg-white dark:bg-slate-900 overflow-hidden">
           <div className="overflow-x-auto">
