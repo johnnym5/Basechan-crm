@@ -198,4 +198,7 @@ export interface AppConfig {
     serviceFee: number;
     visaSuccessFee: number;
   };
+  enforce2FA?: boolean;
+  operationalLogging?: boolean;
+  autoLeadAssignment?: boolean;
 }
