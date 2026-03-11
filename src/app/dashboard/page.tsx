@@ -1146,6 +1146,8 @@ function StudentsHubView() {
     status: "Created",
     source: "Organic",
     program: "Msc",
+    university: "",
+    course: "",
     sponsorship: "Self-funded",
     documentsStatus: {
       degreeCertificate: false,
@@ -1158,6 +1160,8 @@ function StudentsHubView() {
       marriageCertificate: false
     }
   });
+
+  const selectedSchoolObj = schools.find(s => s.name === formStudent.university);
 
   const handleSaveStudent = async () => {
     if (!formStudent.name || !formStudent.email) return;
@@ -1193,7 +1197,7 @@ function StudentsHubView() {
             <Input placeholder="Search recruitment portfolio..." className="h-12 pl-12 rounded-xl bg-white dark:bg-slate-900 shadow-sm w-full" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
           </div>
           <div className="flex gap-2">
-            <Button onClick={() => { setFormStudent({ name: "", email: "", status: "Created", program: "Msc", sponsorship: "Self-funded" }); setIsAddOpen(true); }} className="h-12 rounded-xl bg-primary text-white font-black uppercase text-[10px] tracking-widest shadow-xl"><Plus className="w-4 h-4 mr-2" /> New Student Profile</Button>
+            <Button onClick={() => { setFormStudent({ name: "", email: "", status: "Created", program: "Msc", sponsorship: "Self-funded", university: "", course: "" }); setIsAddOpen(true); }} className="h-12 rounded-xl bg-primary text-white font-black uppercase text-[10px] tracking-widest shadow-xl"><Plus className="w-4 h-4 mr-2" /> New Student Profile</Button>
           </div>
         </div>
         <Card className="rounded-[1.5rem] border-none shadow-xl bg-white dark:bg-slate-900 overflow-hidden">
@@ -1294,6 +1298,26 @@ function StudentsHubView() {
                </div>
                <div className="space-y-6">
                  <h5 className="text-[10px] font-black uppercase text-primary mb-4 border-b pb-2">Operational Intelligence</h5>
+                 <div className="space-y-4">
+                   <div className="space-y-2">
+                     <Label className="text-[10px] font-black uppercase">Target Institution</Label>
+                     <Select value={formStudent.university || ""} onValueChange={v => setFormStudent({...formStudent, university: v, course: ""})}>
+                       <SelectTrigger className="h-12"><SelectValue placeholder="Identify Target School" /></SelectTrigger>
+                       <SelectContent>{schools.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}</SelectContent>
+                     </Select>
+                   </div>
+                   <div className="space-y-2">
+                     <Label className="text-[10px] font-black uppercase">Target Programme</Label>
+                     <Select disabled={!formStudent.university} value={formStudent.course || ""} onValueChange={v => setFormStudent({...formStudent, course: v})}>
+                       <SelectTrigger className="h-12"><SelectValue placeholder={formStudent.university ? "Select Programme" : "Select Institution First"} /></SelectTrigger>
+                       <SelectContent>
+                         {selectedSchoolObj?.programmes.map((p, idx) => (
+                           <SelectItem key={idx} value={p.name}>{p.name}</SelectItem>
+                         ))}
+                       </SelectContent>
+                     </Select>
+                   </div>
+                 </div>
                  <div className="grid grid-cols-2 gap-4">
                    <div className="space-y-2">
                      <Label className="text-[10px] font-black uppercase">Sponsorship</Label>
@@ -1571,6 +1595,8 @@ function StudentEditContent({ student, onSave }: { student: Student, onSave: () 
     onSnapshot(query(collection(db, "schools"), orderBy("name", "asc")), (snap) => setSchools(snap.docs.map(d => ({ id: d.id, ...d.data() } as PartnerSchool))));
   }, []);
 
+  const selectedSchoolObj = schools.find(s => s.name === form.university);
+
   const handleSave = async () => {
     try {
       const counselor = counselors.find(c => c.uid === form.counselorId);
@@ -1658,10 +1684,23 @@ function StudentEditContent({ student, onSave }: { student: Student, onSave: () 
                   <SelectContent>{schools.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase text-slate-400">Target Programme</Label>
+                <Select disabled={!form.university} value={form.course || ""} onValueChange={v => setForm({...form, course: v})}>
+                  <SelectTrigger><SelectValue placeholder={form.university ? "Select Programme" : "Select Institution First"} /></SelectTrigger>
+                  <SelectContent>
+                    {selectedSchoolObj?.programmes.map((p, idx) => (
+                      <SelectItem key={idx} value={p.name}>{p.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
               <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-slate-400">Visa Refusal History</Label><Input value={form.visaRefusal || ""} placeholder="Details or N/A" onChange={e => setForm({...form, visaRefusal: e.target.value})} /></div>
               <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-slate-400">Start Month</Label><Input value={form.startMonth || ""} onChange={e => setForm({...form, startMonth: e.target.value})} /></div>
-                <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-slate-400">Start Year</Label><Input value={form.startYear || ""} onChange={e => setForm({...form, startYear: e.target.value})} /></div>
+                <div className="grid grid-cols-2 gap-4 col-span-2">
+                   <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-slate-400">Start Month</Label><Input value={form.startMonth || ""} onChange={e => setForm({...form, startMonth: e.target.value})} /></div>
+                   <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-slate-400">Start Year</Label><Input value={form.startYear || ""} onChange={e => setForm({...form, startYear: e.target.value})} /></div>
+                </div>
               </div>
             </div>
           </div>
