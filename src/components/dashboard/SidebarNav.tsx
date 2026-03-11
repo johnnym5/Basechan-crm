@@ -56,7 +56,7 @@ export function NavContent({ onClose }: NavContentProps) {
       return ['overview', 'settings'].includes(item.id);
     }
 
-    // Admins don't have the direct "Student Hub" (they view students via Counselors Hub)
+    // Admins audit leads via Counselors Hub
     if (isAdmin && item.id === 'students') return false;
 
     if (item.adminOnly && !isAdmin) return false;

@@ -64,7 +64,8 @@ import {
   Menu,
   MessageSquare,
   ShieldCheck,
-  GraduationCap
+  GraduationCap,
+  Link as LinkIcon
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -128,6 +129,9 @@ import {
   Sheet,
   SheetContent,
   SheetTrigger,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription
 } from "@/components/ui/sheet";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/context/AuthContext";
@@ -165,14 +169,14 @@ export default function DashboardPage() {
   const getHeaderTitle = () => {
     if (isStudent) return 'My Hub';
     switch (activeTab) {
-      case 'overview': return 'Overview';
+      case 'overview': return 'Business Overview';
       case 'students': return 'Student Hub';
       case 'pof': return 'POF Tracker';
       case 'counselors': return 'Counselors Hub';
       case 'institutions': return 'Institutional Hub';
       case 'admin': return 'Admin Center';
-      case 'settings': return 'Profile Settings';
-      default: return 'Dashboard';
+      case 'settings': return 'Profile Configuration';
+      default: return 'Authorized Portal';
     }
   };
 
@@ -187,6 +191,10 @@ export default function DashboardPage() {
               </Button>
             </SheetTrigger>
             <SheetContent side="left" className="p-0 w-64 bg-sidebar border-none">
+              <SheetHeader className="sr-only">
+                <SheetTitle>Navigation Menu</SheetTitle>
+                <SheetDescription>Access dashboard sections and portals</SheetDescription>
+              </SheetHeader>
               <NavContent onClose={() => setIsMobileNavOpen(false)} />
             </SheetContent>
           </Sheet>
@@ -242,7 +250,7 @@ export default function DashboardPage() {
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56 rounded-xl dark:bg-slate-900 dark:border-slate-800">
-              <DropdownMenuItem onClick={() => setActiveTab('settings')}><Settings className="w-4 h-4 mr-2" /> Profile Configuration</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setActiveTab('settings')}><Settings className="w-4 h-4 mr-2" /> Security Clearance</DropdownMenuItem>
               <DropdownMenuSeparator className="dark:bg-slate-800" />
               <DropdownMenuItem className="text-red-500" onClick={handleLogout}><LogOut className="w-4 h-4 mr-2" /> Terminate Session</DropdownMenuItem>
             </DropdownMenuContent>
@@ -1090,6 +1098,7 @@ function AdminCenterView() {
 function StudentsHubView() {
   const [students, setStudents] = useState<Student[]>([]);
   const [counselors, setCounselors] = useState<UserProfile[]>([]);
+  const [users, setUsers] = useState<UserProfile[]>([]);
   const [schools, setSchools] = useState<PartnerSchool[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const { toast } = useToast();
@@ -1115,10 +1124,13 @@ function StudentsHubView() {
     const unsubC = onSnapshot(query(collection(db, "users"), where("role", "==", "counselor")), (snap) => {
       setCounselors(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile)));
     });
+    const unsubU = onSnapshot(query(collection(db, "users"), where("role", "==", "student")), (snap) => {
+      setUsers(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile)));
+    });
     const unsubSch = onSnapshot(query(collection(db, "schools"), orderBy("name", "asc")), (snap) => {
       setSchools(snap.docs.map(d => ({ id: d.id, ...d.data() } as PartnerSchool)));
     });
-    return () => { unsubS(); unsubC(); unsubSch(); };
+    return () => { unsubS(); unsubC(); unsubU(); unsubSch(); };
   }, [isAdmin, profile]);
 
   const filtered = students.filter(s => !s.isArchived && (s.name || "").toLowerCase().includes(searchTerm.toLowerCase()));
@@ -1177,7 +1189,7 @@ function StudentsHubView() {
              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
              <Input placeholder="Search recruitment portfolio..." className="h-12 pl-12 rounded-xl bg-white dark:bg-slate-900 shadow-sm dark:border-slate-800 w-full" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
            </div>
-           <Button onClick={() => { setFormStudent({ name: "", email: "", country: "", city: "", branch: "Head Office", status: "Created", source: "Organic", program: "Msc", sponsorship: "Self-funded", documentsStatus: { degreeCertificate: false, academicTranscripts: false, cv: false, englishTest: false, passportDataPage: false, academicReferenceLetter: false, professionalReferenceLetter: false, marriageCertificate: false } }); setIsAddOpen(true); }} className="h-12 rounded-xl bg-primary text-white font-black uppercase text-[10px] tracking-widest shadow-xl shadow-primary/20 w-full md:w-auto"><Plus className="w-4 h-4 mr-2" /> New Student Profile</Button>
+           <Button onClick={() => { setFormStudent({ name: "", email: "", country: "", city: "", branch: "Head Office", status: "Created", source: "Organic", program: "Msc", sponsorship: "Self-funded", linkedUserId: "", documentsStatus: { degreeCertificate: false, academicTranscripts: false, cv: false, englishTest: false, passportDataPage: false, academicReferenceLetter: false, professionalReferenceLetter: false, marriageCertificate: false } }); setIsAddOpen(true); }} className="h-12 rounded-xl bg-primary text-white font-black uppercase text-[10px] tracking-widest shadow-xl shadow-primary/20 w-full md:w-auto"><Plus className="w-4 h-4 mr-2" /> New Student Profile</Button>
         </div>
 
         <Card className="rounded-[1.5rem] md:rounded-[2.5rem] border-none shadow-xl bg-white dark:bg-slate-900 overflow-hidden">
@@ -1241,6 +1253,29 @@ function StudentsHubView() {
                   <div className="space-y-2">
                      <Label className="text-[10px] font-black uppercase text-slate-400">Email Address</Label>
                      <Input className="h-12 rounded-xl dark:bg-slate-950 dark:border-slate-800 dark:text-white w-full" value={formStudent.email || ""} onChange={e => setFormStudent({...formStudent, email: e.target.value})} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase text-slate-400">Authorized User Account</Label>
+                    <Select value={formStudent.linkedUserId || "unlinked"} onValueChange={(v) => {
+                      const selectedUser = users.find(u => u.uid === v);
+                      setFormStudent({
+                        ...formStudent, 
+                        linkedUserId: v === "unlinked" ? "" : v,
+                        name: v !== "unlinked" && !formStudent.name ? selectedUser?.name : formStudent.name,
+                        email: v !== "unlinked" && !formStudent.email ? selectedUser?.email : formStudent.email
+                      });
+                    }}>
+                      <SelectTrigger className="h-12 rounded-xl dark:bg-slate-950 dark:border-slate-800 dark:text-white">
+                        <SelectValue placeholder="Link to existing user account..." />
+                      </SelectTrigger>
+                      <SelectContent className="dark:bg-slate-900 dark:border-slate-800">
+                        <SelectItem value="unlinked">No Linked Account</SelectItem>
+                        {users.map(u => (
+                          <SelectItem key={u.uid} value={u.uid}>{u.name} ({u.email})</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <p className="text-[9px] text-slate-400 italic">Link this dossier to a student's login portal for self-service tracking.</p>
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                      <div className="space-y-2">
@@ -1527,11 +1562,15 @@ function StudentEditContent({ student, onSave }: { student: Student, onSave: () 
   const { toast } = useToast();
   const [form, setForm] = useState<Partial<Student>>({ ...student });
   const [counselors, setCounselors] = useState<UserProfile[]>([]);
+  const [users, setUsers] = useState<UserProfile[]>([]);
   const [schools, setSchools] = useState<PartnerSchool[]>([]);
 
   useEffect(() => {
     onSnapshot(query(collection(db, "users"), where("role", "==", "counselor")), (snap) => {
       setCounselors(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile)));
+    });
+    onSnapshot(query(collection(db, "users"), where("role", "==", "student")), (snap) => {
+      setUsers(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile)));
     });
     onSnapshot(query(collection(db, "schools"), orderBy("name", "asc")), (snap) => {
       setSchools(snap.docs.map(d => ({ id: d.id, ...d.data() } as PartnerSchool)));
@@ -1562,6 +1601,26 @@ function StudentEditContent({ student, onSave }: { student: Student, onSave: () 
             <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase text-slate-400">Full Legal Name</Label>
                 <Input className="w-full" value={form.name || ""} onChange={e => setForm({...form, name: e.target.value})} />
+            </div>
+            <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase text-slate-400">Authorized User Account</Label>
+                <Select value={form.linkedUserId || "unlinked"} onValueChange={(v) => {
+                   const u = users.find(x => x.uid === v);
+                   setForm({
+                     ...form, 
+                     linkedUserId: v === "unlinked" ? "" : v,
+                     name: v !== "unlinked" && !form.name ? u?.name : form.name,
+                     email: v !== "unlinked" && !form.email ? u?.email : form.email
+                   });
+                }}>
+                   <SelectTrigger className="w-full"><SelectValue placeholder="Sync with portal user..." /></SelectTrigger>
+                   <SelectContent>
+                      <SelectItem value="unlinked">No Linked Account</SelectItem>
+                      {users.map(u => (
+                        <SelectItem key={u.uid} value={u.uid}>{u.name} ({u.email})</SelectItem>
+                      ))}
+                   </SelectContent>
+                </Select>
             </div>
             <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase text-slate-400">Authorized University</Label>
