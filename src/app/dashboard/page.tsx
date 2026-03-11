@@ -32,7 +32,9 @@ import {
   AcademicProgram,
   SponsorshipType,
   SchoolProgramme,
-  UserPermissions
+  UserPermissions,
+  InteractionLog,
+  PaymentMilestone
 } from "@/lib/types";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { 
@@ -73,7 +75,12 @@ import {
   BarChart3,
   PieChart as PieChartIcon,
   Briefcase,
-  Download
+  Download,
+  History,
+  CreditCard,
+  Target,
+  FileSearch,
+  BookOpen
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -1198,7 +1205,10 @@ function StudentsHubView() {
 
       <Dialog open={isAddOpen || isEditOpen} onOpenChange={(v) => { if(!v) { setIsAddOpen(false); setIsEditOpen(false); setSelectedStudent(null); } }}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2rem] p-6 md:p-10 dark:bg-slate-900 dark:border-slate-800">
-          <DialogHeader><DialogTitle className="text-xl md:text-2xl font-black uppercase dark:text-white">{isEditOpen ? 'Adjust Student Dossier' : 'Initialize Entry'}</DialogTitle></DialogHeader>
+          <DialogHeader>
+             <DialogTitle className="text-xl md:text-2xl font-black uppercase dark:text-white">{isEditOpen ? 'Adjust Student Dossier' : 'Initialize Entry'}</DialogTitle>
+             <DialogDescription className="text-[10px] font-black uppercase tracking-widest text-slate-400">Recruitment Pathway Synchronization</DialogDescription>
+          </DialogHeader>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-10 py-6">
             <div className="space-y-6">
               <div className="space-y-2"><Label className="text-[10px] font-black uppercase">Legal Name</Label><Input className="h-12" value={formStudent.name || ""} onChange={e => setFormStudent({...formStudent, name: e.target.value})} /></div>
@@ -1400,7 +1410,10 @@ function MyHubView() {
 
       <Dialog open={isDetailOpen} onOpenChange={setIsDetailOpen}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2rem] p-6 md:p-10 dark:bg-slate-900 dark:border-slate-800">
-          <DialogHeader><DialogTitle className="text-xl md:text-2xl font-black uppercase dark:text-white">Authorized Dossier</DialogTitle></DialogHeader>
+          <DialogHeader>
+             <DialogTitle className="text-xl md:text-2xl font-black uppercase dark:text-white">Authorized Dossier</DialogTitle>
+             <DialogDescription className="text-[10px] font-black uppercase tracking-widest text-slate-400">Personalized Pathway Registry</DialogDescription>
+          </DialogHeader>
           {student && <StudentDossierContent student={student} />}
           <DialogFooter><Button onClick={() => setIsDetailOpen(false)} className="w-full h-12 rounded-xl bg-slate-950 dark:bg-white dark:text-slate-950 font-black uppercase text-[10px]">Close Dossier</Button></DialogFooter>
         </DialogContent>
@@ -1410,47 +1423,106 @@ function MyHubView() {
 }
 
 function StudentDossierContent({ student }: { student: Student }) {
+  const [activeTab, setActiveTab] = useState('profile');
+
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-10 py-8">
-      <div className="space-y-6">
-        <div className="p-6 rounded-3xl bg-slate-50 dark:bg-slate-800 border">
-          <p className="text-[9px] font-black uppercase text-slate-400 mb-2">Legal Identity</p>
-          <p className="text-lg font-black dark:text-white leading-none">{student.name}</p>
-          <p className="text-xs font-bold text-slate-400 mt-2">{student.email}</p>
-        </div>
-        <div className="grid grid-cols-2 gap-4">
-          <div className="p-5 rounded-3xl bg-slate-50 dark:bg-slate-800 border">
-            <p className="text-[9px] font-black uppercase text-slate-400 mb-1">Academic Program</p>
-            <p className="text-sm font-black dark:text-white">{student.program || "TBD"}</p>
-          </div>
-          <div className="p-5 rounded-3xl bg-slate-50 dark:bg-slate-800 border">
-            <p className="text-[9px] font-black uppercase text-slate-400 mb-1">System Status</p>
-            <Badge className="bg-primary text-white border-none text-[8px] uppercase px-3 py-1 mt-1">{student.status}</Badge>
-          </div>
-        </div>
-        <div className="p-6 rounded-3xl bg-slate-50 dark:bg-slate-800 border">
-          <p className="text-[9px] font-black uppercase text-slate-400 mb-1">Financial Pathway</p>
-          <p className="text-sm font-black dark:text-white">{student.sponsorship || "Self-funded"}</p>
-        </div>
-      </div>
-      <div className="space-y-6">
-        <div className="p-6 rounded-3xl bg-slate-50 dark:bg-slate-800 border">
-          <p className="text-[9px] font-black uppercase text-slate-400 mb-1">Authorized Destination</p>
-          <p className="text-lg font-black dark:text-white truncate leading-none">{student.university || "Pending Selection"}</p>
-          <p className="text-xs font-bold text-slate-400 mt-2 truncate">{student.course || "No Course Linked"}</p>
-        </div>
-        <div className="space-y-4">
-          <p className="text-[10px] font-black uppercase text-slate-400 mb-1 px-1">Dossier Verification Matrix</p>
-          <div className="grid grid-cols-1 gap-2">
-            {student.documentsStatus && Object.entries(student.documentsStatus).map(([key, val]) => (
-              <div key={key} className="flex justify-between items-center p-4 rounded-2xl bg-white dark:bg-slate-950 border border-slate-100 dark:border-slate-800">
-                <span className="text-[10px] font-black uppercase truncate mr-4 text-slate-600 dark:text-slate-400">{key.replace(/([A-Z])/g, ' $1')}</span>
-                {val ? <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" /> : <AlertCircle className="w-5 h-5 text-slate-200 shrink-0" />}
+    <div className="py-8">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <TabsList className="bg-slate-100 dark:bg-slate-800 p-1 rounded-2xl mb-8">
+          <TabsTrigger value="profile" className="rounded-xl px-6 font-black uppercase text-[10px]">Dossier Profile</TabsTrigger>
+          <TabsTrigger value="timeline" className="rounded-xl px-6 font-black uppercase text-[10px]">Interaction History</TabsTrigger>
+          <TabsTrigger value="finance" className="rounded-xl px-6 font-black uppercase text-[10px]">Financial Milestones</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="profile" className="animate-in fade-in duration-300">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+            <div className="space-y-6">
+              <div className="p-6 rounded-3xl bg-slate-50 dark:bg-slate-800 border">
+                <p className="text-[9px] font-black uppercase text-slate-400 mb-2">Legal Identity</p>
+                <p className="text-lg font-black dark:text-white leading-none">{student.name}</p>
+                <p className="text-xs font-bold text-slate-400 mt-2">{student.email}</p>
               </div>
-            ))}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="p-5 rounded-3xl bg-slate-50 dark:bg-slate-800 border">
+                  <p className="text-[9px] font-black uppercase text-slate-400 mb-1">Academic Program</p>
+                  <p className="text-sm font-black dark:text-white">{student.program || "TBD"}</p>
+                </div>
+                <div className="p-5 rounded-3xl bg-slate-50 dark:bg-slate-800 border">
+                  <p className="text-[9px] font-black uppercase text-slate-400 mb-1">System Status</p>
+                  <Badge className="bg-primary text-white border-none text-[8px] uppercase px-3 py-1 mt-1">{student.status}</Badge>
+                </div>
+              </div>
+            </div>
+            <div className="space-y-6">
+              <div className="p-6 rounded-3xl bg-slate-50 dark:bg-slate-800 border">
+                <p className="text-[9px] font-black uppercase text-slate-400 mb-1">Authorized Destination</p>
+                <p className="text-lg font-black dark:text-white truncate leading-none">{student.university || "Pending Selection"}</p>
+                <p className="text-xs font-bold text-slate-400 mt-2 truncate">{student.course || "No Course Linked"}</p>
+              </div>
+              <div className="space-y-4">
+                <p className="text-[10px] font-black uppercase text-slate-400 mb-1 px-1">Verification Matrix</p>
+                <div className="grid grid-cols-1 gap-2">
+                  {student.documentsStatus && Object.entries(student.documentsStatus).map(([key, val]) => (
+                    <div key={key} className="flex justify-between items-center p-4 rounded-2xl bg-white dark:bg-slate-950 border border-slate-100 dark:border-slate-800">
+                      <span className="text-[10px] font-black uppercase truncate mr-4 text-slate-600 dark:text-slate-400">{key.replace(/([A-Z])/g, ' $1')}</span>
+                      {val ? <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" /> : <AlertCircle className="w-5 h-5 text-slate-200 shrink-0" />}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
+        </TabsContent>
+
+        <TabsContent value="timeline" className="animate-in fade-in duration-300">
+          <div className="space-y-6">
+            <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400">Interaction History</h4>
+            {(!student.timeline || student.timeline.length === 0) ? (
+              <div className="py-20 text-center border-2 border-dashed rounded-3xl text-[10px] font-bold uppercase text-slate-400">No interaction logs found.</div>
+            ) : (
+              <div className="relative pl-6 space-y-8 before:absolute before:left-[11px] before:top-2 before:bottom-2 before:w-[2px] before:bg-slate-100 dark:before:bg-slate-800">
+                {student.timeline.map((log) => (
+                  <div key={log.id} className="relative">
+                    <div className="absolute -left-[23px] top-1 h-3 w-3 rounded-full bg-primary border-2 border-white dark:border-slate-900"></div>
+                    <div className="p-6 rounded-2xl bg-slate-50 dark:bg-slate-800 border">
+                      <div className="flex justify-between items-start mb-2">
+                        <Badge variant="outline" className="text-[8px] uppercase">{log.type}</Badge>
+                        <p className="text-[9px] font-bold text-slate-400">{format(log.createdAt.toDate(), 'MMM d, yyyy p')}</p>
+                      </div>
+                      <p className="text-sm dark:text-slate-200 leading-relaxed mb-4">{log.content}</p>
+                      <p className="text-[9px] font-black uppercase text-primary">Recorded By: {log.staffName}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="finance" className="animate-in fade-in duration-300">
+          <div className="space-y-6">
+            <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400">Payment Milestones</h4>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {(!student.payments || student.payments.length === 0) ? (
+                <div className="col-span-2 py-20 text-center border-2 border-dashed rounded-3xl text-[10px] font-bold uppercase text-slate-400">No payment records found.</div>
+              ) : (
+                student.payments.map((payment) => (
+                  <div key={payment.id} className="p-6 rounded-3xl bg-slate-50 dark:bg-slate-800 border flex justify-between items-center">
+                    <div>
+                      <p className="text-[9px] font-black uppercase text-slate-400 mb-1">{payment.title}</p>
+                      <p className="text-lg font-black dark:text-white">₦{payment.amount.toLocaleString()}</p>
+                      <p className="text-[9px] font-bold text-slate-400 uppercase mt-1">{format(payment.date.toDate(), 'MMM d, yyyy')}</p>
+                    </div>
+                    <Badge className={cn("text-[8px] uppercase px-4 py-1", payment.status === 'Paid' ? "bg-emerald-500" : "bg-amber-500")}>
+                      {payment.status}
+                    </Badge>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

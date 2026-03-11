@@ -110,7 +110,6 @@ export interface Student {
     professionalReferenceLetter: boolean;
     marriageCertificate: boolean;
   };
-  documents?: StudentDocument[];
   timeline?: InteractionLog[];
   payments?: PaymentMilestone[];
   isArchived?: boolean;

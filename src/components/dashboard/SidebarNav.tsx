@@ -13,7 +13,8 @@ import {
   X,
   GraduationCap,
   SearchCheck,
-  FileSearch
+  FileSearch,
+  BookOpen
 } from "lucide-react";
 import { cn, getInitials } from "@/lib/utils";
 import { auth } from "@/lib/firebase";
