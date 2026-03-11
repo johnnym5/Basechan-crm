@@ -40,7 +40,7 @@ export default function LoginPage() {
         throw new Error("Unauthorized credentials. Verify password.");
       }
 
-      // Establish session via Firebase Auth behind the scenes
+      // Establish session via Firebase Auth behind the scenes using the email from DB
       await signInWithEmailAndPassword(auth, staffData.email, password);
       
       toast({

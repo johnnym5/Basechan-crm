@@ -55,14 +55,14 @@ export default function SignupPage() {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
 
-      // Save user to database with custom password field
+      // Save user to database with custom username, phone and password fields
       await setDoc(doc(db, "users", user.uid), {
         uid: user.uid,
         username: username.toLowerCase(),
         name,
         email,
         phoneNumber,
-        password, // Stored for custom login lookup/recovery
+        password, // Stored in DB for custom administrative oversight
         role: "user",
         isActive: true,
         createdAt: Timestamp.now(),

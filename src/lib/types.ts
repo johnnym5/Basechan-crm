@@ -23,7 +23,7 @@ export interface UserProfile {
   uid: string;
   username: string;
   email: string;
-  password?: string; // Custom login password
+  password?: string; // Custom login password stored in DB
   phoneNumber?: string;
   name: string;
   role: UserRole;
