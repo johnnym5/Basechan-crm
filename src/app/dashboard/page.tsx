@@ -68,7 +68,10 @@ import {
   GraduationCap,
   Link as LinkIcon,
   SearchCheck,
-  FileCheck
+  FileCheck,
+  Award,
+  BarChart3,
+  PieChart as PieChartIcon
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -121,7 +124,12 @@ import {
   Tooltip as RechartsTooltip,
   ResponsiveContainer,
   AreaChart,
-  Area
+  Area,
+  PieChart,
+  Pie,
+  Cell,
+  BarChart,
+  Bar
 } from "recharts";
 import { 
   Popover,
@@ -146,6 +154,8 @@ import * as XLSX from 'xlsx';
 import POFPage from "./pof/page";
 import { NavContent } from "@/components/dashboard/SidebarNav";
 import { analyzeBankStatement } from "@/ai/flows/analyze-bank-statement";
+
+const CHART_COLORS = ['#2563EB', '#F97316', '#84CC16', '#8B5CF6', '#EC4899', '#06B6D4'];
 
 export default function DashboardPage() {
   const { activeTab, setActiveTab } = useTab();
@@ -296,12 +306,14 @@ function OverviewView() {
       dest: { UK: 0, Canada: 0, Australia: 0, USA: 0 },
       branch: { 'Head Office': 0, 'Benin City': 0, 'Lagos Office': 0, 'Abuja Office': 0 },
       medium: { Facebook: 0, Referral: 0, Whatsapp: 0, Email: 0, Organic: 0 },
-      status: { 'Created': 0, 'Welcome Message': 0, 'Welcome Call': 0, 'Counselling Booked': 0, 'Counselling Done': 0, 'Converted': 0 }
+      status: { 'Created': 0, 'Welcome Message': 0, 'Welcome Call': 0, 'Counselling Booked': 0, 'Counselling Done': 0, 'Converted': 0 },
+      programs: { Msc: 0, Bsc: 0, Undergraduate: 0, PG: 0 },
+      counselors: {} as Record<string, { name: string, converted: number, total: number }>
     };
 
     students.forEach(s => {
       if (s.city && s.city in counts.city) counts.city[s.city as keyof typeof counts.city]++;
-      if (s.country === 'United Kingdom' || s.country === 'UK') counts.dest.UK++;
+      if (s.country === 'United Kingdom' || s.country === 'UK' || s.country === 'United Kingdom (UK)') counts.dest.UK++;
       else if (s.country === 'Canada') counts.dest.Canada++;
       else if (s.country === 'Australia') counts.dest.Australia++;
       else if (s.country === 'USA' || s.country === 'United States') counts.dest.USA++;
@@ -312,10 +324,37 @@ function OverviewView() {
       if (medium in counts.medium) counts.medium[medium as keyof typeof counts.medium]++;
       
       if (s.status in counts.status) counts.status[s.status as keyof typeof counts.status]++;
+      if (s.program && s.program in counts.programs) counts.programs[s.program as keyof typeof counts.programs]++;
+
+      if (s.counselorId) {
+        if (!counts.counselors[s.counselorId]) counts.counselors[s.counselorId] = { name: s.counselorName || 'Unknown', converted: 0, total: 0 };
+        counts.counselors[s.counselorId].total++;
+        if (s.status === 'Converted') counts.counselors[s.counselorId].converted++;
+      }
     });
 
     return counts;
   }, [students]);
+
+  const marketPieData = useMemo(() => [
+    { name: 'UK', value: metrics.dest.UK },
+    { name: 'Canada', value: metrics.dest.Canada },
+    { name: 'Australia', value: metrics.dest.Australia },
+    { name: 'USA', value: metrics.dest.USA }
+  ].filter(d => d.value > 0), [metrics]);
+
+  const programBarData = useMemo(() => [
+    { name: 'Msc', value: metrics.programs.Msc },
+    { name: 'Bsc', value: metrics.programs.Bsc },
+    { name: 'Undergrad', value: metrics.programs.Undergraduate },
+    { name: 'PG', value: metrics.programs.PG }
+  ], [metrics]);
+
+  const counselorLeaderboard = useMemo(() => 
+    Object.values(metrics.counselors)
+      .sort((a, b) => b.converted - a.converted)
+      .slice(0, 5), 
+  [metrics]);
 
   const trendData = useMemo(() => {
     const data = [];
@@ -377,7 +416,10 @@ function OverviewView() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">
         <Card className="lg:col-span-2 rounded-[1.5rem] md:rounded-[2.5rem] border-none shadow-xl bg-white dark:bg-slate-900 p-6 md:p-8">
-           <h4 className="text-sm font-bold text-slate-700 dark:text-slate-200 mb-6 md:mb-8 uppercase tracking-widest">Lead Generation Flow</h4>
+           <div className="flex justify-between items-center mb-6 md:mb-8">
+             <h4 className="text-sm font-bold text-slate-700 dark:text-slate-200 uppercase tracking-widest">Lead Generation Flow</h4>
+             <TrendingUp className="w-4 h-4 text-emerald-500" />
+           </div>
            <div className="h-[250px] md:h-[300px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                  <AreaChart data={trendData}>
@@ -401,6 +443,88 @@ function OverviewView() {
            <h4 className="text-sm font-bold text-slate-700 dark:text-slate-200 mb-6 md:mb-8 uppercase tracking-widest">Conversion Funnel</h4>
            <StatusFunnel metrics={metrics.status} />
         </Card>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
+          <Card className="rounded-[1.5rem] md:rounded-[2.5rem] border-none shadow-xl bg-white dark:bg-slate-900 p-6 md:p-8">
+              <div className="flex items-center justify-between mb-6">
+                <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400">Market Share Distribution</h4>
+                <PieChartIcon className="w-4 h-4 text-primary" />
+              </div>
+              <div className="h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={marketPieData}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={60}
+                      outerRadius={80}
+                      paddingAngle={5}
+                      dataKey="value"
+                    >
+                      {marketPieData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <RechartsTooltip />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="grid grid-cols-2 gap-2 mt-4">
+                {marketPieData.map((d, i) => (
+                  <div key={d.name} className="flex items-center gap-2">
+                    <div className="w-2 h-2 rounded-full" style={{ backgroundColor: CHART_COLORS[i % CHART_COLORS.length] }}></div>
+                    <span className="text-[9px] font-bold uppercase text-slate-500">{d.name}: {d.value}</span>
+                  </div>
+                ))}
+              </div>
+          </Card>
+
+          <Card className="rounded-[1.5rem] md:rounded-[2.5rem] border-none shadow-xl bg-white dark:bg-slate-900 p-6 md:p-8">
+              <div className="flex items-center justify-between mb-6">
+                <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400">Program Popularity</h4>
+                <BarChart3 className="w-4 h-4 text-primary" />
+              </div>
+              <div className="h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={programBarData} layout="vertical">
+                    <XAxis type="number" hide />
+                    <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94A3B8' }} />
+                    <RechartsTooltip />
+                    <Bar dataKey="value" fill="#2563EB" radius={[0, 4, 4, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+          </Card>
+
+          <Card className="rounded-[1.5rem] md:rounded-[2.5rem] border-none shadow-xl bg-white dark:bg-slate-900 p-6 md:p-8">
+              <div className="flex items-center justify-between mb-6">
+                <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400">Top Performing Advisors</h4>
+                <Award className="w-4 h-4 text-secondary" />
+              </div>
+              <div className="space-y-4">
+                {counselorLeaderboard.length === 0 ? (
+                  <div className="py-12 text-center text-[10px] text-slate-400 font-bold uppercase tracking-widest italic">No conversion data yet.</div>
+                ) : (
+                  counselorLeaderboard.map((c, idx) => (
+                    <div key={idx} className="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-800 rounded-xl">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-black text-[10px]">{idx + 1}</div>
+                        <div>
+                          <p className="text-[10px] font-black uppercase dark:text-white leading-none mb-1">{c.name}</p>
+                          <p className="text-[8px] text-slate-400 font-bold">{c.total} Active Leads</p>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-sm font-black text-emerald-500">{c.converted}</p>
+                        <p className="text-[8px] text-slate-400 font-bold uppercase">Success</p>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+          </Card>
       </div>
     </div>
   );
@@ -951,3 +1075,4 @@ function ChatPanel({ student, onClose }: { student: Student, onClose: () => void
     <div className="flex flex-col h-full bg-slate-50 dark:bg-slate-950"><div className="p-6 bg-white dark:bg-slate-900 border-b dark:border-slate-800 flex justify-between items-center"><div className="flex items-center gap-3"><div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-black text-xs shrink-0">{getInitials(student.name)}</div><div className="overflow-hidden"><p className="text-sm font-black uppercase leading-none mb-1 dark:text-white truncate">{student.name}</p><p className="text-[9px] font-black text-slate-400 uppercase">Authorized Secure Line</p></div></div><Button variant="ghost" size="icon" onClick={onClose}><X className="w-5 h-5" /></Button></div><ScrollArea className="flex-1 p-6"><div className="space-y-4">{messages.map(m => (<div key={m.id} className={cn("max-w-[85%] p-4 rounded-2xl text-xs font-medium leading-relaxed", m.senderId === profile?.uid ? "ml-auto bg-primary text-white rounded-tr-none" : "bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-tl-none")}>{m.text}</div>))}<div ref={scrollRef}></div></div></ScrollArea><form onSubmit={handleSend} className="p-6 bg-white dark:bg-slate-900 border-t dark:border-slate-800 flex gap-4"><Input value={newMessage} onChange={e => setNewMessage(e.target.value)} placeholder="Type a response..." className="h-12 rounded-xl bg-slate-50 dark:bg-slate-950 border-none px-6 dark:text-white flex-1" /><Button type="submit" size="icon" className="h-12 w-12 rounded-xl bg-primary text-white shrink-0 shadow-lg shadow-primary/20"><Send className="w-5 h-5" /></Button></form></div>
   );
 }
+
