@@ -30,7 +30,6 @@ const navItems = [
   { id: "pof", name: "POF Tracker", icon: WalletCards, permissionKey: 'showPOF' },
   { id: "counselors", name: "Counselors Hub", icon: UserCheck, adminOnly: true },
   { id: "admin", name: "Admin Center", icon: ShieldCheck, adminOnly: true },
-  { id: "settings", name: "Profile", icon: Settings },
 ];
 
 interface NavContentProps {
@@ -53,9 +52,9 @@ export function NavContent({ onClose }: NavContentProps) {
   const filteredNavItems = navItems.filter(item => {
     if (isSuperAdmin) return true;
     
-    // Students only see My Hub and Settings
+    // Students only see My Hub
     if (isStudent) {
-      return ['overview', 'settings'].includes(item.id);
+      return ['overview'].includes(item.id);
     }
 
     // Admins audit via Counselors Hub, skip Student Hub
