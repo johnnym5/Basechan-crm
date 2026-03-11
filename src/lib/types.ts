@@ -42,21 +42,27 @@ export type StudentStatus =
   | 'Converted' 
   | 'Disqualified';
 
-export type AcademicProgram = 'Msc' | 'Bsc' | 'Undergraduate' | 'PG';
-export type SponsorshipType = 'Self-funded' | 'Sponsorship' | 'Parents/Relative';
-
-export interface InteractionLog {
-  type: 'Call' | 'Email' | 'Meeting' | 'Note';
-  content: string;
-  staffName: string;
-  createdAt: Timestamp;
+export interface UniversityApplication {
+  id: string;
+  universityId: string;
+  universityName: string;
+  programmeName: string;
+  refNumber?: string;
+  status: 'Draft' | 'Submitted' | 'Under Review' | 'Conditional Offer' | 'Unconditional Offer' | 'Rejected' | 'Deferred' | 'Withdrawn';
+  notes?: string;
+  updatedAt: Timestamp;
 }
 
-export interface PaymentMilestone {
-  title: string;
-  amount: number;
-  status: 'Paid' | 'Pending';
-  date: Timestamp;
+export interface Invoice {
+  id: string;
+  studentId: string;
+  studentName: string;
+  items: { description: string; amount: number }[];
+  total: number;
+  currency: string;
+  status: 'Draft' | 'Sent' | 'Paid' | 'Cancelled';
+  dueDate: Timestamp;
+  createdAt: Timestamp;
 }
 
 export interface Student {
@@ -74,22 +80,12 @@ export interface Student {
   counselorName?: string;
   university?: string;
   course?: string;
-  program?: AcademicProgram;
-  sponsorship?: SponsorshipType;
-  startMonth?: string;
+  program?: 'Msc' | 'Bsc' | 'Undergraduate' | 'PG';
+  sponsorship?: 'Self-funded' | 'Sponsorship' | 'Parents/Relative';
   startYear?: string;
-  documentsStatus?: {
-    degreeCertificate: boolean;
-    academicTranscripts: boolean;
-    cv: boolean;
-    englishTest: boolean;
-    passportDataPage: boolean;
-    academicReferenceLetter: boolean;
-    professionalReferenceLetter: boolean;
-    marriageCertificate: boolean;
-  };
-  timeline?: InteractionLog[];
-  payments?: PaymentMilestone[];
+  documentsStatus?: { [key: string]: boolean };
+  applications?: UniversityApplication[];
+  invoices?: Invoice[];
   isArchived?: boolean;
   linkedUserId?: string;
 }
@@ -104,13 +100,7 @@ export interface POFRecord {
   status: 'Pending' | 'Verified';
   updatedAt: Timestamp;
   maturityDate?: Timestamp;
-  history?: {
-    amount: number;
-    updatedAt: Timestamp;
-    updatedBy: string;
-  }[];
-  extractedTransactions?: any[];
-  linkedUserId?: string;
+  history?: { amount: number; updatedAt: Timestamp; updatedBy: string }[];
 }
 
 export interface PartnerSchool {
@@ -118,14 +108,9 @@ export interface PartnerSchool {
   name: string;
   country: string;
   intakeStatus: 'Open' | 'Closed' | 'Limited'; 
-  programmes: {
-    id: string;
-    name: string;
-    status: 'Available' | 'Unavailable';
-    requirement?: string;
-    tuition?: string;
-  }[];
-  lastUpdated: Timestamp;
+  programmes: { id: string; name: string; status: 'Available' | 'Unavailable' }[];
+  commissionRate?: number; // percentage
+  fixedCommission?: number; // flat fee
 }
 
 export interface Task {
@@ -135,12 +120,9 @@ export interface Task {
   dueDate: Timestamp;
   priority: 'low' | 'medium' | 'high';
   status: 'pending' | 'completed';
-  assignedTo: string; // User UID
+  assignedTo: string;
   assignedName: string;
-  studentId?: string;
-  studentName?: string;
   category: 'follow-up' | 'document' | 'payment' | 'other';
-  createdAt: Timestamp;
 }
 
 export interface SystemLog {
@@ -153,13 +135,17 @@ export interface SystemLog {
   type: 'info' | 'warning' | 'critical';
 }
 
+export interface Broadcast {
+  id: string;
+  title: string;
+  content: string;
+  target: 'all' | 'staff' | 'students';
+  senderName: string;
+  createdAt: Timestamp;
+}
+
 export interface AppConfig {
-  exchangeRates: {
-    USD: number;
-    GBP: number;
-    CAD: number;
-    EUR: number;
-  };
+  exchangeRates: { USD: number; GBP: number; CAD: number; EUR: number };
   enforce2FA?: boolean;
   operationalLogging?: boolean;
   autoLeadAssignment?: boolean;

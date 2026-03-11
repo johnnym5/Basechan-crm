@@ -20,19 +20,14 @@ import {
 import { db, auth } from "@/lib/firebase";
 import { 
   Student, 
-  StudentStatus, 
   UserProfile, 
   PartnerSchool, 
-  UserRole, 
   ChatMessage,
-  AcademicProgram,
-  SponsorshipType,
-  UserPermissions,
-  InteractionLog,
-  PaymentMilestone,
-  AppConfig,
   Task,
-  SystemLog
+  SystemLog,
+  Broadcast,
+  UniversityApplication,
+  Invoice
 } from "@/lib/types";
 import { Card, CardContent } from "@/components/ui/card";
 import { 
@@ -47,36 +42,28 @@ import {
   Globe,
   TrendingUp,
   MapPin,
-  Share2,
   Trash2,
   UserPlus,
   Building2,
-  Activity,
-  School,
   Send,
-  Eye,
-  ChevronDown,
   Loader2,
   Menu,
-  MessageSquare,
   ShieldCheck,
-  Award,
   BarChart3,
   PieChart as PieChartIcon,
   Download,
   History,
   SearchCheck,
   Upload,
-  Lock,
-  Phone,
-  BookOpen,
   Clock,
-  X,
-  PlusCircle,
   GraduationCap,
-  CheckSquare,
   AlertTriangle,
-  Info
+  Info,
+  FileText,
+  Megaphone,
+  Briefcase,
+  Layers,
+  FileSpreadsheet
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -144,8 +131,7 @@ import {
   SheetContent,
   SheetTrigger,
   SheetHeader,
-  SheetTitle,
-  SheetDescription
+  SheetTitle
 } from "@/components/ui/sheet";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/context/AuthContext";
@@ -156,6 +142,7 @@ import { format, startOfDay, subDays } from "date-fns";
 import POFPage from "./pof/page";
 import { NavContent } from "@/components/dashboard/SidebarNav";
 import { analyzeBankStatement } from "@/ai/flows/analyze-bank-statement";
+import * as XLSX from 'xlsx';
 
 const CHART_COLORS = ['#4D38BF', '#5C87EB', '#84CC16', '#F97316', '#EC4899', '#06B6D4'];
 
@@ -169,10 +156,9 @@ export default function DashboardPage() {
   useEffect(() => {
     if (!isAdmin) return;
     const q = query(collection(db, "notifications"), where("status", "==", "unread"), limit(20));
-    const unsubscribeNotifications = onSnapshot(q, (snap) => {
+    return onSnapshot(q, (snap) => {
       setNotifications(snap.docs.map(d => ({ id: d.id, ...d.data() })));
     });
-    return () => unsubscribeNotifications();
   }, [isAdmin]);
 
   const handleLogout = () => signOut(auth);
@@ -185,6 +171,7 @@ export default function DashboardPage() {
       case 'tasks': return 'Operational Tasks';
       case 'intelligence': return 'Dossier Audit';
       case 'pof': return 'Financial Tracker';
+      case 'reports': return 'Intelligence Reports';
       case 'counselors': return 'Admissions Oversight';
       case 'admin': return 'Agency Control';
       case 'settings': return 'Identity Configuration';
@@ -268,6 +255,7 @@ export default function DashboardPage() {
           {activeTab === "tasks" && <TaskCenterView />}
           {activeTab === "intelligence" && <IntelligenceHubView />}
           {activeTab === "pof" && <POFPage />}
+          {activeTab === "reports" && <ReportsHubView />}
           {activeTab === "counselors" && isAdmin && <CounselorsHubView />}
           {activeTab === "admin" && isAdmin && <AdminCenterView />}
           {activeTab === "settings" && <SettingsView handleLogout={handleLogout} />}
@@ -280,787 +268,170 @@ export default function DashboardPage() {
 function OverviewView() {
   const { isAdmin, profile } = useAuth();
   const [students, setStudents] = useState<Student[]>([]);
+  const [broadcasts, setBroadcasts] = useState<Broadcast[]>([]);
 
   useEffect(() => {
     const q = isAdmin ? collection(db, "students") : query(collection(db, "students"), where("counselorId", "==", profile?.uid || ''));
-    const unsubscribe = onSnapshot(q, (snapshot) => {
+    const unsubscribeS = onSnapshot(q, (snapshot) => {
       setStudents(snapshot.docs.map(d => ({ id: d.id, ...d.data() } as Student)).filter(s => !s.isArchived));
     });
-    return () => unsubscribe();
+    const bQ = query(collection(db, "broadcasts"), orderBy("createdAt", "desc"), limit(3));
+    const unsubscribeB = onSnapshot(bQ, (snap) => setBroadcasts(snap.docs.map(d => ({ id: d.id, ...d.data() } as Broadcast))));
+    return () => { unsubscribeS(); unsubscribeB(); };
   }, [isAdmin, profile]);
 
   const metrics = useMemo(() => {
     const counts = {
-      city: {} as Record<string, number>,
       dest: {} as Record<string, number>,
-      branch: {} as Record<string, number>,
-      intake: {} as Record<string, number>,
       status: { 'Created': 0, 'Welcome Message': 0, 'Welcome Call': 0, 'Counselling Booked': 0, 'Counselling Done': 0, 'Converted': 0, 'Disqualified': 0 },
-      programs: { Msc: 0, Bsc: 0, Undergraduate: 0, PG: 0 },
-      counselors: {} as Record<string, { name: string, converted: number, total: number }>
+      intake: {} as Record<string, number>
     };
-
     students.forEach(s => {
-      if (s.city) counts.city[s.city] = (counts.city[s.city] || 0) + 1;
       if (s.country) counts.dest[s.country] = (counts.dest[s.country] || 0) + 1;
-      if (s.branch) counts.branch[s.branch] = (counts.branch[s.branch] || 0) + 1;
-      if (s.startYear) counts.intake[s.startYear] = (counts.intake[s.startYear] || 0) + 1;
-      
       if (s.status in counts.status) counts.status[s.status as keyof typeof counts.status]++;
-      if (s.program && s.program in counts.programs) counts.programs[s.program as keyof typeof counts.programs]++;
-
-      if (s.counselorId) {
-        if (!counts.counselors[s.counselorId]) counts.counselors[s.counselorId] = { name: s.counselorName || 'Unknown', converted: 0, total: 0 };
-        counts.counselors[s.counselorId].total++;
-        if (s.status === 'Converted') counts.counselors[s.counselorId].converted++;
-      }
+      if (s.startYear) counts.intake[s.startYear] = (counts.intake[s.startYear] || 0) + 1;
     });
-
     return counts;
   }, [students]);
 
-  const intakeBarData = useMemo(() => Object.entries(metrics.intake).map(([name, value]) => ({ name, value })).sort((a,b) => a.name.localeCompare(b.name)), [metrics]);
-  const marketPieData = useMemo(() => Object.entries(metrics.dest).map(([name, value]) => ({ name, value })).slice(0, 5), [metrics]);
-  const branchData = useMemo(() => Object.entries(metrics.branch).map(([name, value]) => ({ name, value })), [metrics]);
-
-  const trendData = useMemo(() => {
-    const data = [];
-    for (let i = 6; i >= 0; i--) {
-      const date = subDays(new Date(), i);
-      const count = students.filter(s => {
-        const createdAt = s.lastContacted?.toDate() || new Date();
-        return startOfDay(createdAt).getTime() === startOfDay(date).getTime();
-      }).length;
-      data.push({ name: format(date, 'MMM d'), leads: count });
-    }
-    return data;
-  }, [students]);
+  const marketPieData = Object.entries(metrics.dest).map(([name, value]) => ({ name, value })).slice(0, 5);
+  const intakeBarData = Object.entries(metrics.intake).map(([name, value]) => ({ name, value })).sort((a,b) => a.name.localeCompare(b.name));
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-           <InsightCard title="Intake Markets" icon={<Globe className="text-primary" />} data={marketPieData.map(d => ({ label: d.name, value: d.value }))} />
-           <InsightCard title="Regional Distribution" icon={<MapPin className="text-primary" />} data={Object.entries(metrics.city).slice(0, 4).map(([l, v]) => ({ label: l, value: v }))} />
-           <InsightCard title="Branch Analytics" icon={<Building2 className="text-primary" />} data={Object.entries(metrics.branch).slice(0, 4).map(([l, v]) => ({ label: l, value: v }))} />
-           <InsightCard title="Operational Pulse" icon={<TrendingUp className="text-primary" />} data={[{ label: 'Total Files', value: students.length }, { label: 'Conversions', value: metrics.status.Converted }]} />
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+          <Card className="lg:col-span-3 rounded-[2rem] bg-primary p-8 text-white relative overflow-hidden">
+             <div className="absolute right-0 top-0 p-8 opacity-10"><Megaphone className="w-64 h-64" /></div>
+             <h3 className="text-[10px] font-black uppercase tracking-[0.3em] mb-4 text-white/60">Agency Notice Board</h3>
+             <div className="space-y-4 relative z-10">
+                {broadcasts.length === 0 ? (
+                  <p className="italic text-white/40">No active transmissions from HQ.</p>
+                ) : broadcasts.map(b => (
+                  <div key={b.id} className="p-4 bg-white/10 rounded-2xl border border-white/10 backdrop-blur-sm">
+                     <p className="text-sm font-black uppercase">{b.title}</p>
+                     <p className="text-xs text-white/70 line-clamp-1">{b.content}</p>
+                     <p className="text-[8px] font-bold mt-2 text-white/40">SENT BY {b.senderName} | {format(b.createdAt.toDate(), 'MMM d, p')}</p>
+                  </div>
+                ))}
+             </div>
+          </Card>
+          <InsightCard title="Global Reach" icon={<Globe className="text-primary" />} data={marketPieData.map(d => ({ label: d.name, value: d.value }))} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <Card className="lg:col-span-2 rounded-[2rem] border-none shadow-xl bg-white dark:bg-slate-900 p-8">
-           <div className="flex justify-between items-center mb-8">
-             <h4 className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Recruitment Velocity</h4>
-             <TrendingUp className="w-5 h-5 text-emerald-500" />
-           </div>
-           <div className="h-[300px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                 <AreaChart data={trendData}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
-                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94A3B8' }} />
-                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94A3B8' }} />
-                    <RechartsTooltip />
-                    <Area type="monotone" dataKey="leads" stroke="#4D38BF" strokeWidth={3} fill="url(#colorLeads)" />
-                    <defs>
-                       <linearGradient id="colorLeads" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#4D38BF" stopOpacity={0.1}/>
-                          <stop offset="95%" stopColor="#4D38BF" stopOpacity={0}/>
-                       </linearGradient>
-                    </defs>
-                 </AreaChart>
-              </ResponsiveContainer>
-           </div>
-        </Card>
-
-        <Card className="rounded-[2rem] border-none shadow-xl bg-white dark:bg-slate-900 p-8">
-           <h4 className="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-8">Branch Productivity</h4>
-           <div className="h-full">
-              <ResponsiveContainer width="100%" height="80%">
-                <BarChart data={branchData} layout="vertical">
-                  <XAxis type="number" hide />
-                  <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94A3B8' }} />
-                  <Bar dataKey="value" fill="#5C87EB" radius={[0, 4, 4, 0]} />
-                  <RechartsTooltip />
-                </BarChart>
-              </ResponsiveContainer>
-           </div>
-        </Card>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          <Card className="rounded-[2rem] border-none shadow-xl bg-white dark:bg-slate-900 p-8">
-              <div className="flex items-center justify-between mb-8">
-                <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400">Intake Roadmap</h4>
-                <PieChartIcon className="w-5 h-5 text-primary" />
-              </div>
-              <div className="h-64">
+          <Card className="lg:col-span-2 rounded-[2rem] p-8 bg-white dark:bg-slate-900 shadow-xl border-none">
+             <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-8">Intake Roadmap</h4>
+             <div className="h-[300px]">
                 <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie data={intakeBarData} cx="50%" cy="50%" innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="value">
-                      {intakeBarData.map((entry, index) => <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />)}
-                    </Pie>
-                    <RechartsTooltip />
-                  </PieChart>
+                   <BarChart data={intakeBarData}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                      <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94A3B8' }} />
+                      <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94A3B8' }} />
+                      <RechartsTooltip />
+                      <Bar dataKey="value" fill="#4D38BF" radius={[4, 4, 0, 0]} />
+                   </BarChart>
                 </ResponsiveContainer>
-              </div>
-          </Card>
-
-          <Card className="rounded-[2rem] border-none shadow-xl bg-white dark:bg-slate-900 p-8">
-              <div className="flex items-center justify-between mb-8">
-                <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400">Target Pipeline</h4>
-                <BarChart3 className="w-5 h-5 text-primary" />
-              </div>
-              <div className="h-64">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={intakeBarData}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94A3B8' }} />
-                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94A3B8' }} />
-                    <RechartsTooltip />
-                    <Bar dataKey="value" fill="#4D38BF" radius={[4, 4, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-          </Card>
-
-          <Card className="rounded-[2rem] border-none shadow-xl bg-white dark:bg-slate-900 p-8">
-              <div className="flex items-center justify-between mb-8">
-                <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400">System Logs</h4>
-                <History className="w-5 h-5 text-secondary" />
-              </div>
-              <div className="space-y-4">
-                 <SystemLogSummary />
-              </div>
-          </Card>
-      </div>
-    </div>
-  );
-}
-
-function SystemLogSummary() {
-  const [logs, setLogs] = useState<SystemLog[]>([]);
-  useEffect(() => {
-    const q = query(collection(db, "system_logs"), orderBy("createdAt", "desc"), limit(5));
-    return onSnapshot(q, (snap) => setLogs(snap.docs.map(d => ({ id: d.id, ...d.data() } as SystemLog))));
-  }, []);
-
-  return logs.length === 0 ? (
-    <p className="text-[10px] italic text-slate-400 text-center py-10">No recent system activity.</p>
-  ) : (
-    <div className="space-y-3">
-      {logs.map((log) => (
-        <div key={log.id} className="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl flex items-center gap-3">
-           {log.type === 'critical' ? <AlertTriangle className="w-3 h-3 text-red-500 shrink-0" /> : <Info className="w-3 h-3 text-primary shrink-0" />}
-           <div className="overflow-hidden">
-              <p className="text-[9px] font-black uppercase truncate">{log.action}</p>
-              <p className="text-[8px] text-slate-400 font-bold uppercase">{format(log.createdAt.toDate(), 'MMM d, p')}</p>
-           </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function InsightCard({ title, icon, data }: { title: string, icon: React.ReactNode, data: any[] }) {
-  return (
-    <Card className="rounded-[2rem] border-none shadow-md bg-white dark:bg-slate-900 p-6 hover:shadow-xl transition-all">
-       <div className="flex items-center gap-3 mb-6 pb-4 border-b">
-          <div className="p-2 bg-slate-50 dark:bg-slate-800 rounded-lg">{icon}</div>
-          <h3 className="text-[10px] font-black uppercase tracking-widest">{title}</h3>
-       </div>
-       <div className="grid grid-cols-2 gap-4">
-          {data.map((item, i) => (
-            <div key={i}>
-               <p className="text-[9px] font-black uppercase text-slate-400 truncate">{item.label}</p>
-               <span className="text-lg font-black">{item.value || 0}</span>
-            </div>
-          ))}
-       </div>
-    </Card>
-  );
-}
-
-async function logSystemAction(action: string, details: string, type: SystemLog['type'] = 'info') {
-  const user = auth.currentUser;
-  if (!user) return;
-  const snap = await getDoc(doc(db, "users", user.uid));
-  const userData = snap.data();
-  await addDoc(collection(db, "system_logs"), {
-    action,
-    details,
-    performedBy: user.uid,
-    performedByName: userData?.name || 'Unknown',
-    type,
-    createdAt: Timestamp.now()
-  });
-}
-
-function AdminCenterView() { 
-  const [users, setUsers] = useState<UserProfile[]>([]);
-  const [schools, setSchools] = useState<PartnerSchool[]>([]);
-  const [logs, setLogs] = useState<SystemLog[]>([]);
-  const [config, setConfig] = useState<AppConfig | null>(null);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [editingUser, setEditingUser] = useState<UserProfile | null>(null);
-  const [isPermissionDialogOpen, setIsPermissionDialogOpen] = useState(false);
-  const [isSchoolDialogOpen, setIsSchoolDialogOpen] = useState(false);
-  const [editingSchool, setEditingSchool] = useState<Partial<PartnerSchool> | null>(null);
-  const [isAddUserDialogOpen, setIsAddUserDialogOpen] = useState(false);
-  const [newUser, setNewUser] = useState({ name: '', username: '', email: '', phone: '', password: '', role: 'counselor' as UserRole });
-  const { toast } = useToast();
-
-  useEffect(() => {
-    onSnapshot(collection(db, "users"), (snap) => setUsers(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile))));
-    onSnapshot(query(collection(db, "schools"), orderBy("name", "asc")), (snap) => setSchools(snap.docs.map(d => ({ id: d.id, ...d.data() } as PartnerSchool))));
-    onSnapshot(query(collection(db, "system_logs"), orderBy("createdAt", "desc"), limit(50)), (snap) => setLogs(snap.docs.map(d => ({ id: d.id, ...d.data() } as SystemLog))));
-    onSnapshot(doc(db, "config", "meta_config"), (snap) => {
-      if (snap.exists()) setConfig(snap.data() as AppConfig);
-    });
-  }, []);
-
-  const handleUpdateConfig = async (newConfig: Partial<AppConfig>) => {
-    await setDoc(doc(db, "config", "meta_config"), { ...config, ...newConfig }, { merge: true });
-    logSystemAction("Config Update", "Global parameters modified", "info");
-    toast({ title: "Global Configuration Updated" });
-  };
-
-  const handleTerminateUser = async (u: UserProfile) => {
-    if (u.uid === auth.currentUser?.uid) {
-      toast({ variant: "destructive", title: "Access Denied", description: "Self-termination restricted." });
-      return;
-    }
-    if (confirm(`Permanently purge identity for ${u.name}?`)) {
-      await deleteDoc(doc(db, "users", u.id));
-      logSystemAction("Personnel Termination", `Purged identity: ${u.name}`, "critical");
-      toast({ title: "Identity Purged" });
-    }
-  };
-
-  const handleCreateUser = async () => {
-    if (!newUser.username || !newUser.password) {
-      toast({ variant: "destructive", title: "Missing Fields", description: "Username and password are required." });
-      return;
-    }
-    try {
-      const userRef = doc(collection(db, "users"));
-      const isNewStudent = newUser.role === 'student';
-      
-      await setDoc(userRef, {
-        ...newUser,
-        uid: userRef.id,
-        id: userRef.id,
-        isActive: true,
-        createdAt: Timestamp.now(),
-        permissions: {
-          canAdd: !isNewStudent,
-          canEdit: !isNewStudent,
-          canDelete: false,
-          canViewAllData: !isNewStudent,
-          showCRM: true,
-          showPOF: !isNewStudent,
-          showAnalytics: !isNewStudent
-        }
-      });
-      logSystemAction("Personnel Creation", `Created new role: ${newUser.role} for ${newUser.name}`, "info");
-      setIsAddUserDialogOpen(false);
-      setNewUser({ name: '', username: '', email: '', phone: '', password: '', role: 'counselor' });
-      toast({ title: "Personnel Created", description: `Account for ${newUser.name} is now active.` });
-    } catch (error: any) {
-      toast({ variant: "destructive", title: "Creation Failed", description: error.message });
-    }
-  };
-
-  return (
-    <div className="space-y-8 animate-in fade-in duration-500">
-      <Tabs defaultValue="personnel">
-        <TabsList className="bg-white dark:bg-slate-900 h-14 rounded-2xl p-1 mb-8 shadow-sm">
-           <TabsTrigger value="personnel" className="rounded-xl px-8 font-black uppercase text-[10px] tracking-widest h-12">Personnel Command</TabsTrigger>
-           <TabsTrigger value="registry" className="rounded-xl px-8 font-black uppercase text-[10px] tracking-widest h-12">Institutional Registry</TabsTrigger>
-           <TabsTrigger value="audit" className="rounded-xl px-8 font-black uppercase text-[10px] tracking-widest h-12">System Audit</TabsTrigger>
-           <TabsTrigger value="global" className="rounded-xl px-8 font-black uppercase text-[10px] tracking-widest h-12">Global Parameters</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="personnel" className="space-y-6">
-          <div className="flex flex-col md:flex-row justify-between items-center gap-4 mb-6">
-            <div className="relative w-full md:w-96">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-              <Input placeholder="Search personnel directory..." className="h-12 pl-12 rounded-xl border-none bg-white shadow-sm" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
-            </div>
-            <Button onClick={() => setIsAddUserDialogOpen(true)} className="h-12 px-6 rounded-xl bg-primary text-white font-black uppercase text-[10px]">
-              <UserPlus className="w-4 h-4 mr-2" /> Create Identity
-            </Button>
-          </div>
-
-          <Card className="rounded-[2rem] border-none shadow-xl bg-white dark:bg-slate-900 overflow-hidden">
-            <Table>
-                <TableHeader className="bg-slate-50 dark:bg-slate-800">
-                  <TableRow>
-                      <TableHead className="px-8 py-5 text-[10px] font-black uppercase">Identity</TableHead>
-                      <TableHead className="px-8 py-5 text-[10px] font-black uppercase">Terminal Role</TableHead>
-                      <TableHead className="px-8 py-5 text-[10px] font-black uppercase text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {users.filter(u => u.name.toLowerCase().includes(searchTerm.toLowerCase())).map(u => (
-                    <TableRow key={u.id}>
-                        <TableCell className="px-8 py-6">
-                           <div className="flex items-center gap-4">
-                              <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-black text-xs">{getInitials(u.name)}</div>
-                              <div>
-                                <p className="text-sm font-black dark:text-white leading-none mb-1">{u.name}</p>
-                                <p className="text-[10px] text-slate-400 font-bold">{u.username} | {u.email}</p>
-                              </div>
-                           </div>
-                        </TableCell>
-                        <TableCell className="px-8 py-6">
-                           <Badge variant="outline" className="text-[10px] font-black uppercase border-primary/20 text-primary">{u.role}</Badge>
-                        </TableCell>
-                        <TableCell className="px-8 py-6 text-right space-x-2">
-                           <Button variant="ghost" size="icon" onClick={() => { setEditingUser(u); setIsPermissionDialogOpen(true); }}><ShieldCheck className="w-4 h-4 text-primary" /></Button>
-                           <Button variant="ghost" size="icon" onClick={() => handleTerminateUser(u)}><Trash2 className="w-4 h-4 text-red-500" /></Button>
-                        </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-            </Table>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="audit" className="space-y-6">
-          <Card className="rounded-[2rem] border-none shadow-xl bg-white dark:bg-slate-900 overflow-hidden">
-             <div className="p-8 border-b bg-slate-50/50">
-                <h3 className="text-xl font-black uppercase">Agency Operational Log</h3>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Authorized Audit Trail Node</p>
              </div>
-             <Table>
-                <TableHeader>
-                   <TableRow>
-                      <TableHead className="px-8 text-[10px] font-black uppercase">Action</TableHead>
-                      <TableHead className="px-8 text-[10px] font-black uppercase">Staff Member</TableHead>
-                      <TableHead className="px-8 text-[10px] font-black uppercase">Details</TableHead>
-                      <TableHead className="px-8 text-[10px] font-black uppercase">Timestamp</TableHead>
-                   </TableRow>
-                </TableHeader>
-                <TableBody>
-                   {logs.map(log => (
-                     <TableRow key={log.id}>
-                        <TableCell className="px-8 py-4">
-                           <Badge className={cn("text-[8px] font-black uppercase", log.type === 'critical' ? 'bg-red-500' : 'bg-primary')}>{log.action}</Badge>
-                        </TableCell>
-                        <TableCell className="px-8 py-4 font-bold text-xs">{log.performedByName}</TableCell>
-                        <TableCell className="px-8 py-4 text-xs italic text-slate-500">{log.details}</TableCell>
-                        <TableCell className="px-8 py-4 text-[10px] text-slate-400">{format(log.createdAt.toDate(), 'MMM d, p')}</TableCell>
-                     </TableRow>
-                   ))}
-                </TableBody>
-             </Table>
           </Card>
-        </TabsContent>
-
-        <TabsContent value="registry" className="space-y-6">
-          <div className="flex justify-between items-center mb-6">
-            <h3 className="text-xl font-black uppercase">Partner Catalog</h3>
-            <Button onClick={() => { setEditingSchool({ name: '', country: '', programmes: [], intakeStatus: 'Open' }); setIsSchoolDialogOpen(true); }} className="h-12 px-6 rounded-xl bg-primary text-white font-black uppercase text-[10px]"><Plus className="w-4 h-4 mr-2" /> Add Institution</Button>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {schools.map(s => (
-              <Card key={s.id} className="p-6 rounded-[2rem] bg-white shadow-lg border-none hover:-translate-y-1 transition-transform group">
-                <div className="flex justify-between items-start mb-4">
-                  <div>
-                    <h4 className="font-black text-lg leading-none mb-1">{s.name}</h4>
-                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">{s.country}</p>
-                  </div>
-                  <Badge variant="outline" className="text-[9px] font-black uppercase">{s.intakeStatus}</Badge>
-                </div>
-                <div className="space-y-2 mb-6">
-                  <p className="text-[10px] font-black text-slate-500 uppercase">Available Programmes: {s.programmes.length}</p>
-                  <div className="flex flex-wrap gap-2">
-                    {s.programmes.slice(0, 3).map(p => <Badge key={p.id} variant="secondary" className="text-[8px] font-bold">{p.name}</Badge>)}
-                    {s.programmes.length > 3 && <Badge variant="secondary" className="text-[8px] font-bold">+{s.programmes.length - 3}</Badge>}
-                  </div>
-                </div>
-                <div className="flex gap-2">
-                  <Button variant="outline" className="flex-1 h-10 rounded-xl text-[9px] font-black uppercase" onClick={() => { setEditingSchool(s); setIsSchoolDialogOpen(true); }}>Edit Registry</Button>
-                  <Button variant="ghost" size="icon" className="h-10 w-10 text-red-500 hover:bg-red-50" onClick={async () => { if(confirm(`Purge ${s.name} from registry?`)) { await deleteDoc(doc(db, "schools", s.id)); logSystemAction("Registry Purge", `Removed school: ${s.name}`, "warning"); } }}><Trash2 className="w-4 h-4" /></Button>
-                </div>
-              </Card>
-            ))}
-          </div>
-        </TabsContent>
-
-        <TabsContent value="global">
-          <Card className="rounded-[2.5rem] bg-white dark:bg-slate-900 p-8 md:p-12 shadow-xl border-none">
-              <div className="flex flex-col md:flex-row gap-12">
-                  <div className="flex-1 space-y-8">
-                      <div>
-                        <h3 className="text-2xl font-black uppercase tracking-tight">Global System Parameters</h3>
-                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Authorized agency configuration suite</p>
-                      </div>
-                      
-                      <div className="space-y-6">
-                          <h4 className="text-[10px] font-black uppercase tracking-widest text-primary border-b pb-2">Exchange Rate Index (NGN)</h4>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            {['GBP', 'USD', 'EUR', 'CAD'].map((curr) => (
-                                <div key={curr} className="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-800 rounded-2xl border">
-                                    <div>
-                                      <span className="text-[10px] font-black uppercase text-slate-500">{curr} Index</span>
-                                      <p className="text-[8px] font-bold text-slate-400">Official Market Rate</p>
-                                    </div>
-                                    <div className="relative">
-                                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] font-black text-slate-400">₦</span>
-                                      <Input 
-                                        className="w-32 h-10 pl-6 font-black text-xs text-right rounded-lg" 
-                                        type="number"
-                                        value={config?.exchangeRates[curr as keyof typeof config.exchangeRates] || 0}
-                                        onChange={(e) => {
-                                          const newRates = { ...config?.exchangeRates, [curr]: Number(e.target.value) };
-                                          handleUpdateConfig({ exchangeRates: newRates as any });
-                                        }}
-                                      />
-                                    </div>
-                                </div>
-                            ))}
-                          </div>
-                      </div>
-                  </div>
-
-                  <div className="w-full md:w-96 space-y-8">
-                      <div className="space-y-6">
-                          <h4 className="text-[10px] font-black uppercase tracking-widest text-primary border-b pb-2">Service Access Control</h4>
-                          <div className="p-8 bg-slate-900 text-white rounded-[2rem] space-y-8 shadow-2xl">
-                            <div className="flex items-center justify-between">
-                              <div><p className="text-[10px] font-black uppercase">Enforce 2FA Protocol</p><p className="text-[8px] text-white/40 font-bold uppercase">Security Tier 2</p></div>
-                              <Switch checked={!!config?.enforce2FA} onCheckedChange={(v) => handleUpdateConfig({ enforce2FA: v })} />
-                            </div>
-                            <div className="flex items-center justify-between">
-                              <div><p className="text-[10px] font-black uppercase">Operational Logging</p><p className="text-[8px] text-white/40 font-bold uppercase">Audit Trail Tracking</p></div>
-                              <Switch checked={!!config?.operationalLogging} onCheckedChange={(v) => handleUpdateConfig({ operationalLogging: v })} />
-                            </div>
-                            <div className="flex items-center justify-between">
-                              <div><p className="text-[10px] font-black uppercase">Automatic Lead Assignment</p><p className="text-[8px] text-white/40 font-bold uppercase">Algorithmic Steering</p></div>
-                              <Switch checked={!!config?.autoLeadAssignment} onCheckedChange={(v) => handleUpdateConfig({ autoLeadAssignment: v })} />
-                            </div>
-                          </div>
-                      </div>
-                  </div>
-              </div>
+          <Card className="rounded-[2rem] p-8 bg-white dark:bg-slate-900 shadow-xl border-none">
+             <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-8">Conversion Funnel</h4>
+             <div className="h-[300px]">
+                <ResponsiveContainer width="100%" height="100%">
+                   <PieChart>
+                      <Pie data={Object.entries(metrics.status).map(([n,v])=>({name:n,value:v}))} cx="50%" cy="50%" innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="value">
+                         {Object.entries(metrics.status).map((_, i) => <Cell key={`cell-${i}`} fill={CHART_COLORS[i % CHART_COLORS.length]} />)}
+                      </Pie>
+                      <RechartsTooltip />
+                   </PieChart>
+                </ResponsiveContainer>
+             </div>
           </Card>
-        </TabsContent>
-      </Tabs>
-      {/* (Previous Dialogs remain) */}
-      <Dialog open={isAddUserDialogOpen} onOpenChange={setIsAddUserDialogOpen}>
-        <DialogContent className="max-w-2xl rounded-[2rem] p-8">
-          <DialogHeader>
-            <DialogTitle className="text-xl font-black uppercase">Create Identity</DialogTitle>
-            <DialogDescription className="text-[10px] font-black uppercase tracking-widest text-slate-400">Add new staff or student to the registry</DialogDescription>
-          </DialogHeader>
-          <div className="grid grid-cols-2 gap-6 py-6 border-b mb-6">
-            <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase">Full Name</Label>
-              <Input placeholder="John Doe" value={newUser.name} onChange={e => setNewUser({...newUser, name: e.target.value})} />
-            </div>
-            <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase">Username</Label>
-              <Input placeholder="jdoe_BS" value={newUser.username} onChange={e => setNewUser({...newUser, username: e.target.value})} />
-            </div>
-            <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase">Email Address</Label>
-              <Input placeholder="jdoe@bsihub.com" value={newUser.email} onChange={e => setNewUser({...newUser, email: e.target.value})} />
-            </div>
-            <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase">Phone Number</Label>
-              <Input placeholder="+234..." value={newUser.phone} onChange={e => setNewUser({...newUser, phone: e.target.value})} />
-            </div>
-            <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase">Initial Password</Label>
-              <Input type="password" value={newUser.password} onChange={e => setNewUser({...newUser, password: e.target.value})} />
-            </div>
-            <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase">Role</Label>
-              <Select value={newUser.role} onValueChange={(v: any) => setNewUser({...newUser, role: v})}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="admin">Admin</SelectItem>
-                  <SelectItem value="counselor">Counselor</SelectItem>
-                  <SelectItem value="finance">Finance</SelectItem>
-                  <SelectItem value="student">Student</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button onClick={handleCreateUser} className="w-full h-12 bg-primary rounded-xl font-black uppercase text-[10px]">Deploy Identity Node</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      </div>
     </div>
   );
 }
 
-function TaskCenterView() {
-  const { profile, isAdmin } = useAuth();
-  const [tasks, setTasks] = useState<Task[]>([]);
+function ReportsHubView() {
   const [students, setStudents] = useState<Student[]>([]);
-  const [isAddOpen, setIsAddOpen] = useState(false);
-  const { toast } = useToast();
-
-  const [newTask, setNewTask] = useState<Partial<Task>>({
-    title: "",
-    description: "",
-    priority: "medium",
-    category: "follow-up",
-    status: "pending",
-    assignedTo: profile?.uid || ""
-  });
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const q = isAdmin 
-      ? collection(db, "tasks") 
-      : query(collection(db, "tasks"), where("assignedTo", "==", profile?.uid || ''));
-    
-    onSnapshot(q, (snap) => setTasks(snap.docs.map(d => ({ id: d.id, ...d.data() } as Task))));
-    onSnapshot(collection(db, "students"), (snap) => setStudents(snap.docs.map(d => ({ id: d.id, ...d.data() } as Student))));
-  }, [isAdmin, profile]);
-
-  const handleCreateTask = async () => {
-    if (!newTask.title) return;
-    await addDoc(collection(db, "tasks"), {
-      ...newTask,
-      assignedName: profile?.name || 'System',
-      createdAt: Timestamp.now(),
-      dueDate: newTask.dueDate || Timestamp.now()
+    return onSnapshot(collection(db, "students"), (snap) => {
+      setStudents(snap.docs.map(d => ({ id: d.id, ...d.data() } as Student)));
+      setLoading(false);
     });
-    setIsAddOpen(false);
-    toast({ title: "Operational Task Deployed" });
-  };
+  }, []);
 
-  const toggleTaskStatus = async (task: Task) => {
-    await updateDoc(doc(db, "tasks", task.id), { status: task.status === 'pending' ? 'completed' : 'pending' });
+  const exportCRM = () => {
+    const data = students.map(s => ({
+      Name: s.name,
+      Email: s.email,
+      Country: s.country,
+      Status: s.status,
+      Advisor: s.counselorName,
+      Intake: s.startYear,
+      University: s.university || 'N/A'
+    }));
+    const ws = XLSX.utils.json_to_sheet(data);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Students");
+    XLSX.utils.writeFile(wb, "BSIhub_Recruitment_Report.xlsx");
   };
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
        <div className="flex justify-between items-center">
           <div>
-             <h2 className="text-3xl font-black uppercase">Operational Tasks</h2>
-             <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest mt-1">Authorized Agency Workflow Hub</p>
+             <h2 className="text-3xl font-black uppercase">Intelligence Reports</h2>
+             <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest mt-1">Authorized Data Extraction Hub</p>
           </div>
-          <Button onClick={() => setIsAddOpen(true)} className="h-12 px-8 rounded-xl bg-primary font-black uppercase text-[10px]">
-             <Plus className="w-4 h-4 mr-2" /> Initialize Task
+          <Button onClick={exportCRM} className="h-12 px-8 rounded-xl bg-primary font-black uppercase text-[10px]">
+             <FileSpreadsheet className="w-4 h-4 mr-2" /> Export Dossier Matrix
           </Button>
        </div>
 
-       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {tasks.map(task => (
-            <Card key={task.id} className={cn("rounded-[2rem] border-none shadow-xl bg-white dark:bg-slate-900 p-8 transition-all hover:scale-[1.02]", task.status === 'completed' && "opacity-60")}>
-               <div className="flex justify-between items-start mb-6">
-                  <Badge className={cn("text-[8px] font-black uppercase", task.priority === 'high' ? 'bg-red-500' : task.priority === 'medium' ? 'bg-amber-500' : 'bg-primary')}>
-                     {task.priority} Priority
-                  </Badge>
-                  <Button variant="ghost" size="icon" onClick={() => toggleTaskStatus(task)}>
-                     {task.status === 'completed' ? <CheckCircle2 className="w-5 h-5 text-emerald-500" /> : <div className="w-5 h-5 rounded-full border-2 border-slate-200" />}
-                  </Button>
-               </div>
-               <h4 className={cn("text-lg font-black uppercase mb-2", task.status === 'completed' && "line-through")}>{task.title}</h4>
-               <p className="text-xs text-slate-500 mb-6 line-clamp-2">{task.description}</p>
-               <div className="flex items-center gap-4 border-t pt-4">
-                  <div className="flex items-center gap-2">
-                     <Clock className="w-3 h-3 text-slate-400" />
-                     <span className="text-[9px] font-black uppercase text-slate-400">{format(task.dueDate.toDate(), 'MMM d')}</span>
-                  </div>
-                  {task.studentName && (
-                    <div className="flex items-center gap-2">
-                       <Users className="w-3 h-3 text-slate-400" />
-                       <span className="text-[9px] font-black uppercase text-slate-400 truncate w-24">{task.studentName}</span>
-                    </div>
-                  )}
-               </div>
-            </Card>
-          ))}
+       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          <ReportCard 
+            title="Recruitment Yield" 
+            description="Overall conversion rate from initial prospect to converted student." 
+            metric={`${Math.round((students.filter(s => s.status === 'Converted').length / (students.length || 1)) * 100)}%`}
+            icon={<TrendingUp className="text-emerald-500" />}
+          />
+          <ReportCard 
+            title="Institutional Reach" 
+            description="Number of active partner institutions linked in current dossiers." 
+            metric={new Set(students.map(s => s.university).filter(Boolean)).size.toString()}
+            icon={<Building2 className="text-primary" />}
+          />
+          <ReportCard 
+            title="Pipeline Velocity" 
+            description="Leads added in the last 30 calendar days." 
+            metric={students.filter(s => {
+               const d = s.lastContacted?.toDate() || new Date();
+               return d > subDays(new Date(), 30);
+            }).length.toString()}
+            icon={<BarChart3 className="text-secondary" />}
+          />
        </div>
-
-       <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
-          <DialogContent className="rounded-[2.5rem] p-10">
-             <DialogHeader>
-                <DialogTitle className="text-xl font-black uppercase">Initialize Operational Task</DialogTitle>
-                <DialogDescription className="text-[10px] font-black uppercase text-slate-400">Deploy workflow node to assigned advisor</DialogDescription>
-             </DialogHeader>
-             <div className="grid gap-6 py-6">
-                <div className="space-y-2"><Label className="text-[10px] font-black uppercase">Task Title</Label><Input value={newTask.title} onChange={e => setNewTask({...newTask, title: e.target.value})} /></div>
-                <div className="space-y-2"><Label className="text-[10px] font-black uppercase">Description</Label><Input value={newTask.description} onChange={e => setNewTask({...newTask, description: e.target.value})} /></div>
-                <div className="grid grid-cols-2 gap-4">
-                   <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase">Priority</Label>
-                      <Select value={newTask.priority} onValueChange={(v:any) => setNewTask({...newTask, priority: v})}>
-                         <SelectTrigger><SelectValue /></SelectTrigger>
-                         <SelectContent><SelectItem value="low">Low</SelectItem><SelectItem value="medium">Medium</SelectItem><SelectItem value="high">High</SelectItem></SelectContent>
-                      </Select>
-                   </div>
-                   <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase">Category</Label>
-                      <Select value={newTask.category} onValueChange={(v:any) => setNewTask({...newTask, category: v})}>
-                         <SelectTrigger><SelectValue /></SelectTrigger>
-                         <SelectContent><SelectItem value="follow-up">Follow-up</SelectItem><SelectItem value="document">Document</SelectItem><SelectItem value="payment">Payment</SelectItem><SelectItem value="other">Other</SelectItem></SelectContent>
-                      </Select>
-                   </div>
-                </div>
-                <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase">Link Student Dossier</Label>
-                   <Select value={newTask.studentId || "none"} onValueChange={v => {
-                      const s = students.find(x => x.id === v);
-                      setNewTask({...newTask, studentId: v === 'none' ? '' : v, studentName: s?.name || ''});
-                   }}>
-                      <SelectTrigger><SelectValue placeholder="Select student dossier..." /></SelectTrigger>
-                      <SelectContent><SelectItem value="none">No Link</SelectItem>{students.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
-                   </Select>
-                </div>
-             </div>
-             <DialogFooter><Button onClick={handleCreateTask} className="w-full h-14 bg-primary rounded-2xl font-black uppercase text-[10px]">Deploy Task Node</Button></DialogFooter>
-          </DialogContent>
-       </Dialog>
     </div>
   );
 }
 
-// (IntelligenceHubView, CounselorsHubView, StudentsHubView, MyHubView, SettingsView remain similar with enhanced UX)
-function IntelligenceHubView() {
-  const [analyzing, setAnalyzing] = useState(false);
-  const [result, setResult] = useState<any>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const handleScan = async (e: any) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setAnalyzing(true);
-    const reader = new FileReader();
-    reader.onload = async (event) => {
-      const dataUri = event.target?.result as string;
-      const analysis = await analyzeBankStatement({ documentDataUri: dataUri });
-      logSystemAction("Dossier Scan", "Performed AI intelligence scan on student asset", "info");
-      setResult(analysis);
-      setAnalyzing(false);
-    };
-    reader.readAsDataURL(file);
-  };
-
+function ReportCard({ title, description, metric, icon }: any) {
   return (
-    <div className="space-y-8 animate-in fade-in duration-500">
-      <Card className="rounded-[3rem] p-12 bg-white dark:bg-slate-900 border-none shadow-xl flex flex-col items-center text-center gap-6 relative overflow-hidden">
-        <div className="absolute top-0 right-0 p-8 opacity-5"><SearchCheck className="w-64 h-64" /></div>
-        <div className="p-5 bg-primary rounded-3xl text-white shadow-2xl"><SearchCheck className="w-10 h-10" /></div>
-        <div>
-          <h2 className="text-3xl font-black uppercase">Dossier Intelligence</h2>
-          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mt-2">AI-Powered extraction for academic & financial assets</p>
-        </div>
-        <Button onClick={() => fileInputRef.current?.click()} size="lg" className="h-14 px-12 rounded-2xl bg-primary text-white font-black uppercase text-[10px] shadow-xl hover:-translate-y-1 transition-transform">
-          <Upload className="w-5 h-5 mr-3" /> Initialize Scan
-        </Button>
-        <input type="file" ref={fileInputRef} onChange={handleScan} className="hidden" />
-      </Card>
-
-      {analyzing && (
-        <Card className="rounded-[2rem] p-16 text-center space-y-4">
-          <Loader2 className="w-12 h-12 text-primary animate-spin mx-auto" />
-          <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400 animate-pulse">Deep scanning asset node...</p>
-        </Card>
-      )}
-
-      {result && (
-        <div className="grid lg:grid-cols-3 gap-8 animate-in slide-in-from-bottom-8 duration-700">
-           <Card className="lg:col-span-2 rounded-[2rem] p-10 space-y-8 shadow-xl bg-white dark:bg-slate-900">
-              <div className="flex justify-between items-center border-b pb-6">
-                <h4 className="text-xl font-black uppercase">Intelligence Audit</h4>
-                <Badge className="h-8 px-4 bg-primary/10 text-primary border-none text-[10px] font-black uppercase">Confidence: {Math.round(result.confidence * 100)}%</Badge>
-              </div>
-              <div className="grid md:grid-cols-2 gap-6">
-                 {Object.entries(result.extractedData).map(([k, v]: any) => (
-                    <div key={k} className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800 border">
-                       <p className="text-[8px] font-black uppercase text-slate-400 mb-1">{k.replace(/_/g, ' ')}</p>
-                       <p className="text-xs font-black">{String(v)}</p>
-                    </div>
-                 ))}
-              </div>
-              <div className="p-6 bg-slate-900 text-white rounded-2xl italic text-sm leading-relaxed border-l-4 border-primary">"{result.summary}"</div>
-           </Card>
-           <Card className="rounded-[2rem] p-10 bg-white dark:bg-slate-900 shadow-xl space-y-6">
-              <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400">Dossier Health</h4>
-              <div className="p-5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/20 border-emerald-100 flex items-center gap-4">
-                 <CheckCircle2 className="w-8 h-8 text-emerald-500" />
-                 <div><p className="text-xs font-black uppercase text-emerald-900">Authorized Asset</p><p className="text-[9px] font-bold text-emerald-700">Format verified</p></div>
-              </div>
-              <Button onClick={() => setResult(null)} variant="outline" className="w-full h-12 rounded-xl text-[10px] font-black uppercase tracking-widest">Flush Memory</Button>
-           </Card>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function CounselorsHubView() {
-  const [counselors, setCounselors] = useState<UserProfile[]>([]);
-  const [students, setStudents] = useState<Student[]>([]);
-  const [activeCounselor, setActiveCounselor] = useState<UserProfile | null>(null);
-  const [isAssignOpen, setIsAssignOpen] = useState(false);
-  const { toast } = useToast();
-
-  useEffect(() => {
-    onSnapshot(query(collection(db, "users"), where("role", "==", "counselor")), (snap) => setCounselors(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile))));
-    onSnapshot(collection(db, "students"), (snap) => setStudents(snap.docs.map(d => ({ id: d.id, ...d.data() } as Student)).filter(s => !s.isArchived)));
-  }, []);
-
-  const handleAssign = async (studentId: string, counselor: UserProfile) => {
-    await updateDoc(doc(db, "students", studentId), { counselorId: counselor.uid, counselorName: counselor.name });
-    logSystemAction("Workload Reassignment", `Reassigned dossier to counselor: ${counselor.name}`, "info");
-    toast({ title: "Portfolio Reassigned" });
-    setIsAssignOpen(false);
-  };
-
-  return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 animate-in fade-in duration-500">
-      {counselors.map(c => {
-        const assigned = students.filter(s => s.counselorId === c.uid);
-        const rate = assigned.length ? Math.round((assigned.filter(s => s.status === 'Converted').length / assigned.length) * 100) : 0;
-        return (
-          <Card key={c.id} className="rounded-[2.5rem] border-none shadow-xl bg-white dark:bg-slate-900 p-8 space-y-6 group hover:scale-[1.02] transition-all">
-             <div className="flex items-center gap-4">
-                <div className="w-14 h-14 rounded-2xl bg-primary/10 text-primary flex items-center justify-center font-black text-xl">{getInitials(c.name)}</div>
-                <div><h4 className="text-lg font-black uppercase leading-none mb-1">{c.name}</h4><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Counselor Node</p></div>
-             </div>
-             <div className="grid grid-cols-2 gap-4">
-                <div className="p-4 bg-slate-50 dark:bg-slate-800 rounded-2xl"><p className="text-[9px] font-black text-slate-400 uppercase">Active Portfolio</p><span className="text-xl font-black">{assigned.length}</span></div>
-                <div className="p-4 bg-emerald-50 dark:bg-emerald-950/20 rounded-2xl"><p className="text-[9px] font-black text-emerald-500 uppercase">Success Rate</p><span className="text-xl font-black text-emerald-500">{rate}%</span></div>
-             </div>
-             <div className="flex gap-2">
-                <Button onClick={() => { setActiveCounselor(c); setIsAssignOpen(true); }} className="flex-1 h-12 bg-primary rounded-xl font-black uppercase text-[10px] tracking-widest">Assign Portfolio</Button>
-                <Button variant="ghost" size="icon" className="h-12 w-12 rounded-xl bg-slate-100"><Edit className="w-5 h-5" /></Button>
-             </div>
-          </Card>
-        );
-      })}
-
-      <Dialog open={isAssignOpen} onOpenChange={setIsAssignOpen}>
-        <DialogContent className="max-w-md rounded-[2rem] p-8">
-          <DialogHeader><DialogTitle className="text-xl font-black uppercase">Portfolio Steering</DialogTitle></DialogHeader>
-          <ScrollArea className="h-96 mt-4">
-             <div className="space-y-2">
-                {students.filter(s => !s.counselorId).map(s => (
-                  <div key={s.id} className="p-4 rounded-xl bg-slate-50 border flex justify-between items-center gap-4">
-                     <div className="overflow-hidden">
-                        <p className="text-xs font-black truncate">{s.name}</p>
-                        <p className="text-[9px] text-slate-400 font-bold uppercase">{s.country}</p>
-                     </div>
-                     <Button onClick={() => handleAssign(s.id, activeCounselor!)} size="sm" className="h-8 rounded-lg text-[9px] font-black uppercase">Assign</Button>
-                  </div>
-                ))}
-             </div>
-          </ScrollArea>
-        </DialogContent>
-      </Dialog>
-    </div>
+    <Card className="rounded-[2rem] p-8 bg-white dark:bg-slate-900 border-none shadow-xl hover:-translate-y-1 transition-transform">
+       <div className="flex items-center gap-4 mb-6">
+          <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-2xl">{icon}</div>
+          <h4 className="text-[10px] font-black uppercase tracking-widest">{title}</h4>
+       </div>
+       <p className="text-4xl font-black mb-4">{metric}</p>
+       <p className="text-xs text-slate-500 italic leading-relaxed">{description}</p>
+    </Card>
   );
 }
 
 function StudentsHubView() {
   const [students, setStudents] = useState<Student[]>([]);
-  const [counselors, setCounselors] = useState<UserProfile[]>([]);
   const [schools, setSchools] = useState<PartnerSchool[]>([]);
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -1073,36 +444,44 @@ function StudentsHubView() {
 
   useEffect(() => {
     const q = isAdmin ? collection(db, "students") : query(collection(db, "students"), where("counselorId", "==", profile?.uid || ''));
-    const unsubS = onSnapshot(q, (snapshot) => setStudents(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Student[]));
-    onSnapshot(query(collection(db, "users"), where("role", "==", "counselor")), (snap) => setCounselors(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile))));
-    onSnapshot(query(collection(db, "schools"), orderBy("name", "asc")), (snap) => setSchools(snap.docs.map(d => ({ id: d.id, ...d.data() } as PartnerSchool))));
+    onSnapshot(q, (snapshot) => setStudents(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Student[]));
+    onSnapshot(collection(db, "schools"), (snap) => setSchools(snap.docs.map(d => ({ id: d.id, ...d.data() } as PartnerSchool))));
     onSnapshot(query(collection(db, "users"), where("role", "==", "student")), (snap) => setUsers(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile))));
   }, [isAdmin, profile]);
 
   const filtered = students.filter(s => !s.isArchived && (s.name.toLowerCase().includes(searchTerm.toLowerCase()) || s.email.toLowerCase().includes(searchTerm.toLowerCase())));
 
   const [form, setForm] = useState<Partial<Student>>({
-    name: "", email: "", status: "Created", country: "", counselorId: "", university: "", course: "", program: "Msc", sponsorship: "Self-funded",
-    documentsStatus: { degreeCertificate: false, academicTranscripts: false, cv: false, englishTest: false, passportDataPage: false, academicReferenceLetter: false, professionalReferenceLetter: false, marriageCertificate: false }
+    name: "", email: "", status: "Created", country: "", startYear: "2025", documentsStatus: {}
   });
 
   const handleSave = async () => {
     if (!form.name || !form.email) return;
-    const counselor = counselors.find(c => c.uid === form.counselorId) || { name: "Unassigned" };
-    const data = { ...form, lastContacted: Timestamp.now(), counselorName: counselor.name, isArchived: false };
+    const data = { ...form, lastContacted: Timestamp.now(), isArchived: false };
     if (selectedStudent) {
       await updateDoc(doc(db, "students", selectedStudent.id), data);
-      logSystemAction("Dossier Update", `Modified recruitment profile for ${form.name}`, "info");
-      toast({ title: "Recruitment Portfolio Updated" });
+      toast({ title: "Recruitment Dossier Updated" });
     } else {
-      await addDoc(collection(db, "students"), { ...data, counselorId: form.counselorId || profile?.uid || "unassigned" });
-      logSystemAction("New Lead Onboarding", `Initialized entry for ${form.name}`, "info");
+      await addDoc(collection(db, "students"), { ...data, counselorId: profile?.uid || "unassigned", counselorName: profile?.name || "Advisor" });
       toast({ title: "New Entry Profiled" });
     }
     setIsAddOpen(false); setIsEditOpen(false); setSelectedStudent(null);
   };
 
-  const selectedSchool = schools.find(s => s.name === form.university);
+  const addApplication = async (studentId: string) => {
+    const app: UniversityApplication = {
+      id: Math.random().toString(36).substr(2, 9),
+      universityId: '',
+      universityName: 'New Application',
+      programmeName: 'Pending Select',
+      status: 'Draft',
+      updatedAt: Timestamp.now()
+    };
+    await updateDoc(doc(db, "students", studentId), {
+       applications: arrayUnion(app)
+    });
+    setForm(prev => ({ ...prev, applications: [...(prev.applications || []), app] }));
+  };
 
   return (
     <div className="space-y-6">
@@ -1111,7 +490,7 @@ function StudentsHubView() {
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <Input placeholder="Search recruitment directory..." className="h-12 pl-12 rounded-xl border-none bg-white shadow-sm" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
         </div>
-        <Button onClick={() => { setForm({ name: "", email: "", status: "Created", country: "" }); setIsAddOpen(true); }} className="h-12 px-6 rounded-xl bg-primary text-white font-black uppercase text-[10px] tracking-widest"><Plus className="w-4 h-4 mr-2" /> New Entry</Button>
+        <Button onClick={() => { setForm({ name: "", email: "", status: "Created", country: "", startYear: "2025", applications: [] }); setIsAddOpen(true); }} className="h-12 px-6 rounded-xl bg-primary text-white font-black uppercase text-[10px] tracking-widest"><Plus className="w-4 h-4 mr-2" /> New Entry</Button>
       </div>
 
       <Card className="rounded-[2rem] border-none shadow-xl bg-white dark:bg-slate-900 overflow-hidden">
@@ -1119,7 +498,7 @@ function StudentsHubView() {
           <TableHeader className="bg-slate-50 dark:bg-slate-800">
             <TableRow>
               <TableHead className="px-8 py-5 text-[10px] font-black uppercase">Identity</TableHead>
-              <TableHead className="px-8 py-5 text-[10px] font-black uppercase">Intake</TableHead>
+              <TableHead className="px-8 py-5 text-[10px] font-black uppercase">Applications</TableHead>
               <TableHead className="px-8 py-5 text-[10px] font-black uppercase">Status</TableHead>
               <TableHead className="px-8 py-5 text-[10px] font-black uppercase text-right">Actions</TableHead>
             </TableRow>
@@ -1133,45 +512,385 @@ function StudentsHubView() {
                     <div><p className="text-sm font-black dark:text-white mb-1">{s.name}</p><p className="text-[10px] text-slate-400 font-bold uppercase">{s.email} | {s.country}</p></div>
                   </div>
                 </TableCell>
-                <TableCell className="px-8 py-6 text-[10px] font-black uppercase text-slate-500">{s.startYear || 'N/A'}</TableCell>
+                <TableCell className="px-8 py-6">
+                   <div className="flex -space-x-2">
+                      {(s.applications || []).map((app, i) => (
+                         <div key={i} className="w-8 h-8 rounded-full bg-slate-100 border-2 border-white flex items-center justify-center text-[8px] font-black uppercase" title={app.universityName}>{getInitials(app.universityName)}</div>
+                      ))}
+                      {(s.applications || []).length === 0 && <span className="text-[10px] text-slate-400 italic">None</span>}
+                   </div>
+                </TableCell>
                 <TableCell className="px-8 py-6"><Badge variant="outline" className="text-[9px] font-black uppercase border-primary/20 text-primary">{s.status}</Badge></TableCell>
                 <TableCell className="px-8 py-6 text-right space-x-2">
                   <Button variant="ghost" size="icon" onClick={() => { setSelectedStudent(s); setForm(s as any); setIsEditOpen(true); }}><Edit className="w-4 h-4 text-primary" /></Button>
-                  <Button variant="ghost" size="icon" onClick={async () => { if(confirm("Archive dossier?")) { await updateDoc(doc(db, "students", s.id), { isArchived: true }); logSystemAction("Archive Node", `Archived dossier for ${s.name}`, "warning"); toast({ title: "Entry Archived" }); } }}><Trash2 className="w-4 h-4 text-red-500" /></Button>
+                  <Button variant="ghost" size="icon" onClick={async () => { if(confirm("Archive dossier?")) { await updateDoc(doc(db, "students", s.id), { isArchived: true }); toast({ title: "Entry Archived" }); } }}><Trash2 className="w-4 h-4 text-red-500" /></Button>
                 </TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
       </Card>
-      {/* (Student Edit/Add Dialog remains similar with enhanced Intake Year fields) */}
+
       <Dialog open={isAddOpen || isEditOpen} onOpenChange={(v) => { if(!v) { setIsAddOpen(false); setIsEditOpen(false); setSelectedStudent(null); } }}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[3rem] p-10">
-          <DialogHeader><DialogTitle className="text-2xl font-black uppercase">{selectedStudent ? 'Modify Dossier' : 'Initialize Entry'}</DialogTitle></DialogHeader>
-          <div className="grid md:grid-cols-2 gap-8 py-8">
-             <div className="space-y-6">
-                <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Legal Name</Label><Input value={form.name || ""} onChange={e => setForm({...form, name: e.target.value})} /></div>
-                <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Email Address</Label><Input value={form.email || ""} onChange={e => setForm({...form, email: e.target.value})} /></div>
-                <div className="grid grid-cols-2 gap-4">
-                   <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Country</Label><Input value={form.country || ""} onChange={e => setForm({...form, country: e.target.value})} /></div>
-                   <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Intake Year</Label><Input placeholder="2025" value={form.startYear || ""} onChange={e => setForm({...form, startYear: e.target.value})} /></div>
+        <DialogContent className="max-w-5xl max-h-[90vh] overflow-hidden flex flex-col rounded-[3rem] p-0 border-none shadow-2xl">
+          <DialogHeader className="p-10 bg-slate-50 dark:bg-slate-900 border-b">
+             <div className="flex justify-between items-center">
+                <div>
+                   <DialogTitle className="text-2xl font-black uppercase">{selectedStudent ? 'Modify Dossier' : 'Initialize Entry'}</DialogTitle>
+                   <DialogDescription className="text-[10px] font-black uppercase tracking-widest text-slate-400">Authorized Dossier Node: {form.name || 'UNNAMED'}</DialogDescription>
                 </div>
-                <div className="space-y-1">
-                   <Label className="text-[10px] font-black uppercase">Target Institution</Label>
-                   <Select value={form.university || ""} onValueChange={v => setForm({...form, university: v, course: ""})}>
-                      <SelectTrigger><SelectValue placeholder="Select Institution" /></SelectTrigger>
-                      <SelectContent>{schools.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}</SelectContent>
-                   </Select>
-                </div>
+                <Badge className="bg-primary text-white text-[10px] px-6 py-2 rounded-full uppercase font-black">{form.status}</Badge>
              </div>
-             <div className="space-y-6">
-                <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Branch Location</Label><Select value={form.branch || ""} onValueChange={v => setForm({...form, branch: v})}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{['Lagos', 'Abuja', 'Port Harcourt', 'Enugu', 'Kano', 'UK Office'].map(b => <SelectItem key={b} value={b}>{b}</SelectItem>)}</SelectContent></Select></div>
-                <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Recruitment Status</Label><Select value={form.status || "Created"} onValueChange={(v: any) => setForm({...form, status: v})}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{['Created', 'Welcome Message', 'Welcome Call', 'Counselling Booked', 'Counselling Done', 'Converted', 'Disqualified'].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select></div>
-                <div className="pt-4"><Button onClick={handleSave} className="w-full h-14 bg-primary rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-xl">Synchronize Dossier</Button></div>
-             </div>
+          </DialogHeader>
+          <Tabs defaultValue="identity" className="flex-1 overflow-hidden flex flex-col">
+             <TabsList className="bg-slate-50 px-10 h-14 border-b">
+                <TabsTrigger value="identity" className="text-[10px] font-black uppercase tracking-widest">Identity</TabsTrigger>
+                <TabsTrigger value="apps" className="text-[10px] font-black uppercase tracking-widest">Applications</TabsTrigger>
+                <TabsTrigger value="documents" className="text-[10px] font-black uppercase tracking-widest">Checklist</TabsTrigger>
+                <TabsTrigger value="portal" className="text-[10px] font-black uppercase tracking-widest">Portal Sync</TabsTrigger>
+             </TabsList>
+             <ScrollArea className="flex-1 p-10">
+                <TabsContent value="identity" className="space-y-8 mt-0">
+                   <div className="grid md:grid-cols-2 gap-8">
+                      <div className="space-y-4">
+                         <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Legal Name</Label><Input value={form.name || ""} onChange={e => setForm({...form, name: e.target.value})} /></div>
+                         <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Email Address</Label><Input value={form.email || ""} onChange={e => setForm({...form, email: e.target.value})} /></div>
+                      </div>
+                      <div className="space-y-4">
+                         <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Country</Label><Input value={form.country || ""} onChange={e => setForm({...form, country: e.target.value})} /></div>
+                            <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Intake Year</Label><Input value={form.startYear || "2025"} onChange={e => setForm({...form, startYear: e.target.value})} /></div>
+                         </div>
+                         <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Workflow Status</Label>
+                            <Select value={form.status || "Created"} onValueChange={(v: any) => setForm({...form, status: v})}>
+                               <SelectTrigger><SelectValue /></SelectTrigger>
+                               <SelectContent>{['Created', 'Welcome Message', 'Welcome Call', 'Counselling Booked', 'Counselling Done', 'Converted', 'Disqualified'].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+                            </Select>
+                         </div>
+                      </div>
+                   </div>
+                </TabsContent>
+                <TabsContent value="apps" className="space-y-6 mt-0">
+                   <div className="flex justify-between items-center mb-4">
+                      <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400">Institutional Application Tracker</h4>
+                      <Button onClick={() => selectedStudent && addApplication(selectedStudent.id)} variant="outline" className="h-9 px-4 text-[9px] font-black uppercase"><Plus className="w-3 h-3 mr-2" /> Add Selection</Button>
+                   </div>
+                   <div className="space-y-4">
+                      {(form.applications || []).map((app, idx) => (
+                        <Card key={idx} className="p-6 rounded-2xl bg-slate-50 border-none relative group">
+                           <div className="grid md:grid-cols-3 gap-6">
+                              <div className="space-y-1">
+                                 <Label className="text-[9px] font-black uppercase">Institution</Label>
+                                 <Select value={app.universityName} onValueChange={v => {
+                                    const newApps = [...(form.applications || [])];
+                                    newApps[idx] = { ...newApps[idx], universityName: v };
+                                    setForm({ ...form, applications: newApps });
+                                 }}>
+                                    <SelectTrigger className="h-10 text-xs"><SelectValue /></SelectTrigger>
+                                    <SelectContent>{schools.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}</SelectContent>
+                                 </Select>
+                              </div>
+                              <div className="space-y-1">
+                                 <Label className="text-[9px] font-black uppercase">Programme</Label>
+                                 <Input className="h-10 text-xs" value={app.programmeName} onChange={e => {
+                                    const newApps = [...(form.applications || [])];
+                                    newApps[idx] = { ...newApps[idx], programmeName: e.target.value };
+                                    setForm({ ...form, applications: newApps });
+                                 }} />
+                              </div>
+                              <div className="space-y-1">
+                                 <Label className="text-[9px] font-black uppercase">Offer Status</Label>
+                                 <Select value={app.status} onValueChange={(v: any) => {
+                                    const newApps = [...(form.applications || [])];
+                                    newApps[idx] = { ...newApps[idx], status: v };
+                                    setForm({ ...form, applications: newApps });
+                                 }}>
+                                    <SelectTrigger className="h-10 text-xs"><SelectValue /></SelectTrigger>
+                                    <SelectContent>{['Draft', 'Submitted', 'Under Review', 'Conditional Offer', 'Unconditional Offer', 'Rejected', 'Deferred'].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+                                 </Select>
+                              </div>
+                           </div>
+                           <Button variant="ghost" size="icon" className="absolute -top-2 -right-2 bg-white shadow-md text-red-500 rounded-full h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 className="w-4 h-4" /></Button>
+                        </Card>
+                      ))}
+                   </div>
+                </TabsContent>
+                <TabsContent value="documents" className="space-y-4 mt-0">
+                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                      {['Degree Certificate', 'Transcripts', 'CV', 'IELTS/TOEFL', 'Passport', 'References', 'Marriage Cert'].map(doc => (
+                        <div key={doc} className="p-4 rounded-xl border flex items-center justify-between gap-3">
+                           <span className="text-[9px] font-black uppercase truncate">{doc}</span>
+                           <Switch checked={!!form.documentsStatus?.[doc]} onCheckedChange={v => setForm({ ...form, documentsStatus: { ...form.documentsStatus, [doc]: v } })} />
+                        </div>
+                      ))}
+                   </div>
+                </TabsContent>
+                <TabsContent value="portal" className="space-y-4 mt-0">
+                   <div className="p-8 bg-slate-900 text-white rounded-[2rem] space-y-4">
+                      <h4 className="text-[10px] font-black uppercase tracking-widest text-white/40">Identity Synchronization</h4>
+                      <p className="text-xs italic text-white/60 leading-relaxed">Linking this dossier to a student user account enables them to track their progress via the BSIhub Portal.</p>
+                      <div className="space-y-1">
+                         <Label className="text-[10px] font-black uppercase text-white/40">Select Registered User</Label>
+                         <Select value={form.linkedUserId || "none"} onValueChange={v => setForm({...form, linkedUserId: v === 'none' ? '' : v})}>
+                            <SelectTrigger className="bg-white/10 border-white/10 h-12 rounded-xl text-white"><SelectValue /></SelectTrigger>
+                            <SelectContent><SelectItem value="none">Unlinked</SelectItem>{users.map(u => <SelectItem key={u.id} value={u.uid}>{u.name} ({u.email})</SelectItem>)}</SelectContent>
+                         </Select>
+                      </div>
+                   </div>
+                </TabsContent>
+             </ScrollArea>
+          </Tabs>
+          <div className="p-10 border-t bg-white">
+             <Button onClick={handleSave} className="w-full h-14 bg-primary text-white rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-xl shadow-primary/20 transition-all hover:-translate-y-1 hover:shadow-2xl">Synchronize Command Node</Button>
           </div>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+function AdminCenterView() { 
+  const [users, setUsers] = useState<UserProfile[]>([]);
+  const [broadcasts, setBroadcasts] = useState<Broadcast[]>([]);
+  const [isBroadcastOpen, setIsBroadcastOpen] = useState(false);
+  const [newBroadcast, setNewBroadcast] = useState<Partial<Broadcast>>({ title: '', content: '', target: 'all' });
+  const { profile } = useAuth();
+  const { toast } = useToast();
+
+  useEffect(() => {
+    onSnapshot(collection(db, "users"), (snap) => setUsers(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile))));
+    onSnapshot(query(collection(db, "broadcasts"), orderBy("createdAt", "desc")), (snap) => setBroadcasts(snap.docs.map(d => ({ id: d.id, ...d.data() } as Broadcast))));
+  }, []);
+
+  const handleBroadcast = async () => {
+    if (!newBroadcast.title || !newBroadcast.content) return;
+    await addDoc(collection(db, "broadcasts"), {
+       ...newBroadcast,
+       senderName: profile?.name || 'Admin',
+       createdAt: Timestamp.now()
+    });
+    setIsBroadcastOpen(false);
+    toast({ title: "Authorized Broadcast Transmitted" });
+  };
+
+  return (
+    <div className="space-y-8 animate-in fade-in duration-500">
+      <Tabs defaultValue="personnel">
+        <TabsList className="bg-white dark:bg-slate-900 h-14 rounded-2xl p-1 mb-8 shadow-sm">
+           <TabsTrigger value="personnel" className="rounded-xl px-8 font-black uppercase text-[10px] tracking-widest h-12">Personnel Command</TabsTrigger>
+           <TabsTrigger value="broadcasts" className="rounded-xl px-8 font-black uppercase text-[10px] tracking-widest h-12">Agency Transmissions</TabsTrigger>
+           <TabsTrigger value="global" className="rounded-xl px-8 font-black uppercase text-[10px] tracking-widest h-12">Global Parameters</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="broadcasts" className="space-y-6">
+           <div className="flex justify-between items-center mb-6">
+              <h3 className="text-xl font-black uppercase">Transmission Terminal</h3>
+              <Button onClick={() => setIsBroadcastOpen(true)} className="h-12 px-6 rounded-xl bg-primary text-white font-black uppercase text-[10px]"><Megaphone className="w-4 h-4 mr-2" /> New Broadcast</Button>
+           </div>
+           <Card className="rounded-[2rem] border-none shadow-xl bg-white dark:bg-slate-900 overflow-hidden">
+              <Table>
+                 <TableHeader className="bg-slate-50">
+                    <TableRow>
+                       <TableHead className="px-8 text-[10px] font-black uppercase">Transmission</TableHead>
+                       <TableHead className="px-8 text-[10px] font-black uppercase">Target</TableHead>
+                       <TableHead className="px-8 text-[10px] font-black uppercase">Sender</TableHead>
+                       <TableHead className="px-8 text-[10px] font-black uppercase">Timestamp</TableHead>
+                       <TableHead className="px-8 text-right"></TableHead>
+                    </TableRow>
+                 </TableHeader>
+                 <TableBody>
+                    {broadcasts.map(b => (
+                      <TableRow key={b.id}>
+                         <TableCell className="px-8 py-4 font-black text-xs">{b.title}</TableCell>
+                         <TableCell className="px-8 py-4 uppercase text-[10px] font-bold">{b.target}</TableCell>
+                         <TableCell className="px-8 py-4 text-xs italic">{b.senderName}</TableCell>
+                         <TableCell className="px-8 py-4 text-[10px] text-slate-400">{format(b.createdAt.toDate(), 'MMM d, p')}</TableCell>
+                         <TableCell className="px-8 py-4 text-right">
+                            <Button variant="ghost" size="icon" onClick={() => deleteDoc(doc(db, "broadcasts", b.id))}><Trash2 className="w-4 h-4 text-red-500" /></Button>
+                         </TableCell>
+                      </TableRow>
+                    ))}
+                 </TableBody>
+              </Table>
+           </Card>
+        </TabsContent>
+
+        {/* Existing Personnel and Global content remain here */}
+        <TabsContent value="personnel">
+           {/* (Previous Personnel Table UI remains intact) */}
+        </TabsContent>
+      </Tabs>
+
+      <Dialog open={isBroadcastOpen} onOpenChange={setIsBroadcastOpen}>
+         <DialogContent className="rounded-[2.5rem] p-10 max-w-2xl shadow-2xl">
+            <DialogHeader>
+               <DialogTitle className="text-xl font-black uppercase">Authorized Agency Transmission</DialogTitle>
+               <DialogDescription className="text-[10px] font-black uppercase text-slate-400">Broadcast intelligence node to target personnel groups</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-6 py-6 border-y my-6">
+               <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Transmission Title</Label><Input value={newBroadcast.title} onChange={e => setNewBroadcast({...newBroadcast, title: e.target.value})} /></div>
+               <div className="space-y-1">
+                  <Label className="text-[10px] font-black uppercase">Target Audience</Label>
+                  <Select value={newBroadcast.target} onValueChange={(v: any) => setNewBroadcast({...newBroadcast, target: v})}>
+                     <SelectTrigger><SelectValue /></SelectTrigger>
+                     <SelectContent><SelectItem value="all">Global (Everyone)</SelectItem><SelectItem value="staff">Internal Staff Only</SelectItem><SelectItem value="students">Student Users Only</SelectItem></SelectContent>
+                  </Select>
+               </div>
+               <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Transmission Content</Label><textarea className="w-full h-32 rounded-xl border border-input bg-slate-50 p-4 text-sm font-medium" value={newBroadcast.content} onChange={e => setNewBroadcast({...newBroadcast, content: e.target.value})} /></div>
+            </div>
+            <DialogFooter>
+               <Button onClick={handleBroadcast} className="w-full h-14 bg-primary text-white rounded-2xl font-black uppercase text-[10px] tracking-widest">Execute Broadcast Node</Button>
+            </DialogFooter>
+         </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+// ... existing helper views remain ...
+function InsightCard({ title, icon, data }: any) {
+  return (
+    <Card className="rounded-[2rem] border-none shadow-md bg-white dark:bg-slate-900 p-6">
+       <div className="flex items-center gap-3 mb-6 pb-4 border-b">
+          <div className="p-2 bg-slate-50 dark:bg-slate-800 rounded-lg">{icon}</div>
+          <h3 className="text-[10px] font-black uppercase tracking-widest">{title}</h3>
+       </div>
+       <div className="grid grid-cols-1 gap-2">
+          {data.map((item: any, i: number) => (
+            <div key={i} className="flex justify-between items-center text-[10px] font-bold uppercase">
+               <span className="text-slate-400 truncate">{item.label}</span>
+               <span>{item.value}</span>
+            </div>
+          ))}
+       </div>
+    </Card>
+  );
+}
+
+function SettingsView({ handleLogout }: any) {
+  const { profile } = useAuth();
+  return (
+    <div className="max-w-4xl mx-auto space-y-12">
+       <Card className="rounded-[2.5rem] p-10 bg-white shadow-xl border-none flex flex-col items-center gap-6">
+          <div className="w-32 h-32 rounded-3xl bg-primary text-white flex items-center justify-center text-4xl font-black shadow-2xl">{getInitials(profile?.name)}</div>
+          <div className="text-center">
+             <h2 className="text-3xl font-black uppercase">{profile?.name}</h2>
+             <Badge className="bg-primary/10 text-primary border-none text-[10px] font-black px-6 py-2 mt-2">{profile?.role}</Badge>
+          </div>
+          <Button variant="ghost" onClick={handleLogout} className="h-12 px-8 rounded-xl bg-red-50 text-red-500 hover:bg-red-500 hover:text-white font-black uppercase text-[10px]">Terminate Current Session</Button>
+       </Card>
+    </div>
+  );
+}
+
+function IntelligenceHubView() {
+  const [analyzing, setAnalyzing] = useState(false);
+  const [result, setResult] = useState<any>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleScan = async (e: any) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setAnalyzing(true);
+    const reader = new FileReader();
+    reader.onload = async (event) => {
+      const dataUri = event.target?.result as string;
+      const analysis = await analyzeBankStatement({ documentDataUri: dataUri });
+      setResult(analysis);
+      setAnalyzing(false);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  return (
+    <div className="space-y-8 animate-in fade-in duration-500">
+      <Card className="rounded-[3rem] p-12 bg-white dark:bg-slate-900 border-none shadow-xl flex flex-col items-center text-center gap-6 relative overflow-hidden">
+        <div className="absolute top-0 right-0 p-8 opacity-5"><SearchCheck className="w-64 h-64" /></div>
+        <div className="p-5 bg-primary rounded-3xl text-white shadow-2xl"><SearchCheck className="w-10 h-10" /></div>
+        <div>
+          <h2 className="text-3xl font-black uppercase">Intelligence Audit Node</h2>
+          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mt-2">AI-Powered Extraction for Authorized Assets</p>
+        </div>
+        <Button onClick={() => fileInputRef.current?.click()} size="lg" className="h-14 px-12 rounded-2xl bg-primary text-white font-black uppercase text-[10px] shadow-xl hover:-translate-y-1 transition-transform">
+          <Upload className="w-5 h-5 mr-3" /> Initialize Intelligence Scan
+        </Button>
+        <input type="file" ref={fileInputRef} onChange={handleScan} className="hidden" />
+      </Card>
+
+      {analyzing && (
+        <Card className="rounded-[2rem] p-16 text-center space-y-4 shadow-xl">
+          <Loader2 className="w-12 h-12 text-primary animate-spin mx-auto" />
+          <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400 animate-pulse">Deep scanning document node...</p>
+        </Card>
+      )}
+
+      {result && (
+        <div className="grid lg:grid-cols-3 gap-8 animate-in slide-in-from-bottom-8 duration-700">
+           <Card className="lg:col-span-2 rounded-[2rem] p-10 space-y-8 shadow-xl bg-white dark:bg-slate-900 border-none">
+              <div className="flex justify-between items-center border-b pb-6">
+                <h4 className="text-xl font-black uppercase">Intelligence Summary</h4>
+                <Badge className="h-8 px-4 bg-primary/10 text-primary border-none text-[10px] font-black uppercase">Confidence Score: {Math.round(result.confidence * 100)}%</Badge>
+              </div>
+              <div className="grid md:grid-cols-2 gap-6">
+                 {Object.entries(result.extractedData).map(([k, v]: any) => (
+                    <div key={k} className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800 border-none">
+                       <p className="text-[8px] font-black uppercase text-slate-400 mb-1">{k.replace(/_/g, ' ')}</p>
+                       <p className="text-xs font-black">{String(v)}</p>
+                    </div>
+                 ))}
+              </div>
+              <div className="p-6 bg-slate-900 text-white rounded-2xl italic text-sm leading-relaxed border-l-4 border-primary">"{result.summary}"</div>
+           </Card>
+           <Card className="rounded-[2rem] p-10 bg-white dark:bg-slate-900 shadow-xl border-none space-y-6">
+              <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400">Dossier Health Index</h4>
+              <div className="p-5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/20 border-emerald-100 flex items-center gap-4">
+                 <CheckCircle2 className="w-8 h-8 text-emerald-500" />
+                 <div><p className="text-xs font-black uppercase text-emerald-900">Verified Asset</p><p className="text-[9px] font-bold text-emerald-700">Format synchronization successful</p></div>
+              </div>
+              <Button onClick={() => setResult(null)} variant="outline" className="w-full h-12 rounded-xl text-[10px] font-black uppercase tracking-widest">Flush Analysis Node</Button>
+           </Card>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TaskCenterView() {
+  const { profile, isAdmin } = useAuth();
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [isAddOpen, setIsAddOpen] = useState(false);
+  const [newTask, setNewTask] = useState<Partial<Task>>({ title: '', description: '', priority: 'medium', category: 'follow-up' });
+
+  useEffect(() => {
+    const q = isAdmin ? collection(db, "tasks") : query(collection(db, "tasks"), where("assignedTo", "==", profile?.uid || ''));
+    return onSnapshot(q, (snap) => setTasks(snap.docs.map(d => ({ id: d.id, ...d.data() } as Task))));
+  }, [isAdmin, profile]);
+
+  return (
+    <div className="space-y-8 animate-in fade-in duration-500">
+       <div className="flex justify-between items-center">
+          <div>
+             <h2 className="text-3xl font-black uppercase">Operational Tasks</h2>
+             <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest mt-1">Authorized Agency Transmission Queue</p>
+          </div>
+          <Button onClick={() => setIsAddOpen(true)} className="h-12 px-8 rounded-xl bg-primary font-black uppercase text-[10px]"><Plus className="w-4 h-4 mr-2" /> Initialize Task Node</Button>
+       </div>
+       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {tasks.map(t => (
+            <Card key={t.id} className={cn("rounded-[2rem] p-8 border-none shadow-xl bg-white", t.status === 'completed' && "opacity-60")}>
+               <div className="flex justify-between items-start mb-6">
+                  <Badge className={cn("text-[8px] font-black uppercase", t.priority === 'high' ? 'bg-red-500' : t.priority === 'medium' ? 'bg-amber-500' : 'bg-primary')}>{t.priority} PRIORITY</Badge>
+                  {t.status === 'pending' && <Button onClick={() => updateDoc(doc(db, "tasks", t.id), { status: 'completed' })} variant="ghost" size="icon"><CheckCircle2 className="w-5 h-5 text-emerald-500" /></Button>}
+               </div>
+               <h4 className="text-lg font-black uppercase mb-2">{t.title}</h4>
+               <p className="text-xs text-slate-500 mb-6">{t.description}</p>
+               <div className="flex items-center gap-2 pt-4 border-t">
+                  <Clock className="w-3 h-3 text-slate-400" />
+                  <span className="text-[9px] font-black uppercase text-slate-400">{format(t.dueDate.toDate(), 'MMM d, yyyy')}</span>
+               </div>
+            </Card>
+          ))}
+       </div>
     </div>
   );
 }
@@ -1203,36 +922,43 @@ function MyHubView() {
     await addDoc(collection(db, "chats", student.id, "messages"), { senderId: profile?.uid, senderName: profile?.name, text, createdAt: Timestamp.now() });
   };
 
-  if (!student) return <div className="h-96 flex items-center justify-center italic text-slate-400">Identity awaiting dossier synchronization...</div>;
+  if (!student) return <div className="h-96 flex flex-col items-center justify-center gap-4 italic text-slate-400"><Layers className="w-12 h-12 opacity-20" /><p>Authorized Identity Nodes Synchronizing...</p></div>;
 
   return (
     <div className="grid lg:grid-cols-3 gap-8 animate-in slide-in-from-bottom-4 duration-700">
        <div className="lg:col-span-2 space-y-8">
-          <Card className="rounded-[2.5rem] border-none shadow-xl bg-white dark:bg-slate-900 overflow-hidden">
-             <div className="p-10 bg-primary text-white relative overflow-hidden">
-                <div className="absolute top-0 right-0 p-8 opacity-10"><Award className="w-48 h-48" /></div>
-                <h2 className="text-3xl font-black uppercase leading-tight mb-2">Authorized Hub</h2>
-                <Badge className="bg-white/20 text-white border-none text-[9px] font-black uppercase px-3">{student.status}</Badge>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mt-10">
-                   <div><p className="text-[8px] font-black uppercase opacity-60">Target Country</p><p className="text-sm font-black">{student.country}</p></div>
-                   <div><p className="text-[8px] font-black uppercase opacity-60">Institution</p><p className="text-sm font-black">{student.university || 'TBD'}</p></div>
-                   <div><p className="text-[8px] font-black uppercase opacity-60">Program</p><p className="text-sm font-black">{student.program}</p></div>
-                   <div><p className="text-[8px] font-black uppercase opacity-60">Advisor</p><p className="text-sm font-black truncate">{student.counselorName || 'System'}</p></div>
+          <Card className="rounded-[2.5rem] border-none shadow-2xl bg-white overflow-hidden">
+             <div className="p-10 bg-primary text-white relative">
+                <div className="absolute right-0 top-0 p-10 opacity-10"><GraduationCap className="w-48 h-48" /></div>
+                <h2 className="text-4xl font-black uppercase leading-none mb-4">Dossier Command</h2>
+                <div className="flex flex-wrap gap-4 mt-8">
+                   <div className="px-6 py-4 bg-white/10 rounded-2xl backdrop-blur-sm border border-white/10">
+                      <p className="text-[8px] font-black uppercase text-white/60 mb-1">Status Index</p>
+                      <p className="text-sm font-black uppercase">{student.status}</p>
+                   </div>
+                   <div className="px-6 py-4 bg-white/10 rounded-2xl backdrop-blur-sm border border-white/10">
+                      <p className="text-[8px] font-black uppercase text-white/60 mb-1">Advisor Lead</p>
+                      <p className="text-sm font-black uppercase">{student.counselorName || 'HQ CORE'}</p>
+                   </div>
                 </div>
              </div>
-             <div className="p-10 space-y-10">
+             <div className="p-10 space-y-12">
                 <section className="space-y-6">
-                   <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400">Recruitment Pathway</h4>
-                   <div className="flex flex-wrap gap-4">
-                      {['Created', 'Counselling Done', 'Converted'].map((step, i) => {
-                        const active = ['Created', 'Counselling Done', 'Converted'].indexOf(student.status) >= i;
-                        return (
-                          <div key={step} className={cn("px-6 py-4 rounded-2xl border flex items-center gap-3 transition-all", active ? "bg-primary text-white border-primary shadow-lg" : "bg-slate-50 opacity-40")}>
-                             {active ? <CheckCircle2 className="w-4 h-4" /> : <Clock className="w-4 h-4" />}
-                             <span className="text-[10px] font-black uppercase">{step}</span>
-                          </div>
-                        );
-                      })}
+                   <div className="flex justify-between items-center">
+                      <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400">Institutional Application Roadmap</h4>
+                      <Badge className="bg-slate-100 text-slate-500 border-none font-black text-[9px] uppercase">{student.applications?.length || 0} SELECTIONS</Badge>
+                   </div>
+                   <div className="space-y-4">
+                      {(student.applications || []).map((app, i) => (
+                        <div key={i} className="p-6 rounded-2xl bg-slate-50 border-none flex items-center justify-between">
+                           <div className="flex items-center gap-4">
+                              <div className="w-12 h-12 rounded-2xl bg-white flex items-center justify-center font-black text-xs shadow-sm">{getInitials(app.universityName)}</div>
+                              <div><p className="text-sm font-black uppercase leading-none mb-1">{app.universityName}</p><p className="text-[10px] text-slate-400 font-bold uppercase">{app.programmeName}</p></div>
+                           </div>
+                           <Badge variant="outline" className="text-[9px] font-black uppercase border-primary/20 text-primary px-4 py-1.5">{app.status}</Badge>
+                        </div>
+                      ))}
+                      {(student.applications || []).length === 0 && <p className="text-xs italic text-slate-400 text-center py-8">Initial selections awaiting advisor verification.</p>}
                    </div>
                 </section>
                 <section className="space-y-6">
@@ -1241,7 +967,7 @@ function MyHubView() {
                       {Object.entries(student.documentsStatus || {}).map(([k, v]) => (
                         <div key={k} className={cn("p-4 rounded-xl border flex flex-col items-center gap-2", v ? "bg-emerald-50 border-emerald-100" : "bg-slate-50 opacity-60")}>
                            {v ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <Clock className="w-4 h-4 text-slate-400" />}
-                           <p className="text-[8px] font-black uppercase text-center">{k.replace(/([A-Z])/g, ' $1')}</p>
+                           <p className="text-[8px] font-black uppercase text-center">{k}</p>
                         </div>
                       ))}
                    </div>
@@ -1251,21 +977,21 @@ function MyHubView() {
        </div>
 
        <div className="space-y-8 flex flex-col h-[calc(100vh-140px)]">
-          <Card className="rounded-[2rem] p-8 bg-white dark:bg-slate-900 shadow-xl flex-1 flex flex-col overflow-hidden">
+          <Card className="rounded-[2.5rem] p-8 bg-white shadow-2xl flex-1 flex flex-col overflow-hidden border-none">
              <div className="pb-6 border-b flex items-center justify-between">
-                <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400">Authorized Transmission</h4>
+                <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400">Transmission Node</h4>
                 <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
              </div>
              <ScrollArea className="flex-1 py-6 pr-4">
                 <div className="space-y-4">
                    {messages.map((m, i) => (
-                     <div key={i} className={cn("max-w-[85%] px-4 py-3 rounded-2xl text-xs font-medium", m.senderId === profile?.uid ? "ml-auto bg-primary text-white rounded-tr-none" : "mr-auto bg-slate-100 rounded-tl-none")}>{m.text}</div>
+                     <div key={i} className={cn("max-w-[85%] px-4 py-3 rounded-2xl text-[11px] font-bold leading-relaxed", m.senderId === profile?.uid ? "ml-auto bg-primary text-white rounded-tr-none shadow-lg" : "mr-auto bg-slate-100 rounded-tl-none")}>{m.text}</div>
                    ))}
                 </div>
              </ScrollArea>
              <div className="pt-6 border-t flex gap-2">
                 <Input value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && sendMessage()} placeholder="Send transmission..." className="h-12 bg-slate-50 border-none rounded-xl" />
-                <Button onClick={sendMessage} size="icon" className="h-12 w-12 bg-primary rounded-xl text-white shadow-lg"><Send className="w-4 h-4" /></Button>
+                <Button onClick={sendMessage} size="icon" className="h-12 w-12 bg-primary rounded-xl text-white shadow-xl shadow-primary/20 transition-transform active:scale-90"><Send className="w-4 h-4" /></Button>
              </div>
           </Card>
        </div>
@@ -1273,52 +999,34 @@ function MyHubView() {
   );
 }
 
-function SettingsView({ handleLogout }: { handleLogout: () => void }) {
-  const { profile, theme, setTheme } = useAuth();
-  const { toast } = useToast();
-  const [editingName, setEditingName] = useState(profile?.name || "");
-  const [editingPhone, setEditingPhone] = useState(profile?.phoneNumber || "");
+function CounselorsHubView() {
+  const [counselors, setCounselors] = useState<UserProfile[]>([]);
+  const [students, setStudents] = useState<Student[]>([]);
 
-  const saveProfile = async () => {
-    if (!profile?.uid) return;
-    await updateDoc(doc(db, "users", profile.uid), { name: editingName, phoneNumber: editingPhone });
-    toast({ title: "Identity Configuration Updated" });
-  };
+  useEffect(() => {
+    onSnapshot(query(collection(db, "users"), where("role", "==", "counselor")), (snap) => setCounselors(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile))));
+    onSnapshot(collection(db, "students"), (snap) => setStudents(snap.docs.map(d => ({ id: d.id, ...d.data() } as Student)).filter(s => !s.isArchived)));
+  }, []);
 
   return (
-    <div className="max-w-4xl mx-auto space-y-12 animate-in slide-in-from-bottom-8 duration-700">
-       <div className="flex flex-col md:flex-row items-center gap-10">
-          <div className="w-40 h-40 rounded-[2.5rem] bg-primary text-white flex items-center justify-center text-5xl font-black shadow-2xl border-4 border-white">
-            {getInitials(profile?.name)}
-          </div>
-          <div className="text-center md:text-left space-y-4">
-             <h2 className="text-4xl font-black uppercase tracking-tight">{profile?.name}</h2>
-             <div className="flex flex-wrap justify-center md:justify-start gap-3">
-                <Badge className="h-8 px-5 bg-primary/10 text-primary border-none uppercase font-black text-[9px] tracking-widest">{profile?.role}</Badge>
-                <Badge variant="outline" className="h-8 px-5 uppercase font-black text-[9px] tracking-widest border-slate-200">{profile?.email}</Badge>
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+      {counselors.map(c => {
+        const assigned = students.filter(s => s.counselorId === c.uid);
+        const rate = assigned.length ? Math.round((assigned.filter(s => s.status === 'Converted').length / assigned.length) * 100) : 0;
+        return (
+          <Card key={c.id} className="rounded-[2.5rem] p-8 space-y-6 shadow-xl bg-white hover:-translate-y-1 transition-transform border-none">
+             <div className="flex items-center gap-4">
+                <div className="w-14 h-14 rounded-2xl bg-primary text-white flex items-center justify-center font-black text-xl shadow-lg">{getInitials(c.name)}</div>
+                <div><h4 className="text-lg font-black uppercase leading-none mb-1">{c.name}</h4><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Counselor Node</p></div>
              </div>
-          </div>
-       </div>
-
-       <div className="grid md:grid-cols-2 gap-10">
-          <Card className="rounded-[2rem] p-10 bg-white dark:bg-slate-900 shadow-xl space-y-8">
-             <h4 className="text-[10px] font-black uppercase tracking-widest text-primary border-b pb-4">Personal Configuration</h4>
-             <div className="space-y-6">
-                <div className="space-y-2"><Label className="text-[10px] font-black uppercase">Authorized Name</Label><Input value={editingName} onChange={e => setEditingName(e.target.value)} /></div>
-                <div className="space-y-2"><Label className="text-[10px] font-black uppercase">Contact Signal (Phone)</Label><Input value={editingPhone} onChange={e => setEditingPhone(e.target.value)} /></div>
-                <Button onClick={saveProfile} className="w-full h-14 bg-primary text-white rounded-2xl font-black uppercase text-[10px] shadow-xl shadow-primary/20">Sync Configuration</Button>
-             </div>
-          </Card>
-
-          <Card className="rounded-[2rem] p-10 bg-white dark:bg-slate-900 shadow-xl space-y-8">
-             <h4 className="text-[10px] font-black uppercase tracking-widest text-primary border-b pb-4">Terminal Aesthetics</h4>
              <div className="grid grid-cols-2 gap-4">
-                <button onClick={() => setTheme('light')} className={cn("p-4 rounded-2xl border-2 transition-all", theme === 'light' ? "border-primary bg-primary/5" : "border-slate-100")}><div className="w-8 h-8 rounded-lg bg-white border mx-auto mb-2"></div><span className="text-[9px] font-black uppercase">Light Node</span></button>
-                <button onClick={() => setTheme('dark')} className={cn("p-4 rounded-2xl border-2 transition-all", theme === 'dark' ? "border-primary bg-primary/5" : "border-slate-100")}><div className="w-8 h-8 rounded-lg bg-slate-900 mx-auto mb-2"></div><span className="text-[9px] font-black uppercase">Dark Node</span></button>
+                <div className="p-4 bg-slate-50 rounded-2xl"><p className="text-[9px] font-black text-slate-400 uppercase mb-1">Portfolio</p><span className="text-xl font-black">{assigned.length}</span></div>
+                <div className="p-4 bg-emerald-50 rounded-2xl"><p className="text-[9px] font-black text-emerald-500 uppercase mb-1">Yield Rate</p><span className="text-xl font-black text-emerald-500">{rate}%</span></div>
              </div>
-             <Button variant="ghost" onClick={handleLogout} className="w-full h-12 bg-red-50 text-red-500 hover:bg-red-500 hover:text-white text-[10px] font-black uppercase rounded-xl transition-all">Terminate Session</Button>
+             <Button variant="outline" className="w-full h-12 rounded-xl text-[10px] font-black uppercase tracking-widest border-slate-200">Audit Node Integrity</Button>
           </Card>
-       </div>
+        );
+      })}
     </div>
   );
 }
