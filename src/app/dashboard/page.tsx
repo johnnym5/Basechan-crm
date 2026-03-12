@@ -13,7 +13,9 @@ import {
   addDoc, 
   where, 
   limit,
-  getDoc
+  getDoc,
+  setDoc,
+  deleteDoc
 } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { 
@@ -64,7 +66,8 @@ import {
   MapPin,
   FileText,
   Search,
-  CheckSquare
+  CheckSquare,
+  ChevronRight
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -916,7 +919,7 @@ function AdminCenterView() {
                          <TableCell className="px-8 py-4 text-xs font-mono">{u.username}</TableCell>
                          <TableCell className="px-8 py-4 text-right space-x-2">
                             <Button variant="ghost" size="icon" onClick={() => { setSelectedUser(u); setUserForm(u); setIsUserDialogOpen(true); }}><Edit className="w-4 h-4 text-primary" /></Button>
-                            <Button variant="ghost" size="icon" disabled={u.uid === profile?.uid} onClick={async () => { if(confirm("Terminate personnel node?")) { try { await updateDoc(doc(db, "users", u.id), { isActive: false }); toast({ title: "Node Deactivated" }); } catch(e) { swallowError(e, "Personnel Deactivation"); } } }}><Trash2 className="w-4 h-4 text-red-500" /></Button>
+                            <Button variant="ghost" size="icon" disabled={u.uid === profile?.uid} onClick={async () => { if(confirm("Terminate personnel node?")) { try { await deleteDoc(doc(db, "users", u.id)); toast({ title: "Node Deactivated" }); } catch(e) { swallowError(e, "Personnel Deactivation"); } } }}><Trash2 className="w-4 h-4 text-red-500" /></Button>
                          </TableCell>
                       </TableRow>
                     ))}
@@ -1017,7 +1020,7 @@ function InsightCard({ title, icon, data }: any) {
 function SettingsView({ handleLogout }: any) {
   const { profile } = useAuth();
   return (
-    <div className="max-w-4xl mx-auto space-y-12">
+    <div className="max-w-4xl mx-auto space-y-12 animate-in fade-in duration-500">
        <Card className="rounded-[3rem] p-12 bg-white shadow-2xl border-none flex flex-col items-center gap-8 text-center">
           <div className="w-40 h-40 rounded-[2.5rem] bg-primary text-white flex items-center justify-center text-5xl font-black shadow-2xl">{getInitials(profile?.name)}</div>
           <div>
@@ -1025,14 +1028,22 @@ function SettingsView({ handleLogout }: any) {
              <Badge className="bg-primary/10 text-primary border-none text-[11px] font-black px-8 py-2.5 mt-3 uppercase tracking-widest">{profile?.role}</Badge>
           </div>
           
-          <div className="w-full grid md:grid-cols-2 gap-6 pt-8 border-t">
-             <div className="p-6 rounded-3xl bg-slate-50 flex items-center gap-4 text-left">
+          <div className="w-full grid md:grid-cols-2 gap-6 pt-8 border-t text-left">
+             <div className="p-6 rounded-3xl bg-slate-50 flex items-center gap-4">
                 <div className="w-12 h-12 bg-white rounded-2xl flex items-center justify-center text-primary shadow-sm"><AtSign className="w-5 h-5" /></div>
-                <div><p className="text-[10px] font-black uppercase text-slate-400">Authorized Username</p><p className="text-sm font-black">{profile?.username}</p></div>
+                <div><p className="text-[10px] font-black uppercase text-slate-400">Terminal Username</p><p className="text-sm font-black">{profile?.username}</p></div>
              </div>
-             <div className="p-6 rounded-3xl bg-slate-50 flex items-center gap-4 text-left">
+             <div className="p-6 rounded-3xl bg-slate-50 flex items-center gap-4">
                 <div className="w-12 h-12 bg-white rounded-2xl flex items-center justify-center text-primary shadow-sm"><Mail className="w-5 h-5" /></div>
                 <div><p className="text-[10px] font-black uppercase text-slate-400">Registered Email</p><p className="text-sm font-black">{profile?.email}</p></div>
+             </div>
+             <div className="p-6 rounded-3xl bg-slate-50 flex items-center gap-4">
+                <div className="w-12 h-12 bg-white rounded-2xl flex items-center justify-center text-primary shadow-sm"><Key className="w-5 h-5" /></div>
+                <div><p className="text-[10px] font-black uppercase text-slate-400">Terminal Password</p><p className="text-sm font-black">{profile?.password || '••••••••'}</p></div>
+             </div>
+             <div className="p-6 rounded-3xl bg-slate-50 flex items-center gap-4">
+                <div className="w-12 h-12 bg-white rounded-2xl flex items-center justify-center text-primary shadow-sm"><Phone className="w-5 h-5" /></div>
+                <div><p className="text-[10px] font-black uppercase text-slate-400">Security Mobile</p><p className="text-sm font-black">{profile?.phoneNumber || 'Not Linked'}</p></div>
              </div>
           </div>
 
@@ -1110,6 +1121,15 @@ function TaskCenterView() {
              <div className="space-y-6 py-6 border-y my-6">
                 <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Task Objective</Label><Input value={taskForm.title} onChange={e => setTaskForm({...taskForm, title: e.target.value})} /></div>
                 <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Technical Description</Label><textarea className="w-full h-24 rounded-xl border border-input bg-slate-50 p-4 text-sm font-medium" value={taskForm.description} onChange={e => setTaskForm({...taskForm, description: e.target.value})} /></div>
+                <div className="space-y-1">
+                   <Label className="text-[10px] font-black uppercase">Assigned Personnel</Label>
+                   <Select value={taskForm.assignedTo} onValueChange={v => setTaskForm({...taskForm, assignedTo: v})}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                         {users.filter(u => u.role !== 'student').map(u => <SelectItem key={u.uid} value={u.uid}>{u.name}</SelectItem>)}
+                      </SelectContent>
+                   </Select>
+                </div>
              </div>
              <DialogFooter><Button onClick={handleSaveTask} className="w-full h-14 bg-primary text-white rounded-2xl font-black uppercase text-[10px] shadow-xl">Deploy Task Node</Button></DialogFooter>
           </DialogContent>
@@ -1208,17 +1228,34 @@ function CounselorsHubView() {
   }, []);
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 animate-in fade-in duration-500">
       {counselors.map(c => {
         const assigned = students.filter(s => s.counselorId === c.uid);
         return (
-          <Card key={c.id} className="rounded-[2.5rem] p-8 space-y-6 shadow-xl bg-white border-none">
+          <Card key={c.id} className="rounded-[2.5rem] p-8 space-y-6 shadow-xl bg-white border-none transition-transform hover:-translate-y-1">
              <div className="flex items-center gap-4">
                 <div className="w-14 h-14 rounded-2xl bg-primary text-white flex items-center justify-center font-black text-xl shadow-lg">{getInitials(c.name)}</div>
-                <div><h4 className="text-lg font-black uppercase leading-none mb-1">{c.name}</h4><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{c.branch || 'Global'} Counselor</p></div>
+                <div className="flex-1 overflow-hidden">
+                   <h4 className="text-lg font-black uppercase leading-none mb-1 truncate">{c.name}</h4>
+                   <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{c.branch || 'Global'} Advisor</p>
+                </div>
              </div>
              <div className="grid grid-cols-2 gap-4">
-                <div className="p-4 bg-slate-50 rounded-2xl"><p className="text-[9px] font-black text-slate-400 uppercase mb-1">Portfolio</p><span className="text-xl font-black">{assigned.length}</span></div>
+                <div className="p-4 bg-slate-50 rounded-2xl">
+                   <p className="text-[9px] font-black text-slate-400 uppercase mb-1">Portfolio</p>
+                   <span className="text-xl font-black">{assigned.length}</span>
+                </div>
+                <div className="p-4 bg-primary/5 rounded-2xl">
+                   <p className="text-[9px] font-black text-primary/40 uppercase mb-1">Converted</p>
+                   <span className="text-xl font-black text-primary">{assigned.filter(s => s.status === 'Converted').length}</span>
+                </div>
+             </div>
+             <div className="pt-4 border-t flex justify-between items-center">
+                <p className="text-[9px] font-black uppercase text-slate-400">Yield Velocity</p>
+                <div className="flex items-center gap-1 text-emerald-500 font-black text-[10px]">
+                   <TrendingUp className="w-3 h-3" />
+                   {Math.round((assigned.filter(s => s.status === 'Converted').length / (assigned.length || 1)) * 100)}%
+                </div>
              </div>
           </Card>
         );
