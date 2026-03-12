@@ -22,6 +22,7 @@ export interface UserProfile {
   phoneNumber?: string;
   name: string;
   role: UserRole;
+  branch?: string;
   isAdmin?: boolean;
   isCounselor?: boolean;
   isStudent?: boolean;
@@ -92,7 +93,7 @@ export interface Student {
   phoneNumber?: string;
   city?: string;
   branch?: string;
-  source?: string;
+  source?: 'Social Media' | 'Referral' | 'Walk-in' | 'Education Fair' | 'Website';
   counselorId: string;
   counselorName?: string;
   university?: string;
@@ -109,6 +110,7 @@ export interface Student {
   budget?: number;
   
   documentsStatus?: { [key: string]: boolean };
+  documentUrls?: { [key: string]: string };
   applications?: UniversityApplication[];
   invoices?: Invoice[];
   isArchived?: boolean;
@@ -138,6 +140,15 @@ export interface PartnerSchool {
   programmes: { id: string; name: string; status: 'Available' | 'Unavailable'; tuition?: number }[];
   commissionRate?: number; // percentage
   fixedCommission?: number; // flat fee
+}
+
+export interface Branch {
+  id: string;
+  name: string;
+  location: string;
+  managerId?: string;
+  managerName?: string;
+  createdAt: Timestamp;
 }
 
 export interface Task {
@@ -172,11 +183,23 @@ export interface Broadcast {
   createdAt: Timestamp;
 }
 
+export interface Notification {
+  id: string;
+  userId: string;
+  userName: string;
+  type: 'new_user' | 'task_assigned' | 'document_uploaded' | 'system_alert';
+  content: string;
+  status: 'unread' | 'read';
+  createdAt: Timestamp;
+  link?: string;
+}
+
 export interface AppConfig {
   exchangeRates: { USD: number; GBP: number; CAD: number; EUR: number };
   enforce2FA?: boolean;
   operationalLogging?: boolean;
   autoLeadAssignment?: boolean;
+  branches: string[];
 }
 
 export interface ChatMessage {

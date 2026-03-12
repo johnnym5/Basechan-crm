@@ -32,7 +32,9 @@ import {
   UserRole,
   AppConfig,
   VisaApplication,
-  Invoice
+  Invoice,
+  Notification,
+  Branch
 } from "@/lib/types";
 import { Card, CardContent } from "@/components/ui/card";
 import { 
@@ -71,7 +73,9 @@ import {
   Plane,
   Receipt,
   Search,
-  Zap
+  Zap,
+  MapPin,
+  FileText
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -158,21 +162,27 @@ const CHART_COLORS = ['#4D38BF', '#5C87EB', '#84CC16', '#F97316', '#EC4899', '#0
 export default function DashboardPage() {
   const { activeTab, setActiveTab } = useTab();
   const { profile, isAdmin, isStudent } = useAuth();
-  const [notifications, setNotifications] = useState<any[]>([]);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
-    if (!isAdmin) return;
+    if (!profile?.uid) return;
     try {
-      const q = query(collection(db, "notifications"), where("status", "==", "unread"), limit(20));
+      const q = query(
+        collection(db, "notifications"), 
+        where("status", "==", "unread"), 
+        where("userId", "in", [profile.uid, "global", isAdmin ? "admin" : ""]),
+        orderBy("createdAt", "desc"),
+        limit(20)
+      );
       return onSnapshot(q, (snap) => {
-        setNotifications(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+        setNotifications(snap.docs.map(d => ({ id: d.id, ...d.data() } as Notification)));
       }, (e) => swallowError(e, "Notification Stream"));
     } catch (e) {
       swallowError(e, "Notification Initialization");
     }
-  }, [isAdmin]);
+  }, [profile, isAdmin]);
 
   const handleLogout = () => signOut(auth);
 
@@ -192,6 +202,10 @@ export default function DashboardPage() {
       case 'settings': return 'Identity Configuration';
       default: return 'Authorized Portal';
     }
+  };
+
+  const markNotificationRead = (id: string) => {
+    updateDoc(doc(db, "notifications", id), { status: 'read' });
   };
 
   return (
@@ -224,16 +238,28 @@ export default function DashboardPage() {
                 {notifications.length > 0 && <span className="absolute top-2 right-2 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white dark:border-slate-900"></span>}
               </button>
             </PopoverTrigger>
-            <PopoverContent className="w-80 p-0 rounded-2xl overflow-hidden shadow-2xl" align="end">
-              <div className="p-4 bg-primary text-white font-black text-[10px] uppercase tracking-widest">Notification Node</div>
-              <div className="max-h-96 overflow-y-auto">
+            <PopoverContent className="w-80 p-0 rounded-2xl overflow-hidden shadow-2xl border-none" align="end">
+              <div className="p-4 bg-primary text-white font-black text-[10px] uppercase tracking-widest">Transmission Signals</div>
+              <div className="max-h-96 overflow-y-auto bg-white dark:bg-slate-900">
                 {notifications.length === 0 ? (
-                  <div className="p-8 text-center text-xs text-slate-400 italic">No new signals.</div>
+                  <div className="p-8 text-center text-[10px] text-slate-400 font-bold uppercase tracking-widest italic">No active signals.</div>
                 ) : (
                   notifications.map((notif) => (
-                    <div key={notif.id} className="p-4 border-b hover:bg-slate-50 transition-colors">
-                      <p className="text-xs font-bold">{notif.userName} triggered identity creation.</p>
-                      <Button onClick={() => updateDoc(doc(db, "notifications", notif.id), { status: 'read' })} size="sm" variant="ghost" className="text-[9px] h-7 mt-2 uppercase font-black">Acknowledge</Button>
+                    <div key={notif.id} className="p-4 border-b border-slate-50 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                      <div className="flex gap-3">
+                         <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                            {notif.type === 'task_assigned' && <CheckSquare className="w-4 h-4" />}
+                            {notif.type === 'document_uploaded' && <Upload className="w-4 h-4" />}
+                            {notif.type === 'new_user' && <UserPlus className="w-4 h-4" />}
+                            {notif.type === 'system_alert' && <AlertCircle className="w-4 h-4" />}
+                         </div>
+                         <div className="space-y-1">
+                            <p className="text-[10px] font-black uppercase text-slate-900 dark:text-white leading-tight">{notif.userName}</p>
+                            <p className="text-[9px] font-medium text-slate-500 line-clamp-2">{notif.content}</p>
+                            <p className="text-[7px] font-bold text-slate-300 uppercase">{format(notif.createdAt.toDate(), 'HH:mm | MMM d')}</p>
+                            <Button onClick={() => markNotificationRead(notif.id)} size="sm" variant="ghost" className="text-[9px] h-7 mt-2 p-0 hover:bg-transparent uppercase font-black text-primary">Acknowledge</Button>
+                         </div>
+                      </div>
                     </div>
                   ))
                 )}
@@ -303,18 +329,23 @@ function OverviewView() {
     const counts = {
       dest: {} as Record<string, number>,
       status: { 'Created': 0, 'Welcome Message': 0, 'Welcome Call': 0, 'Counselling Booked': 0, 'Counselling Done': 0, 'Converted': 0, 'Disqualified': 0 },
-      intake: {} as Record<string, number>
+      intake: {} as Record<string, number>,
+      source: {} as Record<string, number>,
+      branch: {} as Record<string, number>
     };
     students.forEach(s => {
       if (s.country) counts.dest[s.country] = (counts.dest[s.country] || 0) + 1;
       if (s.status in counts.status) counts.status[s.status as keyof typeof counts.status]++;
       if (s.startYear) counts.intake[s.startYear] = (counts.intake[s.startYear] || 0) + 1;
+      if (s.source) counts.source[s.source] = (counts.source[s.source] || 0) + 1;
+      if (s.branch) counts.branch[s.branch] = (counts.branch[s.branch] || 0) + 1;
     });
     return counts;
   }, [students]);
 
   const marketPieData = Object.entries(metrics.dest).map(([name, value]) => ({ name, value })).slice(0, 5);
-  const intakeBarData = Object.entries(metrics.intake).map(([name, value]) => ({ name, value })).sort((a,b) => a.name.localeCompare(b.name));
+  const sourceBarData = Object.entries(metrics.source).map(([name, value]) => ({ name, value }));
+  const branchBarData = Object.entries(metrics.branch).map(([name, value]) => ({ name, value }));
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
@@ -337,31 +368,32 @@ function OverviewView() {
           <InsightCard title="Global Reach" icon={<Globe className="text-primary" />} data={marketPieData.map(d => ({ label: d.name, value: d.value }))} />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <Card className="lg:col-span-2 rounded-[2rem] p-8 bg-white dark:bg-slate-900 shadow-xl border-none">
-             <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-8">Intake Roadmap</h4>
-             <div className="h-[300px]">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <Card className="rounded-[2rem] p-8 bg-white dark:bg-slate-900 shadow-xl border-none">
+             <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-8">Lead Source ROI</h4>
+             <div className="h-[250px]">
                 <ResponsiveContainer width="100%" height="100%">
-                   <BarChart data={intakeBarData}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                      <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94A3B8' }} />
-                      <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94A3B8' }} />
-                      <RechartsTooltip />
-                      <Bar dataKey="value" fill="#4D38BF" radius={[4, 4, 0, 0]} />
+                   <BarChart data={sourceBarData} layout="vertical">
+                      <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="#f1f5f9" />
+                      <XAxis type="number" hide />
+                      <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} tick={{ fontSize: 9, fill: '#94A3B8' }} width={80} />
+                      <RechartsTooltip cursor={{fill: 'transparent'}} />
+                      <Bar dataKey="value" fill="#5C87EB" radius={[0, 4, 4, 0]} barSize={20} />
                    </BarChart>
                 </ResponsiveContainer>
              </div>
           </Card>
           <Card className="rounded-[2rem] p-8 bg-white dark:bg-slate-900 shadow-xl border-none">
-             <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-8">Conversion Funnel</h4>
-             <div className="h-[300px]">
+             <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-8">Branch Performance</h4>
+             <div className="h-[250px]">
                 <ResponsiveContainer width="100%" height="100%">
-                   <PieChart>
-                      <Pie data={Object.entries(metrics.status).map(([n,v])=>({name:n,value:v}))} cx="50%" cy="50%" innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="value">
-                         {Object.entries(metrics.status).map((_, i) => <Cell key={`cell-${i}`} fill={CHART_COLORS[i % CHART_COLORS.length]} />)}
-                      </Pie>
-                      <RechartsTooltip />
-                   </PieChart>
+                   <BarChart data={branchBarData}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                      <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 9, fill: '#94A3B8' }} />
+                      <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 9, fill: '#94A3B8' }} />
+                      <RechartsTooltip cursor={{fill: 'transparent'}} />
+                      <Bar dataKey="value" fill="#4D38BF" radius={[4, 4, 0, 0]} barSize={30} />
+                   </BarChart>
                 </ResponsiveContainer>
              </div>
           </Card>
@@ -387,7 +419,9 @@ function ReportsHubView() {
       Status: s.status,
       Advisor: s.counselorName,
       Intake: s.startYear,
-      University: s.university || 'N/A'
+      University: s.university || 'N/A',
+      Source: s.source || 'N/A',
+      Branch: s.branch || 'N/A'
     }));
     const ws = XLSX.utils.json_to_sheet(data);
     const wb = XLSX.utils.book_new();
@@ -451,6 +485,7 @@ function StudentsHubView() {
   const [students, setStudents] = useState<Student[]>([]);
   const [schools, setSchools] = useState<PartnerSchool[]>([]);
   const [users, setUsers] = useState<UserProfile[]>([]);
+  const [config, setConfig] = useState<AppConfig | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const { profile, isAdmin } = useAuth();
   const { toast } = useToast();
@@ -465,13 +500,18 @@ function StudentsHubView() {
     const unsubStudents = onSnapshot(q, (snapshot) => setStudents(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Student[]), (e) => swallowError(e, "Student Hub Data Stream"));
     const unsubSchools = onSnapshot(collection(db, "schools"), (snap) => setSchools(snap.docs.map(d => ({ id: d.id, ...d.data() } as PartnerSchool))), (e) => swallowError(e, "Schools Registry Stream"));
     const unsubUsers = onSnapshot(collection(db, "users"), (snap) => setUsers(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile))), (e) => swallowError(e, "User Registry Stream"));
+    
+    getDoc(doc(db, "config", "meta_config")).then(snap => {
+       if (snap.exists()) setConfig(snap.data() as AppConfig);
+    });
+
     return () => { unsubStudents(); unsubSchools(); unsubUsers(); };
   }, [isAdmin, profile]);
 
   const filtered = students.filter(s => !s.isArchived && (s.name.toLowerCase().includes(searchTerm.toLowerCase()) || s.email.toLowerCase().includes(searchTerm.toLowerCase())));
 
   const [form, setForm] = useState<Partial<Student>>({
-    name: "", email: "", status: "Created", country: "", startYear: "2025", documentsStatus: {}, applications: [], gpa: "", lastQualification: "", englishScore: "", budget: 0
+    name: "", email: "", status: "Created", country: "", startYear: "2025", documentsStatus: {}, documentUrls: {}, applications: [], gpa: "", lastQualification: "", englishScore: "", budget: 0
   });
 
   const handleSave = async () => {
@@ -525,18 +565,6 @@ function StudentsHubView() {
      }
   };
 
-  const addApplication = () => {
-    const app: UniversityApplication = {
-      id: Math.random().toString(36).substr(2, 9),
-      universityId: '',
-      universityName: '',
-      programmeName: '',
-      status: 'Draft',
-      updatedAt: Timestamp.now()
-    };
-    setForm(prev => ({ ...prev, applications: [...(prev.applications || []), app] }));
-  };
-
   return (
     <div className="space-y-6">
       <div className="flex gap-4">
@@ -552,6 +580,7 @@ function StudentsHubView() {
             <TableRow>
               <TableHead className="px-8 py-5 text-[10px] font-black uppercase">Identity</TableHead>
               <TableHead className="px-8 py-5 text-[10px] font-black uppercase">Applications</TableHead>
+              <TableHead className="px-8 py-5 text-[10px] font-black uppercase">Source/Branch</TableHead>
               <TableHead className="px-8 py-5 text-[10px] font-black uppercase">Status</TableHead>
               <TableHead className="px-8 py-5 text-[10px] font-black uppercase text-right">Actions</TableHead>
             </TableRow>
@@ -571,6 +600,12 @@ function StudentsHubView() {
                          <div key={i} className="w-8 h-8 rounded-full bg-slate-100 border-2 border-white flex items-center justify-center text-[8px] font-black uppercase" title={app.universityName}>{getInitials(app.universityName)}</div>
                       ))}
                       {(s.applications || []).length === 0 && <span className="text-[10px] text-slate-400 italic">None</span>}
+                   </div>
+                </TableCell>
+                <TableCell className="px-8 py-6">
+                   <div className="flex flex-col gap-1">
+                      <Badge variant="ghost" className="w-fit text-[8px] font-black uppercase bg-slate-50 text-slate-500">{s.source || 'Direct'}</Badge>
+                      <Badge variant="ghost" className="w-fit text-[8px] font-black uppercase bg-primary/5 text-primary">{s.branch || 'Unassigned'}</Badge>
                    </div>
                 </TableCell>
                 <TableCell className="px-8 py-6"><Badge variant="outline" className="text-[9px] font-black uppercase border-primary/20 text-primary">{s.status}</Badge></TableCell>
@@ -608,7 +643,7 @@ function StudentsHubView() {
                 <TabsTrigger value="identity" className="text-[10px] font-black uppercase tracking-widest">Identity</TabsTrigger>
                 <TabsTrigger value="academic" className="text-[10px] font-black uppercase tracking-widest">Academic Hub</TabsTrigger>
                 <TabsTrigger value="apps" className="text-[10px] font-black uppercase tracking-widest">Applications</TabsTrigger>
-                <TabsTrigger value="documents" className="text-[10px] font-black uppercase tracking-widest">Checklist</TabsTrigger>
+                <TabsTrigger value="documents" className="text-[10px] font-black uppercase tracking-widest">Vault</TabsTrigger>
                 <TabsTrigger value="portal" className="text-[10px] font-black uppercase tracking-widest">Portal Sync</TabsTrigger>
              </TabsList>
              <ScrollArea className="flex-1 p-10">
@@ -617,6 +652,28 @@ function StudentsHubView() {
                       <div className="space-y-4">
                          <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Legal Name</Label><Input value={form.name || ""} onChange={e => setForm({...form, name: e.target.value})} /></div>
                          <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Email Address</Label><Input value={form.email || ""} onChange={e => setForm({...form, email: e.target.value})} /></div>
+                         <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Agency Branch</Label>
+                               <Select value={form.branch || ""} onValueChange={v => setForm({...form, branch: v})}>
+                                  <SelectTrigger><SelectValue placeholder="Select Branch" /></SelectTrigger>
+                                  <SelectContent>{config?.branches?.map(b => <SelectItem key={b} value={b}>{b}</SelectItem>)}</SelectContent>
+                               </Select>
+                            </div>
+                            <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Lead Source</Label>
+                               <Select value={form.source || ""} onValueChange={(v: any) => setForm({...form, source: v})}>
+                                  <SelectTrigger><SelectValue placeholder="Source" /></SelectTrigger>
+                                  <SelectContent>
+                                     {['Social Media', 'Referral', 'Walk-in', 'Education Fair', 'Website'].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                                  </SelectContent>
+                               </Select>
+                            </div>
+                         </div>
+                      </div>
+                      <div className="space-y-4">
+                         <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Country</Label><Input value={form.country || ""} onChange={e => setForm({...form, country: e.target.value})} /></div>
+                            <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Intake Year</Label><Input value={form.startYear || "2025"} onChange={e => setForm({...form, startYear: e.target.value})} /></div>
+                         </div>
                          <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Assigned Advisor</Label>
                             <Select value={form.counselorId || "unassigned"} onValueChange={(v: any) => {
                                const counselor = users.find(u => u.uid === v);
@@ -630,12 +687,6 @@ function StudentsHubView() {
                                   ))}
                                </SelectContent>
                             </Select>
-                         </div>
-                      </div>
-                      <div className="space-y-4">
-                         <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Country</Label><Input value={form.country || ""} onChange={e => setForm({...form, country: e.target.value})} /></div>
-                            <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Intake Year</Label><Input value={form.startYear || "2025"} onChange={e => setForm({...form, startYear: e.target.value})} /></div>
                          </div>
                          <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Workflow Status</Label>
                             <Select value={form.status || "Created"} onValueChange={(v: any) => setForm({...form, status: v})}>
@@ -663,65 +714,29 @@ function StudentsHubView() {
                          <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Test Score</Label><Input placeholder="e.g. 7.5" value={form.englishScore || ""} onChange={e => setForm({...form, englishScore: e.target.value})} /></div>
                       </div>
                    </div>
-                   {form.aiRecommendations && (
-                      <div className="p-6 bg-primary/5 rounded-2xl border border-primary/10 space-y-3">
-                         <h4 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2"><Zap className="w-3 h-3" /> Intelligence Node Output</h4>
-                         <p className="text-xs font-medium leading-relaxed whitespace-pre-wrap">{form.aiRecommendations}</p>
-                      </div>
-                   )}
                 </TabsContent>
-                <TabsContent value="apps" className="space-y-6 mt-0">
-                   <div className="flex justify-between items-center mb-4">
-                      <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400">Institutional Application Tracker</h4>
-                      <Button onClick={addApplication} variant="outline" className="h-9 px-4 text-[9px] font-black uppercase"><Plus className="w-3 h-3 mr-2" /> Add Selection</Button>
-                   </div>
-                   <div className="space-y-4">
-                      {(form.applications || []).map((app, idx) => (
-                        <Card key={idx} className="p-6 rounded-2xl bg-slate-50 border-none relative group">
-                           <div className="grid md:grid-cols-3 gap-6">
-                              <div className="space-y-1">
-                                 <Label className="text-[9px] font-black uppercase">Institution</Label>
-                                 <Select value={app.universityName} onValueChange={v => {
-                                    const newApps = [...(form.applications || [])];
-                                    newApps[idx] = { ...newApps[idx], universityName: v };
-                                    setForm({ ...form, applications: newApps });
-                                 }}>
-                                    <SelectTrigger className="h-10 text-xs"><SelectValue /></SelectTrigger>
-                                    <SelectContent>{schools.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}</SelectContent>
-                                 </Select>
-                              </div>
-                              <div className="space-y-1">
-                                 <Label className="text-[9px] font-black uppercase">Programme</Label>
-                                 <Input className="h-10 text-xs" value={app.programmeName} onChange={e => {
-                                    const newApps = [...(form.applications || [])];
-                                    newApps[idx] = { ...newApps[idx], programmeName: e.target.value };
-                                    setForm({ ...form, applications: newApps });
-                                 }} />
-                              </div>
-                              <div className="space-y-1">
-                                 <Label className="text-[9px] font-black uppercase">Offer Status</Label>
-                                 <Select value={app.status} onValueChange={(v: any) => {
-                                    const newApps = [...(form.applications || [])];
-                                    newApps[idx] = { ...newApps[idx], status: v };
-                                    setForm({ ...form, applications: newApps });
-                                 }}>
-                                    <SelectTrigger className="h-10 text-xs"><SelectValue /></SelectTrigger>
-                                    <SelectContent>{['Draft', 'Submitted', 'Under Review', 'Conditional Offer', 'Unconditional Offer', 'Rejected', 'Deferred'].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
-                                 </Select>
-                              </div>
+                <TabsContent value="documents" className="space-y-6 mt-0">
+                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      {['Degree Certificate', 'Transcripts', 'CV', 'IELTS/TOEFL', 'Passport', 'References', 'Marriage Cert'].map(docName => (
+                        <Card key={docName} className="p-5 rounded-2xl bg-slate-50 border-none flex flex-col gap-4">
+                           <div className="flex items-center justify-between">
+                              <span className="text-[10px] font-black uppercase tracking-widest">{docName}</span>
+                              <Switch checked={!!form.documentsStatus?.[docName]} onCheckedChange={v => setForm({ ...form, documentsStatus: { ...form.documentsStatus, [docName]: v } })} />
                            </div>
-                           <Button variant="ghost" size="icon" className="absolute -top-2 -right-2 bg-white shadow-md text-red-500 rounded-full h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => setForm({ ...form, applications: (form.applications || []).filter((_, i) => i !== idx) })}><Trash2 className="w-4 h-4" /></Button>
+                           {form.documentUrls?.[docName] ? (
+                              <div className="flex items-center gap-3 p-3 bg-white rounded-xl">
+                                 <FileText className="w-5 h-5 text-primary" />
+                                 <div className="flex-1 overflow-hidden">
+                                    <p className="text-[9px] font-black uppercase text-slate-400">Authorized Asset</p>
+                                    <a href={form.documentUrls[docName]} target="_blank" className="text-[10px] font-bold text-primary truncate block">View Documentation</a>
+                                 </div>
+                              </div>
+                           ) : (
+                              <div className="p-3 bg-slate-100 rounded-xl border border-dashed text-center">
+                                 <p className="text-[9px] font-bold text-slate-400 uppercase">Awaiting Student Submission</p>
+                              </div>
+                           )}
                         </Card>
-                      ))}
-                   </div>
-                </TabsContent>
-                <TabsContent value="documents" className="space-y-4 mt-0">
-                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                      {['Degree Certificate', 'Transcripts', 'CV', 'IELTS/TOEFL', 'Passport', 'References', 'Marriage Cert'].map(doc => (
-                        <div key={doc} className="p-4 rounded-xl border flex items-center justify-between gap-3">
-                           <span className="text-[9px] font-black uppercase truncate">{doc}</span>
-                           <Switch checked={!!form.documentsStatus?.[doc]} onCheckedChange={v => setForm({ ...form, documentsStatus: { ...form.documentsStatus, [doc]: v } })} />
-                        </div>
                       ))}
                    </div>
                 </TabsContent>
@@ -749,214 +764,6 @@ function StudentsHubView() {
   );
 }
 
-function VisaHubView() {
-  const [visas, setVisas] = useState<VisaApplication[]>([]);
-  const [students, setStudents] = useState<Student[]>([]);
-  const { isAdmin, isCounselor, profile } = useAuth();
-  const [selectedVisa, setSelectedVisa] = useState<VisaApplication | null>(null);
-  const [isEditOpen, setIsEditOpen] = useState(false);
-  const { toast } = useToast();
-
-  useEffect(() => {
-    const unsubStudents = onSnapshot(collection(db, "students"), (snap) => {
-      setStudents(snap.docs.map(d => ({ id: d.id, ...d.data() } as Student)));
-    });
-    const unsubVisas = onSnapshot(query(collection(db, "visas"), orderBy("updatedAt", "desc")), (snap) => {
-      setVisas(snap.docs.map(d => ({ id: d.id, ...d.data() } as VisaApplication)));
-    });
-    return () => { unsubStudents(); unsubVisas(); };
-  }, []);
-
-  const handleUpdate = async (data: Partial<VisaApplication>) => {
-    if (!selectedVisa) return;
-    try {
-      await updateDoc(doc(db, "visas", selectedVisa.id), { ...data, updatedAt: Timestamp.now() });
-      toast({ title: "Visa Milestone Synchronized" });
-      setIsEditOpen(false);
-    } catch (e) { swallowError(e, "Visa Hub Update"); }
-  };
-
-  return (
-    <div className="space-y-8 animate-in fade-in duration-500">
-       <div className="flex justify-between items-center">
-          <div>
-             <h2 className="text-3xl font-black uppercase">Visa Command Center</h2>
-             <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest mt-1">Authorized Dossier Milestones</p>
-          </div>
-       </div>
-
-       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {visas.map(v => {
-             const student = students.find(s => s.id === v.studentId);
-             if (!student) return null;
-             return (
-               <Card key={v.id} className="rounded-[2rem] p-8 border-none shadow-xl bg-white hover:-translate-y-1 transition-transform">
-                  <div className="flex items-center gap-4 mb-6">
-                     <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center font-black text-xs shadow-inner">{getInitials(student.name)}</div>
-                     <div><h4 className="text-sm font-black uppercase leading-none mb-1">{student.name}</h4><p className="text-[10px] text-slate-400 font-bold uppercase">{student.country}</p></div>
-                  </div>
-                  <div className="space-y-4 mb-6 pb-6 border-b">
-                     <div className="flex justify-between items-center">
-                        <span className="text-[9px] font-black uppercase text-slate-400">CAS Reference</span>
-                        <Badge className={cn("text-[8px] font-black uppercase", v.casStatus === 'Issued' ? "bg-emerald-500" : "bg-amber-500")}>{v.casStatus}</Badge>
-                     </div>
-                     <div className="flex justify-between items-center">
-                        <span className="text-[9px] font-black uppercase text-slate-400">IHS Surcharge</span>
-                        <Badge className={cn("text-[8px] font-black uppercase", v.ihsStatus === 'Paid' ? "bg-emerald-500" : "bg-red-500")}>{v.ihsStatus}</Badge>
-                     </div>
-                  </div>
-                  <div className="p-4 bg-slate-50 rounded-2xl mb-6">
-                     <p className="text-[8px] font-black uppercase text-slate-400 mb-2">Visa Lifecycle Status</p>
-                     <p className="text-xs font-black uppercase text-primary">{v.visaStatus}</p>
-                  </div>
-                  <Button variant="outline" className="w-full h-12 rounded-xl text-[10px] font-black uppercase tracking-widest" onClick={() => { setSelectedVisa(v); setIsEditOpen(true); }}><Plane className="w-4 h-4 mr-2" /> Adjust Milestones</Button>
-               </Card>
-             );
-          })}
-          {visas.length === 0 && <div className="col-span-full h-64 flex flex-col items-center justify-center italic text-slate-400"><Plane className="w-12 h-12 opacity-10 mb-4" />No active visa tracks identified in current intake.</div>}
-       </div>
-
-       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-          <DialogContent className="rounded-[2.5rem] p-10 max-w-xl shadow-2xl">
-             <DialogHeader>
-                <DialogTitle className="text-xl font-black uppercase">Adjust Visa Milestones</DialogTitle>
-                <DialogDescription className="text-[10px] font-black uppercase tracking-widest text-slate-400">Security Clearance Post-Offer Node</DialogDescription>
-             </DialogHeader>
-             <div className="space-y-6 py-6 border-y my-6">
-                <div className="grid grid-cols-2 gap-6">
-                   <div className="space-y-1"><Label className="text-[10px] font-black uppercase">CAS Status</Label>
-                      <Select value={selectedVisa?.casStatus} onValueChange={v => handleUpdate({ casStatus: v as any })}>
-                         <SelectTrigger><SelectValue /></SelectTrigger>
-                         <SelectContent><SelectItem value="Pending">PENDING</SelectItem><SelectItem value="Requested">REQUESTED</SelectItem><SelectItem value="Issued">ISSUED</SelectItem></SelectContent>
-                      </Select>
-                   </div>
-                   <div className="space-y-1"><Label className="text-[10px] font-black uppercase">IHS Payment</Label>
-                      <Select value={selectedVisa?.ihsStatus} onValueChange={v => handleUpdate({ ihsStatus: v as any })}>
-                         <SelectTrigger><SelectValue /></SelectTrigger>
-                         <SelectContent><SelectItem value="Unpaid">UNPAID</SelectItem><SelectItem value="Paid">PAID</SelectItem></SelectContent>
-                      </Select>
-                   </div>
-                </div>
-                <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Visa Lifecycle</Label>
-                   <Select value={selectedVisa?.visaStatus} onValueChange={v => handleUpdate({ visaStatus: v as any })}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                         {['Not Started', 'In Progress', 'Submitted', 'Biometrics Set', 'Decision Received'].map(s => <SelectItem key={s} value={s}>{s.toUpperCase()}</SelectItem>)}
-                      </SelectContent>
-                   </Select>
-                </div>
-             </div>
-          </DialogContent>
-       </Dialog>
-    </div>
-  );
-}
-
-function FinanceHubView() {
-  const [invoices, setInvoices] = useState<Invoice[]>([]);
-  const [students, setStudents] = useState<Student[]>([]);
-  const { isAdmin, isFinance } = useAuth();
-  const [isAddOpen, setIsAddOpen] = useState(false);
-  const [newInvoice, setNewInvoice] = useState<Partial<Invoice>>({ studentId: '', items: [{ description: '', amount: 0 }], status: 'Draft', currency: 'NGN' });
-  const { toast } = useToast();
-
-  useEffect(() => {
-    const unsubStudents = onSnapshot(collection(db, "students"), (snap) => setStudents(snap.docs.map(d => ({ id: d.id, ...d.data() } as Student))));
-    const unsubInvoices = onSnapshot(query(collection(db, "invoices"), orderBy("createdAt", "desc")), (snap) => setInvoices(snap.docs.map(d => ({ id: d.id, ...d.data() } as Invoice))));
-    return () => { unsubStudents(); unsubInvoices(); };
-  }, []);
-
-  const handleSaveInvoice = async () => {
-    if (!newInvoice.studentId || !newInvoice.items?.length) return;
-    try {
-      const student = students.find(s => s.id === newInvoice.studentId);
-      const total = newInvoice.items.reduce((acc, item) => acc + item.amount, 0);
-      await addDoc(collection(db, "invoices"), {
-         ...newInvoice,
-         studentName: student?.name || "Unknown",
-         total,
-         createdAt: Timestamp.now(),
-         dueDate: Timestamp.fromDate(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)),
-         reference: `INV-${Math.random().toString(36).substr(2, 6).toUpperCase()}`
-      });
-      setIsAddOpen(false);
-      toast({ title: "Financial Voucher Dispatched" });
-    } catch (e) { swallowError(e, "Finance Hub Node"); }
-  };
-
-  return (
-    <div className="space-y-8 animate-in fade-in duration-500">
-       <div className="flex justify-between items-center">
-          <div>
-             <h2 className="text-3xl font-black uppercase">Financial Hub</h2>
-             <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest mt-1">Authorized Agency Vouchers & Revenue</p>
-          </div>
-          <Button onClick={() => setIsAddOpen(true)} className="h-12 px-8 rounded-xl bg-primary text-white font-black uppercase text-[10px] shadow-lg shadow-primary/20"><Plus className="w-4 h-4 mr-2" /> Generate Voucher</Button>
-       </div>
-
-       <Card className="rounded-[2rem] border-none shadow-xl bg-white overflow-hidden">
-          <Table>
-             <TableHeader className="bg-slate-50">
-                <TableRow>
-                   <TableHead className="px-8 text-[10px] font-black uppercase">Voucher ID</TableHead>
-                   <TableHead className="px-8 text-[10px] font-black uppercase">Student Identity</TableHead>
-                   <TableHead className="px-8 text-[10px] font-black uppercase">Amount</TableHead>
-                   <TableHead className="px-8 text-[10px] font-black uppercase">Status</TableHead>
-                   <TableHead className="px-8 text-right"></TableHead>
-                </TableRow>
-             </TableHeader>
-             <TableBody>
-                {invoices.map(inv => (
-                  <TableRow key={inv.id}>
-                     <TableCell className="px-8 py-6 font-mono font-black text-xs text-primary">{inv.reference}</TableCell>
-                     <TableCell className="px-8 py-6">
-                        <div><p className="text-xs font-black">{inv.studentName}</p><p className="text-[9px] text-slate-400 font-bold uppercase">{format(inv.createdAt.toDate(), 'MMM d, yyyy')}</p></div>
-                     </TableCell>
-                     <TableCell className="px-8 py-6 font-black text-xs">{inv.currency} {inv.total.toLocaleString()}</TableCell>
-                     <TableCell className="px-8 py-6"><Badge className={cn("text-[8px] font-black uppercase", inv.status === 'Paid' ? 'bg-emerald-500' : 'bg-amber-500')}>{inv.status}</Badge></TableCell>
-                     <TableCell className="px-8 py-6 text-right">
-                        <Button variant="ghost" size="icon" onClick={() => updateDoc(doc(db, "invoices", inv.id), { status: 'Paid' })} disabled={inv.status === 'Paid'}><CheckCircle2 className="w-4 h-4 text-emerald-500" /></Button>
-                     </TableCell>
-                  </TableRow>
-                ))}
-             </TableBody>
-          </Table>
-       </Card>
-
-       <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
-          <DialogContent className="rounded-[2.5rem] p-10 max-w-2xl shadow-2xl">
-             <DialogHeader>
-                <DialogTitle className="text-xl font-black uppercase">Generate Financial Voucher</DialogTitle>
-                <DialogDescription className="text-[10px] font-black uppercase text-slate-400">Authorized Agency Fee Indexing</DialogDescription>
-             </DialogHeader>
-             <div className="space-y-6 py-6 border-y my-6">
-                <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Select Student Dossier</Label>
-                   <Select value={newInvoice.studentId} onValueChange={v => setNewInvoice({...newInvoice, studentId: v})}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
-                      <SelectContent>{students.map(s => <SelectItem key={s.id} value={s.id}>{s.name} ({s.country})</SelectItem>)}</SelectContent>
-                   </Select>
-                </div>
-                <div className="grid grid-cols-2 gap-6">
-                   <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Currency Base</Label>
-                      <Select value={newInvoice.currency} onValueChange={v => setNewInvoice({...newInvoice, currency: v as any})}>
-                         <SelectTrigger><SelectValue /></SelectTrigger>
-                         <SelectContent><SelectItem value="NGN">NGN (₦)</SelectItem><SelectItem value="GBP">GBP (£)</SelectItem><SelectItem value="USD">USD ($)</SelectItem></SelectContent>
-                      </Select>
-                   </div>
-                   <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Initial Amount</Label>
-                      <Input type="number" onChange={e => setNewInvoice({...newInvoice, items: [{ description: 'Agency Service Fee', amount: Number(e.target.value) }]})} />
-                   </div>
-                </div>
-             </div>
-             <DialogFooter>
-                <Button onClick={handleSaveInvoice} className="w-full h-14 bg-primary text-white rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-xl">Dispatch Official Voucher</Button>
-             </DialogFooter>
-          </DialogContent>
-       </Dialog>
-    </div>
-  );
-}
-
 function AdminCenterView() { 
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [schools, setSchools] = useState<PartnerSchool[]>([]);
@@ -966,7 +773,7 @@ function AdminCenterView() {
   
   const [isUserDialogOpen, setIsUserDialogOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
-  const [userForm, setUserForm] = useState<Partial<UserProfile>>({ name: '', username: '', email: '', password: '', role: 'counselor', phoneNumber: '' });
+  const [userForm, setUserForm] = useState<Partial<UserProfile>>({ name: '', username: '', email: '', password: '', role: 'counselor', phoneNumber: '', branch: '' });
   
   const [isSchoolDialogOpen, setIsSchoolDialogOpen] = useState(false);
   const [selectedSchool, setSelectedSchool] = useState<PartnerSchool | null>(null);
@@ -1025,35 +832,6 @@ function AdminCenterView() {
     } catch(e) { swallowError(e, "School Save Protocol"); }
   };
 
-  const handleBroadcast = async () => {
-    if (!newBroadcast.title || !newBroadcast.content) return;
-    try {
-      await addDoc(collection(db, "broadcasts"), {
-         ...newBroadcast,
-         senderName: profile?.name || 'Admin',
-         createdAt: Timestamp.now()
-      });
-      logSystemAction("Broadcast Transmitted", `Agency broadcast: ${newBroadcast.title}`, profile?.name || "System");
-      setIsBroadcastOpen(false);
-      toast({ title: "Authorized Broadcast Transmitted" });
-    } catch(e) { swallowError(e, "Broadcast Transmission Node"); }
-  };
-
-  const executeDeleteUser = async () => {
-    if (!deleteConfirmUser) return;
-    try {
-      const targetId = deleteConfirmUser.uid || deleteConfirmUser.id;
-      if (!targetId) throw new Error("Terminal identifier missing.");
-      await deleteDoc(doc(db, "users", targetId));
-      logSystemAction("Personnel Purged", `Permanently terminated user: ${deleteConfirmUser.name}`, profile?.name || "System", "critical");
-      toast({ title: "User Purged Successfully" });
-      setDeleteConfirmUser(null);
-    } catch(e: any) { 
-      swallowError(e, "Personnel Purge Node");
-      toast({ variant: "destructive", title: "Purge Failed", description: e.message || "Terminal synchronization error." });
-    }
-  };
-
   const updateGlobalConfig = async (key: keyof AppConfig, value: any) => {
     try {
       await updateDoc(doc(db, "config", "meta_config"), { [key]: value });
@@ -1064,15 +842,20 @@ function AdminCenterView() {
     }
   };
 
+  const addBranch = (name: string) => {
+     if (!name || config?.branches?.includes(name)) return;
+     updateGlobalConfig('branches', [...(config?.branches || []), name]);
+  };
+
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       <Tabs defaultValue="personnel">
         <TabsList className="bg-white dark:bg-slate-900 h-14 rounded-2xl p-1 mb-8 shadow-sm">
            <TabsTrigger value="personnel" className="rounded-xl px-8 font-black uppercase text-[10px] tracking-widest h-12">Personnel Command</TabsTrigger>
            <TabsTrigger value="schools" className="rounded-xl px-8 font-black uppercase text-[10px] tracking-widest h-12">Institutional Registry</TabsTrigger>
-           <TabsTrigger value="broadcasts" className="rounded-xl px-8 font-black uppercase text-[10px] tracking-widest h-12">Agency Transmissions</TabsTrigger>
+           <TabsTrigger value="branches" className="rounded-xl px-8 font-black uppercase text-[10px] tracking-widest h-12">Agency Branches</TabsTrigger>
            <TabsTrigger value="config" className="rounded-xl px-8 font-black uppercase text-[10px] tracking-widest h-12">System Config</TabsTrigger>
-           <TabsTrigger value="faults" className="rounded-xl px-8 font-black uppercase text-[10px] tracking-widest h-12">Fault Logs</TabsTrigger>
+           <TabsTrigger value="faults" className="rounded-xl px-8 font-black uppercase text-[10px] tracking-widest h-12">Audit Trail</TabsTrigger>
         </TabsList>
 
         <TabsContent value="personnel" className="space-y-6">
@@ -1085,9 +868,8 @@ function AdminCenterView() {
                  <TableHeader className="bg-slate-50">
                     <TableRow>
                        <TableHead className="px-8 text-[10px] font-black uppercase">Identity</TableHead>
-                       <TableHead className="px-8 text-[10px] font-black uppercase">Role</TableHead>
-                       <TableHead className="px-8 text-[10px) font-black uppercase">Username</TableHead>
-                       <TableHead className="px-8 text-[10px] font-black uppercase">Password</TableHead>
+                       <TableHead className="px-8 text-[10px] font-black uppercase">Role/Branch</TableHead>
+                       <TableHead className="px-8 text-[10px] font-black uppercase">Username</TableHead>
                        <TableHead className="px-8 text-right"></TableHead>
                     </TableRow>
                  </TableHeader>
@@ -1100,9 +882,13 @@ function AdminCenterView() {
                                <div><p className="text-xs font-black">{u.name}</p><p className="text-[9px] text-slate-400 font-bold uppercase">{u.email}</p></div>
                             </div>
                          </TableCell>
-                         <TableCell className="px-8 py-4"><Badge className="text-[8px] font-black uppercase">{u.role}</Badge></TableCell>
+                         <TableCell className="px-8 py-4">
+                            <div className="flex flex-col gap-1">
+                               <Badge className="w-fit text-[8px] font-black uppercase">{u.role}</Badge>
+                               <span className="text-[9px] font-bold text-slate-400 uppercase">{u.branch || 'Global'}</span>
+                            </div>
+                         </TableCell>
                          <TableCell className="px-8 py-4 text-xs font-mono">{u.username}</TableCell>
-                         <TableCell className="px-8 py-4 text-xs font-mono">{u.password}</TableCell>
                          <TableCell className="px-8 py-4 text-right space-x-2">
                             <Button variant="ghost" size="icon" onClick={() => { setSelectedUser(u); setUserForm(u); setIsUserDialogOpen(true); }}><Edit className="w-4 h-4 text-primary" /></Button>
                             <Button variant="ghost" size="icon" disabled={u.uid === profile?.uid} onClick={() => setDeleteConfirmUser(u)}><Trash2 className="w-4 h-4 text-red-500" /></Button>
@@ -1112,6 +898,29 @@ function AdminCenterView() {
                  </TableBody>
               </Table>
            </Card>
+        </TabsContent>
+
+        <TabsContent value="branches" className="space-y-6">
+           <div className="flex justify-between items-center mb-6">
+              <h3 className="text-xl font-black uppercase">Agency Branches</h3>
+              <div className="flex gap-2">
+                 <Input id="new-branch-input" placeholder="Branch Name" className="h-10 w-48 text-xs" />
+                 <Button onClick={() => {
+                    const input = document.getElementById('new-branch-input') as HTMLInputElement;
+                    addBranch(input.value);
+                    input.value = '';
+                 }} className="h-10 px-4 bg-primary text-white font-black text-[10px] uppercase">Add Hub</Button>
+              </div>
+           </div>
+           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              {config?.branches?.map(b => (
+                <Card key={b} className="p-6 rounded-2xl bg-white shadow-xl border-none flex flex-col items-center text-center gap-4">
+                   <div className="w-12 h-12 bg-primary/5 text-primary rounded-xl flex items-center justify-center"><MapPin className="w-6 h-6" /></div>
+                   <h4 className="text-sm font-black uppercase">{b}</h4>
+                   <Button variant="ghost" size="sm" onClick={() => updateGlobalConfig('branches', config.branches.filter(x => x !== b))} className="text-red-500 font-black text-[9px] uppercase">Remove Hub</Button>
+                </Card>
+              ))}
+           </div>
         </TabsContent>
 
         <TabsContent value="config" className="space-y-6">
@@ -1163,71 +972,6 @@ function AdminCenterView() {
                  </div>
               </Card>
            </div>
-        </TabsContent>
-
-        <TabsContent value="schools" className="space-y-6">
-           <div className="flex justify-between items-center mb-6">
-              <h3 className="text-xl font-black uppercase">Authorized Catalog</h3>
-              <Button onClick={() => { setSelectedSchool(null); setSchoolForm({ intakeStatus: 'Open' }); setIsSchoolDialogOpen(true); }} className="h-12 px-6 rounded-xl bg-primary text-white font-black uppercase text-[10px]"><Building2 className="w-4 h-4 mr-2" /> Add Institution</Button>
-           </div>
-           <Card className="rounded-[2rem] border-none shadow-xl bg-white dark:bg-slate-900 overflow-hidden">
-              <Table>
-                 <TableHeader className="bg-slate-50">
-                    <TableRow>
-                       <TableHead className="px-8 text-[10px] font-black uppercase">Institution</TableHead>
-                       <TableHead className="px-8 text-[10px] font-black uppercase">Region</TableHead>
-                       <TableHead className="px-8 text-[10px] font-black uppercase">Status</TableHead>
-                       <TableHead className="px-8 text-right"></TableHead>
-                    </TableRow>
-                 </TableHeader>
-                 <TableBody>
-                    {schools.map(s => (
-                      <TableRow key={s.id}>
-                         <TableCell className="px-8 py-4 font-black text-xs">{s.name}</TableCell>
-                         <TableCell className="px-8 py-4 text-xs font-bold uppercase tracking-widest text-slate-400">{s.country}</TableCell>
-                         <TableCell className="px-8 py-4"><Badge variant="outline" className="text-[9px] font-black uppercase">{s.intakeStatus}</Badge></TableCell>
-                         <TableCell className="px-8 py-4 text-right">
-                            <Button variant="ghost" size="icon" onClick={() => { setSelectedSchool(s); setSchoolForm(s); setIsSchoolDialogOpen(true); }}><Edit className="w-4 h-4 text-primary" /></Button>
-                            <Button variant="ghost" size="icon" onClick={async () => { if(confirm("Remove school?")) await deleteDoc(doc(db, "schools", s.id)); }}><Trash2 className="w-4 h-4 text-red-500" /></Button>
-                         </TableCell>
-                      </TableRow>
-                    ))}
-                 </TableBody>
-              </Table>
-           </Card>
-        </TabsContent>
-
-        <TabsContent value="broadcasts" className="space-y-6">
-           <div className="flex justify-between items-center mb-6">
-              <h3 className="text-xl font-black uppercase">Transmission Terminal</h3>
-              <Button onClick={() => setIsBroadcastOpen(true)} className="h-12 px-6 rounded-xl bg-primary text-white font-black uppercase text-[10px]"><Megaphone className="w-4 h-4 mr-2" /> New Broadcast</Button>
-           </div>
-           <Card className="rounded-[2rem] border-none shadow-xl bg-white dark:bg-slate-900 overflow-hidden">
-              <Table>
-                 <TableHeader className="bg-slate-50">
-                    <TableRow>
-                       <TableHead className="px-8 text-[10px] font-black uppercase">Transmission</TableHead>
-                       <TableHead className="px-8 text-[10px] font-black uppercase">Target</TableHead>
-                       <TableHead className="px-8 text-[10px] font-black uppercase">Sender</TableHead>
-                       <TableHead className="px-8 text-[10px] font-black uppercase">Timestamp</TableHead>
-                       <TableHead className="px-8 text-right"></TableHead>
-                    </TableRow>
-                 </TableHeader>
-                 <TableBody>
-                    {broadcasts.map(b => (
-                      <TableRow key={b.id}>
-                         <TableCell className="px-8 py-4 font-black text-xs">{b.title}</TableCell>
-                         <TableCell className="px-8 py-4 uppercase text-[10px] font-bold">{b.target}</TableCell>
-                         <TableCell className="px-8 py-4 text-xs italic">{b.senderName}</TableCell>
-                         <TableCell className="px-8 py-4 text-[10px] text-slate-400">{format(b.createdAt.toDate(), 'MMM d, p')}</TableCell>
-                         <TableCell className="px-8 py-4 text-right">
-                            <Button variant="ghost" size="icon" onClick={() => deleteDoc(doc(db, "broadcasts", b.id))}><Trash2 className="w-4 h-4 text-red-500" /></Button>
-                         </TableCell>
-                      </TableRow>
-                    ))}
-                 </TableBody>
-              </Table>
-           </Card>
         </TabsContent>
 
         <TabsContent value="faults" className="space-y-6">
@@ -1285,78 +1029,18 @@ function AdminCenterView() {
                      </SelectContent>
                   </Select>
                </div>
+               <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Agency Branch</Label>
+                  <Select value={userForm.branch || ""} onValueChange={v => setUserForm({...userForm, branch: v})}>
+                     <SelectTrigger><SelectValue placeholder="Select Branch" /></SelectTrigger>
+                     <SelectContent>{config?.branches?.map(b => <SelectItem key={b} value={b}>{b}</SelectItem>)}</SelectContent>
+                  </Select>
+               </div>
                <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Username</Label><Input value={userForm.username} onChange={e => setUserForm({...userForm, username: e.target.value.replace(/\s/g, '').toLowerCase()})} /></div>
                <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Password</Label><Input value={userForm.password} onChange={e => setUserForm({...userForm, password: e.target.value})} /></div>
                <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Email Address</Label><Input value={userForm.email} onChange={e => setUserForm({...userForm, email: e.target.value})} /></div>
-               <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Phone Number</Label><Input value={userForm.phoneNumber} onChange={e => setUserForm({...userForm, phoneNumber: e.target.value})} /></div>
             </div>
             <DialogFooter>
                <Button onClick={handleSaveUser} className="w-full h-14 bg-primary text-white rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-xl">Synchronize Personnel Registry</Button>
-            </DialogFooter>
-         </DialogContent>
-      </Dialog>
-
-      <Dialog open={!!deleteConfirmUser} onOpenChange={(v) => !v && setDeleteConfirmUser(null)}>
-         <DialogContent className="rounded-[2rem] p-10 max-w-md shadow-2xl text-center">
-            <DialogHeader>
-               <div className="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto mb-6">
-                  <Trash2 className="w-8 h-8" />
-               </div>
-               <DialogTitle className="text-xl font-black uppercase">Terminal Termination</DialogTitle>
-               <DialogDescription className="text-xs font-bold text-slate-500 uppercase tracking-widest py-4">
-                  Permanently terminate access for <span className="text-red-600 font-black">{deleteConfirmUser?.name}</span>? This action cannot be synchronized once executed.
-               </DialogDescription>
-            </DialogHeader>
-            <DialogFooter className="flex-col sm:flex-col gap-3 mt-6">
-               <Button onClick={executeDeleteUser} className="w-full h-14 bg-red-600 hover:bg-red-700 text-white rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-xl shadow-red-200">Confirm Termination</Button>
-               <Button variant="ghost" onClick={() => setDeleteConfirmUser(null)} className="w-full h-12 rounded-xl text-[10px] font-black uppercase tracking-widest">Abort Command</Button>
-            </DialogFooter>
-         </DialogContent>
-      </Dialog>
-      
-      <Dialog open={isSchoolDialogOpen} onOpenChange={setIsSchoolDialogOpen}>
-         <DialogContent className="rounded-[2.5rem] p-10 max-w-2xl shadow-2xl">
-            <DialogHeader>
-               <DialogTitle className="text-xl font-black uppercase">Authorized Institutional Entry</DialogTitle>
-               <DialogDescription className="text-[10px] font-black uppercase text-slate-400">Partner School Registry</DialogDescription>
-            </DialogHeader>
-            <div className="space-y-6 py-6 border-y my-6">
-               <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Institution Name</Label><Input value={schoolForm.name} onChange={e => setSchoolForm({...schoolForm, name: e.target.value})} /></div>
-               <div className="grid grid-cols-2 gap-6">
-                  <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Country/Region</Label><Input value={schoolForm.country} onChange={e => setSchoolForm({...schoolForm, country: e.target.value})} /></div>
-                  <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Intake Status</Label>
-                     <Select value={schoolForm.intakeStatus} onValueChange={(v: any) => setSchoolForm({...schoolForm, intakeStatus: v})}>
-                        <SelectTrigger><SelectValue /></SelectTrigger>
-                        <SelectContent><SelectItem value="Open">OPEN</SelectItem><SelectItem value="Closed">CLOSED</SelectItem><SelectItem value="Limited">LIMITED</SelectItem></SelectContent>
-                     </Select>
-                  </div>
-               </div>
-            </div>
-            <DialogFooter>
-               <Button onClick={handleSaveSchool} className="w-full h-14 bg-primary text-white rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-xl">Update Catalog Node</Button>
-            </DialogFooter>
-         </DialogContent>
-      </Dialog>
-
-      <Dialog open={isBroadcastOpen} onOpenChange={setIsBroadcastOpen}>
-         <DialogContent className="rounded-[2.5rem] p-10 max-w-2xl shadow-2xl">
-            <DialogHeader>
-               <DialogTitle className="text-xl font-black uppercase">Authorized Agency Transmission</DialogTitle>
-               <DialogDescription className="text-[10px] font-black uppercase text-slate-400">Broadcast intelligence node to target personnel groups</DialogDescription>
-            </DialogHeader>
-            <div className="space-y-6 py-6 border-y my-6">
-               <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Transmission Title</Label><Input value={newBroadcast.title} onChange={e => setNewBroadcast({...newBroadcast, title: e.target.value})} /></div>
-               <div className="space-y-1">
-                  <Label className="text-[10px] font-black uppercase">Target Audience</Label>
-                  <Select value={newBroadcast.target} onValueChange={(v: any) => setNewBroadcast({...newBroadcast, target: v})}>
-                     <SelectTrigger><SelectValue /></SelectTrigger>
-                     <SelectContent><SelectItem value="all">Global (Everyone)</SelectItem><SelectItem value="staff">Internal Staff Only</SelectItem><SelectItem value="students">Student Users Only</SelectItem></SelectContent>
-                  </Select>
-               </div>
-               <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Transmission Content</Label><textarea className="w-full h-32 rounded-xl border border-input bg-slate-50 p-4 text-sm font-medium" value={newBroadcast.content} onChange={e => setNewBroadcast({...newBroadcast, content: e.target.value})} /></div>
-            </div>
-            <DialogFooter>
-               <Button onClick={handleBroadcast} className="w-full h-14 bg-primary text-white rounded-2xl font-black uppercase text-[10px] tracking-widest">Execute Broadcast Node</Button>
             </DialogFooter>
          </DialogContent>
       </Dialog>
@@ -1540,12 +1224,26 @@ function TaskCenterView() {
     }
     try {
       const assignedUser = users.find(u => u.uid === taskForm.assignedTo);
-      await addDoc(collection(db, "tasks"), {
+      const taskDoc = await addDoc(collection(db, "tasks"), {
         ...taskForm,
         assignedName: assignedUser?.name || profile?.name || "Advisor",
         createdAt: Timestamp.now(),
         status: 'pending'
       });
+      
+      // Notify assigned personnel
+      if (taskForm.assignedTo && taskForm.assignedTo !== profile?.uid) {
+         await addDoc(collection(db, "notifications"), {
+            userId: taskForm.assignedTo,
+            userName: profile?.name || 'Admin',
+            type: 'task_assigned',
+            content: `New high-priority mission: ${taskForm.title}`,
+            status: 'unread',
+            createdAt: Timestamp.now(),
+            link: `/dashboard/tasks`
+         });
+      }
+
       setIsAddOpen(false);
       setTaskForm({ title: "", description: "", priority: "medium", category: "follow-up", assignedTo: profile?.uid || "", status: "pending" });
       toast({ title: "Operational Task Initialized" });
@@ -1623,6 +1321,7 @@ function MyHubView() {
   const [student, setStudent] = useState<Student | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
+  const { toast } = useToast();
 
   useEffect(() => {
     if (!profile?.uid) return;
@@ -1645,6 +1344,34 @@ function MyHubView() {
     try {
       await addDoc(collection(db, "chats", student.id, "messages"), { senderId: profile?.uid, senderName: profile?.name, text, createdAt: Timestamp.now() });
     } catch(e) { swallowError(e, "Message Send Protocol"); }
+  };
+
+  const simulateUpload = async (docName: string) => {
+     if (!student) return;
+     try {
+        const dummyUrl = `https://picsum.photos/seed/${Math.random()}/800/1200`;
+        await updateDoc(doc(db, "students", student.id), {
+           [`documentUrls.${docName}`]: dummyUrl,
+           [`documentsStatus.${docName}`]: true
+        });
+
+        // Notify Counselor
+        if (student.counselorId) {
+           await addDoc(collection(db, "notifications"), {
+              userId: student.counselorId,
+              userName: student.name,
+              type: 'document_uploaded',
+              content: `Critical asset uploaded: ${docName}`,
+              status: 'unread',
+              createdAt: Timestamp.now(),
+              link: `/dashboard/students`
+           });
+        }
+
+        toast({ title: "Asset Synchronized", description: `${docName} has been uploaded to the vault.` });
+     } catch (e) {
+        swallowError(e, "Vault Upload Node");
+     }
   };
 
   if (!student) return <div className="h-96 flex flex-col items-center justify-center gap-4 italic text-slate-400"><Activity className="w-12 h-12 opacity-20" /><p>Authorized Identity Nodes Synchronizing...</p></div>;
@@ -1687,12 +1414,23 @@ function MyHubView() {
                    </div>
                 </section>
                 <section className="space-y-6">
-                   <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400">Dossier Matrix</h4>
-                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                      {Object.entries(student.documentsStatus || {}).map(([k, v]) => (
-                        <div key={k} className={cn("p-4 rounded-xl border flex flex-col items-center gap-2", v ? "bg-emerald-50 border-emerald-100" : "bg-slate-50 opacity-60")}>
-                           {v ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <Clock className="w-4 h-4 text-slate-400" />}
-                           <p className="text-[8px] font-black uppercase text-center">{k}</p>
+                   <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400">Authorized Document Vault</h4>
+                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {['Degree Certificate', 'Transcripts', 'CV', 'IELTS/TOEFL', 'Passport'].map((docName) => (
+                        <div key={docName} className={cn("p-5 rounded-2xl border flex items-center justify-between gap-4", student.documentUrls?.[docName] ? "bg-emerald-50 border-emerald-100" : "bg-slate-50")}>
+                           <div className="flex-1 overflow-hidden">
+                              <p className="text-[10px] font-black uppercase">{docName}</p>
+                              <p className="text-[8px] font-bold text-slate-400 uppercase">{student.documentUrls?.[docName] ? 'Asset Synchronized' : 'Awaiting Transmission'}</p>
+                           </div>
+                           <Button 
+                             onClick={() => simulateUpload(docName)} 
+                             disabled={!!student.documentUrls?.[docName]} 
+                             variant="ghost" 
+                             className={cn("h-10 px-4 text-[9px] font-black uppercase rounded-xl", student.documentUrls?.[docName] ? "text-emerald-500" : "bg-primary text-white shadow-lg shadow-primary/20")}
+                           >
+                              {student.documentUrls?.[docName] ? <CheckCircle2 className="w-4 h-4" /> : <Upload className="w-4 h-4 mr-2" />}
+                              {student.documentUrls?.[docName] ? 'UPLOADED' : 'UPLOAD'}
+                           </Button>
                         </div>
                       ))}
                    </div>
@@ -1727,27 +1465,33 @@ function MyHubView() {
 function CounselorsHubView() {
   const [counselors, setCounselors] = useState<UserProfile[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
+  const [tasks, setTasks] = useState<Task[]>([]);
 
   useEffect(() => {
-    const unsubCounselors = onSnapshot(query(collection(db, "users"), where("role", "==", "counselor")), (snap) => setCounselors(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile))), (e) => swallowError(e, "Counselors Overseer Stream"));
-    const unsubStudents = onSnapshot(collection(db, "students"), (snap) => setStudents(snap.docs.map(d => ({ id: d.id, ...d.data() } as Student)).filter(s => !s.isArchived)), (e) => swallowError(e, "Students Overseer Stream"));
-    return () => { unsubCounselors(); unsubStudents(); };
+    onSnapshot(query(collection(db, "users"), where("role", "==", "counselor")), (snap) => setCounselors(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile))));
+    onSnapshot(collection(db, "students"), (snap) => setStudents(snap.docs.map(d => ({ id: d.id, ...d.data() } as Student)).filter(s => !s.isArchived)));
+    onSnapshot(collection(db, "tasks"), (snap) => setTasks(snap.docs.map(d => ({ id: d.id, ...d.data() } as Task))));
   }, []);
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
       {counselors.map(c => {
         const assigned = students.filter(s => s.counselorId === c.uid);
+        const activeTasks = tasks.filter(t => t.assignedTo === c.uid && t.status === 'pending');
         const rate = assigned.length ? Math.round((assigned.filter(s => s.status === 'Converted').length / assigned.length) * 100) : 0;
         return (
           <Card key={c.id} className="rounded-[2.5rem] p-8 space-y-6 shadow-xl bg-white hover:-translate-y-1 transition-transform border-none">
              <div className="flex items-center gap-4">
                 <div className="w-14 h-14 rounded-2xl bg-primary text-white flex items-center justify-center font-black text-xl shadow-lg">{getInitials(c.name)}</div>
-                <div><h4 className="text-lg font-black uppercase leading-none mb-1">{c.name}</h4><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Counselor Node</p></div>
+                <div><h4 className="text-lg font-black uppercase leading-none mb-1">{c.name}</h4><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{c.branch || 'Global'} Counselor</p></div>
              </div>
              <div className="grid grid-cols-2 gap-4">
                 <div className="p-4 bg-slate-50 rounded-2xl"><p className="text-[9px] font-black text-slate-400 uppercase mb-1">Portfolio</p><span className="text-xl font-black">{assigned.length}</span></div>
                 <div className="p-4 bg-emerald-50 rounded-2xl"><p className="text-[9px] font-black text-emerald-500 uppercase mb-1">Yield Rate</p><span className="text-xl font-black text-emerald-500">{rate}%</span></div>
+                <div className="p-4 bg-amber-50 rounded-2xl col-span-2 flex items-center justify-between">
+                   <div><p className="text-[9px] font-black text-amber-600 uppercase mb-1">Active Tasks</p><span className="text-lg font-black text-amber-700">{activeTasks.length}</span></div>
+                   <Badge className="bg-amber-100 text-amber-700 border-none text-[8px] font-black uppercase">Oversight Required</Badge>
+                </div>
              </div>
              <Button variant="outline" className="w-full h-12 rounded-xl text-[10px] font-black uppercase tracking-widest border-slate-200">Audit Node Integrity</Button>
           </Card>
