@@ -70,7 +70,8 @@ import {
   AtSign,
   Plane,
   Receipt,
-  Search
+  Search,
+  Zap
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -148,6 +149,7 @@ import { format, subDays } from "date-fns";
 import POFPage from "./pof/page";
 import { NavContent } from "@/components/dashboard/SidebarNav";
 import { analyzeBankStatement } from "@/ai/flows/analyze-bank-statement";
+import { matchStudent } from "@/ai/flows/match-student";
 import { logSystemAction, swallowError } from "@/lib/logger";
 import * as XLSX from 'xlsx';
 
@@ -456,6 +458,7 @@ function StudentsHubView() {
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [matchingAI, setMatchingAI] = useState(false);
 
   useEffect(() => {
     const q = isAdmin ? collection(db, "students") : query(collection(db, "students"), where("counselorId", "==", profile?.uid || ''));
@@ -468,7 +471,7 @@ function StudentsHubView() {
   const filtered = students.filter(s => !s.isArchived && (s.name.toLowerCase().includes(searchTerm.toLowerCase()) || s.email.toLowerCase().includes(searchTerm.toLowerCase())));
 
   const [form, setForm] = useState<Partial<Student>>({
-    name: "", email: "", status: "Created", country: "", startYear: "2025", documentsStatus: {}, applications: []
+    name: "", email: "", status: "Created", country: "", startYear: "2025", documentsStatus: {}, applications: [], gpa: "", lastQualification: "", englishScore: "", budget: 0
   });
 
   const handleSave = async () => {
@@ -494,6 +497,32 @@ function StudentsHubView() {
     } catch (e) {
       swallowError(e, "Student Save Protocol");
     }
+  };
+
+  const handleAIMatch = async () => {
+     if (!form.name) return;
+     setMatchingAI(true);
+     try {
+        const input = {
+           studentProfile: {
+              name: form.name,
+              lastQualification: form.lastQualification,
+              gpa: form.gpa,
+              englishScore: form.englishScore,
+              preferredCountry: form.country,
+              budget: form.budget
+           },
+           availableSchools: schools.map(s => ({ name: s.name, country: s.country, intakeStatus: s.intakeStatus }))
+        };
+        const result = await matchStudent(input);
+        const advice = `AI RECOMMENDED: ${result.topMatches.map(m => `${m.schoolName} (${m.compatibilityScore}%)`).join(', ')}\n\nADVICE: ${result.strategicAdvice}`;
+        setForm({...form, aiRecommendations: advice});
+        toast({ title: "AI Consultant Analysis Complete" });
+     } catch (e) {
+        swallowError(e, "AI Matcher Node");
+     } finally {
+        setMatchingAI(false);
+     }
   };
 
   const addApplication = () => {
@@ -563,12 +592,21 @@ function StudentsHubView() {
                    <DialogTitle className="text-2xl font-black uppercase">{selectedStudent ? 'Modify Dossier' : 'Initialize Entry'}</DialogTitle>
                    <DialogDescription className="text-[10px] font-black uppercase tracking-widest text-slate-400">Authorized Dossier Node: {form.name || 'UNNAMED'}</DialogDescription>
                 </div>
-                <Badge className="bg-primary text-white text-[10px] px-6 py-2 rounded-full uppercase font-black">{form.status}</Badge>
+                <div className="flex items-center gap-4">
+                   {selectedStudent && (
+                      <Button onClick={handleAIMatch} disabled={matchingAI} variant="outline" className="h-10 rounded-full bg-primary/5 border-primary/20 text-primary font-black uppercase text-[10px] gap-2">
+                         {matchingAI ? <Loader2 className="w-3 h-3 animate-spin" /> : <Zap className="w-3 h-3" />}
+                         AI Consultant
+                      </Button>
+                   )}
+                   <Badge className="bg-primary text-white text-[10px] px-6 py-2 rounded-full uppercase font-black">{form.status}</Badge>
+                </div>
              </div>
           </DialogHeader>
           <Tabs defaultValue="identity" className="flex-1 overflow-hidden flex flex-col">
              <TabsList className="bg-slate-50 px-10 h-14 border-b">
                 <TabsTrigger value="identity" className="text-[10px] font-black uppercase tracking-widest">Identity</TabsTrigger>
+                <TabsTrigger value="academic" className="text-[10px] font-black uppercase tracking-widest">Academic Hub</TabsTrigger>
                 <TabsTrigger value="apps" className="text-[10px] font-black uppercase tracking-widest">Applications</TabsTrigger>
                 <TabsTrigger value="documents" className="text-[10px] font-black uppercase tracking-widest">Checklist</TabsTrigger>
                 <TabsTrigger value="portal" className="text-[10px] font-black uppercase tracking-widest">Portal Sync</TabsTrigger>
@@ -607,6 +645,30 @@ function StudentsHubView() {
                          </div>
                       </div>
                    </div>
+                </TabsContent>
+                <TabsContent value="academic" className="space-y-8 mt-0">
+                   <div className="grid md:grid-cols-2 gap-8">
+                      <div className="space-y-4">
+                         <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Last Qualification</Label><Input placeholder="e.g. B.Sc Economics" value={form.lastQualification || ""} onChange={e => setForm({...form, lastQualification: e.target.value})} /></div>
+                         <div className="space-y-1"><Label className="text-[10px] font-black uppercase">GPA / Grade Point</Label><Input placeholder="e.g. 3.5/5.0" value={form.gpa || ""} onChange={e => setForm({...form, gpa: e.target.value})} /></div>
+                         <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Annual Budget (USD)</Label><Input type="number" value={form.budget || 0} onChange={e => setForm({...form, budget: Number(e.target.value)})} /></div>
+                      </div>
+                      <div className="space-y-4">
+                         <div className="space-y-1"><Label className="text-[10px] font-black uppercase">English Test Type</Label>
+                            <Select value={form.englishTestType || "None"} onValueChange={(v: any) => setForm({...form, englishTestType: v})}>
+                               <SelectTrigger><SelectValue /></SelectTrigger>
+                               <SelectContent>{['None', 'IELTS', 'TOEFL', 'Duolingo', 'PTE'].map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
+                            </Select>
+                         </div>
+                         <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Test Score</Label><Input placeholder="e.g. 7.5" value={form.englishScore || ""} onChange={e => setForm({...form, englishScore: e.target.value})} /></div>
+                      </div>
+                   </div>
+                   {form.aiRecommendations && (
+                      <div className="p-6 bg-primary/5 rounded-2xl border border-primary/10 space-y-3">
+                         <h4 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2"><Zap className="w-3 h-3" /> Intelligence Node Output</h4>
+                         <p className="text-xs font-medium leading-relaxed whitespace-pre-wrap">{form.aiRecommendations}</p>
+                      </div>
+                   )}
                 </TabsContent>
                 <TabsContent value="apps" className="space-y-6 mt-0">
                    <div className="flex justify-between items-center mb-4">
@@ -1024,7 +1086,7 @@ function AdminCenterView() {
                     <TableRow>
                        <TableHead className="px-8 text-[10px] font-black uppercase">Identity</TableHead>
                        <TableHead className="px-8 text-[10px] font-black uppercase">Role</TableHead>
-                       <TableHead className="px-8 text-[10px] font-black uppercase">Username</TableHead>
+                       <TableHead className="px-8 text-[10px) font-black uppercase">Username</TableHead>
                        <TableHead className="px-8 text-[10px] font-black uppercase">Password</TableHead>
                        <TableHead className="px-8 text-right"></TableHead>
                     </TableRow>
@@ -1182,7 +1244,7 @@ function AdminCenterView() {
                     <TableRow>
                        <TableHead className="px-8 text-[10px] font-black uppercase">Severity</TableHead>
                        <TableHead className="px-8 text-[10px] font-black uppercase">Action Node</TableHead>
-                       <TableHead className="px-8 text-[10px) font-black uppercase">Authorized By</TableHead>
+                       <TableHead className="px-8 text-[10px] font-black uppercase">Authorized By</TableHead>
                        <TableHead className="px-8 text-[10px] font-black uppercase">Timestamp</TableHead>
                     </TableRow>
                  </TableHeader>

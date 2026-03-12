@@ -100,11 +100,21 @@ export interface Student {
   program?: 'Msc' | 'Bsc' | 'Undergraduate' | 'PG';
   sponsorship?: 'Self-funded' | 'Sponsorship' | 'Parents/Relative';
   startYear?: string;
+  
+  // Academic Profile
+  lastQualification?: string;
+  gpa?: string;
+  englishTestType?: 'IELTS' | 'TOEFL' | 'Duolingo' | 'PTE' | 'None';
+  englishScore?: string;
+  budget?: number;
+  
   documentsStatus?: { [key: string]: boolean };
   applications?: UniversityApplication[];
   invoices?: Invoice[];
   isArchived?: boolean;
   linkedUserId?: string;
+  
+  aiRecommendations?: string;
 }
 
 export interface POFRecord {
@@ -125,7 +135,7 @@ export interface PartnerSchool {
   name: string;
   country: string;
   intakeStatus: 'Open' | 'Closed' | 'Limited'; 
-  programmes: { id: string; name: string; status: 'Available' | 'Unavailable' }[];
+  programmes: { id: string; name: string; status: 'Available' | 'Unavailable'; tuition?: number }[];
   commissionRate?: number; // percentage
   fixedCommission?: number; // flat fee
 }
