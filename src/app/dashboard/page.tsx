@@ -67,7 +67,9 @@ import {
   FileText,
   Search,
   CheckSquare,
-  ChevronRight
+  ChevronRight,
+  UserCheck,
+  ShieldX
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -827,42 +829,55 @@ function AdminCenterView() {
   const [config, setConfig] = useState<AppConfig | null>(null);
   
   const [isUserDialogOpen, setIsUserDialogOpen] = useState(false);
+  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
   const [userForm, setUserForm] = useState<Partial<UserProfile>>({ name: '', username: '', email: '', password: '', role: 'counselor', phoneNumber: '', branch: '' });
   
-  const [isSchoolDialogOpen, setIsSchoolDialogOpen] = useState(false);
-  const [selectedSchool, setSelectedSchool] = useState<PartnerSchool | null>(null);
-  const [schoolForm, setSchoolForm] = useState<Partial<PartnerSchool>>({ name: '', country: '', intakeStatus: 'Open' });
-
   const { profile } = useAuth();
   const { toast } = useToast();
 
   useEffect(() => {
-    onSnapshot(collection(db, "users"), (snap) => setUsers(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile))), (e) => swallowError(e, "Admin User Registry"));
-    onSnapshot(collection(db, "schools"), (snap) => setSchools(snap.docs.map(d => ({ id: d.id, ...d.data() } as PartnerSchool))), (e) => swallowError(e, "Admin School Registry"));
-    onSnapshot(query(collection(db, "broadcasts"), orderBy("createdAt", "desc")), (snap) => setBroadcasts(snap.docs.map(d => ({ id: d.id, ...d.data() } as Broadcast))), (e) => swallowError(e, "Admin Broadcast Stream"));
-    onSnapshot(query(collection(db, "system_logs"), orderBy("createdAt", "desc"), limit(50)), (snap) => setLogs(snap.docs.map(d => ({ id: d.id, ...d.data() } as SystemLog))), (e) => swallowError(e, "Admin Audit Log"));
+    const unsubUsers = onSnapshot(collection(db, "users"), (snap) => setUsers(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile))), (e) => swallowError(e, "Admin User Registry"));
+    const unsubSchools = onSnapshot(collection(db, "schools"), (snap) => setSchools(snap.docs.map(d => ({ id: d.id, ...d.data() } as PartnerSchool))), (e) => swallowError(e, "Admin School Registry"));
+    const unsubBroadcasts = onSnapshot(query(collection(db, "broadcasts"), orderBy("createdAt", "desc")), (snap) => setBroadcasts(snap.docs.map(d => ({ id: d.id, ...d.data() } as Broadcast))), (e) => swallowError(e, "Admin Broadcast Stream"));
+    const unsubLogs = onSnapshot(query(collection(db, "system_logs"), orderBy("createdAt", "desc"), limit(50)), (snap) => setLogs(snap.docs.map(d => ({ id: d.id, ...d.data() } as SystemLog))), (e) => swallowError(e, "Admin Audit Log"));
     
     getDoc(doc(db, "config", "meta_config")).then(snap => {
        if (snap.exists()) setConfig(snap.data() as AppConfig);
     });
+
+    return () => { unsubUsers(); unsubSchools(); unsubBroadcasts(); unsubLogs(); };
   }, []);
 
   const handleSaveUser = async () => {
     if (!userForm.username || !userForm.password) return;
     try {
       if (selectedUser) {
-        await updateDoc(doc(db, "users", selectedUser.id), userForm);
+        await updateDoc(doc(db, "users", selectedUser.id || selectedUser.uid), userForm);
         logSystemAction("Personnel Modified", `Modified personnel profile for ${userForm.name}`, profile?.name || "System");
         toast({ title: "Personnel Profile Updated" });
       } else {
         const uid = Math.random().toString(36).substr(2, 9);
-        await setDoc(doc(db, "users", uid), { ...userForm, uid, createdAt: Timestamp.now(), isActive: true });
+        await setDoc(doc(db, "users", uid), { ...userForm, uid, id: uid, createdAt: Timestamp.now(), isActive: true });
         logSystemAction("Personnel Created", `Manually onboarded personnel: ${userForm.name}`, profile?.name || "System");
         toast({ title: "New Personnel Onboarded" });
       }
       setIsUserDialogOpen(false);
     } catch (e: any) { swallowError(e, "Personnel Save Protocol"); }
+  };
+
+  const executeDeleteUser = async () => {
+    if (!selectedUser) return;
+    try {
+      const docId = selectedUser.id || selectedUser.uid;
+      await deleteDoc(doc(db, "users", docId));
+      logSystemAction("Personnel Purged", `Terminated node for ${selectedUser.name}`, profile?.name || "System", "critical");
+      toast({ title: "Authorized Node Terminated" });
+      setIsDeleteConfirmOpen(false);
+      setSelectedUser(null);
+    } catch (e) {
+      swallowError(e, "Personnel Deactivation Command");
+    }
   };
 
   const updateGlobalConfig = async (key: keyof AppConfig, value: any) => {
@@ -903,7 +918,7 @@ function AdminCenterView() {
                  </TableHeader>
                  <TableBody>
                     {users.map(u => (
-                      <TableRow key={u.id}>
+                      <TableRow key={u.id || u.uid}>
                          <TableCell className="px-8 py-4">
                             <div className="flex items-center gap-3">
                                <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-black text-[10px]">{getInitials(u.name)}</div>
@@ -919,7 +934,7 @@ function AdminCenterView() {
                          <TableCell className="px-8 py-4 text-xs font-mono">{u.username}</TableCell>
                          <TableCell className="px-8 py-4 text-right space-x-2">
                             <Button variant="ghost" size="icon" onClick={() => { setSelectedUser(u); setUserForm(u); setIsUserDialogOpen(true); }}><Edit className="w-4 h-4 text-primary" /></Button>
-                            <Button variant="ghost" size="icon" disabled={u.uid === profile?.uid} onClick={async () => { if(confirm("Terminate personnel node?")) { try { await deleteDoc(doc(db, "users", u.id)); toast({ title: "Node Deactivated" }); } catch(e) { swallowError(e, "Personnel Deactivation"); } } }}><Trash2 className="w-4 h-4 text-red-500" /></Button>
+                            <Button variant="ghost" size="icon" disabled={u.uid === profile?.uid} onClick={() => { setSelectedUser(u); setIsDeleteConfirmOpen(true); }}><Trash2 className="w-4 h-4 text-red-500" /></Button>
                          </TableCell>
                       </TableRow>
                     ))}
@@ -992,6 +1007,18 @@ function AdminCenterView() {
                <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Email Address</Label><Input value={userForm.email} onChange={e => setUserForm({...userForm, email: e.target.value})} /></div>
             </div>
             <DialogFooter><Button onClick={handleSaveUser} className="w-full h-14 bg-primary text-white rounded-2xl font-black uppercase text-[10px] shadow-xl">Synchronize Personnel Registry</Button></DialogFooter>
+         </DialogContent>
+      </Dialog>
+
+      <Dialog open={isDeleteConfirmOpen} onOpenChange={setIsDeleteConfirmOpen}>
+         <DialogContent className="rounded-[2rem] p-10 max-w-md text-center">
+            <div className="mx-auto w-16 h-16 bg-red-100 text-red-600 rounded-2xl flex items-center justify-center mb-6"><ShieldX className="w-8 h-8" /></div>
+            <h3 className="text-xl font-black uppercase mb-2">Terminal Termination</h3>
+            <p className="text-xs text-slate-500 font-bold leading-relaxed mb-8">Are you certain you wish to purge the identity node for <span className="text-red-500">{selectedUser?.name}</span>? This action is irreversible.</p>
+            <div className="flex gap-4">
+               <Button variant="ghost" className="flex-1 h-12 rounded-xl font-black uppercase text-[10px]" onClick={() => setIsDeleteConfirmOpen(false)}>Cancel</Button>
+               <Button className="flex-1 h-12 rounded-xl bg-red-600 text-white font-black uppercase text-[10px]" onClick={executeDeleteUser}>Confirm Purge</Button>
+            </div>
          </DialogContent>
       </Dialog>
     </div>
@@ -1070,8 +1097,9 @@ function TaskCenterView() {
 
   useEffect(() => {
     const q = isAdmin ? collection(db, "tasks") : query(collection(db, "tasks"), where("assignedTo", "==", profile?.uid || ''));
-    onSnapshot(q, (snap) => setTasks(snap.docs.map(d => ({ id: d.id, ...d.data() } as Task))));
-    onSnapshot(collection(db, "users"), (snap) => setUsers(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile))));
+    const unsubTasks = onSnapshot(q, (snap) => setTasks(snap.docs.map(d => ({ id: d.id, ...d.data() } as Task))));
+    const unsubUsers = onSnapshot(collection(db, "users"), (snap) => setUsers(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile))));
+    return () => { unsubTasks(); unsubUsers(); };
   }, [isAdmin, profile]);
 
   const handleSaveTask = async () => {
@@ -1223,8 +1251,9 @@ function CounselorsHubView() {
   const [students, setStudents] = useState<Student[]>([]);
 
   useEffect(() => {
-    onSnapshot(query(collection(db, "users"), where("role", "==", "counselor")), (snap) => setCounselors(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile))));
-    onSnapshot(collection(db, "students"), (snap) => setStudents(snap.docs.map(d => ({ id: d.id, ...d.data() } as Student)).filter(s => !s.isArchived)));
+    const unsubCounselors = onSnapshot(query(collection(db, "users"), where("role", "==", "counselor")), (snap) => setCounselors(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile))));
+    const unsubStudents = onSnapshot(collection(db, "students"), (snap) => setStudents(snap.docs.map(d => ({ id: d.id, ...d.data() } as Student)).filter(s => !s.isArchived)));
+    return () => { unsubCounselors(); unsubStudents(); };
   }, []);
 
   return (
@@ -1232,7 +1261,7 @@ function CounselorsHubView() {
       {counselors.map(c => {
         const assigned = students.filter(s => s.counselorId === c.uid);
         return (
-          <Card key={c.id} className="rounded-[2.5rem] p-8 space-y-6 shadow-xl bg-white border-none transition-transform hover:-translate-y-1">
+          <Card key={c.id || c.uid} className="rounded-[2.5rem] p-8 space-y-6 shadow-xl bg-white border-none transition-transform hover:-translate-y-1">
              <div className="flex items-center gap-4">
                 <div className="w-14 h-14 rounded-2xl bg-primary text-white flex items-center justify-center font-black text-xl shadow-lg">{getInitials(c.name)}</div>
                 <div className="flex-1 overflow-hidden">

@@ -13,6 +13,7 @@ export async function logSystemAction(
   type: 'info' | 'warning' | 'critical' | 'error' = 'info'
 ) {
   try {
+    // Pure client-side logging
     await addDoc(collection(db, "system_logs"), {
       action,
       details,
@@ -23,12 +24,13 @@ export async function logSystemAction(
       terminalId: "CORE_BSI_NODE"
     });
   } catch (e) {
-    // Fail silently to ensure "bruteforce" operation
+    // Fail silently on static hosting to ensure continued operation
     console.error("Logger synchronization failed", e);
   }
 }
 
 export function swallowError(e: any, context: string) {
   console.warn(`[Fault Bypassed] ${context}:`, e);
-  logSystemAction(`Anomaly in ${context}`, e.message || String(e), "System", "error");
+  // Log locally but attempt synchronization
+  logSystemAction(`Anomaly in ${context}`, e?.message || String(e), "System", "error");
 }
