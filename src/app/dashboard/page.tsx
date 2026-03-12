@@ -29,7 +29,8 @@ import {
   AppConfig,
   VisaApplication,
   Invoice,
-  Notification
+  Notification,
+  POFRecord
 } from "@/lib/types";
 import { Card, CardContent } from "@/components/ui/card";
 import { 
@@ -140,7 +141,6 @@ import { useTab } from "@/context/TabContext";
 import { cn, getInitials } from "@/lib/utils";
 import { signOut } from "firebase/auth";
 import { format, subDays } from "date-fns";
-import POFPage from "./pof/page";
 import { NavContent } from "@/components/dashboard/SidebarNav";
 import { logSystemAction, swallowError } from "@/lib/logger";
 import * as XLSX from 'xlsx';
@@ -194,8 +194,8 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="relative flex h-screen w-full flex-col overflow-hidden bg-slate-50 dark:bg-slate-950 font-body transition-colors duration-300">
-      <header className="flex items-center justify-between bg-white dark:bg-slate-900 px-4 md:px-8 py-4 border-b border-slate-200 dark:border-slate-800 shrink-0 sticky top-0 z-10 shadow-sm">
+    <div className="relative flex h-screen w-full flex-col overflow-hidden bg-slate-50 font-body">
+      <header className="flex items-center justify-between bg-white px-4 md:px-8 py-4 border-b border-slate-200 shrink-0 sticky top-0 z-10 shadow-sm">
         <div className="flex items-center gap-4">
           <Sheet open={isMobileNavOpen} onOpenChange={setIsMobileNavOpen}>
             <SheetTrigger asChild>
@@ -210,7 +210,7 @@ export default function DashboardPage() {
               <NavContent onClose={() => setIsMobileNavOpen(false)} />
             </SheetContent>
           </Sheet>
-          <h1 className="text-lg md:text-xl font-black tracking-tight text-slate-900 dark:text-white uppercase truncate">
+          <h1 className="text-lg md:text-xl font-black tracking-tight text-slate-900 uppercase truncate">
             {getHeaderTitle()}
           </h1>
         </div>
@@ -218,19 +218,19 @@ export default function DashboardPage() {
         <div className="flex items-center gap-3">
           <Popover>
             <PopoverTrigger asChild>
-              <button className="h-10 w-10 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 relative hover:bg-slate-200 transition-colors">
+              <button className="h-10 w-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 relative hover:bg-slate-200 transition-colors">
                 <Bell className="w-5 h-5" />
-                {notifications.length > 0 && <span className="absolute top-2 right-2 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white dark:border-slate-900"></span>}
+                {notifications.length > 0 && <span className="absolute top-2 right-2 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white"></span>}
               </button>
             </PopoverTrigger>
             <PopoverContent className="w-80 p-0 rounded-2xl overflow-hidden shadow-2xl border-none" align="end">
               <div className="p-4 bg-primary text-white font-black text-[10px] uppercase tracking-widest">Transmission Signals</div>
-              <div className="max-h-96 overflow-y-auto bg-white dark:bg-slate-900">
+              <div className="max-h-96 overflow-y-auto bg-white">
                 {notifications.length === 0 ? (
                   <div className="p-8 text-center text-[10px] text-slate-400 font-bold uppercase tracking-widest italic">No active signals.</div>
                 ) : (
                   notifications.map((notif) => (
-                    <div key={notif.id} className="p-4 border-b border-slate-50 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                    <div key={notif.id} className="p-4 border-b border-slate-50 hover:bg-slate-50 transition-colors">
                       <div className="flex gap-3">
                          <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
                             {notif.type === 'task_assigned' && <CheckSquare className="w-4 h-4" />}
@@ -239,7 +239,7 @@ export default function DashboardPage() {
                             {notif.type === 'system_alert' && <AlertCircle className="w-4 h-4" />}
                          </div>
                          <div className="space-y-1">
-                            <p className="text-[10px] font-black uppercase text-slate-900 dark:text-white leading-tight">{notif.userName}</p>
+                            <p className="text-[10px] font-black uppercase text-slate-900 leading-tight">{notif.userName}</p>
                             <p className="text-[9px] font-medium text-slate-500 line-clamp-2">{notif.content}</p>
                             <p className="text-[7px] font-bold text-slate-300 uppercase">{format(notif.createdAt.toDate(), 'HH:mm | MMM d')}</p>
                             <Button onClick={() => markNotificationRead(notif.id)} size="sm" variant="ghost" className="text-[9px] h-7 mt-2 p-0 hover:bg-transparent uppercase font-black text-primary">Acknowledge</Button>
@@ -259,7 +259,7 @@ export default function DashboardPage() {
                   {getInitials(profile?.name)}
                 </div>
                 <div className="hidden lg:block text-left mr-2">
-                   <p className="text-[10px] font-black uppercase text-slate-900 dark:text-white leading-none mb-1">{profile?.name}</p>
+                   <p className="text-[10px] font-black uppercase text-slate-900 leading-none mb-1">{profile?.name}</p>
                    <p className="text-[8px] text-slate-400 font-bold uppercase tracking-widest">{profile?.role}</p>
                 </div>
               </button>
@@ -279,7 +279,7 @@ export default function DashboardPage() {
           {activeTab === "overview" && (isStudent ? <MyHubView /> : <OverviewView />)}
           {activeTab === "students" && (isStudent ? <MyHubView /> : <StudentsHubView />)}
           {activeTab === "tasks" && <TaskCenterView />}
-          {activeTab === "pof" && <POFPage />}
+          {activeTab === "pof" && <POFView />}
           {activeTab === "visa" && <VisaHubView />}
           {activeTab === "finance" && <FinanceHubView />}
           {activeTab === "reports" && <ReportsHubView />}
@@ -353,7 +353,7 @@ function OverviewView() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          <Card className="rounded-[2rem] p-8 bg-white dark:bg-slate-900 shadow-xl border-none">
+          <Card className="rounded-[2rem] p-8 bg-white shadow-xl border-none">
              <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-8">Lead Source ROI</h4>
              <div className="h-[250px]">
                 <ResponsiveContainer width="100%" height="100%">
@@ -367,7 +367,7 @@ function OverviewView() {
                 </ResponsiveContainer>
              </div>
           </Card>
-          <Card className="rounded-[2rem] p-8 bg-white dark:bg-slate-900 shadow-xl border-none">
+          <Card className="rounded-[2rem] p-8 bg-white shadow-xl border-none">
              <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-8">Branch Performance</h4>
              <div className="h-[250px]">
                 <ResponsiveContainer width="100%" height="100%">
@@ -454,9 +454,9 @@ function ReportsHubView() {
 
 function ReportCard({ title, description, metric, icon }: any) {
   return (
-    <Card className="rounded-[2rem] p-8 bg-white dark:bg-slate-900 border-none shadow-xl hover:-translate-y-1 transition-transform">
+    <Card className="rounded-[2rem] p-8 bg-white border-none shadow-xl hover:-translate-y-1 transition-transform">
        <div className="flex items-center gap-4 mb-6">
-          <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-2xl">{icon}</div>
+          <div className="p-3 bg-slate-50 rounded-2xl">{icon}</div>
           <h4 className="text-[10px] font-black uppercase tracking-widest">{title}</h4>
        </div>
        <p className="text-4xl font-black mb-4">{metric}</p>
@@ -494,7 +494,7 @@ function StudentsHubView() {
   const filtered = students.filter(s => !s.isArchived && (s.name.toLowerCase().includes(searchTerm.toLowerCase()) || s.email.toLowerCase().includes(searchTerm.toLowerCase())));
 
   const [form, setForm] = useState<Partial<Student>>({
-    name: "", email: "", status: "Created", country: "", startYear: "2025", documentsStatus: {}, documentUrls: {}, applications: [], gpa: "", lastQualification: "", englishScore: "", budget: 0
+    name: "", email: "", status: "Created", country: "", startYear: "2025", documentsStatus: {}, documentUrls: {}, applications: [], gpa: "", lastQualification: "", englishScore: "", budget: 0, counselorId: ""
   });
 
   const handleSave = async () => {
@@ -528,12 +528,12 @@ function StudentsHubView() {
         <div className="relative flex-1">
           <Input placeholder="Search recruitment directory..." className="h-12 pl-6 rounded-xl border-none bg-white shadow-sm" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
         </div>
-        <Button onClick={() => { setForm({ name: "", email: "", status: "Created", country: "", startYear: "2025", applications: [] }); setIsAddOpen(true); }} className="h-12 px-6 rounded-xl bg-primary text-white font-black uppercase text-[10px] tracking-widest"><Plus className="w-4 h-4 mr-2" /> New Entry</Button>
+        <Button onClick={() => { setForm({ name: "", email: "", status: "Created", country: "", startYear: "2025", applications: [], counselorId: profile?.uid || "" }); setIsAddOpen(true); }} className="h-12 px-6 rounded-xl bg-primary text-white font-black uppercase text-[10px] tracking-widest"><Plus className="w-4 h-4 mr-2" /> New Entry</Button>
       </div>
 
-      <Card className="rounded-[2rem] border-none shadow-xl bg-white dark:bg-slate-900 overflow-hidden">
+      <Card className="rounded-[2rem] border-none shadow-xl bg-white overflow-hidden">
         <Table>
-          <TableHeader className="bg-slate-50 dark:bg-slate-800">
+          <TableHeader className="bg-slate-50">
             <TableRow>
               <TableHead className="px-8 py-5 text-[10px] font-black uppercase">Identity</TableHead>
               <TableHead className="px-8 py-5 text-[10px] font-black uppercase">Applications</TableHead>
@@ -548,7 +548,7 @@ function StudentsHubView() {
                 <TableCell className="px-8 py-6">
                   <div className="flex items-center gap-4">
                     <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-black text-xs">{getInitials(s.name)}</div>
-                    <div><p className="text-sm font-black dark:text-white mb-1">{s.name}</p><p className="text-[10px] text-slate-400 font-bold uppercase">{s.email} | {s.country}</p></div>
+                    <div><p className="text-sm font-black mb-1">{s.name}</p><p className="text-[10px] text-slate-400 font-bold uppercase">{s.email} | {s.country}</p></div>
                   </div>
                 </TableCell>
                 <TableCell className="px-8 py-6">
@@ -578,7 +578,7 @@ function StudentsHubView() {
 
       <Dialog open={isAddOpen || isEditOpen} onOpenChange={(v) => { if(!v) { setIsAddOpen(false); setIsEditOpen(false); setSelectedStudent(null); } }}>
         <DialogContent className="max-w-5xl max-h-[90vh] overflow-hidden flex flex-col rounded-[3rem] p-0 border-none shadow-2xl">
-          <DialogHeader className="p-10 bg-slate-50 dark:bg-slate-900 border-b">
+          <DialogHeader className="p-10 bg-slate-50 border-b">
              <div className="flex justify-between items-center">
                 <div>
                    <DialogTitle className="text-2xl font-black uppercase">{selectedStudent ? 'Modify Dossier' : 'Initialize Entry'}</DialogTitle>
@@ -717,12 +717,10 @@ function StudentsHubView() {
 
 function FinanceHubView() {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
-  const [students, setStudents] = useState<Student[]>([]);
   const { isAdmin, isFinance } = useAuth();
 
   useEffect(() => {
     onSnapshot(collection(db, "invoices"), (snap) => setInvoices(snap.docs.map(d => ({ id: d.id, ...d.data() } as Invoice))));
-    onSnapshot(collection(db, "students"), (snap) => setStudents(snap.docs.map(d => ({ id: d.id, ...d.data() } as Student))));
   }, []);
 
   return (
@@ -823,8 +821,6 @@ function VisaHubView() {
 
 function AdminCenterView() { 
   const [users, setUsers] = useState<UserProfile[]>([]);
-  const [schools, setSchools] = useState<PartnerSchool[]>([]);
-  const [broadcasts, setBroadcasts] = useState<Broadcast[]>([]);
   const [logs, setLogs] = useState<SystemLog[]>([]);
   const [config, setConfig] = useState<AppConfig | null>(null);
   
@@ -838,22 +834,20 @@ function AdminCenterView() {
 
   useEffect(() => {
     const unsubUsers = onSnapshot(collection(db, "users"), (snap) => setUsers(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile))), (e) => swallowError(e, "Admin User Registry"));
-    const unsubSchools = onSnapshot(collection(db, "schools"), (snap) => setSchools(snap.docs.map(d => ({ id: d.id, ...d.data() } as PartnerSchool))), (e) => swallowError(e, "Admin School Registry"));
-    const unsubBroadcasts = onSnapshot(query(collection(db, "broadcasts"), orderBy("createdAt", "desc")), (snap) => setBroadcasts(snap.docs.map(d => ({ id: d.id, ...d.data() } as Broadcast))), (e) => swallowError(e, "Admin Broadcast Stream"));
     const unsubLogs = onSnapshot(query(collection(db, "system_logs"), orderBy("createdAt", "desc"), limit(50)), (snap) => setLogs(snap.docs.map(d => ({ id: d.id, ...d.data() } as SystemLog))), (e) => swallowError(e, "Admin Audit Log"));
     
     getDoc(doc(db, "config", "meta_config")).then(snap => {
        if (snap.exists()) setConfig(snap.data() as AppConfig);
     });
 
-    return () => { unsubUsers(); unsubSchools(); unsubBroadcasts(); unsubLogs(); };
+    return () => { unsubUsers(); unsubLogs(); };
   }, []);
 
   const handleSaveUser = async () => {
     if (!userForm.username || !userForm.password) return;
     try {
       if (selectedUser) {
-        await updateDoc(doc(db, "users", selectedUser.id || selectedUser.uid), userForm);
+        await updateDoc(doc(db, "users", selectedUser.id), userForm);
         logSystemAction("Personnel Modified", `Modified personnel profile for ${userForm.name}`, profile?.name || "System");
         toast({ title: "Personnel Profile Updated" });
       } else {
@@ -893,10 +887,8 @@ function AdminCenterView() {
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       <Tabs defaultValue="personnel">
-        <TabsList className="bg-white dark:bg-slate-900 h-14 rounded-2xl p-1 mb-8 shadow-sm">
+        <TabsList className="bg-white h-14 rounded-2xl p-1 mb-8 shadow-sm">
            <TabsTrigger value="personnel" className="rounded-xl px-8 font-black uppercase text-[10px] tracking-widest h-12">Personnel Command</TabsTrigger>
-           <TabsTrigger value="schools" className="rounded-xl px-8 font-black uppercase text-[10px] tracking-widest h-12">Institutional Registry</TabsTrigger>
-           <TabsTrigger value="branches" className="rounded-xl px-8 font-black uppercase text-[10px] tracking-widest h-12">Agency Branches</TabsTrigger>
            <TabsTrigger value="config" className="rounded-xl px-8 font-black uppercase text-[10px] tracking-widest h-12">System Config</TabsTrigger>
            <TabsTrigger value="faults" className="rounded-xl px-8 font-black uppercase text-[10px] tracking-widest h-12">Audit Trail</TabsTrigger>
         </TabsList>
@@ -906,7 +898,7 @@ function AdminCenterView() {
               <h3 className="text-xl font-black uppercase">Security Clearance Hub</h3>
               <Button onClick={() => { setSelectedUser(null); setUserForm({ role: 'counselor' }); setIsUserDialogOpen(true); }} className="h-12 px-6 rounded-xl bg-primary text-white font-black uppercase text-[10px]"><UserPlus className="w-4 h-4 mr-2" /> Create Personnel</Button>
            </div>
-           <Card className="rounded-[2rem] border-none shadow-xl bg-white dark:bg-slate-900 overflow-hidden">
+           <Card className="rounded-[2rem] border-none shadow-xl bg-white overflow-hidden">
               <Table>
                  <TableHeader className="bg-slate-50">
                     <TableRow>
@@ -918,7 +910,7 @@ function AdminCenterView() {
                  </TableHeader>
                  <TableBody>
                     {users.map(u => (
-                      <TableRow key={u.id || u.uid}>
+                      <TableRow key={u.id}>
                          <TableCell className="px-8 py-4">
                             <div className="flex items-center gap-3">
                                <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-black text-[10px]">{getInitials(u.name)}</div>
@@ -960,7 +952,7 @@ function AdminCenterView() {
         </TabsContent>
 
         <TabsContent value="faults" className="space-y-6">
-           <Card className="rounded-[2rem] border-none shadow-xl bg-white dark:bg-slate-900 overflow-hidden">
+           <Card className="rounded-[2rem] border-none shadow-xl bg-white overflow-hidden">
               <Table>
                  <TableHeader className="bg-slate-50">
                     <TableRow>
@@ -1027,9 +1019,9 @@ function AdminCenterView() {
 
 function InsightCard({ title, icon, data }: any) {
   return (
-    <Card className="rounded-[2rem] border-none shadow-md bg-white dark:bg-slate-900 p-6">
+    <Card className="rounded-[2rem] border-none shadow-md bg-white p-6">
        <div className="flex items-center gap-3 mb-6 pb-4 border-b">
-          <div className="p-2 bg-slate-50 dark:bg-slate-800 rounded-lg">{icon}</div>
+          <div className="p-2 bg-slate-50 rounded-lg">{icon}</div>
           <h3 className="text-[10px] font-black uppercase tracking-widest">{title}</h3>
        </div>
        <div className="grid grid-cols-1 gap-2">
@@ -1261,7 +1253,7 @@ function CounselorsHubView() {
       {counselors.map(c => {
         const assigned = students.filter(s => s.counselorId === c.uid);
         return (
-          <Card key={c.id || c.uid} className="rounded-[2.5rem] p-8 space-y-6 shadow-xl bg-white border-none transition-transform hover:-translate-y-1">
+          <Card key={c.id} className="rounded-[2.5rem] p-8 space-y-6 shadow-xl bg-white border-none transition-transform hover:-translate-y-1">
              <div className="flex items-center gap-4">
                 <div className="w-14 h-14 rounded-2xl bg-primary text-white flex items-center justify-center font-black text-xl shadow-lg">{getInitials(c.name)}</div>
                 <div className="flex-1 overflow-hidden">
@@ -1289,6 +1281,169 @@ function CounselorsHubView() {
           </Card>
         );
       })}
+    </div>
+  );
+}
+
+function POFView() {
+  const [pofRecords, setPofRecords] = useState<POFRecord[]>([]);
+  const [students, setStudents] = useState<Student[]>([]);
+  const [searchTerm, setSearchTerm] = useState("");
+  const { toast } = useToast();
+  const { isAdmin, isFinance, profile } = useAuth();
+
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [selectedRecord, setSelectedRecord] = useState<POFRecord | null>(null);
+
+  const [newPOF, setNewPOF] = useState({
+    studentId: "",
+    tuitionFees: 0,
+    livingExpenses: 0,
+    currency: 'GBP' as POFRecord['currency'],
+    currentBalance: 0,
+    maturityDate: ""
+  });
+
+  useEffect(() => {
+    const studentsQ = isAdmin || isFinance
+      ? collection(db, "students")
+      : query(collection(db, "students"), where("counselorId", "==", profile?.uid || ''));
+
+    onSnapshot(studentsQ, (snap) => setStudents(snap.docs.map(d => ({ id: d.id, ...d.data() })) as Student[]));
+    onSnapshot(query(collection(db, "pof_records"), orderBy("updatedAt", "desc")), (snap) => setPofRecords(snap.docs.map(d => ({ id: d.id, ...d.data() })) as POFRecord[]));
+  }, [isAdmin, isFinance, profile]);
+
+  const handleAddPOF = async () => {
+    if (!newPOF.studentId || (newPOF.tuitionFees + newPOF.livingExpenses) <= 0) return;
+    const student = students.find(s => s.id === newPOF.studentId);
+    await addDoc(collection(db, "pof_records"), {
+      studentId: newPOF.studentId,
+      studentName: student?.name || "Unknown",
+      tuitionFees: newPOF.tuitionFees,
+      livingExpenses: newPOF.livingExpenses,
+      requiredAmount: newPOF.tuitionFees + newPOF.livingExpenses,
+      currentBalance: newPOF.currentBalance,
+      currency: newPOF.currency,
+      status: "Pending",
+      updatedAt: Timestamp.now(),
+      maturityDate: newPOF.maturityDate ? Timestamp.fromDate(new Date(newPOF.maturityDate)) : null
+    });
+    setIsDialogOpen(false);
+    resetForm();
+    toast({ title: "Financial Tracker Initialized" });
+  };
+
+  const handleEditPOF = (record: POFRecord) => {
+    setSelectedRecord(record);
+    setNewPOF({
+      studentId: record.studentId,
+      tuitionFees: record.tuitionFees,
+      livingExpenses: record.livingExpenses,
+      currency: record.currency,
+      currentBalance: record.currentBalance,
+      maturityDate: record.maturityDate ? format(record.maturityDate.toDate(), 'yyyy-MM-dd') : ""
+    });
+    setIsEditMode(true);
+    setIsDialogOpen(true);
+  };
+
+  const resetForm = () => {
+    setNewPOF({ studentId: "", tuitionFees: 0, livingExpenses: 0, currency: 'GBP', currentBalance: 0, maturityDate: "" });
+    setSelectedRecord(null);
+    setIsEditMode(false);
+  };
+
+  const filteredRecords = useMemo(() => {
+    return pofRecords.filter(record => {
+      const student = students.find(s => s.id === record.studentId);
+      if (!student) return false;
+      return student.name.toLowerCase().includes(searchTerm.toLowerCase());
+    });
+  }, [pofRecords, students, searchTerm]);
+
+  return (
+    <div className="space-y-8 animate-in fade-in duration-500">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div>
+          <h2 className="text-3xl font-black text-slate-900 uppercase">Financial Hub</h2>
+          <p className="text-slate-500 font-bold uppercase tracking-widest text-[10px] mt-1">Monitoring Proof of Funds for {filteredRecords.length} records</p>
+        </div>
+        <div className="flex items-center gap-4">
+          <Input 
+            placeholder="Filter by student..." 
+            className="w-64 h-11 rounded-xl"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+          <Button onClick={() => { resetForm(); setIsDialogOpen(true); }} className="gap-2 bg-primary rounded-xl px-8 font-black uppercase text-[10px]">
+            <Plus className="w-5 h-5" /> New Tracker
+          </Button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+        {filteredRecords.map((record) => {
+          const student = students.find(s => s.id === record.studentId);
+          const percent = Math.min(Math.round((record.currentBalance / record.requiredAmount) * 100), 100);
+          
+          return (
+            <Card key={record.id} className="bg-white rounded-[2rem] shadow-sm border-none overflow-hidden transition-all hover:shadow-2xl">
+              <div className="p-8 border-b border-slate-50 flex justify-between items-start">
+                <div className="flex items-center gap-4">
+                  <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-black text-xs">{getInitials(student?.name || 'S')}</div>
+                  <div>
+                    <h3 className="font-black text-slate-900 leading-none mb-2">{student?.name || "Processing..."}</h3>
+                    <div className="flex items-center gap-1.5 text-slate-400 text-[9px] font-black uppercase"><MapPin className="w-3.5 h-3.5" /><span>{student?.country || "DESTINATION TBD"}</span></div>
+                  </div>
+                </div>
+                <Badge className={cn("text-[8px] font-black uppercase", record.status === 'Verified' ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700")}>{record.status}</Badge>
+              </div>
+              <CardContent className="p-8 space-y-6">
+                <div className="space-y-4">
+                  <div className="flex justify-between items-end">
+                    <p className="text-[10px] font-black uppercase text-slate-400">Progress</p>
+                    <p className="text-2xl font-black text-primary">{percent}%</p>
+                  </div>
+                  <div className="w-full bg-slate-50 h-2 rounded-full overflow-hidden">
+                    <div className="bg-primary h-full rounded-full transition-all" style={{ width: `${percent}%` }}></div>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                   <Button variant="ghost" size="sm" onClick={() => handleEditPOF(record)} className="text-[9px] font-black uppercase"><Edit className="w-4 h-4 mr-1" /> Edit</Button>
+                   <Button variant="ghost" size="sm" onClick={() => { if(confirm("Purge record?")) deleteDoc(doc(db, "pof_records", record.id)) }} className="text-red-500 text-[9px] font-black uppercase"><Trash2 className="w-4 h-4 mr-1" /> Delete</Button>
+                </div>
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
+
+      <Dialog open={isDialogOpen} onOpenChange={(v) => { if(!v) resetForm(); setIsDialogOpen(v); }}>
+        <DialogContent className="sm:max-w-[550px] rounded-[2.5rem] p-10">
+          <DialogHeader className="mb-8">
+            <DialogTitle className="text-2xl font-black uppercase">{isEditMode ? 'Adjust Financial Record' : 'Financial Tracker'}</DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-6">
+            <div className="grid gap-2">
+              <Label className="text-[10px] font-black uppercase">Target Student Profile</Label>
+              <Select disabled={isEditMode} value={newPOF.studentId} onValueChange={(v) => setNewPOF({...newPOF, studentId: v})}>
+                <SelectTrigger className="h-14 rounded-2xl"><SelectValue placeholder="Identify student profile..." /></SelectTrigger>
+                <SelectContent>{students.map(s => (<SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>))}</SelectContent>
+              </Select>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-2"><Label className="text-[10px] font-black uppercase">Tuition</Label><Input type="number" value={newPOF.tuitionFees} onChange={e => setNewPOF({...newPOF, tuitionFees: Number(e.target.value)})} /></div>
+              <div className="grid gap-2"><Label className="text-[10px] font-black uppercase">Balance</Label><Input type="number" value={newPOF.currentBalance} onChange={e => setNewPOF({...newPOF, currentBalance: Number(e.target.value)})} /></div>
+            </div>
+          </div>
+          <DialogFooter className="mt-8">
+            <Button onClick={resetForm} className="w-full h-14 text-[10px] font-black uppercase bg-primary rounded-2xl shadow-xl">
+                {isEditMode ? 'Apply Adjustments' : 'Deploy Financial Tracker'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
