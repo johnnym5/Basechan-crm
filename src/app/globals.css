@@ -10,58 +10,58 @@
     --card-foreground: 222 47% 11%;
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
-    --primary: 217 91% 21%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 45 100% 50%;
-    --secondary-foreground: 217 91% 10%;
+    --primary: 47 100% 50%; /* Imperial Gold #FFD700 */
+    --primary-foreground: 222 47% 11%;
+    --secondary: 222 47% 11%; /* Navy Blue */
+    --secondary-foreground: 210 40% 98%;
     --muted: 210 40% 94%;
     --muted-foreground: 215 16% 47%;
-    --accent: 45 100% 50%;
-    --accent-foreground: 217 91% 10%;
+    --accent: 47 100% 50%;
+    --accent-foreground: 222 47% 11%;
     --destructive: 0 84% 60%;
     --destructive-foreground: 210 40% 98%;
     --border: 214 32% 91%;
     --input: 214 32% 91%;
-    --ring: 217 91% 21%;
+    --ring: 47 100% 50%;
     --radius: 1.25rem;
 
-    --sidebar-background: 222 47% 11%;
+    --sidebar-background: 222 47% 11%; /* Navy Blue */
     --sidebar-foreground: 210 40% 98%;
-    --sidebar-primary: 45 100% 50%;
+    --sidebar-primary: 47 100% 50%; /* Gold */
     --sidebar-primary-foreground: 222 47% 11%;
-    --sidebar-accent: 217 91% 25%;
+    --sidebar-accent: 222 47% 15%;
     --sidebar-accent-foreground: 210 40% 98%;
-    --sidebar-border: 217 91% 15%;
-    --sidebar-ring: 45 100% 50%;
+    --sidebar-border: 222 47% 15%;
+    --sidebar-ring: 47 100% 50%;
   }
 
   .dark {
     --background: 222 47% 11%;
     --foreground: 210 40% 98%;
-    --card: 217 91% 10%;
+    --card: 222 47% 8%;
     --card-foreground: 210 40% 98%;
-    --popover: 217 91% 10%;
+    --popover: 222 47% 8%;
     --popover-foreground: 210 40% 98%;
-    --primary: 45 100% 50%;
+    --primary: 47 100% 50%;
     --primary-foreground: 222 47% 11%;
-    --secondary: 217 91% 21%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217 91% 18%;
+    --secondary: 47 100% 50%;
+    --secondary-foreground: 222 47% 11%;
+    --muted: 222 47% 15%;
     --muted-foreground: 215 20% 65%;
-    --accent: 217 91% 20%;
+    --accent: 222 47% 15%;
     --accent-foreground: 210 40% 98%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
-    --border: 217 91% 25%;
-    --input: 217 91% 22%;
-    --ring: 45 100% 50%;
+    --border: 222 47% 15%;
+    --input: 222 47% 15%;
+    --ring: 47 100% 50%;
   }
 
   .amoled {
     --background: 0 0% 0%;
     --card: 0 0% 0%;
     --popover: 0 0% 0%;
-    --border: 0 0% 15%;
+    --border: 0 0% 10%;
     --input: 0 0% 10%;
     --sidebar-background: 0 0% 0%;
   }
@@ -74,9 +74,10 @@
   body {
     @apply bg-background text-foreground font-body;
   }
-  input, select, textarea {
-    @apply dark:bg-slate-900 dark:border-slate-800 dark:text-white dark:focus:border-primary/50;
-  }
+}
+
+.terminal-glow {
+  box-shadow: 0 0 15px rgba(255, 215, 0, 0.15);
 }
 
 .transition-bsi {

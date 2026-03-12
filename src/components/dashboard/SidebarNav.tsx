@@ -1,4 +1,3 @@
-
 "use client";
 
 import { 
@@ -28,7 +27,6 @@ const navItems = [
   { id: "overview", name: "Overview", icon: LayoutDashboard },
   { id: "students", name: "Student Hub", icon: Users }, 
   { id: "tasks", name: "Task Center", icon: CheckSquare },
-  { id: "intelligence", name: "Intelligence Hub", icon: FileSearch },
   { id: "pof", name: "POF Tracker", icon: WalletCards, permissionKey: 'showPOF' },
   { id: "visa", name: "Visa Hub", icon: Plane },
   { id: "finance", name: "Finance Hub", icon: Receipt },
@@ -66,13 +64,13 @@ export function NavContent({ onClose }: NavContentProps) {
     <div className="flex flex-col h-full bg-sidebar text-sidebar-foreground">
       <div className="p-8 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 bg-primary rounded-2xl flex items-center justify-center shadow-lg border border-white/10 transform -rotate-3 transition-transform hover:rotate-0">
-            <Building2 className="text-secondary w-7 h-7" />
+          <div className="w-12 h-12 bg-primary rounded-2xl flex items-center justify-center shadow-lg border border-white/10 transform -rotate-3 transition-transform hover:rotate-0 terminal-glow">
+            <Building2 className="text-primary-foreground w-7 h-7" />
           </div>
           <div>
-            <h1 className="text-2xl font-black tracking-tighter leading-none">BSIhub</h1>
-            <p className="text-[10px] uppercase font-bold tracking-[0.2em] text-sidebar-foreground/40 mt-1">
-              {isStudent ? 'User Portal' : 'Enterprise ERP'}
+            <h1 className="text-2xl font-black tracking-tighter leading-none text-white">BSIhub</h1>
+            <p className="text-[10px] uppercase font-bold tracking-[0.2em] text-primary mt-1">
+              {isStudent ? 'User Portal' : 'Agency ERP'}
             </p>
           </div>
         </div>
@@ -98,7 +96,7 @@ export function NavContent({ onClose }: NavContentProps) {
               className={cn(
                 "w-full flex items-center gap-4 px-4 py-4 rounded-2xl text-[10px] font-black transition-all duration-300 group uppercase tracking-widest relative overflow-hidden text-left",
                 isActive 
-                  ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-2xl shadow-primary/40 scale-[1.02] z-10" 
+                  ? "bg-primary text-primary-foreground shadow-2xl shadow-primary/40 scale-[1.02] z-10" 
                   : "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground opacity-50 hover:opacity-100"
               )}
             >
@@ -111,12 +109,12 @@ export function NavContent({ onClose }: NavContentProps) {
 
       <div className="p-6 mt-auto border-t border-sidebar-border/30 bg-black/10">
         <div className="mb-6 flex items-center gap-4 p-2">
-          <div className="w-11 h-11 rounded-2xl bg-secondary flex items-center justify-center text-xs font-black text-primary shadow-xl border-2 border-white/10 shrink-0">
+          <div className="w-11 h-11 rounded-2xl bg-primary flex items-center justify-center text-xs font-black text-primary-foreground shadow-xl border-2 border-white/10 shrink-0">
             {getInitials(profile?.name || 'User')}
           </div>
           <div className="overflow-hidden">
             <p className="text-[10px] font-black uppercase truncate leading-none mb-1 text-white">{profile?.name || "Authorized User"}</p>
-            <Badge variant="outline" className="text-[7px] border-white/10 text-white/40 uppercase font-black px-1.5 py-0">
+            <Badge variant="outline" className="text-[7px] border-primary/20 text-primary uppercase font-black px-1.5 py-0">
               {profile?.role}
             </Badge>
           </div>
@@ -124,7 +122,7 @@ export function NavContent({ onClose }: NavContentProps) {
         <Button 
           variant="ghost" 
           onClick={handleLogout}
-          className="w-full justify-start gap-4 text-sidebar-foreground/40 hover:text-red-400 hover:bg-red-400/10 font-black text-[9px] uppercase tracking-widest h-12 rounded-xl transition-colors"
+          className="w-full justify-start gap-4 text-sidebar-foreground/40 hover:text-destructive hover:bg-destructive/10 font-black text-[9px] uppercase tracking-widest h-12 rounded-xl transition-colors"
         >
           <LogOut className="w-5 h-5" />
           Terminate Session
