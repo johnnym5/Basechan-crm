@@ -1,4 +1,3 @@
-
 import { Timestamp } from "firebase/firestore";
 
 export type UserRole = 'superadmin' | 'admin' | 'counselor' | 'finance' | 'student' | 'user';
@@ -116,7 +115,7 @@ export interface Student {
   isArchived?: boolean;
   linkedUserId?: string;
   
-  aiRecommendations?: string;
+  // AI fields removed for manual operational phase
 }
 
 export interface POFRecord {
