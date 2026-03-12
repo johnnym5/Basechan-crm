@@ -53,16 +53,33 @@ export interface UniversityApplication {
   updatedAt: Timestamp;
 }
 
+export interface VisaApplication {
+  id: string;
+  studentId: string;
+  casStatus: 'Pending' | 'Requested' | 'Issued';
+  ihsStatus: 'Unpaid' | 'Paid';
+  visaStatus: 'Not Started' | 'In Progress' | 'Submitted' | 'Biometrics Set' | 'Decision Received';
+  biometricsDate?: Timestamp;
+  notes?: string;
+  updatedAt: Timestamp;
+}
+
+export interface InvoiceItem {
+  description: string;
+  amount: number;
+}
+
 export interface Invoice {
   id: string;
   studentId: string;
   studentName: string;
-  items: { description: string; amount: number }[];
+  items: InvoiceItem[];
   total: number;
   currency: string;
   status: 'Draft' | 'Sent' | 'Paid' | 'Cancelled';
   dueDate: Timestamp;
   createdAt: Timestamp;
+  reference: string;
 }
 
 export interface Student {

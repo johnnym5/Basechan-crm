@@ -30,7 +30,9 @@ import {
   Broadcast,
   UniversityApplication,
   UserRole,
-  AppConfig
+  AppConfig,
+  VisaApplication,
+  Invoice
 } from "@/lib/types";
 import { Card, CardContent } from "@/components/ui/card";
 import { 
@@ -65,7 +67,10 @@ import {
   Mail,
   Phone,
   Key,
-  AtSign
+  AtSign,
+  Plane,
+  Receipt,
+  Search
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -87,7 +92,8 @@ import {
   DialogHeader, 
   DialogTitle, 
   DialogFooter,
-  DialogDescription
+  DialogDescription,
+  DialogTrigger
 } from "@/components/ui/dialog";
 import { 
   DropdownMenu, 
@@ -176,6 +182,8 @@ export default function DashboardPage() {
       case 'tasks': return 'Operational Tasks';
       case 'intelligence': return 'Dossier Audit';
       case 'pof': return 'Financial Tracker';
+      case 'visa': return 'Visa Command Center';
+      case 'finance': return 'Financial Hub';
       case 'reports': return 'Intelligence Reports';
       case 'counselors': return 'Admissions Oversight';
       case 'admin': return 'Agency Control';
@@ -260,6 +268,8 @@ export default function DashboardPage() {
           {activeTab === "tasks" && <TaskCenterView />}
           {activeTab === "intelligence" && <IntelligenceHubView />}
           {activeTab === "pof" && <POFPage />}
+          {activeTab === "visa" && <VisaHubView />}
+          {activeTab === "finance" && <FinanceHubView />}
           {activeTab === "reports" && <ReportsHubView />}
           {activeTab === "counselors" && isAdmin && <CounselorsHubView />}
           {activeTab === "admin" && isAdmin && <AdminCenterView />}
@@ -673,6 +683,214 @@ function StudentsHubView() {
           </div>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+function VisaHubView() {
+  const [visas, setVisas] = useState<VisaApplication[]>([]);
+  const [students, setStudents] = useState<Student[]>([]);
+  const { isAdmin, isCounselor, profile } = useAuth();
+  const [selectedVisa, setSelectedVisa] = useState<VisaApplication | null>(null);
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    const unsubStudents = onSnapshot(collection(db, "students"), (snap) => {
+      setStudents(snap.docs.map(d => ({ id: d.id, ...d.data() } as Student)));
+    });
+    const unsubVisas = onSnapshot(query(collection(db, "visas"), orderBy("updatedAt", "desc")), (snap) => {
+      setVisas(snap.docs.map(d => ({ id: d.id, ...d.data() } as VisaApplication)));
+    });
+    return () => { unsubStudents(); unsubVisas(); };
+  }, []);
+
+  const handleUpdate = async (data: Partial<VisaApplication>) => {
+    if (!selectedVisa) return;
+    try {
+      await updateDoc(doc(db, "visas", selectedVisa.id), { ...data, updatedAt: Timestamp.now() });
+      toast({ title: "Visa Milestone Synchronized" });
+      setIsEditOpen(false);
+    } catch (e) { swallowError(e, "Visa Hub Update"); }
+  };
+
+  return (
+    <div className="space-y-8 animate-in fade-in duration-500">
+       <div className="flex justify-between items-center">
+          <div>
+             <h2 className="text-3xl font-black uppercase">Visa Command Center</h2>
+             <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest mt-1">Authorized Dossier Milestones</p>
+          </div>
+       </div>
+
+       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {visas.map(v => {
+             const student = students.find(s => s.id === v.studentId);
+             if (!student) return null;
+             return (
+               <Card key={v.id} className="rounded-[2rem] p-8 border-none shadow-xl bg-white hover:-translate-y-1 transition-transform">
+                  <div className="flex items-center gap-4 mb-6">
+                     <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center font-black text-xs shadow-inner">{getInitials(student.name)}</div>
+                     <div><h4 className="text-sm font-black uppercase leading-none mb-1">{student.name}</h4><p className="text-[10px] text-slate-400 font-bold uppercase">{student.country}</p></div>
+                  </div>
+                  <div className="space-y-4 mb-6 pb-6 border-b">
+                     <div className="flex justify-between items-center">
+                        <span className="text-[9px] font-black uppercase text-slate-400">CAS Reference</span>
+                        <Badge className={cn("text-[8px] font-black uppercase", v.casStatus === 'Issued' ? "bg-emerald-500" : "bg-amber-500")}>{v.casStatus}</Badge>
+                     </div>
+                     <div className="flex justify-between items-center">
+                        <span className="text-[9px] font-black uppercase text-slate-400">IHS Surcharge</span>
+                        <Badge className={cn("text-[8px] font-black uppercase", v.ihsStatus === 'Paid' ? "bg-emerald-500" : "bg-red-500")}>{v.ihsStatus}</Badge>
+                     </div>
+                  </div>
+                  <div className="p-4 bg-slate-50 rounded-2xl mb-6">
+                     <p className="text-[8px] font-black uppercase text-slate-400 mb-2">Visa Lifecycle Status</p>
+                     <p className="text-xs font-black uppercase text-primary">{v.visaStatus}</p>
+                  </div>
+                  <Button variant="outline" className="w-full h-12 rounded-xl text-[10px] font-black uppercase tracking-widest" onClick={() => { setSelectedVisa(v); setIsEditOpen(true); }}><Plane className="w-4 h-4 mr-2" /> Adjust Milestones</Button>
+               </Card>
+             );
+          })}
+          {visas.length === 0 && <div className="col-span-full h-64 flex flex-col items-center justify-center italic text-slate-400"><Plane className="w-12 h-12 opacity-10 mb-4" />No active visa tracks identified in current intake.</div>}
+       </div>
+
+       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
+          <DialogContent className="rounded-[2.5rem] p-10 max-w-xl shadow-2xl">
+             <DialogHeader>
+                <DialogTitle className="text-xl font-black uppercase">Adjust Visa Milestones</DialogTitle>
+                <DialogDescription className="text-[10px] font-black uppercase tracking-widest text-slate-400">Security Clearance Post-Offer Node</DialogDescription>
+             </DialogHeader>
+             <div className="space-y-6 py-6 border-y my-6">
+                <div className="grid grid-cols-2 gap-6">
+                   <div className="space-y-1"><Label className="text-[10px] font-black uppercase">CAS Status</Label>
+                      <Select value={selectedVisa?.casStatus} onValueChange={v => handleUpdate({ casStatus: v as any })}>
+                         <SelectTrigger><SelectValue /></SelectTrigger>
+                         <SelectContent><SelectItem value="Pending">PENDING</SelectItem><SelectItem value="Requested">REQUESTED</SelectItem><SelectItem value="Issued">ISSUED</SelectItem></SelectContent>
+                      </Select>
+                   </div>
+                   <div className="space-y-1"><Label className="text-[10px] font-black uppercase">IHS Payment</Label>
+                      <Select value={selectedVisa?.ihsStatus} onValueChange={v => handleUpdate({ ihsStatus: v as any })}>
+                         <SelectTrigger><SelectValue /></SelectTrigger>
+                         <SelectContent><SelectItem value="Unpaid">UNPAID</SelectItem><SelectItem value="Paid">PAID</SelectItem></SelectContent>
+                      </Select>
+                   </div>
+                </div>
+                <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Visa Lifecycle</Label>
+                   <Select value={selectedVisa?.visaStatus} onValueChange={v => handleUpdate({ visaStatus: v as any })}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                         {['Not Started', 'In Progress', 'Submitted', 'Biometrics Set', 'Decision Received'].map(s => <SelectItem key={s} value={s}>{s.toUpperCase()}</SelectItem>)}
+                      </SelectContent>
+                   </Select>
+                </div>
+             </div>
+          </DialogContent>
+       </Dialog>
+    </div>
+  );
+}
+
+function FinanceHubView() {
+  const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [students, setStudents] = useState<Student[]>([]);
+  const { isAdmin, isFinance } = useAuth();
+  const [isAddOpen, setIsAddOpen] = useState(false);
+  const [newInvoice, setNewInvoice] = useState<Partial<Invoice>>({ studentId: '', items: [{ description: '', amount: 0 }], status: 'Draft', currency: 'NGN' });
+  const { toast } = useToast();
+
+  useEffect(() => {
+    const unsubStudents = onSnapshot(collection(db, "students"), (snap) => setStudents(snap.docs.map(d => ({ id: d.id, ...d.data() } as Student))));
+    const unsubInvoices = onSnapshot(query(collection(db, "invoices"), orderBy("createdAt", "desc")), (snap) => setInvoices(snap.docs.map(d => ({ id: d.id, ...d.data() } as Invoice))));
+    return () => { unsubStudents(); unsubInvoices(); };
+  }, []);
+
+  const handleSaveInvoice = async () => {
+    if (!newInvoice.studentId || !newInvoice.items?.length) return;
+    try {
+      const student = students.find(s => s.id === newInvoice.studentId);
+      const total = newInvoice.items.reduce((acc, item) => acc + item.amount, 0);
+      await addDoc(collection(db, "invoices"), {
+         ...newInvoice,
+         studentName: student?.name || "Unknown",
+         total,
+         createdAt: Timestamp.now(),
+         dueDate: Timestamp.fromDate(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)),
+         reference: `INV-${Math.random().toString(36).substr(2, 6).toUpperCase()}`
+      });
+      setIsAddOpen(false);
+      toast({ title: "Financial Voucher Dispatched" });
+    } catch (e) { swallowError(e, "Finance Hub Node"); }
+  };
+
+  return (
+    <div className="space-y-8 animate-in fade-in duration-500">
+       <div className="flex justify-between items-center">
+          <div>
+             <h2 className="text-3xl font-black uppercase">Financial Hub</h2>
+             <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest mt-1">Authorized Agency Vouchers & Revenue</p>
+          </div>
+          <Button onClick={() => setIsAddOpen(true)} className="h-12 px-8 rounded-xl bg-primary text-white font-black uppercase text-[10px] shadow-lg shadow-primary/20"><Plus className="w-4 h-4 mr-2" /> Generate Voucher</Button>
+       </div>
+
+       <Card className="rounded-[2rem] border-none shadow-xl bg-white overflow-hidden">
+          <Table>
+             <TableHeader className="bg-slate-50">
+                <TableRow>
+                   <TableHead className="px-8 text-[10px] font-black uppercase">Voucher ID</TableHead>
+                   <TableHead className="px-8 text-[10px] font-black uppercase">Student Identity</TableHead>
+                   <TableHead className="px-8 text-[10px] font-black uppercase">Amount</TableHead>
+                   <TableHead className="px-8 text-[10px] font-black uppercase">Status</TableHead>
+                   <TableHead className="px-8 text-right"></TableHead>
+                </TableRow>
+             </TableHeader>
+             <TableBody>
+                {invoices.map(inv => (
+                  <TableRow key={inv.id}>
+                     <TableCell className="px-8 py-6 font-mono font-black text-xs text-primary">{inv.reference}</TableCell>
+                     <TableCell className="px-8 py-6">
+                        <div><p className="text-xs font-black">{inv.studentName}</p><p className="text-[9px] text-slate-400 font-bold uppercase">{format(inv.createdAt.toDate(), 'MMM d, yyyy')}</p></div>
+                     </TableCell>
+                     <TableCell className="px-8 py-6 font-black text-xs">{inv.currency} {inv.total.toLocaleString()}</TableCell>
+                     <TableCell className="px-8 py-6"><Badge className={cn("text-[8px] font-black uppercase", inv.status === 'Paid' ? 'bg-emerald-500' : 'bg-amber-500')}>{inv.status}</Badge></TableCell>
+                     <TableCell className="px-8 py-6 text-right">
+                        <Button variant="ghost" size="icon" onClick={() => updateDoc(doc(db, "invoices", inv.id), { status: 'Paid' })} disabled={inv.status === 'Paid'}><CheckCircle2 className="w-4 h-4 text-emerald-500" /></Button>
+                     </TableCell>
+                  </TableRow>
+                ))}
+             </TableBody>
+          </Table>
+       </Card>
+
+       <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
+          <DialogContent className="rounded-[2.5rem] p-10 max-w-2xl shadow-2xl">
+             <DialogHeader>
+                <DialogTitle className="text-xl font-black uppercase">Generate Financial Voucher</DialogTitle>
+                <DialogDescription className="text-[10px] font-black uppercase text-slate-400">Authorized Agency Fee Indexing</DialogDescription>
+             </DialogHeader>
+             <div className="space-y-6 py-6 border-y my-6">
+                <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Select Student Dossier</Label>
+                   <Select value={newInvoice.studentId} onValueChange={v => setNewInvoice({...newInvoice, studentId: v})}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>{students.map(s => <SelectItem key={s.id} value={s.id}>{s.name} ({s.country})</SelectItem>)}</SelectContent>
+                   </Select>
+                </div>
+                <div className="grid grid-cols-2 gap-6">
+                   <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Currency Base</Label>
+                      <Select value={newInvoice.currency} onValueChange={v => setNewInvoice({...newInvoice, currency: v as any})}>
+                         <SelectTrigger><SelectValue /></SelectTrigger>
+                         <SelectContent><SelectItem value="NGN">NGN (₦)</SelectItem><SelectItem value="GBP">GBP (£)</SelectItem><SelectItem value="USD">USD ($)</SelectItem></SelectContent>
+                      </Select>
+                   </div>
+                   <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Initial Amount</Label>
+                      <Input type="number" onChange={e => setNewInvoice({...newInvoice, items: [{ description: 'Agency Service Fee', amount: Number(e.target.value) }]})} />
+                   </div>
+                </div>
+             </div>
+             <DialogFooter>
+                <Button onClick={handleSaveInvoice} className="w-full h-14 bg-primary text-white rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-xl">Dispatch Official Voucher</Button>
+             </DialogFooter>
+          </DialogContent>
+       </Dialog>
     </div>
   );
 }
@@ -1476,4 +1694,3 @@ function CounselorsHubView() {
     </div>
   );
 }
-

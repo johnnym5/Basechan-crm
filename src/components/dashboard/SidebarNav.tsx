@@ -12,7 +12,9 @@ import {
   X,
   FileSearch,
   CheckSquare,
-  FileSpreadsheet
+  FileSpreadsheet,
+  Plane,
+  Receipt
 } from "lucide-react";
 import { cn, getInitials } from "@/lib/utils";
 import { auth } from "@/lib/firebase";
@@ -28,6 +30,8 @@ const navItems = [
   { id: "tasks", name: "Task Center", icon: CheckSquare },
   { id: "intelligence", name: "Intelligence Hub", icon: FileSearch },
   { id: "pof", name: "POF Tracker", icon: WalletCards, permissionKey: 'showPOF' },
+  { id: "visa", name: "Visa Hub", icon: Plane },
+  { id: "finance", name: "Finance Hub", icon: Receipt },
   { id: "reports", name: "Reports Hub", icon: FileSpreadsheet },
   { id: "counselors", name: "Counselors Hub", icon: UserCheck, adminOnly: true },
   { id: "admin", name: "Admin Center", icon: ShieldCheck, adminOnly: true },
