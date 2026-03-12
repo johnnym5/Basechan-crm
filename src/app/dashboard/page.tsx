@@ -1070,16 +1070,52 @@ function IntelligenceHubView() {
 function TaskCenterView() {
   const { profile, isAdmin } = useAuth();
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [users, setUsers] = useState<UserProfile[]>([]);
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [taskForm, setTaskForm] = useState<Partial<Task>>({
+    title: "",
+    description: "",
+    priority: "medium",
+    category: "follow-up",
+    assignedTo: profile?.uid || "",
+    status: "pending"
+  });
+  const { toast } = useToast();
 
   useEffect(() => {
     try {
       const q = isAdmin ? collection(db, "tasks") : query(collection(db, "tasks"), where("assignedTo", "==", profile?.uid || ''));
-      return onSnapshot(q, (snap) => setTasks(snap.docs.map(d => ({ id: d.id, ...d.data() } as Task))), (e) => swallowError(e, "Task Center Stream"));
+      const unsubTasks = onSnapshot(q, (snap) => {
+        setTasks(snap.docs.map(d => ({ id: d.id, ...d.data() } as Task)));
+      }, (e) => swallowError(e, "Task Center Stream"));
+
+      const unsubUsers = onSnapshot(collection(db, "users"), (snap) => {
+        setUsers(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile)));
+      });
+
+      return () => { unsubTasks(); unsubUsers(); };
     } catch(e) {
       swallowError(e, "Task Center Init");
     }
   }, [isAdmin, profile]);
+
+  const handleSaveTask = async () => {
+    if (!taskForm.title) return;
+    try {
+      const assignedUser = users.find(u => u.uid === taskForm.assignedTo);
+      await addDoc(collection(db, "tasks"), {
+        ...taskForm,
+        assignedName: assignedUser?.name || profile?.name || "Advisor",
+        createdAt: Timestamp.now(),
+        status: 'pending'
+      });
+      setIsAddOpen(false);
+      setTaskForm({ title: "", description: "", priority: "medium", category: "follow-up", assignedTo: profile?.uid || "", status: "pending" });
+      toast({ title: "Operational Task Initialized" });
+    } catch (e) {
+      swallowError(e, "Task Save Protocol");
+    }
+  };
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
@@ -1088,7 +1124,9 @@ function TaskCenterView() {
              <h2 className="text-3xl font-black uppercase">Operational Tasks</h2>
              <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest mt-1">Authorized Agency Transmission Queue</p>
           </div>
-          <Button onClick={() => setIsAddOpen(true)} className="h-12 px-8 rounded-xl bg-primary font-black uppercase text-[10px]"><Plus className="w-4 h-4 mr-2" /> Initialize Task Node</Button>
+          <Button onClick={() => setIsAddOpen(true)} className="h-12 px-8 rounded-xl bg-primary font-black uppercase text-[10px] shadow-lg shadow-primary/20">
+             <Plus className="w-4 h-4 mr-2" /> Initialize Task Node
+          </Button>
        </div>
        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {tasks.map(t => (
@@ -1106,6 +1144,38 @@ function TaskCenterView() {
             </Card>
           ))}
        </div>
+
+       <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
+          <DialogContent className="rounded-[2.5rem] p-10 max-w-xl shadow-2xl border-none bg-white">
+             <DialogHeader>
+                <DialogTitle className="text-xl font-black uppercase">Initialize Operational Task</DialogTitle>
+                <DialogDescription className="text-[10px] font-black uppercase tracking-widest text-slate-400">Authorized workflow automation node</DialogDescription>
+             </DialogHeader>
+             <div className="space-y-6 py-6 border-y my-6">
+                <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Task Objective</Label><Input value={taskForm.title} onChange={e => setTaskForm({...taskForm, title: e.target.value})} /></div>
+                <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Technical Description</Label><textarea className="w-full h-24 rounded-xl border border-input bg-slate-50 p-4 text-sm font-medium" value={taskForm.description} onChange={e => setTaskForm({...taskForm, description: e.target.value})} /></div>
+                <div className="grid grid-cols-2 gap-6">
+                   <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Priority Index</Label>
+                      <Select value={taskForm.priority} onValueChange={(v: any) => setTaskForm({...taskForm, priority: v})}>
+                         <SelectTrigger><SelectValue /></SelectTrigger>
+                         <SelectContent><SelectItem value="low">LOW</SelectItem><SelectItem value="medium">MEDIUM</SelectItem><SelectItem value="high">HIGH</SelectItem></SelectContent>
+                      </Select>
+                   </div>
+                   <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Assigned Personnel</Label>
+                      <Select value={taskForm.assignedTo} onValueChange={(v: any) => setTaskForm({...taskForm, assignedTo: v})}>
+                         <SelectTrigger><SelectValue /></SelectTrigger>
+                         <SelectContent>
+                            {users.filter(u => u.role !== 'student').map(u => <SelectItem key={u.uid} value={u.uid}>{u.name}</SelectItem>)}
+                         </SelectContent>
+                      </Select>
+                   </div>
+                </div>
+             </div>
+             <DialogFooter>
+                <Button onClick={handleSaveTask} className="w-full h-14 bg-primary text-white rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-xl">Deploy Task Node</Button>
+             </DialogFooter>
+          </DialogContent>
+       </Dialog>
     </div>
   );
 }
