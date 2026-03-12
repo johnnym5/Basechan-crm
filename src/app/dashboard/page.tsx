@@ -60,7 +60,8 @@ import {
   Trash2,
   UserPlus,
   ShieldAlert,
-  Save
+  Save,
+  UserCheck
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -458,14 +459,20 @@ function StudentsHubView() {
 
   const handleSave = async () => {
     if (!form.name || !form.email) return;
-    const data = { ...form, lastContacted: Timestamp.now(), isArchived: false };
+    const data = { 
+      ...form, 
+      lastContacted: Timestamp.now(), 
+      isArchived: false,
+      counselorId: form.counselorId || profile?.uid || "unassigned",
+      counselorName: form.counselorName || profile?.name || "Advisor"
+    };
     try {
       if (selectedStudent) {
         await updateDoc(doc(db, "students", selectedStudent.id), data);
         logSystemAction("Student Dossier Modified", `Modified dossier for ${form.name}`, profile?.name || "System");
         toast({ title: "Recruitment Dossier Updated" });
       } else {
-        await addDoc(collection(db, "students"), { ...data, counselorId: profile?.uid || "unassigned", counselorName: profile?.name || "Advisor" });
+        await addDoc(collection(db, "students"), data);
         logSystemAction("New Student Entry", `Created new dossier for ${form.name}`, profile?.name || "System");
         toast({ title: "New Entry Profiled" });
       }
@@ -558,6 +565,20 @@ function StudentsHubView() {
                       <div className="space-y-4">
                          <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Legal Name</Label><Input value={form.name || ""} onChange={e => setForm({...form, name: e.target.value})} /></div>
                          <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Email Address</Label><Input value={form.email || ""} onChange={e => setForm({...form, email: e.target.value})} /></div>
+                         <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Assigned Advisor</Label>
+                            <Select value={form.counselorId || "unassigned"} onValueChange={(v: any) => {
+                               const counselor = users.find(u => u.uid === v);
+                               setForm({...form, counselorId: v, counselorName: counselor?.name || "Unassigned"});
+                            }}>
+                               <SelectTrigger><SelectValue /></SelectTrigger>
+                               <SelectContent>
+                                  <SelectItem value="unassigned">Unassigned</SelectItem>
+                                  {users.filter(u => u.role === 'counselor' || u.role === 'admin' || u.role === 'superadmin').map(u => (
+                                     <SelectItem key={u.uid} value={u.uid}>{u.name}</SelectItem>
+                                  ))}
+                               </SelectContent>
+                            </Select>
+                         </div>
                       </div>
                       <div className="space-y-4">
                          <div className="grid grid-cols-2 gap-4">
@@ -737,7 +758,8 @@ function AdminCenterView() {
   const executeDeleteUser = async () => {
     if (!deleteConfirmUser) return;
     try {
-      const targetId = deleteConfirmUser.id || deleteConfirmUser.uid;
+      const targetId = deleteConfirmUser.uid || deleteConfirmUser.id;
+      if (!targetId) throw new Error("Terminal identifier missing.");
       await deleteDoc(doc(db, "users", targetId));
       logSystemAction("Personnel Purged", `Permanently terminated user: ${deleteConfirmUser.name}`, profile?.name || "System", "critical");
       toast({ title: "User Purged Successfully" });
@@ -859,7 +881,6 @@ function AdminCenterView() {
            </div>
         </TabsContent>
 
-        {/* Other tabs remain same... */}
         <TabsContent value="schools" className="space-y-6">
            <div className="flex justify-between items-center mb-6">
               <h3 className="text-xl font-black uppercase">Authorized Catalog</h3>
@@ -1431,3 +1452,4 @@ function CounselorsHubView() {
     </div>
   );
 }
+
