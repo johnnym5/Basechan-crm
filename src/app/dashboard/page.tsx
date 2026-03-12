@@ -16,7 +16,8 @@ import {
   setDoc,
   limit,
   arrayUnion,
-  getDocs
+  getDocs,
+  getDoc
 } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { 
@@ -28,7 +29,8 @@ import {
   SystemLog,
   Broadcast,
   UniversityApplication,
-  UserRole
+  UserRole,
+  AppConfig
 } from "@/lib/types";
 import { Card, CardContent } from "@/components/ui/card";
 import { 
@@ -56,7 +58,9 @@ import {
   AlertCircle,
   Activity,
   Trash2,
-  UserPlus
+  UserPlus,
+  ShieldAlert,
+  Save
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -653,6 +657,7 @@ function AdminCenterView() {
   const [schools, setSchools] = useState<PartnerSchool[]>([]);
   const [broadcasts, setBroadcasts] = useState<Broadcast[]>([]);
   const [logs, setLogs] = useState<SystemLog[]>([]);
+  const [config, setConfig] = useState<AppConfig | null>(null);
   
   const [isUserDialogOpen, setIsUserDialogOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
@@ -664,6 +669,8 @@ function AdminCenterView() {
 
   const [isBroadcastOpen, setIsBroadcastOpen] = useState(false);
   const [newBroadcast, setNewBroadcast] = useState<Partial<Broadcast>>({ title: '', content: '', target: 'all' });
+
+  const [deleteConfirmUser, setDeleteConfirmUser] = useState<UserProfile | null>(null);
   
   const { profile } = useAuth();
   const { toast } = useToast();
@@ -673,6 +680,12 @@ function AdminCenterView() {
     onSnapshot(collection(db, "schools"), (snap) => setSchools(snap.docs.map(d => ({ id: d.id, ...d.data() } as PartnerSchool))), (e) => swallowError(e, "Admin School Registry"));
     onSnapshot(query(collection(db, "broadcasts"), orderBy("createdAt", "desc")), (snap) => setBroadcasts(snap.docs.map(d => ({ id: d.id, ...d.data() } as Broadcast))), (e) => swallowError(e, "Admin Broadcast Stream"));
     onSnapshot(query(collection(db, "system_logs"), orderBy("createdAt", "desc"), limit(50)), (snap) => setLogs(snap.docs.map(d => ({ id: d.id, ...d.data() } as SystemLog))), (e) => swallowError(e, "Admin Audit Log"));
+    
+    const fetchConfig = async () => {
+      const snap = await getDoc(doc(db, "config", "meta_config"));
+      if (snap.exists()) setConfig(snap.data() as AppConfig);
+    };
+    fetchConfig();
   }, []);
 
   const handleSaveUser = async () => {
@@ -721,20 +734,27 @@ function AdminCenterView() {
     } catch(e) { swallowError(e, "Broadcast Transmission Node"); }
   };
 
-  const handleDeleteUser = async (user: UserProfile) => {
-    if (user.uid === profile?.uid) {
-      toast({ variant: "destructive", title: "Operation Denied", description: "Self-termination is restricted." });
-      return;
+  const executeDeleteUser = async () => {
+    if (!deleteConfirmUser) return;
+    try {
+      const targetId = deleteConfirmUser.id || deleteConfirmUser.uid;
+      await deleteDoc(doc(db, "users", targetId));
+      logSystemAction("Personnel Purged", `Permanently terminated user: ${deleteConfirmUser.name}`, profile?.name || "System", "critical");
+      toast({ title: "User Purged Successfully" });
+      setDeleteConfirmUser(null);
+    } catch(e: any) { 
+      swallowError(e, "Personnel Purge Node");
+      toast({ variant: "destructive", title: "Purge Failed", description: e.message || "Terminal synchronization error." });
     }
-    if(confirm(`Permanently terminate access for ${user.name}?`)) {
-      try {
-        await deleteDoc(doc(db, "users", user.id));
-        logSystemAction("Personnel Purged", `Permanently terminated user: ${user.name}`, profile?.name || "System", "critical");
-        toast({ title: "User Purged Successfully" });
-      } catch(e) { 
-        swallowError(e, "Personnel Purge Node");
-        toast({ variant: "destructive", title: "Purge Failed", description: "Terminal synchronization error." });
-      }
+  };
+
+  const updateGlobalConfig = async (key: keyof AppConfig, value: any) => {
+    try {
+      await updateDoc(doc(db, "config", "meta_config"), { [key]: value });
+      setConfig(prev => prev ? { ...prev, [key]: value } : null);
+      toast({ title: "System Parameters Updated" });
+    } catch (e) {
+      swallowError(e, "Global Config Update");
     }
   };
 
@@ -745,6 +765,7 @@ function AdminCenterView() {
            <TabsTrigger value="personnel" className="rounded-xl px-8 font-black uppercase text-[10px] tracking-widest h-12">Personnel Command</TabsTrigger>
            <TabsTrigger value="schools" className="rounded-xl px-8 font-black uppercase text-[10px] tracking-widest h-12">Institutional Registry</TabsTrigger>
            <TabsTrigger value="broadcasts" className="rounded-xl px-8 font-black uppercase text-[10px] tracking-widest h-12">Agency Transmissions</TabsTrigger>
+           <TabsTrigger value="config" className="rounded-xl px-8 font-black uppercase text-[10px] tracking-widest h-12">System Config</TabsTrigger>
            <TabsTrigger value="faults" className="rounded-xl px-8 font-black uppercase text-[10px] tracking-widest h-12">Fault Logs</TabsTrigger>
         </TabsList>
 
@@ -778,7 +799,7 @@ function AdminCenterView() {
                          <TableCell className="px-8 py-4 text-xs font-mono">{u.password}</TableCell>
                          <TableCell className="px-8 py-4 text-right space-x-2">
                             <Button variant="ghost" size="icon" onClick={() => { setSelectedUser(u); setUserForm(u); setIsUserDialogOpen(true); }}><Edit className="w-4 h-4 text-primary" /></Button>
-                            <Button variant="ghost" size="icon" disabled={u.uid === profile?.uid} onClick={() => handleDeleteUser(u)}><Trash2 className="w-4 h-4 text-red-500" /></Button>
+                            <Button variant="ghost" size="icon" disabled={u.uid === profile?.uid} onClick={() => setDeleteConfirmUser(u)}><Trash2 className="w-4 h-4 text-red-500" /></Button>
                          </TableCell>
                       </TableRow>
                     ))}
@@ -787,6 +808,58 @@ function AdminCenterView() {
            </Card>
         </TabsContent>
 
+        <TabsContent value="config" className="space-y-6">
+           <div className="flex justify-between items-center mb-6">
+              <h3 className="text-xl font-black uppercase">Global System Parameters</h3>
+              <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Authorized agency configuration suite</p>
+           </div>
+           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              <Card className="rounded-[2rem] p-8 border-none shadow-xl bg-white">
+                 <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-8 flex items-center gap-2"><Globe className="w-4 h-4" /> Exchange Rate Index (NGN)</h4>
+                 <div className="space-y-6">
+                    {config && Object.entries(config.exchangeRates).map(([currency, rate]) => (
+                      <div key={currency} className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl">
+                         <div>
+                            <p className="text-xs font-black uppercase">{currency}</p>
+                            <p className="text-[10px] text-slate-400 font-bold uppercase">Official Market Rate</p>
+                         </div>
+                         <div className="flex items-center gap-3">
+                            <span className="text-xs font-black">₦</span>
+                            <Input 
+                              type="number" 
+                              className="w-24 h-10 text-xs font-black" 
+                              value={rate} 
+                              onChange={(e) => {
+                                const newRates = { ...config.exchangeRates, [currency]: Number(e.target.value) };
+                                updateGlobalConfig('exchangeRates', newRates);
+                              }} 
+                            />
+                         </div>
+                      </div>
+                    ))}
+                 </div>
+              </Card>
+              <Card className="rounded-[2rem] p-8 border-none shadow-xl bg-white">
+                 <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-8 flex items-center gap-2"><ShieldAlert className="w-4 h-4" /> Service Access Control</h4>
+                 <div className="space-y-6">
+                    <div className="flex items-center justify-between p-5 bg-slate-50 rounded-2xl">
+                       <div><p className="text-xs font-black uppercase">Enforce 2FA Protocol</p><p className="text-[9px] text-slate-400 font-bold">Multi-factor identity challenge</p></div>
+                       <Switch checked={config?.enforce2FA || false} onCheckedChange={(v) => updateGlobalConfig('enforce2FA', v)} />
+                    </div>
+                    <div className="flex items-center justify-between p-5 bg-slate-50 rounded-2xl">
+                       <div><p className="text-xs font-black uppercase">Operational Logging</p><p className="text-[9px] text-slate-400 font-bold">Deep terminal audit telemetry</p></div>
+                       <Switch checked={config?.operationalLogging || false} onCheckedChange={(v) => updateGlobalConfig('operationalLogging', v)} />
+                    </div>
+                    <div className="flex items-center justify-between p-5 bg-slate-50 rounded-2xl">
+                       <div><p className="text-xs font-black uppercase">Automatic Lead Assignment</p><p className="text-[9px] text-slate-400 font-bold">Counselor workload balancing</p></div>
+                       <Switch checked={config?.autoLeadAssignment || false} onCheckedChange={(v) => updateGlobalConfig('autoLeadAssignment', v)} />
+                    </div>
+                 </div>
+              </Card>
+           </div>
+        </TabsContent>
+
+        {/* Other tabs remain same... */}
         <TabsContent value="schools" className="space-y-6">
            <div className="flex justify-between items-center mb-6">
               <h3 className="text-xl font-black uppercase">Authorized Catalog</h3>
@@ -918,6 +991,24 @@ function AdminCenterView() {
          </DialogContent>
       </Dialog>
 
+      <Dialog open={!!deleteConfirmUser} onOpenChange={(v) => !v && setDeleteConfirmUser(null)}>
+         <DialogContent className="rounded-[2rem] p-10 max-w-md shadow-2xl text-center">
+            <DialogHeader>
+               <div className="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto mb-6">
+                  <Trash2 className="w-8 h-8" />
+               </div>
+               <DialogTitle className="text-xl font-black uppercase">Terminal Termination</DialogTitle>
+               <DialogDescription className="text-xs font-bold text-slate-500 uppercase tracking-widest py-4">
+                  Permanently terminate access for <span className="text-red-600 font-black">{deleteConfirmUser?.name}</span>? This action cannot be synchronized once executed.
+               </DialogDescription>
+            </DialogHeader>
+            <DialogFooter className="flex-col sm:flex-col gap-3 mt-6">
+               <Button onClick={executeDeleteUser} className="w-full h-14 bg-red-600 hover:bg-red-700 text-white rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-xl shadow-red-200">Confirm Termination</Button>
+               <Button variant="ghost" onClick={() => setDeleteConfirmUser(null)} className="w-full h-12 rounded-xl text-[10px] font-black uppercase tracking-widest">Abort Command</Button>
+            </DialogFooter>
+         </DialogContent>
+      </Dialog>
+      
       <Dialog open={isSchoolDialogOpen} onOpenChange={setIsSchoolDialogOpen}>
          <DialogContent className="rounded-[2.5rem] p-10 max-w-2xl shadow-2xl">
             <DialogHeader>
