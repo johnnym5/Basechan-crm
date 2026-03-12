@@ -28,13 +28,11 @@ import {
   SystemLog,
   Broadcast,
   UniversityApplication,
-  Invoice,
   UserRole
 } from "@/lib/types";
 import { Card, CardContent } from "@/components/ui/card";
 import { 
   Users, 
-  Search,
   CheckCircle2,
   Plus,
   Settings,
@@ -43,31 +41,22 @@ import {
   Edit,
   Globe,
   TrendingUp,
-  MapPin,
-  Trash2,
-  UserPlus,
   Building2,
   Send,
   Loader2,
   Menu,
   ShieldCheck,
   BarChart3,
-  PieChart as PieChartIcon,
-  Download,
-  History,
   SearchCheck,
   Upload,
   Clock,
   GraduationCap,
-  AlertTriangle,
-  Info,
-  FileText,
   Megaphone,
-  Briefcase,
-  Layers,
   FileSpreadsheet,
-  ChevronRight,
-  UserCog
+  AlertCircle,
+  Activity,
+  Trash2,
+  UserPlus
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -117,8 +106,6 @@ import {
   CartesianGrid,
   Tooltip as RechartsTooltip,
   ResponsiveContainer,
-  AreaChart,
-  Area,
   PieChart,
   Pie,
   Cell,
@@ -141,11 +128,12 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/context/AuthContext";
 import { useTab } from "@/context/TabContext";
 import { cn, getInitials } from "@/lib/utils";
-import { signOut, createUserWithEmailAndPassword } from "firebase/auth";
-import { format, startOfDay, subDays } from "date-fns";
+import { signOut } from "firebase/auth";
+import { format, subDays } from "date-fns";
 import POFPage from "./pof/page";
 import { NavContent } from "@/components/dashboard/SidebarNav";
 import { analyzeBankStatement } from "@/ai/flows/analyze-bank-statement";
+import { logSystemAction, swallowError } from "@/lib/logger";
 import * as XLSX from 'xlsx';
 
 const CHART_COLORS = ['#4D38BF', '#5C87EB', '#84CC16', '#F97316', '#EC4899', '#06B6D4'];
@@ -159,10 +147,14 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (!isAdmin) return;
-    const q = query(collection(db, "notifications"), where("status", "==", "unread"), limit(20));
-    return onSnapshot(q, (snap) => {
-      setNotifications(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-    });
+    try {
+      const q = query(collection(db, "notifications"), where("status", "==", "unread"), limit(20));
+      return onSnapshot(q, (snap) => {
+        setNotifications(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+      }, (e) => swallowError(e, "Notification Stream"));
+    } catch (e) {
+      swallowError(e, "Notification Initialization");
+    }
   }, [isAdmin]);
 
   const handleLogout = () => signOut(auth);
@@ -278,9 +270,11 @@ function OverviewView() {
     const q = isAdmin ? collection(db, "students") : query(collection(db, "students"), where("counselorId", "==", profile?.uid || ''));
     const unsubscribeS = onSnapshot(q, (snapshot) => {
       setStudents(snapshot.docs.map(d => ({ id: d.id, ...d.data() } as Student)).filter(s => !s.isArchived));
-    });
+    }, (e) => swallowError(e, "Recruitment Overview Stream"));
+
     const bQ = query(collection(db, "broadcasts"), orderBy("createdAt", "desc"), limit(3));
-    const unsubscribeB = onSnapshot(bQ, (snap) => setBroadcasts(snap.docs.map(d => ({ id: d.id, ...d.data() } as Broadcast))));
+    const unsubscribeB = onSnapshot(bQ, (snap) => setBroadcasts(snap.docs.map(d => ({ id: d.id, ...d.data() } as Broadcast))), (e) => swallowError(e, "Broadcast Overview Stream"));
+    
     return () => { unsubscribeS(); unsubscribeB(); };
   }, [isAdmin, profile]);
 
@@ -357,13 +351,11 @@ function OverviewView() {
 
 function ReportsHubView() {
   const [students, setStudents] = useState<Student[]>([]);
-  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     return onSnapshot(collection(db, "students"), (snap) => {
       setStudents(snap.docs.map(d => ({ id: d.id, ...d.data() } as Student)));
-      setLoading(false);
-    });
+    }, (e) => swallowError(e, "Reports Hub Stream"));
   }, []);
 
   const exportCRM = () => {
@@ -448,9 +440,9 @@ function StudentsHubView() {
 
   useEffect(() => {
     const q = isAdmin ? collection(db, "students") : query(collection(db, "students"), where("counselorId", "==", profile?.uid || ''));
-    onSnapshot(q, (snapshot) => setStudents(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Student[]));
-    onSnapshot(collection(db, "schools"), (snap) => setSchools(snap.docs.map(d => ({ id: d.id, ...d.data() } as PartnerSchool))));
-    onSnapshot(collection(db, "users"), (snap) => setUsers(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile))));
+    onSnapshot(q, (snapshot) => setStudents(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Student[]), (e) => swallowError(e, "Student Hub Data Stream"));
+    onSnapshot(collection(db, "schools"), (snap) => setSchools(snap.docs.map(d => ({ id: d.id, ...d.data() } as PartnerSchool))), (e) => swallowError(e, "Schools Registry Stream"));
+    onSnapshot(collection(db, "users"), (snap) => setUsers(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile))), (e) => swallowError(e, "User Registry Stream"));
   }, [isAdmin, profile]);
 
   const filtered = students.filter(s => !s.isArchived && (s.name.toLowerCase().includes(searchTerm.toLowerCase()) || s.email.toLowerCase().includes(searchTerm.toLowerCase())));
@@ -462,14 +454,20 @@ function StudentsHubView() {
   const handleSave = async () => {
     if (!form.name || !form.email) return;
     const data = { ...form, lastContacted: Timestamp.now(), isArchived: false };
-    if (selectedStudent) {
-      await updateDoc(doc(db, "students", selectedStudent.id), data);
-      toast({ title: "Recruitment Dossier Updated" });
-    } else {
-      await addDoc(collection(db, "students"), { ...data, counselorId: profile?.uid || "unassigned", counselorName: profile?.name || "Advisor" });
-      toast({ title: "New Entry Profiled" });
+    try {
+      if (selectedStudent) {
+        await updateDoc(doc(db, "students", selectedStudent.id), data);
+        logSystemAction("Student Dossier Modified", `Modified dossier for ${form.name}`, profile?.name || "System");
+        toast({ title: "Recruitment Dossier Updated" });
+      } else {
+        await addDoc(collection(db, "students"), { ...data, counselorId: profile?.uid || "unassigned", counselorName: profile?.name || "Advisor" });
+        logSystemAction("New Student Entry", `Created new dossier for ${form.name}`, profile?.name || "System");
+        toast({ title: "New Entry Profiled" });
+      }
+      setIsAddOpen(false); setIsEditOpen(false); setSelectedStudent(null);
+    } catch (e) {
+      swallowError(e, "Student Save Protocol");
     }
-    setIsAddOpen(false); setIsEditOpen(false); setSelectedStudent(null);
   };
 
   const addApplication = () => {
@@ -488,8 +486,7 @@ function StudentsHubView() {
     <div className="space-y-6">
       <div className="flex gap-4">
         <div className="relative flex-1">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-          <Input placeholder="Search recruitment directory..." className="h-12 pl-12 rounded-xl border-none bg-white shadow-sm" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
+          <Input placeholder="Search recruitment directory..." className="h-12 pl-6 rounded-xl border-none bg-white shadow-sm" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
         </div>
         <Button onClick={() => { setForm({ name: "", email: "", status: "Created", country: "", startYear: "2025", applications: [] }); setIsAddOpen(true); }} className="h-12 px-6 rounded-xl bg-primary text-white font-black uppercase text-[10px] tracking-widest"><Plus className="w-4 h-4 mr-2" /> New Entry</Button>
       </div>
@@ -524,7 +521,7 @@ function StudentsHubView() {
                 <TableCell className="px-8 py-6"><Badge variant="outline" className="text-[9px] font-black uppercase border-primary/20 text-primary">{s.status}</Badge></TableCell>
                 <TableCell className="px-8 py-6 text-right space-x-2">
                   <Button variant="ghost" size="icon" onClick={() => { setSelectedStudent(s); setForm(s as any); setIsEditOpen(true); }}><Edit className="w-4 h-4 text-primary" /></Button>
-                  <Button variant="ghost" size="icon" onClick={async () => { if(confirm("Archive dossier?")) { await updateDoc(doc(db, "students", s.id), { isArchived: true }); toast({ title: "Entry Archived" }); } }}><Trash2 className="w-4 h-4 text-red-500" /></Button>
+                  <Button variant="ghost" size="icon" onClick={async () => { if(confirm("Archive dossier?")) { try { await updateDoc(doc(db, "students", s.id), { isArchived: true }); logSystemAction("Student Dossier Archived", `Archived dossier for ${s.name}`, profile?.name || "System"); toast({ title: "Entry Archived" }); } catch(e) { swallowError(e, "Student Archive Node"); } } }}><Trash2 className="w-4 h-4 text-red-500" /></Button>
                 </TableCell>
               </TableRow>
             ))}
@@ -654,6 +651,7 @@ function AdminCenterView() {
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [schools, setSchools] = useState<PartnerSchool[]>([]);
   const [broadcasts, setBroadcasts] = useState<Broadcast[]>([]);
+  const [logs, setLogs] = useState<SystemLog[]>([]);
   
   const [isUserDialogOpen, setIsUserDialogOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
@@ -670,9 +668,10 @@ function AdminCenterView() {
   const { toast } = useToast();
 
   useEffect(() => {
-    onSnapshot(collection(db, "users"), (snap) => setUsers(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile))));
-    onSnapshot(collection(db, "schools"), (snap) => setSchools(snap.docs.map(d => ({ id: d.id, ...d.data() } as PartnerSchool))));
-    onSnapshot(query(collection(db, "broadcasts"), orderBy("createdAt", "desc")), (snap) => setBroadcasts(snap.docs.map(d => ({ id: d.id, ...d.data() } as Broadcast))));
+    onSnapshot(collection(db, "users"), (snap) => setUsers(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile))), (e) => swallowError(e, "Admin User Registry"));
+    onSnapshot(collection(db, "schools"), (snap) => setSchools(snap.docs.map(d => ({ id: d.id, ...d.data() } as PartnerSchool))), (e) => swallowError(e, "Admin School Registry"));
+    onSnapshot(query(collection(db, "broadcasts"), orderBy("createdAt", "desc")), (snap) => setBroadcasts(snap.docs.map(d => ({ id: d.id, ...d.data() } as Broadcast))), (e) => swallowError(e, "Admin Broadcast Stream"));
+    onSnapshot(query(collection(db, "system_logs"), orderBy("createdAt", "desc"), limit(50)), (snap) => setLogs(snap.docs.map(d => ({ id: d.id, ...d.data() } as SystemLog))), (e) => swallowError(e, "Admin Audit Log"));
   }, []);
 
   const handleSaveUser = async () => {
@@ -680,36 +679,45 @@ function AdminCenterView() {
     try {
       if (selectedUser) {
         await updateDoc(doc(db, "users", selectedUser.id), userForm);
+        logSystemAction("Personnel Modified", `Modified personnel profile for ${userForm.name}`, profile?.name || "System");
         toast({ title: "Personnel Profile Updated" });
       } else {
         const uid = Math.random().toString(36).substr(2, 9);
         await setDoc(doc(db, "users", uid), { ...userForm, uid, createdAt: Timestamp.now(), isActive: true });
+        logSystemAction("Personnel Created", `Manually onboarded personnel: ${userForm.name}`, profile?.name || "System");
         toast({ title: "New Personnel Onboarded" });
       }
       setIsUserDialogOpen(false);
-    } catch (e: any) { toast({ variant: 'destructive', title: "Error", description: e.message }); }
+    } catch (e: any) { swallowError(e, "Personnel Save Protocol"); }
   };
 
   const handleSaveSchool = async () => {
     if (!schoolForm.name) return;
-    if (selectedSchool) {
-      await updateDoc(doc(db, "schools", selectedSchool.id), schoolForm);
-    } else {
-      await addDoc(collection(db, "schools"), schoolForm);
-    }
-    setIsSchoolDialogOpen(false);
-    toast({ title: "Institutional Registry Updated" });
+    try {
+      if (selectedSchool) {
+        await updateDoc(doc(db, "schools", selectedSchool.id), schoolForm);
+        logSystemAction("School Modified", `Modified school: ${schoolForm.name}`, profile?.name || "System");
+      } else {
+        await addDoc(collection(db, "schools"), schoolForm);
+        logSystemAction("School Added", `Added school: ${schoolForm.name}`, profile?.name || "System");
+      }
+      setIsSchoolDialogOpen(false);
+      toast({ title: "Institutional Registry Updated" });
+    } catch(e) { swallowError(e, "School Save Protocol"); }
   };
 
   const handleBroadcast = async () => {
     if (!newBroadcast.title || !newBroadcast.content) return;
-    await addDoc(collection(db, "broadcasts"), {
-       ...newBroadcast,
-       senderName: profile?.name || 'Admin',
-       createdAt: Timestamp.now()
-    });
-    setIsBroadcastOpen(false);
-    toast({ title: "Authorized Broadcast Transmitted" });
+    try {
+      await addDoc(collection(db, "broadcasts"), {
+         ...newBroadcast,
+         senderName: profile?.name || 'Admin',
+         createdAt: Timestamp.now()
+      });
+      logSystemAction("Broadcast Transmitted", `Agency broadcast: ${newBroadcast.title}`, profile?.name || "System");
+      setIsBroadcastOpen(false);
+      toast({ title: "Authorized Broadcast Transmitted" });
+    } catch(e) { swallowError(e, "Broadcast Transmission Node"); }
   };
 
   return (
@@ -719,6 +727,7 @@ function AdminCenterView() {
            <TabsTrigger value="personnel" className="rounded-xl px-8 font-black uppercase text-[10px] tracking-widest h-12">Personnel Command</TabsTrigger>
            <TabsTrigger value="schools" className="rounded-xl px-8 font-black uppercase text-[10px] tracking-widest h-12">Institutional Registry</TabsTrigger>
            <TabsTrigger value="broadcasts" className="rounded-xl px-8 font-black uppercase text-[10px] tracking-widest h-12">Agency Transmissions</TabsTrigger>
+           <TabsTrigger value="faults" className="rounded-xl px-8 font-black uppercase text-[10px] tracking-widest h-12">Fault Logs</TabsTrigger>
         </TabsList>
 
         <TabsContent value="personnel" className="space-y-6">
@@ -751,7 +760,7 @@ function AdminCenterView() {
                          <TableCell className="px-8 py-4 text-xs font-mono">{u.password}</TableCell>
                          <TableCell className="px-8 py-4 text-right space-x-2">
                             <Button variant="ghost" size="icon" onClick={() => { setSelectedUser(u); setUserForm(u); setIsUserDialogOpen(true); }}><Edit className="w-4 h-4 text-primary" /></Button>
-                            <Button variant="ghost" size="icon" disabled={u.uid === profile?.uid} onClick={async () => { if(confirm("Terminate user?")) { await deleteDoc(doc(db, "users", u.id)); toast({ title: "User Purged" }); } }}><Trash2 className="w-4 h-4 text-red-500" /></Button>
+                            <Button variant="ghost" size="icon" disabled={u.uid === profile?.uid} onClick={async () => { if(confirm("Terminate user?")) { try { await deleteDoc(doc(db, "users", u.id)); logSystemAction("Personnel Purged", `Permanently terminated user: ${u.name}`, profile?.name || "System", "critical"); toast({ title: "User Purged" }); } catch(e) { swallowError(e, "Personnel Purge Node"); } } }}><Trash2 className="w-4 h-4 text-red-500" /></Button>
                          </TableCell>
                       </TableRow>
                     ))}
@@ -818,6 +827,44 @@ function AdminCenterView() {
                          <TableCell className="px-8 py-4 text-right">
                             <Button variant="ghost" size="icon" onClick={() => deleteDoc(doc(db, "broadcasts", b.id))}><Trash2 className="w-4 h-4 text-red-500" /></Button>
                          </TableCell>
+                      </TableRow>
+                    ))}
+                 </TableBody>
+              </Table>
+           </Card>
+        </TabsContent>
+
+        <TabsContent value="faults" className="space-y-6">
+           <div className="flex justify-between items-center mb-6">
+              <h3 className="text-xl font-black uppercase">Terminal Audit Trail</h3>
+              <div className="flex items-center gap-2">
+                 <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
+                 <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Stable Status</span>
+              </div>
+           </div>
+           <Card className="rounded-[2rem] border-none shadow-xl bg-white dark:bg-slate-900 overflow-hidden">
+              <Table>
+                 <TableHeader className="bg-slate-50">
+                    <TableRow>
+                       <TableHead className="px-8 text-[10px] font-black uppercase">Severity</TableHead>
+                       <TableHead className="px-8 text-[10px] font-black uppercase">Action Node</TableHead>
+                       <TableHead className="px-8 text-[10px] font-black uppercase">Authorized By</TableHead>
+                       <TableHead className="px-8 text-[10px] font-black uppercase">Timestamp</TableHead>
+                    </TableRow>
+                 </TableHeader>
+                 <TableBody>
+                    {logs.map(log => (
+                      <TableRow key={log.id} className="group">
+                         <TableCell className="px-8 py-4">
+                            <Badge className={cn("text-[8px] font-black uppercase", log.type === 'error' ? 'bg-red-500' : log.type === 'critical' ? 'bg-amber-500' : 'bg-primary')}>
+                               {log.type}
+                            </Badge>
+                         </TableCell>
+                         <TableCell className="px-8 py-4">
+                            <div><p className="text-xs font-black">{log.action}</p><p className="text-[9px] text-slate-400 line-clamp-1">{log.details}</p></div>
+                         </TableCell>
+                         <TableCell className="px-8 py-4 text-xs font-bold uppercase">{log.performedByName}</TableCell>
+                         <TableCell className="px-8 py-4 text-[10px] text-slate-400">{format(log.createdAt.toDate(), 'MMM d, p')}</TableCell>
                       </TableRow>
                     ))}
                  </TableBody>
@@ -947,14 +994,24 @@ function IntelligenceHubView() {
     const file = e.target.files?.[0];
     if (!file) return;
     setAnalyzing(true);
-    const reader = new FileReader();
-    reader.onload = async (event) => {
-      const dataUri = event.target?.result as string;
-      const analysis = await analyzeBankStatement({ documentDataUri: dataUri });
-      setResult(analysis);
+    try {
+      const reader = new FileReader();
+      reader.onload = async (event) => {
+        try {
+          const dataUri = event.target?.result as string;
+          const analysis = await analyzeBankStatement({ documentDataUri: dataUri });
+          setResult(analysis);
+          setAnalyzing(false);
+        } catch(err) {
+          swallowError(err, "Intelligence Hub Scan");
+          setAnalyzing(false);
+        }
+      };
+      reader.readAsDataURL(file);
+    } catch(err) {
+      swallowError(err, "File Reader Initialization");
       setAnalyzing(false);
-    };
-    reader.readAsDataURL(file);
+    }
   };
 
   return (
@@ -1014,11 +1071,14 @@ function TaskCenterView() {
   const { profile, isAdmin } = useAuth();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [isAddOpen, setIsAddOpen] = useState(false);
-  const [newTask, setNewTask] = useState<Partial<Task>>({ title: '', description: '', priority: 'medium', category: 'follow-up' });
 
   useEffect(() => {
-    const q = isAdmin ? collection(db, "tasks") : query(collection(db, "tasks"), where("assignedTo", "==", profile?.uid || ''));
-    return onSnapshot(q, (snap) => setTasks(snap.docs.map(d => ({ id: d.id, ...d.data() } as Task))));
+    try {
+      const q = isAdmin ? collection(db, "tasks") : query(collection(db, "tasks"), where("assignedTo", "==", profile?.uid || ''));
+      return onSnapshot(q, (snap) => setTasks(snap.docs.map(d => ({ id: d.id, ...d.data() } as Task))), (e) => swallowError(e, "Task Center Stream"));
+    } catch(e) {
+      swallowError(e, "Task Center Init");
+    }
   }, [isAdmin, profile]);
 
   return (
@@ -1041,7 +1101,7 @@ function TaskCenterView() {
                <p className="text-xs text-slate-500 mb-6">{t.description}</p>
                <div className="flex items-center gap-2 pt-4 border-t">
                   <Clock className="w-3 h-3 text-slate-400" />
-                  <span className="text-[9px] font-black uppercase text-slate-400">{format(t.dueDate.toDate(), 'MMM d, yyyy')}</span>
+                  <span className="text-[9px] font-black uppercase text-slate-400">{t.dueDate ? format(t.dueDate.toDate(), 'MMM d, yyyy') : 'N/A'}</span>
                </div>
             </Card>
           ))}
@@ -1061,23 +1121,25 @@ function MyHubView() {
     const q = query(collection(db, "students"), where("linkedUserId", "==", profile.uid), limit(1));
     const unsub = onSnapshot(q, (snap) => {
       if (!snap.empty) setStudent({ id: snap.docs[0].id, ...snap.docs[0].data() } as Student);
-    });
+    }, (e) => swallowError(e, "Student Portal Dossier Stream"));
     return () => unsub();
   }, [profile]);
 
   useEffect(() => {
     if (!student?.id) return;
     const q = query(collection(db, "chats", student.id, "messages"), orderBy("createdAt", "asc"), limit(50));
-    return onSnapshot(q, (snap) => setMessages(snap.docs.map(d => ({ id: d.id, ...d.data() } as ChatMessage))));
+    return onSnapshot(q, (snap) => setMessages(snap.docs.map(d => ({ id: d.id, ...d.data() } as ChatMessage))), (e) => swallowError(e, "Chat Transmission Stream"));
   }, [student?.id]);
 
   const sendMessage = async () => {
     if (!input.trim() || !student?.id) return;
     const text = input; setInput("");
-    await addDoc(collection(db, "chats", student.id, "messages"), { senderId: profile?.uid, senderName: profile?.name, text, createdAt: Timestamp.now() });
+    try {
+      await addDoc(collection(db, "chats", student.id, "messages"), { senderId: profile?.uid, senderName: profile?.name, text, createdAt: Timestamp.now() });
+    } catch(e) { swallowError(e, "Message Send Protocol"); }
   };
 
-  if (!student) return <div className="h-96 flex flex-col items-center justify-center gap-4 italic text-slate-400"><Layers className="w-12 h-12 opacity-20" /><p>Authorized Identity Nodes Synchronizing...</p></div>;
+  if (!student) return <div className="h-96 flex flex-col items-center justify-center gap-4 italic text-slate-400"><Activity className="w-12 h-12 opacity-20" /><p>Authorized Identity Nodes Synchronizing...</p></div>;
 
   return (
     <div className="grid lg:grid-cols-3 gap-8 animate-in slide-in-from-bottom-4 duration-700">
@@ -1159,8 +1221,8 @@ function CounselorsHubView() {
   const [students, setStudents] = useState<Student[]>([]);
 
   useEffect(() => {
-    onSnapshot(query(collection(db, "users"), where("role", "==", "counselor")), (snap) => setCounselors(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile))));
-    onSnapshot(collection(db, "students"), (snap) => setStudents(snap.docs.map(d => ({ id: d.id, ...d.data() } as Student)).filter(s => !s.isArchived)));
+    onSnapshot(query(collection(db, "users"), where("role", "==", "counselor")), (snap) => setCounselors(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile))), (e) => swallowError(e, "Counselors Overseer Stream"));
+    onSnapshot(collection(db, "students"), (snap) => setStudents(snap.docs.map(d => ({ id: d.id, ...d.data() } as Student)).filter(s => !s.isArchived)), (e) => swallowError(e, "Students Overseer Stream"));
   }, []);
 
   return (

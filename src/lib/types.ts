@@ -132,7 +132,8 @@ export interface SystemLog {
   performedByName: string;
   details: string;
   createdAt: Timestamp;
-  type: 'info' | 'warning' | 'critical';
+  type: 'info' | 'warning' | 'critical' | 'error';
+  terminalId?: string;
 }
 
 export interface Broadcast {
