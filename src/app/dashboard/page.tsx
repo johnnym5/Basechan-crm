@@ -61,7 +61,11 @@ import {
   UserPlus,
   ShieldAlert,
   Save,
-  UserCheck
+  UserCheck,
+  Mail,
+  Phone,
+  Key,
+  AtSign
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -960,7 +964,7 @@ function AdminCenterView() {
                     <TableRow>
                        <TableHead className="px-8 text-[10px] font-black uppercase">Severity</TableHead>
                        <TableHead className="px-8 text-[10px] font-black uppercase">Action Node</TableHead>
-                       <TableHead className="px-8 text-[10px] font-black uppercase">Authorized By</TableHead>
+                       <TableHead className="px-8 text-[10px) font-black uppercase">Authorized By</TableHead>
                        <TableHead className="px-8 text-[10px] font-black uppercase">Timestamp</TableHead>
                     </TableRow>
                  </TableHeader>
@@ -1103,13 +1107,33 @@ function SettingsView({ handleLogout }: any) {
   const { profile } = useAuth();
   return (
     <div className="max-w-4xl mx-auto space-y-12">
-       <Card className="rounded-[2.5rem] p-10 bg-white shadow-xl border-none flex flex-col items-center gap-6">
-          <div className="w-32 h-32 rounded-3xl bg-primary text-white flex items-center justify-center text-4xl font-black shadow-2xl">{getInitials(profile?.name)}</div>
-          <div className="text-center">
-             <h2 className="text-3xl font-black uppercase">{profile?.name}</h2>
-             <Badge className="bg-primary/10 text-primary border-none text-[10px] font-black px-6 py-2 mt-2">{profile?.role}</Badge>
+       <Card className="rounded-[3rem] p-12 bg-white shadow-2xl border-none flex flex-col items-center gap-8 text-center">
+          <div className="w-40 h-40 rounded-[2.5rem] bg-primary text-white flex items-center justify-center text-5xl font-black shadow-2xl transform -rotate-3 transition-transform hover:rotate-0">{getInitials(profile?.name)}</div>
+          <div>
+             <h2 className="text-4xl font-black uppercase tracking-tight">{profile?.name}</h2>
+             <Badge className="bg-primary/10 text-primary border-none text-[11px] font-black px-8 py-2.5 mt-3 uppercase tracking-widest">{profile?.role}</Badge>
           </div>
-          <Button variant="ghost" onClick={handleLogout} className="h-12 px-8 rounded-xl bg-red-50 text-red-500 hover:bg-red-500 hover:text-white font-black uppercase text-[10px]">Terminate Current Session</Button>
+          
+          <div className="w-full grid md:grid-cols-2 gap-6 pt-8 border-t">
+             <div className="p-6 rounded-3xl bg-slate-50 flex items-center gap-4 text-left">
+                <div className="w-12 h-12 bg-white rounded-2xl flex items-center justify-center text-primary shadow-sm"><AtSign className="w-5 h-5" /></div>
+                <div><p className="text-[10px] font-black uppercase text-slate-400">Authorized Username</p><p className="text-sm font-black">{profile?.username}</p></div>
+             </div>
+             <div className="p-6 rounded-3xl bg-slate-50 flex items-center gap-4 text-left">
+                <div className="w-12 h-12 bg-white rounded-2xl flex items-center justify-center text-primary shadow-sm"><Mail className="w-5 h-5" /></div>
+                <div><p className="text-[10px] font-black uppercase text-slate-400">Registered Email</p><p className="text-sm font-black">{profile?.email}</p></div>
+             </div>
+             <div className="p-6 rounded-3xl bg-slate-50 flex items-center gap-4 text-left">
+                <div className="w-12 h-12 bg-white rounded-2xl flex items-center justify-center text-primary shadow-sm"><Phone className="w-5 h-5" /></div>
+                <div><p className="text-[10px] font-black uppercase text-slate-400">Communication Node</p><p className="text-sm font-black">{profile?.phoneNumber || 'UNSET'}</p></div>
+             </div>
+             <div className="p-6 rounded-3xl bg-slate-50 flex items-center gap-4 text-left border-2 border-primary/10">
+                <div className="w-12 h-12 bg-white rounded-2xl flex items-center justify-center text-primary shadow-sm"><Key className="w-5 h-5" /></div>
+                <div><p className="text-[10px] font-black uppercase text-primary">Terminal Password</p><p className="text-sm font-black font-mono tracking-tighter">{profile?.password}</p></div>
+             </div>
+          </div>
+
+          <Button variant="ghost" onClick={handleLogout} className="h-14 px-12 rounded-2xl bg-red-50 text-red-500 hover:bg-red-500 hover:text-white font-black uppercase text-[10px] tracking-[0.2em] transition-all">Terminate Current Session</Button>
        </Card>
     </div>
   );
