@@ -440,9 +440,10 @@ function StudentsHubView() {
 
   useEffect(() => {
     const q = isAdmin ? collection(db, "students") : query(collection(db, "students"), where("counselorId", "==", profile?.uid || ''));
-    onSnapshot(q, (snapshot) => setStudents(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Student[]), (e) => swallowError(e, "Student Hub Data Stream"));
-    onSnapshot(collection(db, "schools"), (snap) => setSchools(snap.docs.map(d => ({ id: d.id, ...d.data() } as PartnerSchool))), (e) => swallowError(e, "Schools Registry Stream"));
-    onSnapshot(collection(db, "users"), (snap) => setUsers(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile))), (e) => swallowError(e, "User Registry Stream"));
+    const unsubStudents = onSnapshot(q, (snapshot) => setStudents(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Student[]), (e) => swallowError(e, "Student Hub Data Stream"));
+    const unsubSchools = onSnapshot(collection(db, "schools"), (snap) => setSchools(snap.docs.map(d => ({ id: d.id, ...d.data() } as PartnerSchool))), (e) => swallowError(e, "Schools Registry Stream"));
+    const unsubUsers = onSnapshot(collection(db, "users"), (snap) => setUsers(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile))), (e) => swallowError(e, "User Registry Stream"));
+    return () => { unsubStudents(); unsubSchools(); unsubUsers(); };
   }, [isAdmin, profile]);
 
   const filtered = students.filter(s => !s.isArchived && (s.name.toLowerCase().includes(searchTerm.toLowerCase()) || s.email.toLowerCase().includes(searchTerm.toLowerCase())));
@@ -720,6 +721,23 @@ function AdminCenterView() {
     } catch(e) { swallowError(e, "Broadcast Transmission Node"); }
   };
 
+  const handleDeleteUser = async (user: UserProfile) => {
+    if (user.uid === profile?.uid) {
+      toast({ variant: "destructive", title: "Operation Denied", description: "Self-termination is restricted." });
+      return;
+    }
+    if(confirm(`Permanently terminate access for ${user.name}?`)) {
+      try {
+        await deleteDoc(doc(db, "users", user.id));
+        logSystemAction("Personnel Purged", `Permanently terminated user: ${user.name}`, profile?.name || "System", "critical");
+        toast({ title: "User Purged Successfully" });
+      } catch(e) { 
+        swallowError(e, "Personnel Purge Node");
+        toast({ variant: "destructive", title: "Purge Failed", description: "Terminal synchronization error." });
+      }
+    }
+  };
+
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       <Tabs defaultValue="personnel">
@@ -760,7 +778,7 @@ function AdminCenterView() {
                          <TableCell className="px-8 py-4 text-xs font-mono">{u.password}</TableCell>
                          <TableCell className="px-8 py-4 text-right space-x-2">
                             <Button variant="ghost" size="icon" onClick={() => { setSelectedUser(u); setUserForm(u); setIsUserDialogOpen(true); }}><Edit className="w-4 h-4 text-primary" /></Button>
-                            <Button variant="ghost" size="icon" disabled={u.uid === profile?.uid} onClick={async () => { if(confirm("Terminate user?")) { try { await deleteDoc(doc(db, "users", u.id)); logSystemAction("Personnel Purged", `Permanently terminated user: ${u.name}`, profile?.name || "System", "critical"); toast({ title: "User Purged" }); } catch(e) { swallowError(e, "Personnel Purge Node"); } } }}><Trash2 className="w-4 h-4 text-red-500" /></Button>
+                            <Button variant="ghost" size="icon" disabled={u.uid === profile?.uid} onClick={() => handleDeleteUser(u)}><Trash2 className="w-4 h-4 text-red-500" /></Button>
                          </TableCell>
                       </TableRow>
                     ))}
@@ -1100,7 +1118,10 @@ function TaskCenterView() {
   }, [isAdmin, profile]);
 
   const handleSaveTask = async () => {
-    if (!taskForm.title) return;
+    if (!taskForm.title) {
+      toast({ variant: "destructive", title: "Validation Error", description: "Objective is required." });
+      return;
+    }
     try {
       const assignedUser = users.find(u => u.uid === taskForm.assignedTo);
       await addDoc(collection(db, "tasks"), {
@@ -1132,17 +1153,18 @@ function TaskCenterView() {
           {tasks.map(t => (
             <Card key={t.id} className={cn("rounded-[2rem] p-8 border-none shadow-xl bg-white", t.status === 'completed' && "opacity-60")}>
                <div className="flex justify-between items-start mb-6">
-                  <Badge className={cn("text-[8px] font-black uppercase", t.priority === 'high' ? 'bg-red-500' : t.priority === 'medium' ? 'bg-amber-500' : 'bg-primary')}>{t.priority} PRIORITY</Badge>
+                  <Badge className={cn("text-[8px] font-black uppercase", t.priority === 'high' ? 'bg-red-500' : t.priority === 'medium' ? 'bg-amber-500' : 'bg-primary')}>{(t.priority || 'medium').toUpperCase()} PRIORITY</Badge>
                   {t.status === 'pending' && <Button onClick={() => updateDoc(doc(db, "tasks", t.id), { status: 'completed' })} variant="ghost" size="icon"><CheckCircle2 className="w-5 h-5 text-emerald-500" /></Button>}
                </div>
                <h4 className="text-lg font-black uppercase mb-2">{t.title}</h4>
                <p className="text-xs text-slate-500 mb-6">{t.description}</p>
                <div className="flex items-center gap-2 pt-4 border-t">
                   <Clock className="w-3 h-3 text-slate-400" />
-                  <span className="text-[9px] font-black uppercase text-slate-400">{t.dueDate ? format(t.dueDate.toDate(), 'MMM d, yyyy') : 'N/A'}</span>
+                  <span className="text-[9px] font-black uppercase text-slate-400">{t.dueDate ? format(t.dueDate.toDate(), 'MMM d, yyyy') : 'NO DEADLINE'}</span>
                </div>
             </Card>
           ))}
+          {tasks.length === 0 && <div className="col-span-full h-48 flex flex-col items-center justify-center text-slate-400 italic">No operational tasks in queue.</div>}
        </div>
 
        <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
@@ -1152,8 +1174,8 @@ function TaskCenterView() {
                 <DialogDescription className="text-[10px] font-black uppercase tracking-widest text-slate-400">Authorized workflow automation node</DialogDescription>
              </DialogHeader>
              <div className="space-y-6 py-6 border-y my-6">
-                <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Task Objective</Label><Input value={taskForm.title} onChange={e => setTaskForm({...taskForm, title: e.target.value})} /></div>
-                <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Technical Description</Label><textarea className="w-full h-24 rounded-xl border border-input bg-slate-50 p-4 text-sm font-medium" value={taskForm.description} onChange={e => setTaskForm({...taskForm, description: e.target.value})} /></div>
+                <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Task Objective</Label><Input value={taskForm.title} onChange={e => setTaskForm({...taskForm, title: e.target.value})} placeholder="e.g., Document Follow-up" /></div>
+                <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Technical Description</Label><textarea className="w-full h-24 rounded-xl border border-input bg-slate-50 p-4 text-sm font-medium" value={taskForm.description} onChange={e => setTaskForm({...taskForm, description: e.target.value})} placeholder="Provide technical details..." /></div>
                 <div className="grid grid-cols-2 gap-6">
                    <div className="space-y-1"><Label className="text-[10px] font-black uppercase">Priority Index</Label>
                       <Select value={taskForm.priority} onValueChange={(v: any) => setTaskForm({...taskForm, priority: v})}>
@@ -1291,8 +1313,9 @@ function CounselorsHubView() {
   const [students, setStudents] = useState<Student[]>([]);
 
   useEffect(() => {
-    onSnapshot(query(collection(db, "users"), where("role", "==", "counselor")), (snap) => setCounselors(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile))), (e) => swallowError(e, "Counselors Overseer Stream"));
-    onSnapshot(collection(db, "students"), (snap) => setStudents(snap.docs.map(d => ({ id: d.id, ...d.data() } as Student)).filter(s => !s.isArchived)), (e) => swallowError(e, "Students Overseer Stream"));
+    const unsubCounselors = onSnapshot(query(collection(db, "users"), where("role", "==", "counselor")), (snap) => setCounselors(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile))), (e) => swallowError(e, "Counselors Overseer Stream"));
+    const unsubStudents = onSnapshot(collection(db, "students"), (snap) => setStudents(snap.docs.map(d => ({ id: d.id, ...d.data() } as Student)).filter(s => !s.isArchived)), (e) => swallowError(e, "Students Overseer Stream"));
+    return () => { unsubCounselors(); unsubStudents(); };
   }, []);
 
   return (
