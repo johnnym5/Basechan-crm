@@ -1178,7 +1178,7 @@ function InsightCard({ title, icon, data }: any) {
     <Card className="rounded-[2.5rem] border-none shadow-xl bg-card p-8">
        <div className="flex items-center gap-4 mb-8 pb-4 border-b border-border/50">
           <div className="p-3 bg-muted rounded-xl">{icon}</div>
-          <h3 className="text-[10px] font-black uppercase tracking-[0.2em]">{title}</h3>
+          <h3 className="text-[10px] font-black uppercase tracking-widest text-foreground">{title}</h3>
        </div>
        <div className="space-y-4">
           {data.map((item: any, i: number) => (
@@ -1466,9 +1466,10 @@ function AdminCenterView() {
 
       <Dialog open={isDeleteConfirmOpen} onOpenChange={setIsDeleteConfirmOpen}>
          <DialogContent className="rounded-[2.5rem] p-12 max-w-md text-center bg-card border-none shadow-2xl">
-            <DialogHeader className="hidden"><DialogTitle>Confirm Personnel Termination</DialogTitle></DialogHeader>
+            <DialogHeader className="mb-4 text-center">
+               <DialogTitle className="text-2xl font-black uppercase tracking-tight text-foreground">Terminal Termination</DialogTitle>
+            </DialogHeader>
             <div className="mx-auto w-20 h-20 bg-destructive/10 text-destructive rounded-[2rem] flex items-center justify-center mb-8 shadow-inner"><ShieldX className="w-10 h-10" /></div>
-            <h3 className="text-2xl font-black uppercase tracking-tight mb-4 text-foreground">Terminal Termination</h3>
             <p className="text-xs text-muted-foreground font-bold leading-relaxed mb-10 uppercase tracking-widest">Are you certain you wish to purge the identity node for <span className="text-destructive underline decoration-2 underline-offset-4">{selectedUser?.name}</span>? This action is irreversible.</p>
             <div className="flex gap-4">
                <Button variant="ghost" className="flex-1 h-14 rounded-2xl font-black uppercase text-[10px] tracking-widest hover:bg-muted" onClick={() => setIsDeleteConfirmOpen(false)}>Abort Command</Button>
