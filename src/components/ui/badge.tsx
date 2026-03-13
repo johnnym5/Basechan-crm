@@ -1,5 +1,4 @@
 import * as React from "react"
-import { shadowVariants } from "@/components/ui/button"
 import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
