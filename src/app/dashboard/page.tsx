@@ -14,7 +14,8 @@ import {
   limit,
   getDoc,
   setDoc,
-  deleteDoc
+  deleteDoc,
+  deleteField
 } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { 
@@ -74,7 +75,11 @@ import {
   Monitor,
   Check,
   Calendar as CalendarIcon,
-  Shield
+  Shield,
+  Briefcase,
+  ExternalLink,
+  MessageCircle,
+  FileDown
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -144,10 +149,9 @@ import { useAuth } from "@/context/AuthContext";
 import { useTab } from "@/context/TabContext";
 import { cn, getInitials } from "@/lib/utils";
 import { signOut } from "firebase/auth";
-import { format, subDays } from "date-fns";
+import { format } from "date-fns";
 import { NavContent } from "@/components/dashboard/SidebarNav";
 import { logSystemAction, swallowError } from "@/lib/logger";
-import * as XLSX from 'xlsx';
 
 export default function DashboardPage() {
   const { activeTab, setActiveTab } = useTab();
@@ -417,6 +421,497 @@ function OverviewView() {
   );
 }
 
+function StudentsHubView() {
+  const { isAdmin, profile } = useAuth();
+  const [students, setStudents] = useState<Student[]>([]);
+  const [isAddOpen, setIsAddOpen] = useState(false);
+  const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
+  const [counselors, setCounselors] = useState<UserProfile[]>([]);
+  const [searchTerm, setSearchTerm] = useState("");
+  const { toast } = useToast();
+
+  useEffect(() => {
+    const q = isAdmin ? collection(db, "students") : query(collection(db, "students"), where("counselorId", "==", profile?.uid || ''));
+    const unsubS = onSnapshot(q, (snap) => setStudents(snap.docs.map(d => ({ id: d.id, ...d.data() } as Student)).filter(s => !s.isArchived)));
+    const unsubC = onSnapshot(query(collection(db, "users"), where("role", "==", "counselor")), (snap) => setCounselors(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile))));
+    return () => { unsubS(); unsubC(); };
+  }, [isAdmin, profile]);
+
+  const filteredStudents = students.filter(s => s.name.toLowerCase().includes(searchTerm.toLowerCase()));
+
+  const handleAddStudent = async (e: any) => {
+    e.preventDefault();
+    const formData = new FormData(e.target);
+    const data = {
+      name: formData.get("name") as string,
+      email: formData.get("email") as string,
+      country: formData.get("country") as string,
+      status: "Created",
+      counselorId: profile?.uid || "",
+      counselorName: profile?.name || "",
+      branch: profile?.branch || "Main",
+      createdAt: Timestamp.now(),
+      lastContacted: Timestamp.now(),
+      isArchived: false
+    };
+
+    try {
+      await addDoc(collection(db, "students"), data);
+      setIsAddOpen(false);
+      toast({ title: "Lead Dossier Initialized" });
+    } catch (e) { swallowError(e, "Student Creation"); }
+  };
+
+  return (
+    <div className="space-y-8 animate-in fade-in duration-500">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+          <h2 className="text-3xl font-black uppercase tracking-tight">Recruitment CRM</h2>
+          <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest mt-1">Authorized Agency Lead Registry</p>
+        </div>
+        <div className="flex gap-4 w-full md:w-auto">
+          <div className="relative flex-1 md:w-64">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input 
+              placeholder="Filter Dossiers..." 
+              className="pl-11 h-12 rounded-2xl bg-muted/30 border-none font-bold text-xs uppercase"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+          <Button onClick={() => setIsAddOpen(true)} className="h-12 px-6 rounded-2xl bg-primary text-primary-foreground font-black uppercase text-[10px] shadow-xl shadow-primary/20 hover:shadow-2xl transition-all">
+            <Plus className="w-4 h-4 mr-2" /> New Lead
+          </Button>
+        </div>
+      </div>
+
+      <Card className="rounded-[2.5rem] border-none shadow-2xl bg-card overflow-hidden">
+        <Table>
+          <TableHeader className="bg-muted/50">
+            <TableRow className="border-none">
+              <TableHead className="px-8 py-6 text-[10px] font-black uppercase tracking-widest">Identity</TableHead>
+              <TableHead className="px-8 py-6 text-[10px] font-black uppercase tracking-widest">Target Country</TableHead>
+              <TableHead className="px-8 py-6 text-[10px] font-black uppercase tracking-widest">Recruitment Stage</TableHead>
+              <TableHead className="px-8 py-6 text-[10px] font-black uppercase tracking-widest">Assigned Advisor</TableHead>
+              <TableHead className="px-8 py-6 text-right"></TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {filteredStudents.map(student => (
+              <TableRow key={student.id} className="hover:bg-muted/30 border-border/50 transition-colors group">
+                <TableCell className="px-8 py-6">
+                  <div className="flex items-center gap-4">
+                    <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-black text-xs shadow-sm group-hover:bg-primary group-hover:text-primary-foreground transition-all">
+                      {getInitials(student.name)}
+                    </div>
+                    <div>
+                      <p className="text-sm font-black text-foreground uppercase tracking-tight">{student.name}</p>
+                      <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">{student.email}</p>
+                    </div>
+                  </div>
+                </TableCell>
+                <TableCell className="px-8 py-6">
+                  <div className="flex items-center gap-2">
+                    <Globe className="w-3.5 h-3.5 text-primary" />
+                    <span className="text-[10px] font-black uppercase tracking-widest">{student.country}</span>
+                  </div>
+                </TableCell>
+                <TableCell className="px-8 py-6">
+                  <Badge className="bg-primary/5 text-primary border-none text-[9px] font-black px-3 py-1 uppercase tracking-widest rounded-lg">
+                    {student.status}
+                  </Badge>
+                </TableCell>
+                <TableCell className="px-8 py-6">
+                  <div className="flex items-center gap-2">
+                    <div className="w-6 h-6 rounded-lg bg-muted flex items-center justify-center text-[8px] font-black">{getInitials(student.counselorName)}</div>
+                    <span className="text-[10px] font-bold text-muted-foreground uppercase">{student.counselorName || 'Unassigned'}</span>
+                  </div>
+                </TableCell>
+                <TableCell className="px-8 py-6 text-right">
+                  <Button variant="ghost" size="icon" className="hover:bg-primary/10 text-primary rounded-xl" onClick={() => setSelectedStudent(student)}>
+                    <ChevronRight className="w-5 h-5" />
+                  </Button>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+        {filteredStudents.length === 0 && (
+          <div className="py-20 text-center italic text-muted-foreground font-bold uppercase text-[10px] tracking-widest">No matching dossiers found.</div>
+        )}
+      </Card>
+
+      <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
+        <DialogContent className="rounded-[3rem] p-12 max-w-xl shadow-2xl bg-card border-none">
+          <DialogHeader className="mb-8">
+            <DialogTitle className="text-2xl font-black uppercase tracking-tight">Initialize Lead Dossier</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleAddStudent} className="space-y-6 py-4">
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Full Identity Name</Label>
+              <Input name="name" required className="h-14 rounded-2xl bg-muted/30 border-none" />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Authorized Email</Label>
+              <Input name="email" type="email" required className="h-14 rounded-2xl bg-muted/30 border-none" />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Target Country</Label>
+              <Select name="country" required defaultValue="UK">
+                <SelectTrigger className="h-14 rounded-2xl bg-muted/30 border-none"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {['UK', 'USA', 'Canada', 'Australia', 'Germany', 'Ireland'].map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <Button type="submit" className="w-full h-16 bg-primary text-primary-foreground rounded-[1.5rem] font-black uppercase text-[10px] tracking-widest shadow-xl shadow-primary/20 hover:shadow-2xl transition-all">Initialize Dossier</Button>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {selectedStudent && (
+        <StudentDossierView 
+          student={selectedStudent} 
+          onClose={() => setSelectedStudent(null)} 
+          counselors={counselors}
+        />
+      )}
+    </div>
+  );
+}
+
+function StudentDossierView({ student, onClose, counselors }: { student: Student, onClose: () => void, counselors: UserProfile[] }) {
+  const [localStudent, setLocalStudent] = useState(student);
+  const { toast } = useToast();
+
+  const handleUpdate = async (field: string, value: any) => {
+    try {
+      await updateDoc(doc(db, "students", localStudent.id), { [field]: value });
+      setLocalStudent(prev => ({ ...prev, [field]: value }));
+      toast({ title: "Dossier Node Synchronized" });
+    } catch (e) { swallowError(e, "Dossier Update"); }
+  };
+
+  return (
+    <Dialog open={true} onOpenChange={onClose}>
+      <DialogContent className="rounded-[3rem] p-0 max-w-4xl max-h-[90vh] overflow-hidden shadow-2xl bg-card border-none flex flex-col">
+        <header className="p-8 bg-muted/30 border-b border-border flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-6">
+            <div className="w-16 h-16 rounded-[1.5rem] bg-primary text-primary-foreground flex items-center justify-center text-2xl font-black shadow-xl">
+              {getInitials(localStudent.name)}
+            </div>
+            <div>
+              <h2 className="text-2xl font-black uppercase tracking-tight text-foreground">{localStudent.name}</h2>
+              <div className="flex items-center gap-3 mt-1">
+                <Badge className="bg-primary/10 text-primary border-none text-[8px] font-black px-2 py-0.5 rounded uppercase tracking-widest">Dossier ID: #{localStudent.id.slice(0, 8).toUpperCase()}</Badge>
+                <span className="text-[10px] font-bold text-muted-foreground uppercase">{localStudent.branch} Branch</span>
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-4">
+             <Button variant="ghost" size="icon" className="hover:bg-primary/10 text-primary rounded-xl" onClick={() => window.open(`mailto:${localStudent.email}`)}><Mail className="w-5 h-5" /></Button>
+             <Button variant="ghost" size="icon" className="hover:bg-primary/10 text-primary rounded-xl" onClick={() => window.open(`tel:${localStudent.phoneNumber}`)}><Phone className="w-5 h-5" /></Button>
+          </div>
+        </header>
+
+        <div className="flex-1 overflow-y-auto p-10 bg-card">
+          <Tabs defaultValue="identity" className="w-full">
+            <TabsList className="bg-muted h-14 rounded-2xl p-1 mb-10 w-fit border border-border/50">
+              <TabsTrigger value="identity" className="rounded-xl px-8 font-black uppercase text-[9px] tracking-widest h-12 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all">Identity</TabsTrigger>
+              <TabsTrigger value="academic" className="rounded-xl px-8 font-black uppercase text-[9px] tracking-widest h-12 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all">Academic</TabsTrigger>
+              <TabsTrigger value="portal" className="rounded-xl px-8 font-black uppercase text-[9px] tracking-widest h-12 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all">Portal Sync</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="identity" className="space-y-8 animate-in slide-in-from-bottom-2">
+              <div className="grid md:grid-cols-2 gap-8">
+                <div className="space-y-4 p-8 bg-muted/30 rounded-[2rem] border border-border/50">
+                  <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Personnel Assignment</h4>
+                  <div className="space-y-2">
+                    <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Assigned Counselor</Label>
+                    <Select value={localStudent.counselorId} onValueChange={(v) => {
+                      const c = counselors.find(c => c.uid === v);
+                      handleUpdate('counselorId', v);
+                      handleUpdate('counselorName', c?.name || '');
+                    }}>
+                      <SelectTrigger className="h-12 rounded-xl bg-card border-none shadow-sm"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {counselors.map(c => <SelectItem key={c.uid} value={c.uid}>{c.name}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Current Status</Label>
+                    <Select value={localStudent.status} onValueChange={(v) => handleUpdate('status', v)}>
+                      <SelectTrigger className="h-12 rounded-xl bg-card border-none shadow-sm"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {['Created', 'Welcome Message', 'Welcome Call', 'Counselling Done', 'Converted', 'Disqualified'].map(s => <SelectItem key={s} value={s}>{s.toUpperCase()}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                <div className="space-y-4 p-8 bg-muted/30 rounded-[2rem] border border-border/50">
+                  <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Primary Metadata</h4>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Target Year</Label>
+                      <Input value={localStudent.startYear || ''} onChange={(e) => handleUpdate('startYear', e.target.value)} className="h-12 rounded-xl bg-card border-none shadow-sm" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Target Country</Label>
+                      <Input value={localStudent.country || ''} onChange={(e) => handleUpdate('country', e.target.value)} className="h-12 rounded-xl bg-card border-none shadow-sm" />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Source Node</Label>
+                    <Select value={localStudent.source} onValueChange={(v) => handleUpdate('source', v)}>
+                       <SelectTrigger className="h-12 rounded-xl bg-card border-none shadow-sm"><SelectValue /></SelectTrigger>
+                       <SelectContent>
+                          {['Social Media', 'Referral', 'Walk-in', 'Education Fair', 'Website'].map(src => <SelectItem key={src} value={src}>{src.toUpperCase()}</SelectItem>)}
+                       </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="academic" className="py-20 text-center bg-muted/10 rounded-[2rem] border border-dashed border-border">
+               <GraduationCap className="w-16 h-16 text-primary/30 mx-auto mb-6" />
+               <p className="italic text-muted-foreground font-black uppercase text-[10px] tracking-[0.3em]">Academic Transcript Node Loading...</p>
+               <Button className="mt-8 h-12 px-8 rounded-xl bg-primary text-primary-foreground font-black uppercase text-[9px] tracking-widest shadow-lg">Request Documents</Button>
+            </TabsContent>
+
+            <TabsContent value="portal" className="space-y-8 animate-in slide-in-from-bottom-2">
+               <Card className="p-8 rounded-[2rem] border-none bg-muted/30">
+                  <div className="flex items-center gap-4 mb-6">
+                     <div className="p-3 bg-primary/10 rounded-xl"><AtSign className="w-5 h-5 text-primary" /></div>
+                     <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Portal Synchronization Node</h4>
+                  </div>
+                  <p className="text-xs text-muted-foreground font-medium mb-8">Establish a secure link between this CRM dossier and a student portal user account. This allows the student to upload documents and track milestones in real-time.</p>
+                  <div className="flex gap-4">
+                     <Input placeholder="Enter registered portal username..." className="h-14 rounded-2xl bg-card border-none shadow-sm" />
+                     <Button className="h-14 px-8 rounded-2xl bg-primary text-primary-foreground font-black uppercase text-[10px] tracking-widest shadow-xl shadow-primary/20">Sync Identities</Button>
+                  </div>
+               </Card>
+            </TabsContent>
+          </Tabs>
+        </div>
+
+        <DialogFooter className="p-8 border-t border-border shrink-0 bg-muted/10">
+           <Button variant="ghost" onClick={onClose} className="h-14 px-10 rounded-2xl font-black uppercase text-[10px] tracking-widest hover:bg-muted">Close Dossier</Button>
+           <Button className="h-14 px-10 rounded-2xl bg-emerald-500 text-white font-black uppercase text-[10px] tracking-widest shadow-xl shadow-emerald-500/20 hover:bg-emerald-600">Export as XLSX</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function MyHubView() {
+  const { profile } = useAuth();
+  const [studentDossier, setStudentDossier] = useState<Student | null>(null);
+  const [visaInfo, setVisaInfo] = useState<VisaApplication | null>(null);
+
+  useEffect(() => {
+    if (!profile?.email) return;
+    const unsubS = onSnapshot(query(collection(db, "students"), where("email", "==", profile.email)), (snap) => {
+      if (!snap.empty) setStudentDossier({ id: snap.docs[0].id, ...snap.docs[0].data() } as Student);
+    });
+    return () => unsubS();
+  }, [profile]);
+
+  useEffect(() => {
+    if (!studentDossier?.id) return;
+    const unsubV = onSnapshot(query(collection(db, "visa_applications"), where("studentId", "==", studentDossier.id)), (snap) => {
+      if (!snap.empty) setVisaInfo({ id: snap.docs[0].id, ...snap.docs[0].data() } as VisaApplication);
+    });
+    return () => unsubV();
+  }, [studentDossier]);
+
+  if (!studentDossier) {
+    return (
+      <div className="py-40 text-center animate-in fade-in duration-500">
+         <ShieldAlert className="w-20 h-20 text-primary/30 mx-auto mb-8" />
+         <h2 className="text-2xl font-black uppercase tracking-tight text-foreground">Dossier Synchronization Required</h2>
+         <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.3em] mt-2">Awaiting authorized counselor account linkage</p>
+         <div className="mt-12 p-8 max-w-md mx-auto bg-muted/30 rounded-[2.5rem] border border-border/50">
+            <p className="text-xs font-medium text-muted-foreground">Please provide your terminal ID <span className="text-primary font-black">@{profile?.username}</span> to your assigned counselor to initialize your portal synchronization.</p>
+         </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-8 animate-in fade-in duration-500">
+       <div className="flex justify-between items-center">
+          <div>
+             <h2 className="text-3xl font-black uppercase tracking-tight">Authorized Student Hub</h2>
+             <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest mt-1">Personal Recruitment Roadmap Node</p>
+          </div>
+          <Badge className="bg-primary/10 text-primary border-none text-[10px] font-black px-6 py-3 rounded-2xl uppercase tracking-widest shadow-sm">STATUS: {studentDossier.status.toUpperCase()}</Badge>
+       </div>
+
+       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="lg:col-span-2 space-y-8">
+             <Card className="rounded-[2.5rem] p-10 border-none shadow-xl bg-card terminal-glow overflow-hidden relative">
+                <div className="absolute top-0 right-0 p-8 opacity-5"><Plane className="w-48 h-48" /></div>
+                <h4 className="text-[10px] font-black uppercase tracking-[0.4em] text-primary mb-10 flex items-center gap-3"><Activity className="w-5 h-5" /> Application Roadmap</h4>
+                <div className="space-y-0">
+                   {['Initial Dossier', 'University Match', 'Offer Received', 'Visa Protocol', 'Final Clearance'].map((step, idx) => (
+                     <div key={idx} className={cn("relative flex gap-6 pb-12 step-line", idx < 2 && "step-line-active")}>
+                        <div className={cn("z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full shadow-lg", idx < 2 ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>
+                           {idx < 2 ? <Check className="w-4 h-4 font-black" /> : <Clock className="w-4 h-4" />}
+                        </div>
+                        <div className="flex flex-col">
+                           <p className={cn("text-sm font-black uppercase tracking-tight", idx < 2 ? "text-foreground" : "text-muted-foreground")}>{step}</p>
+                           <p className="text-[11px] text-muted-foreground mt-1 font-medium">{idx < 2 ? 'Authorized & Verified' : 'Awaiting counselor synchronization'}</p>
+                        </div>
+                     </div>
+                   ))}
+                </div>
+             </Card>
+
+             <Card className="rounded-[2.5rem] p-10 border-none shadow-xl bg-card">
+                <h4 className="text-[10px] font-black uppercase tracking-[0.4em] text-primary mb-10 flex items-center gap-3"><FileText className="w-5 h-5" /> Document Vault</h4>
+                <div className="grid md:grid-cols-2 gap-4">
+                   {['Academic Transcript', 'Passport Identity', 'English Proficiency', 'Bank Statement'].map(doc => (
+                     <div key={doc} className="p-6 bg-muted/30 rounded-2xl border border-border/50 flex items-center justify-between group hover:bg-muted transition-colors">
+                        <div className="flex items-center gap-4">
+                           <div className="w-10 h-10 bg-card rounded-xl flex items-center justify-center text-muted-foreground group-hover:text-primary transition-colors"><FileDown className="w-5 h-5" /></div>
+                           <span className="text-[10px] font-black uppercase tracking-widest">{doc}</span>
+                        </div>
+                        <Badge className="bg-amber-500/10 text-amber-500 border-none text-[8px] font-black px-2 py-0.5 rounded uppercase">Pending</Badge>
+                     </div>
+                   ))}
+                </div>
+             </Card>
+          </div>
+
+          <div className="space-y-8">
+             <Card className="rounded-[2.5rem] p-10 border-none shadow-xl bg-card text-center">
+                <div className="w-24 h-24 bg-primary rounded-[2rem] flex items-center justify-center text-4xl font-black text-primary-foreground mx-auto mb-6 shadow-2xl">
+                   {getInitials(studentDossier.counselorName)}
+                </div>
+                <h4 className="text-xl font-black uppercase tracking-tight">{studentDossier.counselorName}</h4>
+                <p className="text-[10px] font-bold text-primary uppercase tracking-[0.2em] mb-8">Authorized Advisor</p>
+                <div className="space-y-3">
+                   <Button className="w-full h-14 rounded-2xl bg-secondary text-secondary-foreground font-black uppercase text-[9px] tracking-widest shadow-xl flex gap-3"><MessageCircle className="w-4 h-4" /> Initialize Comm Node</Button>
+                   <Button variant="outline" className="w-full h-14 rounded-2xl font-black uppercase text-[9px] tracking-widest border-border hover:bg-muted">Book Consultation</Button>
+                </div>
+             </Card>
+
+             <Card className="rounded-[2.5rem] p-10 border-none shadow-xl bg-primary text-primary-foreground relative overflow-hidden">
+                <div className="absolute top-0 right-0 p-8 opacity-10"><Receipt className="w-32 h-32" /></div>
+                <h4 className="text-[9px] font-black uppercase tracking-[0.4em] mb-8 opacity-70">Financial Telemetry</h4>
+                <div className="space-y-2">
+                   <p className="text-xs font-black uppercase">Outstanding Fees</p>
+                   <p className="text-4xl font-black tracking-tighter">£0.00</p>
+                </div>
+                <Button className="w-full mt-10 h-14 bg-white text-primary rounded-2xl font-black uppercase text-[9px] tracking-widest hover:bg-white/90">Request Invoice</Button>
+             </Card>
+          </div>
+       </div>
+    </div>
+  );
+}
+
+function CounselorsHubView() {
+  const [counselors, setCounselors] = useState<UserProfile[]>([]);
+  const [students, setStudents] = useState<Student[]>([]);
+  const [tasks, setTasks] = useState<Task[]>([]);
+
+  useEffect(() => {
+    const unsubC = onSnapshot(query(collection(db, "users"), where("role", "==", "counselor")), (snap) => setCounselors(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile))));
+    const unsubS = onSnapshot(collection(db, "students"), (snap) => setStudents(snap.docs.map(d => ({ id: d.id, ...d.data() } as Student))));
+    const unsubT = onSnapshot(collection(db, "tasks"), (snap) => setTasks(snap.docs.map(d => ({ id: d.id, ...d.data() } as Task))));
+    return () => { unsubC(); unsubS(); unsubT(); };
+  }, []);
+
+  const counselorMetrics = useMemo(() => {
+    return counselors.map(c => {
+      const cStudents = students.filter(s => s.counselorId === c.uid);
+      const cTasks = tasks.filter(t => t.assignedTo === c.uid && t.status === 'pending');
+      return {
+        ...c,
+        studentCount: cStudents.length,
+        taskCount: cTasks.length,
+        convertedCount: cStudents.filter(s => s.status === 'Converted').length
+      };
+    });
+  }, [counselors, students, tasks]);
+
+  return (
+    <div className="space-y-8 animate-in fade-in duration-500">
+       <div className="flex justify-between items-center">
+          <div>
+             <h2 className="text-3xl font-black uppercase tracking-tight">Admissions Oversight</h2>
+             <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest mt-1">Counselor Portfolio Performance Matrix</p>
+          </div>
+          <Button className="h-14 px-8 rounded-2xl bg-secondary text-secondary-foreground font-black uppercase text-[10px] tracking-widest shadow-xl flex gap-3"><FileSpreadsheet className="w-5 h-5" /> Export Analytics</Button>
+       </div>
+
+       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <MetricCard title="Total Advisors" value={counselors.length} icon={<Users className="text-primary" />} />
+          <MetricCard title="Global Portfolio" value={students.length} icon={<Briefcase className="text-primary" />} />
+          <MetricCard title="Active Signals" value={tasks.filter(t => t.status === 'pending').length} icon={<Megaphone className="text-primary" />} />
+          <MetricCard title="Yield Velocity" value={`${Math.round((students.filter(s => s.status === 'Converted').length / (students.length || 1)) * 100)}%`} icon={<TrendingUp className="text-primary" />} />
+       </div>
+
+       <Card className="rounded-[3rem] border-none shadow-2xl bg-card overflow-hidden mt-10">
+          <Table>
+             <TableHeader className="bg-muted">
+                <TableRow className="border-none">
+                   <TableHead className="px-10 py-6 text-[10px] font-black uppercase tracking-widest">Authorized Personnel</TableHead>
+                   <TableHead className="px-10 py-6 text-[10px] font-black uppercase tracking-widest text-center">Active Portfolio</TableHead>
+                   <TableHead className="px-10 py-6 text-[10px] font-black uppercase tracking-widest text-center">Pending Tasks</TableHead>
+                   <TableHead className="px-10 py-6 text-[10px] font-black uppercase tracking-widest text-center">Conversion Yield</TableHead>
+                   <TableHead className="px-10 py-6 text-right"></TableHead>
+                </TableRow>
+             </TableHeader>
+             <TableBody>
+                {counselorMetrics.map(c => (
+                  <TableRow key={c.uid} className="hover:bg-muted/50 border-border/50 transition-colors">
+                     <TableCell className="px-10 py-6">
+                        <div className="flex items-center gap-4">
+                           <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-black text-xs">{getInitials(c.name)}</div>
+                           <div><p className="text-sm font-black text-foreground uppercase tracking-tight">{c.name}</p><p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">{c.branch || 'Global Command'}</p></div>
+                        </div>
+                     </TableCell>
+                     <TableCell className="px-10 py-6 text-center">
+                        <Badge className="bg-muted text-foreground border-none font-black text-xs px-4 py-1.5 rounded-xl">{c.studentCount} Leads</Badge>
+                     </TableCell>
+                     <TableCell className="px-10 py-6 text-center">
+                        <Badge className={cn("border-none font-black text-xs px-4 py-1.5 rounded-xl", c.taskCount > 5 ? 'bg-destructive/10 text-destructive' : 'bg-emerald-500/10 text-emerald-500')}>{c.taskCount} Nodes</Badge>
+                     </TableCell>
+                     <TableCell className="px-10 py-6 text-center">
+                        <div className="space-y-2">
+                           <span className="text-[10px] font-black uppercase text-primary">{c.convertedCount} Converted</span>
+                           <div className="h-1.5 w-32 bg-muted rounded-full mx-auto overflow-hidden"><div className="h-full bg-primary rounded-full" style={{ width: `${(c.convertedCount / (c.studentCount || 1)) * 100}%` }}></div></div>
+                        </div>
+                     </TableCell>
+                     <TableCell className="px-10 py-6 text-right">
+                        <Button variant="ghost" size="icon" className="hover:bg-primary/10 text-primary rounded-xl"><ChevronRight className="w-5 h-5" /></Button>
+                     </TableCell>
+                  </TableRow>
+                ))}
+             </TableBody>
+          </Table>
+       </Card>
+    </div>
+  );
+}
+
+function MetricCard({ title, value, icon }: any) {
+  return (
+    <Card className="rounded-[2.5rem] p-8 border-none shadow-xl bg-card transition-all hover:-translate-y-1">
+       <div className="flex justify-between items-start mb-6">
+          <div className="p-3 bg-muted rounded-2xl">{icon}</div>
+       </div>
+       <p className="text-3xl font-black tracking-tighter text-foreground mb-1">{value}</p>
+       <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{title}</p>
+    </Card>
+  );
+}
+
 function VisaHubView() {
   const [visas, setVisas] = useState<VisaApplication[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
@@ -436,7 +931,6 @@ function VisaHubView() {
 
   return (
     <div className="space-y-0 animate-in fade-in duration-500 max-w-2xl mx-auto rounded-[2.5rem] bg-card overflow-hidden shadow-2xl">
-      {/* High-Fidelity Milestone Header */}
       <header className="bg-card border-b border-border sticky top-0 z-10">
         <div className="px-6 flex gap-1 items-end pt-6">
           {['active', 'milestones', 'archive'].map((tab) => (
@@ -458,7 +952,6 @@ function VisaHubView() {
 
       {activeVisaTab === 'milestones' && selectedVisa && (
         <div className="flex-1 bg-card">
-          {/* Student Profile Brief */}
           <div className="p-8 bg-muted/30 border-b border-border">
             <div className="flex items-center gap-6">
               <div className="relative">
@@ -478,7 +971,6 @@ function VisaHubView() {
             </div>
           </div>
 
-          {/* Vertical Milestone Progress */}
           <div className="p-10">
             <div className="flex justify-between items-center mb-10">
               <h3 className="font-black text-foreground text-[10px] uppercase tracking-[0.3em]">Process Timeline</h3>
@@ -486,7 +978,6 @@ function VisaHubView() {
             </div>
 
             <div className="space-y-0">
-              {/* CAS Milestone */}
               <div className={cn("relative flex gap-6 pb-12 step-line", selectedVisa.casStatus === 'Issued' && "step-line-active")}>
                 <div className={cn("z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white shadow-lg", selectedVisa.casStatus === 'Issued' ? "bg-primary" : "bg-muted text-muted-foreground")}>
                   {selectedVisa.casStatus === 'Issued' ? <Check className="w-4 h-4 font-black" /> : <Clock className="w-4 h-4" />}
@@ -503,7 +994,6 @@ function VisaHubView() {
                 </div>
               </div>
 
-              {/* IHS Milestone */}
               <div className={cn("relative flex gap-6 pb-12 step-line", selectedVisa.ihsStatus === 'Paid' && "step-line-active")}>
                 <div className={cn("z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white shadow-lg", selectedVisa.ihsStatus === 'Paid' ? "bg-primary" : "bg-muted text-muted-foreground")}>
                   {selectedVisa.ihsStatus === 'Paid' ? <Check className="w-4 h-4 font-black" /> : <Receipt className="w-4 h-4" />}
@@ -511,15 +1001,9 @@ function VisaHubView() {
                 <div className="flex flex-col">
                   <p className={cn("text-sm font-black uppercase tracking-tight", selectedVisa.ihsStatus === 'Paid' ? "text-foreground" : "text-muted-foreground")}>IHS Transmission Verification</p>
                   <p className="text-[11px] text-muted-foreground mt-1 leading-relaxed font-medium">Immigration Health Surcharge payment confirmed and logged to the central dossier.</p>
-                  {selectedVisa.ihsStatus !== 'Paid' && (
-                    <div className="mt-4 flex gap-2">
-                       <Button variant="outline" size="sm" className="h-8 text-[9px] font-black uppercase px-4 rounded-lg">Verify Transaction</Button>
-                    </div>
-                  )}
                 </div>
               </div>
 
-              {/* Biometrics Milestone */}
               <div className={cn("relative flex gap-6 pb-12 step-line", selectedVisa.visaStatus === 'Decision Received' && "step-line-active")}>
                 <div className={cn("z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full ring-4 ring-primary/10 text-white shadow-lg", selectedVisa.visaStatus === 'Biometrics Set' ? "bg-primary animate-pulse" : "bg-muted text-muted-foreground")}>
                   <ShieldCheck className="w-4 h-4" />
@@ -529,12 +1013,10 @@ function VisaHubView() {
                   <p className="text-[11px] text-muted-foreground mt-1 leading-relaxed font-medium">Authorized appointment scheduled for identity biometric validation.</p>
                   <div className="mt-4 flex gap-2">
                     <Button className="bg-primary text-primary-foreground text-[9px] font-black px-6 py-2 rounded-xl uppercase tracking-widest h-10 shadow-lg shadow-primary/20">Update Node</Button>
-                    <Button variant="ghost" className="text-muted-foreground text-[9px] font-black px-6 py-2 rounded-xl uppercase tracking-widest h-10 hover:bg-muted">View Assets</Button>
                   </div>
                 </div>
               </div>
 
-              {/* Final Decision */}
               <div className="relative flex gap-6 step-line step-line-last">
                 <div className={cn("z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full shadow-lg", selectedVisa.visaStatus === 'Decision Received' ? "bg-emerald-500 text-white" : "bg-muted text-muted-foreground")}>
                   <Plane className="w-4 h-4" />
@@ -907,10 +1389,41 @@ function AdminCenterView() {
   );
 }
 
-// Dummy views for navigation consistency
-function MyHubView() { return <div className="py-20 text-center italic text-muted-foreground uppercase font-black text-[10px] tracking-[0.4em] bg-muted/10 rounded-[3rem]">Authorized Student Hub Synchronizing...</div>; }
-function StudentsHubView() { return <div className="py-20 text-center italic text-muted-foreground uppercase font-black text-[10px] tracking-[0.4em] bg-muted/10 rounded-[3rem]">Recruitment CRM Registry Loading...</div>; }
-function POFView() { return <div className="py-20 text-center italic text-muted-foreground uppercase font-black text-[10px] tracking-[0.4em] bg-muted/10 rounded-[3rem]">Financial POF Telemetry Synchronizing...</div>; }
-function FinanceHubView() { return <div className="py-20 text-center italic text-muted-foreground uppercase font-black text-[10px] tracking-[0.4em] bg-muted/10 rounded-[3rem]">Revenue Invoicing Node Initializing...</div>; }
-function ReportsHubView() { return <div className="py-20 text-center italic text-muted-foreground uppercase font-black text-[10px] tracking-[0.4em] bg-muted/10 rounded-[3rem]">Intelligence Data Aggregating...</div>; }
-function CounselorsHubView() { return <div className="py-20 text-center italic text-muted-foreground uppercase font-black text-[10px] tracking-[0.4em] bg-muted/10 rounded-[3rem]">Counselor Performance Matrix Loading...</div>; }
+function POFView() { 
+  return (
+    <div className="py-20 text-center animate-in fade-in duration-500">
+       <WalletCards className="w-20 h-20 text-primary/30 mx-auto mb-8" />
+       <h2 className="text-2xl font-black uppercase tracking-tight text-foreground">Financial POF Tracker</h2>
+       <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.3em] mt-2">Telemetry Synchronizing with global banking nodes</p>
+       <div className="mt-12 p-8 max-w-md mx-auto bg-muted/30 rounded-[2.5rem] border border-border/50">
+          <p className="text-xs font-medium text-muted-foreground">Manual balance verification and maturity date tracking for embassy compliance.</p>
+       </div>
+    </div>
+  );
+}
+
+function FinanceHubView() { 
+  return (
+    <div className="py-20 text-center animate-in fade-in duration-500">
+       <Receipt className="w-20 h-20 text-primary/30 mx-auto mb-8" />
+       <h2 className="text-2xl font-black uppercase tracking-tight text-foreground">Revenue Invoicing Hub</h2>
+       <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.3em] mt-2">Authorized Transaction Queue Initializing</p>
+       <div className="mt-12 p-8 max-w-md mx-auto bg-muted/30 rounded-[2.5rem] border border-border/50">
+          <p className="text-xs font-medium text-muted-foreground italic">Generating and tracking agency service vouchers for all active dossiers.</p>
+       </div>
+    </div>
+  );
+}
+
+function ReportsHubView() { 
+  return (
+    <div className="py-20 text-center animate-in fade-in duration-500">
+       <BarChart3 className="w-20 h-20 text-primary/30 mx-auto mb-8" />
+       <h2 className="text-2xl font-black uppercase tracking-tight text-foreground">Intelligence Data Aggregator</h2>
+       <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.3em] mt-2">Yield performance analytics and yield velocity matrix</p>
+       <div className="mt-12 p-8 max-w-md mx-auto bg-muted/30 rounded-[2.5rem] border border-border/50">
+          <p className="text-xs font-medium text-muted-foreground">Generating quarterly recruitment velocity reports and branch-level ROI data.</p>
+       </div>
+    </div>
+  );
+}
