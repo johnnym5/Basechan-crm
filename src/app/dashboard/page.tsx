@@ -92,7 +92,8 @@ import {
   PieChart,
   ArrowUpRight,
   Cloud,
-  Link2
+  Link2,
+  Fingerprint
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -211,7 +212,7 @@ const APPLICATION_STATUSES = [
 
 export default function DashboardPage() {
   const { activeTab, setActiveTab } = useTab();
-  const { profile, isAdmin, isStudent, theme, setTheme, viewAs, setViewAs } = useAuth();
+  const { profile, isAdmin, isStudent, theme, setTheme } = useAuth();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const { toast } = useToast();
@@ -287,28 +288,6 @@ export default function DashboardPage() {
         </div>
         
         <div className="flex items-center gap-3">
-          {isAdmin && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="rounded-xl h-10 w-10 text-slate-400 hover:text-[#FFD700] hover:bg-[#FFD700]/10">
-                  <ShieldCheck className="w-5 h-5" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48 rounded-xl shadow-2xl p-2 bg-[#111621] border-white/10 text-white">
-                <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-widest text-slate-500 mb-1 px-3">View Terminal As</DropdownMenuLabel>
-                <DropdownMenuItem onClick={() => setViewAs(null)} className="rounded-lg py-3 cursor-pointer">
-                  <ShieldAlert className="w-4 h-4 mr-3 text-[#FFD700]" /> Admin Mode
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setViewAs('counselor')} className="rounded-lg py-3 cursor-pointer">
-                  <UserCheck className="w-4 h-4 mr-3 text-blue-400" /> Counselor Mode
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setViewAs('student')} className="rounded-lg py-3 cursor-pointer">
-                  <GraduationCap className="w-4 h-4 mr-3 text-emerald-400" /> Student Mode
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="icon" className="rounded-xl h-10 w-10 text-slate-400 hover:text-[#FFD700] hover:bg-[#FFD700]/10">
@@ -2267,7 +2246,7 @@ function AdminCenterView() {
 }
 
 function SettingsView({ handleLogout }: any) {
-  const { profile, theme, setTheme } = useAuth();
+  const { profile, isAdmin, viewAs, setViewAs, theme, setTheme } = useAuth();
   return (
     <div className="max-w-4xl mx-auto space-y-12 animate-in fade-in duration-500 pb-20">
        <Card className="rounded-[3rem] p-12 bg-card shadow-2xl border-none flex flex-col items-center gap-8 text-center terminal-glow relative overflow-hidden">
@@ -2299,6 +2278,36 @@ function SettingsView({ handleLogout }: any) {
                    <div className="text-left"><p className="text-[9px] font-black uppercase text-muted-foreground tracking-[0.2em] mb-1">Alert Mobile Node</p><p className="text-sm font-black">{profile?.phoneNumber || 'Not Synchronized'}</p></div>
                 </div>
              </div>
+
+             {isAdmin && (
+               <div className="space-y-6">
+                 <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground flex items-center gap-2 text-left"><Fingerprint className="w-4 h-4" /> Security & Terminal Emulation</h4>
+                 <div className="p-8 rounded-[3rem] bg-[#111621] border border-white/5 text-left relative overflow-hidden">
+                    <div className="absolute top-0 right-0 p-8 opacity-5"><ShieldCheck className="w-32 h-32 text-[#FFD700]" /></div>
+                    <p className="text-[9px] font-black uppercase text-slate-500 tracking-[0.2em] mb-6">Emulate Authorized Role</p>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                       <Button 
+                         onClick={() => setViewAs(null)} 
+                         className={cn("h-14 rounded-2xl font-black uppercase text-[10px] transition-all", !viewAs ? 'bg-[#FFD700] text-black' : 'bg-white/5 text-white hover:bg-white/10')}
+                       >
+                         <ShieldAlert className="w-4 h-4 mr-3" /> Admin Mode
+                       </Button>
+                       <Button 
+                         onClick={() => setViewAs('counselor')} 
+                         className={cn("h-14 rounded-2xl font-black uppercase text-[10px] transition-all", viewAs === 'counselor' ? 'bg-[#FFD700] text-black' : 'bg-white/5 text-white hover:bg-white/10')}
+                       >
+                         <UserCheck className="w-4 h-4 mr-3" /> Counselor Mode
+                       </Button>
+                       <Button 
+                         onClick={() => setViewAs('student')} 
+                         className={cn("h-14 rounded-2xl font-black uppercase text-[10px] transition-all", viewAs === 'student' ? 'bg-[#FFD700] text-black' : 'bg-white/5 text-white hover:bg-white/10')}
+                       >
+                         <GraduationCap className="w-4 h-4 mr-3" /> Student Mode
+                       </Button>
+                    </div>
+                 </div>
+               </div>
+             )}
 
              <div className="space-y-6">
                 <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground flex items-center gap-2 text-left"><Monitor className="w-4 h-4" /> Display Configuration</h4>
