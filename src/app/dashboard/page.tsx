@@ -90,7 +90,9 @@ import {
   Landmark,
   FileText,
   PieChart,
-  ArrowUpRight
+  ArrowUpRight,
+  Cloud,
+  Link2
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -1102,7 +1104,7 @@ function ChatInterface({ studentId }: { studentId: string }) {
 }
 
 function MyHubView() {
-  const { profile } = useAuth();
+  const { profile, isAdmin, viewAs } = useAuth();
   const [studentDossier, setStudentDossier] = useState<Student | null>(null);
   const [allStudents, setAllStudents] = useState<Student[]>([]);
   const [selectedToLink, setSelectedToLink] = useState<string>("");
@@ -1125,7 +1127,7 @@ function MyHubView() {
       if (!snap.empty) {
         setStudentDossier({ id: snap.docs[0].id, ...snap.docs[0].data() } as Student);
       } else {
-        setStudentDossier(null);
+        if (!isAdmin) setStudentDossier(null);
       }
     }, (err) => swallowError(err, "MyHub Stream"));
 
@@ -1134,7 +1136,7 @@ function MyHubView() {
     }, (err) => swallowError(err, "AllStudents Stream"));
 
     return () => { unsubS(); unsubAll(); };
-  }, [profile]);
+  }, [profile, isAdmin]);
 
   const updateDossier = async (field: string, value: any) => {
     if (!studentDossier) return;
@@ -1149,6 +1151,16 @@ function MyHubView() {
 
   const linkDossier = async () => {
     if (!selectedToLink || !profile?.uid) return;
+    
+    if (isAdmin && viewAs === 'student') {
+      const student = allStudents.find(s => s.id === selectedToLink);
+      if (student) {
+        setStudentDossier(student);
+        toast({ title: "View-As Session Initialized" });
+      }
+      return;
+    }
+
     setIsSaving(true);
     try {
       await updateDoc(doc(db, "students", selectedToLink), { 
@@ -1185,7 +1197,7 @@ function MyHubView() {
               disabled={!selectedToLink || isSaving}
               className="w-full h-14 rounded-2xl bg-[#FFD700] text-black font-black uppercase text-[10px] tracking-widest shadow-xl shadow-[#FFD700]/20 hover:shadow-2xl transition-all"
             >
-              {isSaving ? 'Synchronizing...' : 'Initialize Linkage'}
+              {isSaving ? 'Synchronizing...' : (isAdmin && viewAs === 'student' ? 'Impersonate Dossier' : 'Initialize Linkage')}
             </Button>
          </div>
       </div>
@@ -1830,7 +1842,7 @@ function VisaHubView() {
                      <Button className="h-12 px-6 rounded-xl bg-secondary text-white font-black uppercase text-[10px] tracking-widest">Update CAS Node</Button>
                      <Button className="h-12 px-6 rounded-xl bg-secondary text-white font-black uppercase text-[10px] tracking-widest">Set Biometrics Date</Button>
                      <Button variant="ghost" className="h-12 px-6 rounded-xl text-[#FFD700] font-black uppercase text-[10px] tracking-widest ml-auto">Export PDF Log</Button>
-                  </div>
+               </div>
                </div>
              )}
           </Card>
