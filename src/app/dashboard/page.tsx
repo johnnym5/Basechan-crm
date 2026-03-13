@@ -26,7 +26,8 @@ import {
   AppConfig, 
   VisaApplication, 
   Notification,
-  UserRole
+  UserRole,
+  UniversityApplication
 } from "@/lib/types";
 import { Card } from "@/components/ui/card";
 import { 
@@ -78,7 +79,10 @@ import {
   User,
   LayoutDashboard,
   UserCheck,
-  Link as LinkIcon
+  Link as LinkIcon,
+  History,
+  Info,
+  ExternalLink
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -176,6 +180,17 @@ const REGISTERED_COURSES = [
   "BSc Accounting & Finance",
   "MSc Cybersecurity",
   "LLM International Law"
+];
+
+const APPLICATION_STATUSES = [
+  "Draft",
+  "Submitted",
+  "Under Review",
+  "Conditional Offer",
+  "Unconditional Offer",
+  "Rejected",
+  "Deferred",
+  "Withdrawn"
 ];
 
 export default function DashboardPage() {
@@ -368,6 +383,26 @@ export default function DashboardPage() {
   );
 }
 
+function InsightCard({ title, icon, data }: { title: string, icon: React.ReactNode, data: { label: string, value: any }[] }) {
+  return (
+    <Card className="rounded-[2.5rem] border-none shadow-xl bg-card p-8">
+       <div className="flex items-center gap-4 mb-8 pb-4 border-b border-border/50">
+          <div className="p-3 bg-muted rounded-xl">{icon}</div>
+          <h3 className="text-[10px] font-black uppercase tracking-widest text-foreground">{title}</h3>
+       </div>
+       <div className="space-y-4">
+          {data.map((item, i) => (
+            <div key={i} className="flex justify-between items-center group">
+               <span className="text-[10px] font-bold uppercase text-muted-foreground truncate transition-colors group-hover:text-foreground">{item.label}</span>
+               <Badge className="bg-[#FFD700]/5 text-[#FFD700] border-none font-black text-[10px] px-3 py-1 rounded-lg">{item.value}</Badge>
+            </div>
+          ))}
+          {data.length === 0 && <p className="italic text-[10px] text-muted-foreground text-center py-4">Awaiting telemetry data...</p>}
+       </div>
+    </Card>
+  );
+}
+
 function OverviewView() {
   const { isAdmin, profile } = useAuth();
   const [students, setStudents] = useState<Student[]>([]);
@@ -468,26 +503,6 @@ function OverviewView() {
   );
 }
 
-function InsightCard({ title, icon, data }: { title: string, icon: React.ReactNode, data: { label: string, value: any }[] }) {
-  return (
-    <Card className="rounded-[2.5rem] border-none shadow-xl bg-card p-8">
-       <div className="flex items-center gap-4 mb-8 pb-4 border-b border-border/50">
-          <div className="p-3 bg-muted rounded-xl">{icon}</div>
-          <h3 className="text-[10px] font-black uppercase tracking-widest text-foreground">{title}</h3>
-       </div>
-       <div className="space-y-4">
-          {data.map((item, i) => (
-            <div key={i} className="flex justify-between items-center group">
-               <span className="text-[10px] font-bold uppercase text-muted-foreground truncate transition-colors group-hover:text-foreground">{item.label}</span>
-               <Badge className="bg-[#FFD700]/5 text-[#FFD700] border-none font-black text-[10px] px-3 py-1 rounded-lg">{item.value}</Badge>
-            </div>
-          ))}
-          {data.length === 0 && <p className="italic text-[10px] text-muted-foreground text-center py-4">Awaiting telemetry data...</p>}
-       </div>
-    </Card>
-  );
-}
-
 function StudentsHubView() {
   const { isAdmin, profile } = useAuth();
   const [students, setStudents] = useState<Student[]>([]);
@@ -519,7 +534,8 @@ function StudentsHubView() {
       branch: profile?.branch || "Main",
       createdAt: Timestamp.now(),
       lastContacted: Timestamp.now(),
-      isArchived: false
+      isArchived: false,
+      applications: []
     };
 
     try {
@@ -650,6 +666,12 @@ function StudentsHubView() {
 
 function StudentDossierView({ student, onClose, counselors }: { student: Student, onClose: () => void, counselors: UserProfile[] }) {
   const [localStudent, setLocalStudent] = useState(student);
+  const [isAddingApp, setIsAddingApp] = useState(false);
+  const [newApp, setNewApp] = useState<Partial<UniversityApplication>>({
+    universityName: PARTNER_UNIVERSITIES[0],
+    programmeName: REGISTERED_COURSES[0],
+    status: 'Draft'
+  });
   const { toast } = useToast();
 
   const handleUpdate = async (field: string, value: any) => {
@@ -658,6 +680,25 @@ function StudentDossierView({ student, onClose, counselors }: { student: Student
       setLocalStudent(prev => ({ ...prev, [field]: value }));
       toast({ title: "Dossier Node Synchronized" });
     } catch (e) { swallowError(e, "Dossier Update"); }
+  };
+
+  const handleAddApplication = async () => {
+    const updatedApps = [...(localStudent.applications || []), {
+      ...newApp,
+      id: Math.random().toString(36).substr(2, 9),
+      updatedAt: Timestamp.now()
+    } as UniversityApplication];
+    
+    await handleUpdate('applications', updatedApps);
+    setIsAddingApp(false);
+    toast({ title: "Application Node Deployed" });
+  };
+
+  const updateAppStatus = async (appId: string, status: any) => {
+    const updatedApps = localStudent.applications?.map(app => 
+      app.id === appId ? { ...app, status, updatedAt: Timestamp.now() } : app
+    );
+    await handleUpdate('applications', updatedApps);
   };
 
   return (
@@ -671,122 +712,255 @@ function StudentDossierView({ student, onClose, counselors }: { student: Student
               </div>
               <div className="text-left">
                 <DialogTitle className="text-2xl font-black uppercase tracking-tight text-foreground">{localStudent.name}</DialogTitle>
-                <div className="text-sm text-muted-foreground flex items-center gap-3 mt-1">
+                <DialogDescription className="text-[10px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-3 mt-1">
                   <Badge className="bg-[#FFD700]/10 text-[#FFD700] border-none text-[8px] font-black px-2 py-0.5 rounded uppercase tracking-widest">Dossier ID: #{localStudent.id.slice(0, 8).toUpperCase()}</Badge>
                   <span className="text-[10px] font-bold text-muted-foreground uppercase">{localStudent.branch} Branch</span>
-                </div>
+                </DialogDescription>
               </div>
             </div>
+            <Badge className="bg-[#FFD700] text-black border-none px-4 py-1.5 rounded-xl font-black text-[10px] uppercase tracking-widest">{localStudent.status.toUpperCase()}</Badge>
           </div>
         </DialogHeader>
 
-        <div className="flex-1 overflow-y-auto p-10 bg-card">
+        <div className="flex-1 overflow-y-auto bg-card">
           <Tabs defaultValue="identity" className="w-full">
-            <TabsList className="bg-muted h-14 rounded-2xl p-1 mb-10 w-fit border border-border/50">
-              <TabsTrigger value="identity" className="rounded-xl px-8 font-black uppercase text-[9px] tracking-widest h-12 data-[state=active]:bg-[#FFD700] data-[state=active]:text-black transition-all">Identity</TabsTrigger>
-              <TabsTrigger value="academic" className="rounded-xl px-8 font-black uppercase text-[9px] tracking-widest h-12 data-[state=active]:bg-[#FFD700] data-[state=active]:text-black transition-all">Academic</TabsTrigger>
-            </TabsList>
+            <div className="sticky top-0 z-10 bg-card px-10 pt-8 border-b border-border/50">
+              <TabsList className="bg-muted h-14 rounded-2xl p-1 mb-0 w-full flex border border-border/50">
+                <TabsTrigger value="identity" className="flex-1 rounded-xl font-black uppercase text-[9px] tracking-widest h-12 data-[state=active]:bg-[#FFD700] data-[state=active]:text-black transition-all">Identity</TabsTrigger>
+                <TabsTrigger value="academic" className="flex-1 rounded-xl font-black uppercase text-[9px] tracking-widest h-12 data-[state=active]:bg-[#FFD700] data-[state=active]:text-black transition-all">Academic Hub</TabsTrigger>
+                <TabsTrigger value="applications" className="flex-1 rounded-xl font-black uppercase text-[9px] tracking-widest h-12 data-[state=active]:bg-[#FFD700] data-[state=active]:text-black transition-all">Applications</TabsTrigger>
+                <TabsTrigger value="vault" className="flex-1 rounded-xl font-black uppercase text-[9px] tracking-widest h-12 data-[state=active]:bg-[#FFD700] data-[state=active]:text-black transition-all">Vault</TabsTrigger>
+                <TabsTrigger value="portal" className="flex-1 rounded-xl font-black uppercase text-[9px] tracking-widest h-12 data-[state=active]:bg-[#FFD700] data-[state=active]:text-black transition-all">Portal Sync</TabsTrigger>
+              </TabsList>
+            </div>
 
-            <TabsContent value="identity" className="space-y-8 animate-in slide-in-from-bottom-2">
-              <div className="grid md:grid-cols-2 gap-8">
-                <div className="space-y-4 p-8 bg-muted/30 rounded-[2rem] border border-border/50">
-                  <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-[#FFD700]">Personnel Assignment</h4>
-                  <div className="space-y-2">
-                    <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Assigned Counselor</Label>
-                    <Select value={localStudent.counselorId} onValueChange={(v) => {
-                      const c = counselors.find(c => c.uid === v);
-                      handleUpdate('counselorId', v);
-                      handleUpdate('counselorName', c?.name || '');
-                    }}>
-                      <SelectTrigger className="h-12 rounded-xl bg-card border-none shadow-sm"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        {counselors.map(c => <SelectItem key={c.uid} value={c.uid}>{c.name}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Current Status</Label>
-                    <Select value={localStudent.status} onValueChange={(v) => handleUpdate('status', v)}>
-                      <SelectTrigger className="h-12 rounded-xl bg-card border-none shadow-sm"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        {['Created', 'Welcome Message', 'Welcome Call', 'Counselling Done', 'Converted', 'Disqualified'].map(s => <SelectItem key={s} value={s}>{s.toUpperCase()}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-
-                <div className="space-y-4 p-8 bg-muted/30 rounded-[2rem] border border-border/50">
-                  <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-[#FFD700]">Primary Metadata</h4>
-                  <div className="grid grid-cols-2 gap-4">
+            <div className="p-10">
+              <TabsContent value="identity" className="space-y-8 animate-in slide-in-from-bottom-2">
+                <div className="grid md:grid-cols-2 gap-8">
+                  <div className="space-y-4 p-8 bg-muted/30 rounded-[2rem] border border-border/50">
+                    <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-[#FFD700]">Personnel Assignment</h4>
                     <div className="space-y-2">
-                      <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Target Year</Label>
-                      <Input value={localStudent.startYear || ''} onChange={(e) => handleUpdate('startYear', e.target.value)} className="h-12 rounded-xl bg-card border-none shadow-sm" />
+                      <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Assigned Counselor</Label>
+                      <Select value={localStudent.counselorId} onValueChange={(v) => {
+                        const c = counselors.find(c => c.uid === v);
+                        handleUpdate('counselorId', v);
+                        handleUpdate('counselorName', c?.name || '');
+                      }}>
+                        <SelectTrigger className="h-12 rounded-xl bg-card border-none shadow-sm"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {counselors.map(c => <SelectItem key={c.uid} value={c.uid}>{c.name}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
                     </div>
                     <div className="space-y-2">
-                      <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Target Country</Label>
-                      <Input value={localStudent.country || ''} onChange={(e) => handleUpdate('country', e.target.value)} className="h-12 rounded-xl bg-card border-none shadow-sm" />
+                      <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Current Status</Label>
+                      <Select value={localStudent.status} onValueChange={(v) => handleUpdate('status', v)}>
+                        <SelectTrigger className="h-12 rounded-xl bg-card border-none shadow-sm"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {['Created', 'Welcome Message', 'Welcome Call', 'Counselling Done', 'Converted', 'Disqualified'].map(s => <SelectItem key={s} value={s}>{s.toUpperCase()}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
                     </div>
                   </div>
-                  <div className="space-y-2">
-                    <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Source Node</Label>
-                    <Select value={localStudent.source} onValueChange={(v) => handleUpdate('source', v)}>
-                       <SelectTrigger className="h-12 rounded-xl bg-card border-none shadow-sm"><SelectValue /></SelectTrigger>
-                       <SelectContent>
-                          {['Social Media', 'Referral', 'Walk-in', 'Education Fair', 'Website'].map(src => <SelectItem key={src} value={src}>{src.toUpperCase()}</SelectItem>)}
-                       </SelectContent>
-                    </Select>
+
+                  <div className="space-y-4 p-8 bg-muted/30 rounded-[2rem] border border-border/50">
+                    <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-[#FFD700]">Primary Metadata</h4>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Target Year</Label>
+                        <Input value={localStudent.startYear || ''} onChange={(e) => handleUpdate('startYear', e.target.value)} className="h-12 rounded-xl bg-card border-none shadow-sm" />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Target Country</Label>
+                        <Input value={localStudent.country || ''} onChange={(e) => handleUpdate('country', e.target.value)} className="h-12 rounded-xl bg-card border-none shadow-sm" />
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Source Node</Label>
+                      <Select value={localStudent.source} onValueChange={(v) => handleUpdate('source', v)}>
+                        <SelectTrigger className="h-12 rounded-xl bg-card border-none shadow-sm"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                            {['Social Media', 'Referral', 'Walk-in', 'Education Fair', 'Website'].map(src => <SelectItem key={src} value={src}>{src.toUpperCase()}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
                   </div>
                 </div>
-              </div>
-            </TabsContent>
+              </TabsContent>
 
-            <TabsContent value="academic" className="space-y-8 animate-in slide-in-from-bottom-2">
-               <div className="grid md:grid-cols-2 gap-8">
-                  <div className="space-y-4 p-8 bg-muted/30 rounded-[2rem] border border-border/50">
-                     <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-[#FFD700]">University Detail</h4>
-                     <div className="space-y-2">
-                        <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Institution</Label>
-                        <Select value={localStudent.university || ''} onValueChange={(v) => handleUpdate('university', v)}>
-                          <SelectTrigger className="h-12 rounded-xl bg-card border-none shadow-sm"><SelectValue /></SelectTrigger>
-                          <SelectContent>
-                            {PARTNER_UNIVERSITIES.map(u => <SelectItem key={u} value={u}>{u}</SelectItem>)}
-                          </SelectContent>
-                        </Select>
-                     </div>
-                     <div className="space-y-2">
-                        <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Registered Course</Label>
-                        <Select value={localStudent.course || ''} onValueChange={(v) => handleUpdate('course', v)}>
-                          <SelectTrigger className="h-12 rounded-xl bg-card border-none shadow-sm"><SelectValue /></SelectTrigger>
-                          <SelectContent>
-                            {REGISTERED_COURSES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                          </SelectContent>
-                        </Select>
-                     </div>
-                  </div>
-                  <div className="space-y-4 p-8 bg-muted/30 rounded-[2rem] border border-border/50">
-                     <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-[#FFD700]">Academic Standing</h4>
-                     <div className="grid grid-cols-2 gap-4">
+              <TabsContent value="academic" className="space-y-8 animate-in slide-in-from-bottom-2">
+                 <div className="grid md:grid-cols-2 gap-8">
+                    <div className="space-y-4 p-8 bg-muted/30 rounded-[2rem] border border-border/50">
+                       <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-[#FFD700]">University Detail</h4>
+                       <div className="space-y-2">
+                          <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Institution</Label>
+                          <Select value={localStudent.university || ''} onValueChange={(v) => handleUpdate('university', v)}>
+                            <SelectTrigger className="h-12 rounded-xl bg-card border-none shadow-sm"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              {PARTNER_UNIVERSITIES.map(u => <SelectItem key={u} value={u}>{u}</SelectItem>)}
+                            </SelectContent>
+                          </Select>
+                       </div>
+                       <div className="space-y-2">
+                          <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Registered Course</Label>
+                          <Select value={localStudent.course || ''} onValueChange={(v) => handleUpdate('course', v)}>
+                            <SelectTrigger className="h-12 rounded-xl bg-card border-none shadow-sm"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              {REGISTERED_COURSES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                            </SelectContent>
+                          </Select>
+                       </div>
+                    </div>
+                    <div className="space-y-4 p-8 bg-muted/30 rounded-[2rem] border border-border/50">
+                       <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-[#FFD700]">Academic Standing</h4>
+                       <div className="grid grid-cols-2 gap-4">
+                          <div className="space-y-2">
+                             <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">GPA / Grade</Label>
+                             <Input value={localStudent.gpa || ''} onChange={(e) => handleUpdate('gpa', e.target.value)} className="h-12 rounded-xl bg-card border-none shadow-sm" />
+                          </div>
+                          <div className="space-y-2">
+                             <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">English Score</Label>
+                             <Input value={localStudent.englishScore || ''} onChange={(e) => handleUpdate('englishScore', e.target.value)} className="h-12 rounded-xl bg-card border-none shadow-sm" />
+                          </div>
+                       </div>
+                       <div className="space-y-2">
+                          <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">English Test Type</Label>
+                          <Select value={localStudent.englishTestType} onValueChange={(v: any) => handleUpdate('englishTestType', v)}>
+                             <SelectTrigger className="h-12 rounded-xl bg-card border-none shadow-sm"><SelectValue /></SelectTrigger>
+                             <SelectContent>
+                                {['None', 'IELTS', 'TOEFL', 'Duolingo', 'PTE'].map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                             </SelectContent>
+                          </Select>
+                       </div>
+                    </div>
+                 </div>
+              </TabsContent>
+
+              <TabsContent value="applications" className="space-y-8 animate-in slide-in-from-bottom-2">
+                <div className="flex justify-between items-center mb-6">
+                  <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-[#FFD700]">University Application Registry</h4>
+                  <Button onClick={() => setIsAddingApp(true)} className="h-10 px-6 rounded-xl bg-[#FFD700] text-black font-black uppercase text-[10px] shadow-lg shadow-[#FFD700]/20 hover:shadow-2xl transition-all">
+                    <Plus className="w-4 h-4 mr-2" /> Deploy Application Node
+                  </Button>
+                </div>
+
+                <div className="grid grid-cols-1 gap-6">
+                  {localStudent.applications?.length === 0 ? (
+                    <div className="py-12 text-center bg-muted/20 rounded-[2rem] border border-dashed border-border/50">
+                      <p className="italic text-muted-foreground font-bold uppercase text-[10px] tracking-widest">No application nodes active in terminal.</p>
+                    </div>
+                  ) : (
+                    localStudent.applications?.map((app) => (
+                      <Card key={app.id} className="rounded-[2rem] p-8 border-none shadow-xl bg-muted/30 relative overflow-hidden group transition-all hover:bg-muted/40 terminal-glow">
+                        <div className="flex justify-between items-start gap-6 relative z-10">
+                          <div className="flex items-center gap-5">
+                            <div className="w-12 h-12 rounded-2xl bg-[#FFD700] text-black flex items-center justify-center shadow-lg transform -rotate-3 group-hover:rotate-0 transition-transform">
+                              <Building2 className="w-6 h-6" />
+                            </div>
+                            <div>
+                              <p className="text-sm font-black text-foreground uppercase tracking-tight">{app.universityName}</p>
+                              <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-0.5">{app.programmeName}</p>
+                            </div>
+                          </div>
+                          <div className="flex flex-col items-end gap-3">
+                            <Select value={app.status} onValueChange={(v) => updateAppStatus(app.id, v)}>
+                              <SelectTrigger className="h-9 w-44 rounded-xl bg-card border-none shadow-sm text-[9px] font-black uppercase tracking-widest">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {APPLICATION_STATUSES.map(s => <SelectItem key={s} value={s} className="text-[9px] font-black uppercase tracking-widest">{s}</SelectItem>)}
+                              </SelectContent>
+                            </Select>
+                            <div className="flex items-center gap-2">
+                              <Badge className="bg-muted text-foreground border-none text-[8px] font-black px-2 py-0.5 rounded uppercase tracking-widest">REF: {app.refNumber || 'PENDING'}</Badge>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="mt-6 pt-6 border-t border-border/50 flex justify-between items-center text-[9px] font-bold text-muted-foreground uppercase tracking-[0.2em]">
+                          <div className="flex items-center gap-2"><Clock className="w-3.5 h-3.5" /> Updated: {format(app.updatedAt.toDate(), 'MMM d, HH:mm')}</div>
+                          <Button variant="ghost" className="h-6 p-0 hover:bg-transparent text-[#FFD700] font-black text-[9px] uppercase tracking-widest flex gap-2">Modify Payload <Edit className="w-3 h-3" /></Button>
+                        </div>
+                      </Card>
+                    ))
+                  )}
+                </div>
+
+                {isAddingApp && (
+                  <div className="mt-10 p-8 bg-[#111621] rounded-[2.5rem] border-none shadow-2xl animate-in slide-in-from-top-4">
+                    <h5 className="text-[10px] font-black uppercase tracking-[0.4em] text-[#FFD700] mb-8">New Application Payload Configuration</h5>
+                    <div className="grid md:grid-cols-2 gap-8">
+                      <div className="space-y-4">
                         <div className="space-y-2">
-                           <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">GPA / Grade</Label>
-                           <Input value={localStudent.gpa || ''} onChange={(e) => handleUpdate('gpa', e.target.value)} className="h-12 rounded-xl bg-card border-none shadow-sm" />
+                          <Label className="text-[9px] font-bold uppercase text-white/50 ml-1">Authorized Institution</Label>
+                          <Select value={newApp.universityName} onValueChange={(v) => setNewApp({...newApp, universityName: v})}>
+                            <SelectTrigger className="h-12 rounded-xl bg-white/5 border-none text-white shadow-sm"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              {PARTNER_UNIVERSITIES.map(u => <SelectItem key={u} value={u}>{u}</SelectItem>)}
+                            </SelectContent>
+                          </Select>
                         </div>
                         <div className="space-y-2">
-                           <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">English Score</Label>
-                           <Input value={localStudent.englishScore || ''} onChange={(e) => handleUpdate('englishScore', e.target.value)} className="h-12 rounded-xl bg-card border-none shadow-sm" />
+                          <Label className="text-[9px] font-bold uppercase text-white/50 ml-1">Registered Programme</Label>
+                          <Select value={newApp.programmeName} onValueChange={(v) => setNewApp({...newApp, programmeName: v})}>
+                            <SelectTrigger className="h-12 rounded-xl bg-white/5 border-none text-white shadow-sm"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              {REGISTERED_COURSES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                            </SelectContent>
+                          </Select>
                         </div>
-                     </div>
-                     <div className="space-y-2">
-                        <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">English Test Type</Label>
-                        <Select value={localStudent.englishTestType} onValueChange={(v) => handleUpdate('englishTestType', v)}>
-                           <SelectTrigger className="h-12 rounded-xl bg-card border-none shadow-sm"><SelectValue /></SelectTrigger>
-                           <SelectContent>
-                              {['None', 'IELTS', 'TOEFL', 'Duolingo', 'PTE'].map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-                           </SelectContent>
-                        </Select>
-                     </div>
+                      </div>
+                      <div className="space-y-4">
+                        <div className="space-y-2">
+                          <Label className="text-[9px] font-bold uppercase text-white/50 ml-1">Agency Reference Node</Label>
+                          <Input value={newApp.refNumber || ''} onChange={(e) => setNewApp({...newApp, refNumber: e.target.value})} className="h-12 rounded-xl bg-white/5 border-none text-white shadow-sm" placeholder="e.g. UCAS-9921" />
+                        </div>
+                        <div className="flex gap-4 pt-4">
+                          <Button variant="ghost" onClick={() => setIsAddingApp(false)} className="flex-1 h-12 rounded-xl text-white/40 hover:text-white hover:bg-white/5 font-black uppercase text-[10px] tracking-widest">Abort</Button>
+                          <Button onClick={handleAddApplication} className="flex-1 h-12 rounded-xl bg-[#FFD700] text-black font-black uppercase text-[10px] tracking-widest shadow-xl">Deploy Node</Button>
+                        </div>
+                      </div>
+                    </div>
                   </div>
-               </div>
-            </TabsContent>
+                )}
+              </TabsContent>
+
+              <TabsContent value="vault" className="space-y-8 animate-in slide-in-from-bottom-2">
+                <div className="py-20 text-center bg-muted/20 rounded-[3rem] border border-dashed border-border/50">
+                  <Upload className="w-16 h-16 text-[#FFD700]/30 mx-auto mb-6" />
+                  <h4 className="text-xl font-black uppercase tracking-tight text-foreground">Dossier Asset Vault</h4>
+                  <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.3em] mt-2">Secure identity & academic document storage node</p>
+                  <Button className="mt-8 h-12 px-10 rounded-2xl bg-muted text-muted-foreground font-black uppercase text-[10px] tracking-widest border border-border cursor-not-allowed">Initialize Vault Sync</Button>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="portal" className="space-y-8 animate-in slide-in-from-bottom-2">
+                <div className="p-10 bg-[#FFD700]/5 rounded-[2.5rem] border border-[#FFD700]/20">
+                   <div className="flex items-center justify-between mb-8 pb-6 border-b border-[#FFD700]/10">
+                      <div>
+                        <h4 className="text-sm font-black uppercase text-[#FFD700] tracking-tight">Portal Identity Sync</h4>
+                        <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-1">Authorized Student Portal Status</p>
+                      </div>
+                      <Badge className={cn("px-4 py-2 rounded-xl font-black text-[10px] uppercase", localStudent.linkedUserId ? 'bg-emerald-500 text-white' : 'bg-[#FFD700] text-black')}>
+                        {localStudent.linkedUserId ? 'SYNCED' : 'UNAUTHORIZED'}
+                      </Badge>
+                   </div>
+                   <div className="grid md:grid-cols-3 gap-6">
+                      <div className="p-6 bg-card rounded-2xl shadow-sm border border-border/50">
+                        <p className="text-[9px] font-black uppercase text-muted-foreground mb-1">Linked UID</p>
+                        <p className="text-[11px] font-mono font-bold truncate">{localStudent.linkedUserId || 'N/A'}</p>
+                      </div>
+                      <div className="p-6 bg-card rounded-2xl shadow-sm border border-border/50">
+                        <p className="text-[9px] font-black uppercase text-muted-foreground mb-1">Access Level</p>
+                        <p className="text-[11px] font-black uppercase">Authorized Student</p>
+                      </div>
+                      <div className="p-6 bg-card rounded-2xl shadow-sm border border-border/50">
+                        <p className="text-[9px] font-black uppercase text-muted-foreground mb-1">Terminal Active</p>
+                        <p className="text-[11px] font-black uppercase text-emerald-500">Node Online</p>
+                      </div>
+                   </div>
+                </div>
+              </TabsContent>
+            </div>
           </Tabs>
         </div>
 
@@ -926,7 +1100,7 @@ function MyHubView() {
                       </div>
                       <div className="space-y-2">
                          <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Program Level</Label>
-                         <Select value={studentDossier.program || ''} onValueChange={(v) => updateDossier('program', v)}>
+                         <Select value={studentDossier.program || ''} onValueChange={(v: any) => updateDossier('program', v)}>
                             <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none"><SelectValue placeholder="Select Level" /></SelectTrigger>
                             <SelectContent>
                                <SelectItem value="Bsc">Undergraduate (Pregrad)</SelectItem>
@@ -949,7 +1123,7 @@ function MyHubView() {
                    <div className="space-y-6">
                       <div className="space-y-2">
                          <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Sponsorship Source</Label>
-                         <Select value={studentDossier.sponsorship || ''} onValueChange={(v) => updateDossier('sponsorship', v)}>
+                         <Select value={studentDossier.sponsorship || ''} onValueChange={(v: any) => updateDossier('sponsorship', v)}>
                             <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none"><SelectValue placeholder="Select Source" /></SelectTrigger>
                             <SelectContent>
                                <SelectItem value="Self-funded">Self-funded</SelectItem>
@@ -960,7 +1134,7 @@ function MyHubView() {
                       </div>
                       <div className="space-y-2">
                          <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">English Proficiency Test</Label>
-                         <Select value={studentDossier.englishTestType || ''} onValueChange={(v) => updateDossier('englishTestType', v)}>
+                         <Select value={studentDossier.englishTestType || ''} onValueChange={(v: any) => updateDossier('englishTestType', v)}>
                             <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none"><SelectValue placeholder="Select Test" /></SelectTrigger>
                             <SelectContent>
                                <SelectItem value="None">No Test Yet</SelectItem>
@@ -1120,10 +1294,10 @@ function CounselorPortfolioView({ counselor, students, tasks, onClose }: { couns
             </div>
             <div className="text-left">
               <DialogTitle className="text-2xl font-black uppercase tracking-tight text-foreground">{counselor.name}</DialogTitle>
-              <div className="text-sm text-muted-foreground flex items-center gap-3 mt-1">
+              <DialogDescription className="text-sm text-muted-foreground flex items-center gap-3 mt-1">
                 <Badge className="bg-[#FFD700]/10 text-[#FFD700] border-none text-[8px] font-black px-2 py-0.5 rounded uppercase tracking-widest">{counselor.role.toUpperCase()}</Badge>
                 <span className="text-[10px] font-bold text-muted-foreground uppercase">{counselor.branch || 'Global'} Branch</span>
-              </div>
+              </DialogDescription>
             </div>
           </div>
         </DialogHeader>
