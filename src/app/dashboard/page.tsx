@@ -77,7 +77,8 @@ import {
   WalletCards,
   X,
   User,
-  LayoutDashboard
+  LayoutDashboard,
+  UserCheck
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
