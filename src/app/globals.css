@@ -80,6 +80,24 @@
   box-shadow: 0 0 15px rgba(255, 215, 0, 0.15);
 }
 
+.step-line::after {
+  content: '';
+  position: absolute;
+  left: 11px;
+  top: 24px;
+  bottom: -8px;
+  width: 2px;
+  background-color: hsl(var(--border));
+}
+
+.step-line-active::after {
+  background-color: hsl(var(--primary));
+}
+
+.step-line-last::after {
+  display: none;
+}
+
 .transition-bsi {
   @apply transition-all duration-300 ease-in-out;
 }
