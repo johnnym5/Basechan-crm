@@ -671,10 +671,10 @@ function StudentDossierView({ student, onClose, counselors }: { student: Student
               </div>
               <div className="text-left">
                 <DialogTitle className="text-2xl font-black uppercase tracking-tight text-foreground">{localStudent.name}</DialogTitle>
-                <DialogDescription className="flex items-center gap-3 mt-1">
+                <div className="text-sm text-muted-foreground flex items-center gap-3 mt-1">
                   <Badge className="bg-[#FFD700]/10 text-[#FFD700] border-none text-[8px] font-black px-2 py-0.5 rounded uppercase tracking-widest">Dossier ID: #{localStudent.id.slice(0, 8).toUpperCase()}</Badge>
                   <span className="text-[10px] font-bold text-muted-foreground uppercase">{localStudent.branch} Branch</span>
-                </DialogDescription>
+                </div>
               </div>
             </div>
           </div>
@@ -858,7 +858,7 @@ function MyHubView() {
               <Select value={selectedToLink} onValueChange={setSelectedToLink}>
                 <SelectTrigger className="h-14 rounded-2xl bg-card border-none shadow-xl"><SelectValue placeholder="Select Identity Node" /></SelectTrigger>
                 <SelectContent>
-                  {allStudents.filter(s => !s.email || s.email === profile?.email).map(s => (
+                  {allStudents.filter(s => !s.linkedUserId && (!s.email || s.email === profile?.email)).map(s => (
                     <SelectItem key={s.id} value={s.id}>{s.name} ({s.country})</SelectItem>
                   ))}
                 </SelectContent>
@@ -1120,10 +1120,10 @@ function CounselorPortfolioView({ counselor, students, tasks, onClose }: { couns
             </div>
             <div className="text-left">
               <DialogTitle className="text-2xl font-black uppercase tracking-tight text-foreground">{counselor.name}</DialogTitle>
-              <DialogDescription className="flex items-center gap-3 mt-1">
+              <div className="text-sm text-muted-foreground flex items-center gap-3 mt-1">
                 <Badge className="bg-[#FFD700]/10 text-[#FFD700] border-none text-[8px] font-black px-2 py-0.5 rounded uppercase tracking-widest">{counselor.role.toUpperCase()}</Badge>
                 <span className="text-[10px] font-bold text-muted-foreground uppercase">{counselor.branch || 'Global'} Branch</span>
-              </DialogDescription>
+              </div>
             </div>
           </div>
         </DialogHeader>
