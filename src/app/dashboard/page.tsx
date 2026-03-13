@@ -14,7 +14,9 @@ import {
   limit,
   getDoc,
   setDoc,
-  deleteDoc
+  deleteDoc,
+  getDocs,
+  or
 } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { 
@@ -982,10 +984,22 @@ function MyHubView() {
   const { toast } = useToast();
 
   useEffect(() => {
-    if (!profile?.email) return;
-    const unsubS = onSnapshot(query(collection(db, "students"), where("email", "==", profile.email)), (snap) => {
-      if (!snap.empty) setStudentDossier({ id: snap.docs[0].id, ...snap.docs[0].data() } as Student);
-      else setStudentDossier(null);
+    if (!profile?.uid) return;
+    
+    const q = query(
+      collection(db, "students"), 
+      or(
+        where("linkedUserId", "==", profile.uid),
+        where("email", "==", profile.email || "")
+      )
+    );
+
+    const unsubS = onSnapshot(q, (snap) => {
+      if (!snap.empty) {
+        setStudentDossier({ id: snap.docs[0].id, ...snap.docs[0].data() } as Student);
+      } else {
+        setStudentDossier(null);
+      }
     });
 
     const unsubAll = onSnapshot(collection(db, "students"), (snap) => {
@@ -1007,7 +1021,7 @@ function MyHubView() {
   };
 
   const linkDossier = async () => {
-    if (!selectedToLink || !profile?.email) return;
+    if (!selectedToLink || !profile?.uid) return;
     setIsSaving(true);
     try {
       await updateDoc(doc(db, "students", selectedToLink), { 
@@ -1368,7 +1382,7 @@ function CounselorPortfolioView({ counselor, students, tasks, onClose }: { couns
         </div>
 
         <DialogFooter className="p-8 border-t border-border shrink-0 bg-muted/10">
-           <Button variant="ghost" onClick={onClose} className="h-12 px-10 rounded-xl font-black uppercase text-[10px] tracking-widest hover:bg-muted">Close Hub</Button>
+           <Button variant="ghost" onClose={onClose} className="h-12 px-10 rounded-xl font-black uppercase text-[10px] tracking-widest hover:bg-muted">Close Hub</Button>
            <Button className="h-12 px-10 rounded-xl bg-secondary text-secondary-foreground font-black uppercase text-[10px] tracking-widest shadow-xl">Contact Advisor</Button>
         </DialogFooter>
       </DialogContent>
