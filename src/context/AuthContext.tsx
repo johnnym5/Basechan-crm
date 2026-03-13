@@ -18,6 +18,8 @@ interface AuthContextType {
   isStudent: boolean;
   theme: 'light' | 'dark' | 'amoled';
   setTheme: (theme: 'light' | 'dark' | 'amoled') => void;
+  viewAs: UserRole | null;
+  setViewAs: (role: UserRole | null) => void;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -31,6 +33,8 @@ const AuthContext = createContext<AuthContextType>({
   isStudent: false,
   theme: 'light',
   setTheme: () => {},
+  viewAs: null,
+  setViewAs: () => {},
 });
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
@@ -38,6 +42,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [theme, setThemeState] = useState<'light' | 'dark' | 'amoled'>('light');
+  const [viewAs, setViewAs] = useState<UserRole | null>(null);
 
   const setTheme = (newTheme: 'light' | 'dark' | 'amoled') => {
     setThemeState(newTheme);
@@ -64,11 +69,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       setUser(firebaseUser);
       if (firebaseUser) {
         const userRef = doc(db, "users", firebaseUser.uid);
-        
-        // Update last active on session check
         updateDoc(userRef, { lastActive: Timestamp.now() }).catch(() => {});
 
-        // Hardcoded Super Admin check
         if (firebaseUser.email?.toLowerCase() === 'jegbase@gmail.com') {
           const snap = await getDoc(userRef);
           if (snap.exists() && snap.data().role !== 'superadmin') {
@@ -97,12 +99,15 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     return () => unsubscribeAuth();
   }, []);
 
-  const role = profile?.role || 'user';
-  const isSuperAdmin = role === 'superadmin' || profile?.email?.toLowerCase() === 'jegbase@gmail.com';
-  const isAdmin = role === 'admin' || isSuperAdmin;
-  const isFinance = role === 'finance' || isAdmin;
-  const isCounselor = role === 'counselor' || isAdmin;
-  const isStudent = role === 'student';
+  const realRole = profile?.role || 'user';
+  const effectiveRole = viewAs || realRole;
+  
+  const isSuperAdmin = realRole === 'superadmin' || profile?.email?.toLowerCase() === 'jegbase@gmail.com';
+  const isAdmin = realRole === 'admin' || isSuperAdmin;
+  
+  const isFinance = effectiveRole === 'finance' || effectiveRole === 'admin' || effectiveRole === 'superadmin';
+  const isCounselor = effectiveRole === 'counselor' || effectiveRole === 'admin' || effectiveRole === 'superadmin';
+  const isStudent = effectiveRole === 'student';
 
   return (
     <AuthContext.Provider value={{ 
@@ -115,12 +120,14 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       isCounselor, 
       isStudent,
       theme,
-      setTheme 
+      setTheme,
+      viewAs,
+      setViewAs
     }}>
       {loading ? (
-        <div className="h-screen w-screen flex flex-col items-center justify-center bg-slate-950">
-          <div className="w-16 h-16 border-4 border-primary border-t-secondary rounded-full animate-spin"></div>
-          <p className="mt-4 text-slate-500 font-bold uppercase tracking-widest text-xs">Initializing BSIhub...</p>
+        <div className="h-screen w-screen flex flex-col items-center justify-center bg-[#111621]">
+          <div className="w-16 h-16 border-4 border-[#FFD700] border-t-white rounded-full animate-spin"></div>
+          <p className="mt-4 text-slate-500 font-bold uppercase tracking-widest text-xs">Initializing BSIhub Terminal...</p>
         </div>
       ) : children}
     </AuthContext.Provider>

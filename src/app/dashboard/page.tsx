@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
@@ -25,7 +26,8 @@ import {
   Broadcast, 
   AppConfig, 
   VisaApplication, 
-  Notification
+  Notification,
+  UserRole
 } from "@/lib/types";
 import { Card } from "@/components/ui/card";
 import { 
@@ -73,7 +75,9 @@ import {
   MessageCircle,
   FileDown,
   WalletCards,
-  X
+  X,
+  User,
+  LayoutDashboard
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -101,7 +105,8 @@ import {
   DropdownMenuContent, 
   DropdownMenuItem, 
   DropdownMenuTrigger,
-  DropdownMenuSeparator
+  DropdownMenuSeparator,
+  DropdownMenuLabel
 } from "@/components/ui/dropdown-menu";
 import { 
   Select, 
@@ -148,7 +153,7 @@ import { logSystemAction, swallowError } from "@/lib/logger";
 
 export default function DashboardPage() {
   const { activeTab, setActiveTab } = useTab();
-  const { profile, isAdmin, isStudent, theme, setTheme } = useAuth();
+  const { profile, isAdmin, isStudent, theme, setTheme, viewAs, setViewAs } = useAuth();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const { toast } = useToast();
@@ -196,11 +201,11 @@ export default function DashboardPage() {
 
   return (
     <div className="relative flex h-screen w-full flex-col overflow-hidden bg-background font-body transition-colors duration-300">
-      <header className="flex items-center justify-between bg-card px-4 md:px-8 py-4 border-b border-border shrink-0 sticky top-0 z-10 shadow-sm">
+      <header className="flex items-center justify-between bg-[#111621] px-4 md:px-8 py-4 border-b border-white/5 shrink-0 sticky top-0 z-10 shadow-sm">
         <div className="flex items-center gap-4">
           <Sheet open={isMobileNavOpen} onOpenChange={setIsMobileNavOpen}>
             <SheetTrigger asChild>
-              <button className="md:hidden p-2 rounded-lg hover:bg-muted transition-colors text-muted-foreground">
+              <button className="md:hidden p-2 rounded-lg hover:bg-white/5 transition-colors text-slate-400">
                 <Menu className="w-5 h-5" />
               </button>
             </SheetTrigger>
@@ -212,59 +217,81 @@ export default function DashboardPage() {
             </SheetContent>
           </Sheet>
           <div className="flex items-center gap-3">
-             <div className="hidden md:flex bg-primary/10 p-2 rounded-lg">
-                <Shield className="text-primary w-5 h-5" />
+             <div className="hidden md:flex bg-[#FFD700]/10 p-2 rounded-lg">
+                <Shield className="text-[#FFD700] w-5 h-5" />
              </div>
              <div>
-                <h1 className="text-lg md:text-xl font-black tracking-tight text-foreground uppercase truncate">
+                <h1 className="text-lg md:text-xl font-black tracking-tight text-white uppercase truncate">
                   {getHeaderTitle()}
                 </h1>
-                <p className="hidden md:block text-[8px] font-mono text-muted-foreground uppercase tracking-[0.2em] leading-none">Terminal v1.0.4-Manual</p>
+                <p className="hidden md:block text-[8px] font-mono text-slate-500 uppercase tracking-[0.2em] leading-none">Terminal v1.0.8-Admin</p>
              </div>
           </div>
         </div>
         
         <div className="flex items-center gap-3">
+          {isAdmin && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="rounded-xl h-10 w-10 text-slate-400 hover:text-[#FFD700] hover:bg-[#FFD700]/10">
+                  <ShieldCheck className="w-5 h-5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48 rounded-xl shadow-2xl p-2 bg-[#111621] border-white/10 text-white">
+                <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-widest text-slate-500 mb-1 px-3">View Terminal As</DropdownMenuLabel>
+                <DropdownMenuItem onClick={() => setViewAs(null)} className="rounded-lg py-3 cursor-pointer">
+                  <ShieldAlert className="w-4 h-4 mr-3 text-[#FFD700]" /> Admin Mode
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setViewAs('counselor')} className="rounded-lg py-3 cursor-pointer">
+                  <UserCheck className="w-4 h-4 mr-3 text-blue-400" /> Counselor Mode
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setViewAs('student')} className="rounded-lg py-3 cursor-pointer">
+                  <GraduationCap className="w-4 h-4 mr-3 text-emerald-400" /> Student Mode
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="rounded-xl h-10 w-10 text-muted-foreground hover:text-primary hover:bg-primary/10">
+              <Button variant="ghost" size="icon" className="rounded-xl h-10 w-10 text-slate-400 hover:text-[#FFD700] hover:bg-[#FFD700]/10">
                 {theme === 'light' ? <Sun className="w-5 h-5" /> : theme === 'dark' ? <Moon className="w-5 h-5" /> : <Monitor className="w-5 h-5" />}
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48 rounded-xl shadow-2xl p-2 border-border/50">
+            <DropdownMenuContent align="end" className="w-48 rounded-xl shadow-2xl p-2 border-white/10 bg-[#111621] text-white">
               <DropdownMenuItem onClick={() => setTheme('light')} className="rounded-lg py-3 cursor-pointer"><Sun className="w-4 h-4 mr-3 text-amber-500" /> Light Terminal</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setTheme('dark')} className="rounded-lg py-3 cursor-pointer"><Moon className="w-4 h-4 mr-3 text-primary" /> Dark Terminal</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setTheme('amoled')} className="rounded-lg py-3 cursor-pointer"><Monitor className="w-4 h-4 mr-3 text-slate-900" /> Amoled High-C</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setTheme('dark')} className="rounded-lg py-3 cursor-pointer"><Moon className="w-4 h-4 mr-3 text-[#FFD700]" /> Dark Terminal</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setTheme('amoled')} className="rounded-lg py-3 cursor-pointer"><Monitor className="w-4 h-4 mr-3 text-slate-900" /> Amoled Mode</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
 
           <Popover>
             <PopoverTrigger asChild>
-              <button className="h-10 w-10 rounded-xl bg-muted flex items-center justify-center text-muted-foreground relative hover:bg-muted/80 transition-colors">
+              <button className="h-10 w-10 rounded-xl bg-white/5 flex items-center justify-center text-slate-400 relative hover:bg-white/10 transition-colors">
                 <Bell className="w-5 h-5" />
-                {notifications.length > 0 && <span className="absolute top-2 right-2 w-2.5 h-2.5 bg-primary rounded-full border-2 border-background"></span>}
+                {notifications.length > 0 && <span className="absolute top-2 right-2 w-2.5 h-2.5 bg-[#FFD700] rounded-full border-2 border-[#111621]"></span>}
               </button>
             </PopoverTrigger>
             <PopoverContent className="w-80 p-0 rounded-2xl overflow-hidden shadow-2xl border-none" align="end">
-              <div className="p-4 bg-primary text-primary-foreground font-black text-[10px] uppercase tracking-widest">Transmission Signals</div>
-              <div className="max-h-96 overflow-y-auto bg-card">
+              <div className="p-4 bg-[#FFD700] text-black font-black text-[10px] uppercase tracking-widest">Transmission Signals</div>
+              <div className="max-h-96 overflow-y-auto bg-[#111621]">
                 {notifications.length === 0 ? (
-                  <div className="p-8 text-center text-[10px] text-muted-foreground font-bold uppercase tracking-widest italic">No active signals.</div>
+                  <div className="p-8 text-center text-[10px] text-slate-500 font-bold uppercase tracking-widest italic">No active signals.</div>
                 ) : (
                   notifications.map((notif) => (
-                    <div key={notif.id} className="p-4 border-b border-border hover:bg-muted/50 transition-colors">
+                    <div key={notif.id} className="p-4 border-b border-white/5 hover:bg-white/5 transition-colors">
                       <div className="flex gap-3">
-                         <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                         <div className="w-8 h-8 rounded-lg bg-[#FFD700]/10 text-[#FFD700] flex items-center justify-center shrink-0">
                             {notif.type === 'task_assigned' && <CheckSquare className="w-4 h-4" />}
                             {notif.type === 'document_uploaded' && <Upload className="w-4 h-4" />}
                             {notif.type === 'new_user' && <UserPlus className="w-4 h-4" />}
                             {notif.type === 'system_alert' && <AlertCircle className="w-4 h-4" />}
                          </div>
                          <div className="space-y-1">
-                            <p className="text-[10px] font-black uppercase text-foreground leading-tight">{notif.userName}</p>
-                            <p className="text-[9px] font-medium text-muted-foreground line-clamp-2">{notif.content}</p>
-                            <p className="text-[7px] font-bold text-muted-foreground/50 uppercase">{format(notif.createdAt.toDate(), 'HH:mm | MMM d')}</p>
-                            <Button onClick={() => markNotificationRead(notif.id)} size="sm" variant="ghost" className="text-[9px] h-7 mt-2 p-0 hover:bg-transparent uppercase font-black text-primary">Acknowledge</Button>
+                            <p className="text-[10px] font-black uppercase text-white leading-tight">{notif.userName}</p>
+                            <p className="text-[9px] font-medium text-slate-400 line-clamp-2">{notif.content}</p>
+                            <p className="text-[7px] font-bold text-slate-500 uppercase">{format(notif.createdAt.toDate(), 'HH:mm | MMM d')}</p>
+                            <Button onClick={() => markNotificationRead(notif.id)} size="sm" variant="ghost" className="text-[9px] h-7 mt-2 p-0 hover:bg-transparent uppercase font-black text-[#FFD700]">Acknowledge</Button>
                          </div>
                       </div>
                     </div>
@@ -276,20 +303,20 @@ export default function DashboardPage() {
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="flex items-center gap-3 p-1 rounded-full hover:bg-muted transition-colors">
-                <div className="h-9 w-9 rounded-xl bg-primary text-primary-foreground flex items-center justify-center font-black text-xs shadow-md">
+              <button className="flex items-center gap-3 p-1 rounded-full hover:bg-white/5 transition-colors">
+                <div className="h-9 w-9 rounded-xl bg-[#FFD700] text-black flex items-center justify-center font-black text-xs shadow-md">
                   {getInitials(profile?.name)}
                 </div>
                 <div className="hidden lg:block text-left mr-2">
-                   <p className="text-[10px] font-black uppercase text-foreground leading-none mb-1">{profile?.name}</p>
-                   <p className="text-[8px] text-muted-foreground font-bold uppercase tracking-widest">{profile?.role}</p>
+                   <p className="text-[10px] font-black uppercase text-white leading-none mb-1">{profile?.name}</p>
+                   <p className="text-[8px] text-[#FFD700] font-bold uppercase tracking-widest">{profile?.role}</p>
                 </div>
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-64 rounded-xl shadow-2xl p-2">
+            <DropdownMenuContent align="end" className="w-64 rounded-xl shadow-2xl p-2 bg-[#111621] border-white/10 text-white">
               <DropdownMenuItem onClick={() => setActiveTab('settings')} className="rounded-lg py-3"><Settings className="w-4 h-4 mr-3" /> Identity Configuration</DropdownMenuItem>
               {isAdmin && <DropdownMenuItem onClick={() => setActiveTab('admin')} className="rounded-lg py-3"><ShieldCheck className="w-4 h-4 mr-3" /> Agency Control</DropdownMenuItem>}
-              <DropdownMenuSeparator />
+              <DropdownMenuSeparator className="bg-white/5" />
               <DropdownMenuItem className="text-destructive rounded-lg py-3" onClick={handleLogout}><LogOut className="w-4 h-4 mr-3" /> Terminate Session</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -305,7 +332,7 @@ export default function DashboardPage() {
           {activeTab === "visa" && <VisaHubView />}
           {activeTab === "finance" && <FinanceHubView />}
           {activeTab === "reports" && <ReportsHubView />}
-          {activeTab === "counselors" && isAdmin && <CounselorsHubView />}
+          {activeTab === "counselors" && (isAdmin || !isStudent) && <CounselorsHubView />}
           {activeTab === "admin" && isAdmin && <AdminCenterView />}
           {activeTab === "settings" && <SettingsView handleLogout={handleLogout} />}
         </div>
@@ -356,29 +383,29 @@ function OverviewView() {
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-          <Card className="lg:col-span-3 rounded-[2.5rem] bg-secondary p-8 text-secondary-foreground relative overflow-hidden terminal-glow border-none">
-             <div className="absolute right-0 top-0 p-8 opacity-5"><Megaphone className="w-64 h-64 text-primary" /></div>
-             <h3 className="text-[10px] font-black uppercase tracking-[0.3em] mb-6 text-primary">Agency Notice Board</h3>
+          <Card className="lg:col-span-3 rounded-[2.5rem] bg-[#111621] p-8 text-white relative overflow-hidden terminal-glow border-none">
+             <div className="absolute right-0 top-0 p-8 opacity-5"><Megaphone className="w-64 h-64 text-[#FFD700]" /></div>
+             <h3 className="text-[10px] font-black uppercase tracking-[0.3em] mb-6 text-[#FFD700]">Agency Notice Board</h3>
              <div className="space-y-4 relative z-10">
                 {broadcasts.length === 0 ? (
-                  <p className="italic text-primary/40 font-bold uppercase text-[10px]">No active transmissions from HQ.</p>
+                  <p className="italic text-[#FFD700]/40 font-bold uppercase text-[10px]">No active transmissions from HQ.</p>
                 ) : broadcasts.map(b => (
-                  <div key={b.id} className="p-5 bg-background/5 rounded-2xl border border-white/5 backdrop-blur-md">
+                  <div key={b.id} className="p-5 bg-white/5 rounded-2xl border border-white/5 backdrop-blur-md">
                      <p className="text-sm font-black uppercase text-white">{b.title}</p>
-                     <p className="text-xs text-white/60 line-clamp-1 mt-1 font-medium">{b.content}</p>
-                     <p className="text-[8px] font-bold mt-3 text-primary uppercase tracking-widest">SENT BY {b.senderName} | {format(b.createdAt.toDate(), 'MMM d, p')}</p>
+                     <p className="text-xs text-slate-400 line-clamp-1 mt-1 font-medium">{b.content}</p>
+                     <p className="text-[8px] font-bold mt-3 text-[#FFD700] uppercase tracking-widest">SENT BY {b.senderName} | {format(b.createdAt.toDate(), 'MMM d, p')}</p>
                   </div>
                 ))}
              </div>
           </Card>
-          <InsightCard title="Global Reach" icon={<Globe className="text-primary" />} data={marketPieData.map(d => ({ label: d.name, value: d.value }))} />
+          <InsightCard title="Global Reach" icon={<Globe className="text-[#FFD700]" />} data={marketPieData.map(d => ({ label: d.name, value: d.value }))} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           <Card className="rounded-[2.5rem] p-8 bg-card shadow-xl border-none">
              <div className="flex items-center justify-between mb-8 pb-4 border-b border-border/50">
                 <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Lead Source ROI</h4>
-                <BarChart3 className="w-4 h-4 text-primary" />
+                <BarChart3 className="w-4 h-4 text-[#FFD700]" />
              </div>
              <div className="h-[250px]">
                 <ResponsiveContainer width="100%" height="100%">
@@ -395,7 +422,7 @@ function OverviewView() {
           <Card className="rounded-[2.5rem] p-8 bg-card shadow-xl border-none">
              <div className="flex items-center justify-between mb-8 pb-4 border-b border-border/50">
                 <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Branch Performance</h4>
-                <Building2 className="w-4 h-4 text-primary" />
+                <Building2 className="w-4 h-4 text-[#FFD700]" />
              </div>
              <div className="h-[250px]">
                 <ResponsiveContainer width="100%" height="100%">
@@ -472,7 +499,7 @@ function StudentsHubView() {
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-          <Button onClick={() => setIsAddOpen(true)} className="h-12 px-6 rounded-2xl bg-primary text-primary-foreground font-black uppercase text-[10px] shadow-xl shadow-primary/20 hover:shadow-2xl transition-all">
+          <Button onClick={() => setIsAddOpen(true)} className="h-12 px-6 rounded-2xl bg-[#FFD700] text-black font-black uppercase text-[10px] shadow-xl shadow-[#FFD700]/20 hover:shadow-2xl transition-all">
             <Plus className="w-4 h-4 mr-2" /> New Lead
           </Button>
         </div>
@@ -494,7 +521,7 @@ function StudentsHubView() {
               <TableRow key={student.id} className="hover:bg-muted/30 border-border/50 transition-colors group cursor-pointer" onClick={() => setSelectedStudent(student)}>
                 <TableCell className="px-8 py-6">
                   <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-black text-xs shadow-sm group-hover:bg-primary group-hover:text-primary-foreground transition-all">
+                    <div className="w-10 h-10 rounded-xl bg-[#FFD700]/10 text-[#FFD700] flex items-center justify-center font-black text-xs shadow-sm group-hover:bg-[#FFD700] group-hover:text-black transition-all">
                       {getInitials(student.name)}
                     </div>
                     <div>
@@ -505,12 +532,12 @@ function StudentsHubView() {
                 </TableCell>
                 <TableCell className="px-8 py-6">
                   <div className="flex items-center gap-2">
-                    <Globe className="w-3.5 h-3.5 text-primary" />
+                    <Globe className="w-3.5 h-3.5 text-[#FFD700]" />
                     <span className="text-[10px] font-black uppercase tracking-widest">{student.country}</span>
                   </div>
                 </TableCell>
                 <TableCell className="px-8 py-6">
-                  <Badge className="bg-primary/5 text-primary border-none text-[9px] font-black px-3 py-1 uppercase tracking-widest rounded-lg">
+                  <Badge className="bg-[#FFD700]/5 text-[#FFD700] border-none text-[9px] font-black px-3 py-1 uppercase tracking-widest rounded-lg">
                     {student.status}
                   </Badge>
                 </TableCell>
@@ -521,7 +548,7 @@ function StudentsHubView() {
                   </div>
                 </TableCell>
                 <TableCell className="px-8 py-6 text-right">
-                  <Button variant="ghost" size="icon" className="hover:bg-primary/10 text-primary rounded-xl">
+                  <Button variant="ghost" size="icon" className="hover:bg-[#FFD700]/10 text-[#FFD700] rounded-xl">
                     <ChevronRight className="w-5 h-5" />
                   </Button>
                 </TableCell>
@@ -558,7 +585,7 @@ function StudentsHubView() {
                 </SelectContent>
               </Select>
             </div>
-            <Button type="submit" className="w-full h-16 bg-primary text-primary-foreground rounded-[1.5rem] font-black uppercase text-[10px] tracking-widest shadow-xl shadow-primary/20 hover:shadow-2xl transition-all">Initialize Dossier</Button>
+            <Button type="submit" className="w-full h-16 bg-[#FFD700] text-black rounded-[1.5rem] font-black uppercase text-[10px] tracking-widest shadow-xl shadow-[#FFD700]/20 hover:shadow-2xl transition-all">Initialize Dossier</Button>
           </form>
         </DialogContent>
       </Dialog>
@@ -591,35 +618,35 @@ function StudentDossierView({ student, onClose, counselors }: { student: Student
       <DialogContent className="rounded-[3rem] p-0 max-w-4xl max-h-[90vh] overflow-hidden shadow-2xl bg-card border-none flex flex-col">
         <DialogHeader className="p-8 bg-muted/30 border-b border-border flex items-center justify-between shrink-0">
           <div className="flex items-center gap-6">
-            <div className="w-16 h-16 rounded-[1.5rem] bg-primary text-primary-foreground flex items-center justify-center text-2xl font-black shadow-xl">
+            <div className="w-16 h-16 rounded-[1.5rem] bg-[#FFD700] text-black flex items-center justify-center text-2xl font-black shadow-xl">
               {getInitials(localStudent.name)}
             </div>
             <div className="text-left">
               <DialogTitle className="text-2xl font-black uppercase tracking-tight text-foreground">{localStudent.name}</DialogTitle>
               <DialogDescription className="flex items-center gap-3 mt-1">
-                <Badge className="bg-primary/10 text-primary border-none text-[8px] font-black px-2 py-0.5 rounded uppercase tracking-widest">Dossier ID: #{localStudent.id.slice(0, 8).toUpperCase()}</Badge>
+                <Badge className="bg-[#FFD700]/10 text-[#FFD700] border-none text-[8px] font-black px-2 py-0.5 rounded uppercase tracking-widest">Dossier ID: #{localStudent.id.slice(0, 8).toUpperCase()}</Badge>
                 <span className="text-[10px] font-bold text-muted-foreground uppercase">{localStudent.branch} Branch</span>
               </DialogDescription>
             </div>
           </div>
           <div className="flex items-center gap-4">
-             <Button variant="ghost" size="icon" className="hover:bg-primary/10 text-primary rounded-xl" onClick={() => window.open(`mailto:${localStudent.email}`)}><Mail className="w-5 h-5" /></Button>
-             <Button variant="ghost" size="icon" className="hover:bg-primary/10 text-primary rounded-xl" onClick={() => window.open(`tel:${localStudent.phoneNumber}`)}><Phone className="w-5 h-5" /></Button>
+             <Button variant="ghost" size="icon" className="hover:bg-[#FFD700]/10 text-[#FFD700] rounded-xl" onClick={() => window.open(`mailto:${localStudent.email}`)}><Mail className="w-5 h-5" /></Button>
+             <Button variant="ghost" size="icon" className="hover:bg-[#FFD700]/10 text-[#FFD700] rounded-xl" onClick={() => window.open(`tel:${localStudent.phoneNumber}`)}><Phone className="w-5 h-5" /></Button>
           </div>
         </DialogHeader>
 
         <div className="flex-1 overflow-y-auto p-10 bg-card">
           <Tabs defaultValue="identity" className="w-full">
             <TabsList className="bg-muted h-14 rounded-2xl p-1 mb-10 w-fit border border-border/50">
-              <TabsTrigger value="identity" className="rounded-xl px-8 font-black uppercase text-[9px] tracking-widest h-12 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all">Identity</TabsTrigger>
-              <TabsTrigger value="academic" className="rounded-xl px-8 font-black uppercase text-[9px] tracking-widest h-12 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all">Academic</TabsTrigger>
-              <TabsTrigger value="portal" className="rounded-xl px-8 font-black uppercase text-[9px] tracking-widest h-12 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all">Portal Sync</TabsTrigger>
+              <TabsTrigger value="identity" className="rounded-xl px-8 font-black uppercase text-[9px] tracking-widest h-12 data-[state=active]:bg-[#FFD700] data-[state=active]:text-black transition-all">Identity</TabsTrigger>
+              <TabsTrigger value="academic" className="rounded-xl px-8 font-black uppercase text-[9px] tracking-widest h-12 data-[state=active]:bg-[#FFD700] data-[state=active]:text-black transition-all">Academic</TabsTrigger>
+              <TabsTrigger value="portal" className="rounded-xl px-8 font-black uppercase text-[9px] tracking-widest h-12 data-[state=active]:bg-[#FFD700] data-[state=active]:text-black transition-all">Portal Sync</TabsTrigger>
             </TabsList>
 
             <TabsContent value="identity" className="space-y-8 animate-in slide-in-from-bottom-2">
               <div className="grid md:grid-cols-2 gap-8">
                 <div className="space-y-4 p-8 bg-muted/30 rounded-[2rem] border border-border/50">
-                  <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Personnel Assignment</h4>
+                  <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-[#FFD700]">Personnel Assignment</h4>
                   <div className="space-y-2">
                     <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Assigned Counselor</Label>
                     <Select value={localStudent.counselorId} onValueChange={(v) => {
@@ -645,7 +672,7 @@ function StudentDossierView({ student, onClose, counselors }: { student: Student
                 </div>
 
                 <div className="space-y-4 p-8 bg-muted/30 rounded-[2rem] border border-border/50">
-                  <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Primary Metadata</h4>
+                  <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-[#FFD700]">Primary Metadata</h4>
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Target Year</Label>
@@ -669,22 +696,54 @@ function StudentDossierView({ student, onClose, counselors }: { student: Student
               </div>
             </TabsContent>
 
-            <TabsContent value="academic" className="py-20 text-center bg-muted/10 rounded-[2rem] border border-dashed border-border">
-               <GraduationCap className="w-16 h-16 text-primary/30 mx-auto mb-6" />
-               <p className="italic text-muted-foreground font-black uppercase text-[10px] tracking-[0.3em]">Academic Transcript Node Loading...</p>
-               <Button className="mt-8 h-12 px-8 rounded-xl bg-primary text-primary-foreground font-black uppercase text-[9px] tracking-widest shadow-lg">Request Documents</Button>
+            <TabsContent value="academic" className="space-y-8 animate-in slide-in-from-bottom-2">
+               <div className="grid md:grid-cols-2 gap-8">
+                  <div className="space-y-4 p-8 bg-muted/30 rounded-[2rem] border border-border/50">
+                     <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-[#FFD700]">University Detail</h4>
+                     <div className="space-y-2">
+                        <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Proposed Institution</Label>
+                        <Input value={localStudent.university || ''} onChange={(e) => handleUpdate('university', e.target.value)} className="h-12 rounded-xl bg-card border-none shadow-sm" />
+                     </div>
+                     <div className="space-y-2">
+                        <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Proposed Course</Label>
+                        <Input value={localStudent.course || ''} onChange={(e) => handleUpdate('course', e.target.value)} className="h-12 rounded-xl bg-card border-none shadow-sm" />
+                     </div>
+                  </div>
+                  <div className="space-y-4 p-8 bg-muted/30 rounded-[2rem] border border-border/50">
+                     <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-[#FFD700]">Academic Standing</h4>
+                     <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                           <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">GPA / Grade</Label>
+                           <Input value={localStudent.gpa || ''} onChange={(e) => handleUpdate('gpa', e.target.value)} className="h-12 rounded-xl bg-card border-none shadow-sm" />
+                        </div>
+                        <div className="space-y-2">
+                           <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">English Score</Label>
+                           <Input value={localStudent.englishScore || ''} onChange={(e) => handleUpdate('englishScore', e.target.value)} className="h-12 rounded-xl bg-card border-none shadow-sm" />
+                        </div>
+                     </div>
+                     <div className="space-y-2">
+                        <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">English Test Type</Label>
+                        <Select value={localStudent.englishTestType} onValueChange={(v) => handleUpdate('englishTestType', v)}>
+                           <SelectTrigger className="h-12 rounded-xl bg-card border-none shadow-sm"><SelectValue /></SelectTrigger>
+                           <SelectContent>
+                              {['None', 'IELTS', 'TOEFL', 'Duolingo', 'PTE'].map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                           </SelectContent>
+                        </Select>
+                     </div>
+                  </div>
+               </div>
             </TabsContent>
 
             <TabsContent value="portal" className="space-y-8 animate-in slide-in-from-bottom-2">
                <Card className="p-8 rounded-[2rem] border-none bg-muted/30">
                   <div className="flex items-center gap-4 mb-6">
-                     <div className="p-3 bg-primary/10 rounded-xl"><AtSign className="w-5 h-5 text-primary" /></div>
-                     <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Portal Synchronization Node</h4>
+                     <div className="p-3 bg-[#FFD700]/10 rounded-xl"><AtSign className="w-5 h-5 text-[#FFD700]" /></div>
+                     <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-[#FFD700]">Portal Synchronization Node</h4>
                   </div>
-                  <p className="text-xs text-muted-foreground font-medium mb-8">Establish a secure link between this CRM dossier and a student portal user account. This allows the student to upload documents and track milestones in real-time.</p>
+                  <p className="text-xs text-muted-foreground font-medium mb-8">Establish a secure link between this CRM dossier and a student portal user account.</p>
                   <div className="flex gap-4">
                      <Input placeholder="Enter registered portal username..." className="h-14 rounded-2xl bg-card border-none shadow-sm" />
-                     <Button className="h-14 px-8 rounded-2xl bg-primary text-primary-foreground font-black uppercase text-[10px] tracking-widest shadow-xl shadow-primary/20">Sync Identities</Button>
+                     <Button className="h-14 px-8 rounded-2xl bg-[#FFD700] text-black font-black uppercase text-[10px] tracking-widest shadow-xl shadow-[#FFD700]/20">Sync Identities</Button>
                   </div>
                </Card>
             </TabsContent>
@@ -703,6 +762,8 @@ function StudentDossierView({ student, onClose, counselors }: { student: Student
 function MyHubView() {
   const { profile } = useAuth();
   const [studentDossier, setStudentDossier] = useState<Student | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const { toast } = useToast();
 
   useEffect(() => {
     if (!profile?.email) return;
@@ -712,38 +773,49 @@ function MyHubView() {
     return () => unsubS();
   }, [profile]);
 
+  const updateDossier = async (field: string, value: any) => {
+    if (!studentDossier) return;
+    setIsSaving(true);
+    try {
+      await updateDoc(doc(db, "students", studentDossier.id), { [field]: value });
+      setStudentDossier(prev => prev ? { ...prev, [field]: value } : null);
+      toast({ title: "Dossier Synchronized" });
+    } catch (e) { swallowError(e, "Student Portal Update"); }
+    finally { setIsSaving(false); }
+  };
+
   if (!studentDossier) {
     return (
       <div className="py-40 text-center animate-in fade-in duration-500">
-         <ShieldAlert className="w-20 h-20 text-primary/30 mx-auto mb-8" />
+         <ShieldAlert className="w-20 h-20 text-[#FFD700]/30 mx-auto mb-8" />
          <h2 className="text-2xl font-black uppercase tracking-tight text-foreground">Dossier Synchronization Required</h2>
          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.3em] mt-2">Awaiting authorized counselor account linkage</p>
          <div className="mt-12 p-8 max-w-md mx-auto bg-muted/30 rounded-[2.5rem] border border-border/50">
-            <p className="text-xs font-medium text-muted-foreground">Please provide your terminal ID <span className="text-primary font-black">@{profile?.username}</span> to your assigned counselor to initialize your portal synchronization.</p>
+            <p className="text-xs font-medium text-muted-foreground">Please provide your terminal ID <span className="text-[#FFD700] font-black">@{profile?.username}</span> to your assigned counselor to initialize your portal synchronization.</p>
          </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-500">
+    <div className="space-y-8 animate-in fade-in duration-500 pb-20">
        <div className="flex justify-between items-center">
           <div>
              <h2 className="text-3xl font-black uppercase tracking-tight">Authorized Student Hub</h2>
              <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest mt-1">Personal Recruitment Roadmap Node</p>
           </div>
-          <Badge className="bg-primary/10 text-primary border-none text-[10px] font-black px-6 py-3 rounded-2xl uppercase tracking-widest shadow-sm">STATUS: {studentDossier.status.toUpperCase()}</Badge>
+          <Badge className="bg-[#FFD700]/10 text-[#FFD700] border-none text-[10px] font-black px-6 py-3 rounded-2xl uppercase tracking-widest shadow-sm">STATUS: {studentDossier.status.toUpperCase()}</Badge>
        </div>
 
        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-8">
              <Card className="rounded-[2.5rem] p-10 border-none shadow-xl bg-card terminal-glow overflow-hidden relative">
-                <div className="absolute top-0 right-0 p-8 opacity-5"><Plane className="w-48 h-48" /></div>
-                <h4 className="text-[10px] font-black uppercase tracking-[0.4em] text-primary mb-10 flex items-center gap-3"><Activity className="w-5 h-5" /> Application Roadmap</h4>
+                <div className="absolute top-0 right-0 p-8 opacity-5"><Activity className="w-48 h-48 text-[#FFD700]" /></div>
+                <h4 className="text-[10px] font-black uppercase tracking-[0.4em] text-[#FFD700] mb-10 flex items-center gap-3"><Activity className="w-5 h-5" /> Application Roadmap</h4>
                 <div className="space-y-0">
                    {['Initial Dossier', 'University Match', 'Offer Received', 'Visa Protocol', 'Final Clearance'].map((step, idx) => (
                      <div key={idx} className={cn("relative flex gap-6 pb-12 step-line", idx < 2 && "step-line-active")}>
-                        <div className={cn("z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full shadow-lg", idx < 2 ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>
+                        <div className={cn("z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full shadow-lg", idx < 2 ? "bg-[#FFD700] text-black" : "bg-muted text-muted-foreground")}>
                            {idx < 2 ? <Check className="w-4 h-4 font-black" /> : <Clock className="w-4 h-4" />}
                         </div>
                         <div className="flex flex-col">
@@ -756,42 +828,104 @@ function MyHubView() {
              </Card>
 
              <Card className="rounded-[2.5rem] p-10 border-none shadow-xl bg-card">
-                <h4 className="text-[10px] font-black uppercase tracking-[0.4em] text-primary mb-10 flex items-center gap-3"><FileText className="w-5 h-5" /> Document Vault</h4>
-                <div className="grid md:grid-cols-2 gap-4">
-                   {['Academic Transcript', 'Passport Identity', 'English Proficiency', 'Bank Statement'].map(doc => (
-                     <div key={doc} className="p-6 bg-muted/30 rounded-2xl border border-border/50 flex items-center justify-between group hover:bg-muted transition-colors">
-                        <div className="flex items-center gap-4">
-                           <div className="w-10 h-10 bg-card rounded-xl flex items-center justify-center text-muted-foreground group-hover:text-primary transition-colors"><FileDown className="w-5 h-5" /></div>
-                           <span className="text-[10px] font-black uppercase tracking-widest">{doc}</span>
-                        </div>
-                        <Badge className="bg-amber-500/10 text-amber-500 border-none text-[8px] font-black px-2 py-0.5 rounded uppercase">Pending</Badge>
-                     </div>
-                   ))}
+                <div className="flex items-center justify-between mb-10">
+                   <h4 className="text-[10px] font-black uppercase tracking-[0.4em] text-[#FFD700] flex items-center gap-3"><GraduationCap className="w-5 h-5" /> Dossier Configuration</h4>
+                   {isSaving && <Badge className="bg-[#FFD700]/10 text-[#FFD700] text-[8px] animate-pulse">Syncing...</Badge>}
+                </div>
+                
+                <div className="grid md:grid-cols-2 gap-8">
+                   <div className="space-y-6">
+                      <div className="space-y-2">
+                         <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Target School / University</Label>
+                         <Input 
+                            value={studentDossier.university || ''} 
+                            onChange={(e) => updateDossier('university', e.target.value)}
+                            placeholder="e.g. University of Manchester"
+                            className="h-12 rounded-xl bg-muted/30 border-none"
+                         />
+                      </div>
+                      <div className="space-y-2">
+                         <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Program Level</Label>
+                         <Select value={studentDossier.program || ''} onValueChange={(v) => updateDossier('program', v)}>
+                            <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none"><SelectValue placeholder="Select Level" /></SelectTrigger>
+                            <SelectContent>
+                               <SelectItem value="Bsc">Undergraduate (Pregrad)</SelectItem>
+                               <SelectItem value="Msc">Postgraduate</SelectItem>
+                               <SelectItem value="PG">Postgraduate Diploma</SelectItem>
+                            </SelectContent>
+                         </Select>
+                      </div>
+                      <div className="space-y-2">
+                         <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Proposed Course</Label>
+                         <Input 
+                            value={studentDossier.course || ''} 
+                            onChange={(e) => updateDossier('course', e.target.value)}
+                            placeholder="e.g. Data Science"
+                            className="h-12 rounded-xl bg-muted/30 border-none"
+                         />
+                      </div>
+                   </div>
+
+                   <div className="space-y-6">
+                      <div className="space-y-2">
+                         <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Sponsorship Source</Label>
+                         <Select value={studentDossier.sponsorship || ''} onValueChange={(v) => updateDossier('sponsorship', v)}>
+                            <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none"><SelectValue placeholder="Select Source" /></SelectTrigger>
+                            <SelectContent>
+                               <SelectItem value="Self-funded">Self-funded</SelectItem>
+                               <SelectItem value="Parents/Relative">Parents / Relative</SelectItem>
+                               <SelectItem value="Sponsorship">Official Sponsorship</SelectItem>
+                            </SelectContent>
+                         </Select>
+                      </div>
+                      <div className="space-y-2">
+                         <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">English Proficiency Test</Label>
+                         <Select value={studentDossier.englishTestType || ''} onValueChange={(v) => updateDossier('englishTestType', v)}>
+                            <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none"><SelectValue placeholder="Select Test" /></SelectTrigger>
+                            <SelectContent>
+                               <SelectItem value="None">No Test Yet</SelectItem>
+                               <SelectItem value="IELTS">IELTS</SelectItem>
+                               <SelectItem value="TOEFL">TOEFL</SelectItem>
+                               <SelectItem value="Duolingo">Duolingo</SelectItem>
+                               <SelectItem value="PTE">PTE</SelectItem>
+                            </SelectContent>
+                         </Select>
+                      </div>
+                      <div className="space-y-2">
+                         <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Target Intake Year</Label>
+                         <Input 
+                            value={studentDossier.startYear || ''} 
+                            onChange={(e) => updateDossier('startYear', e.target.value)}
+                            placeholder="e.g. 2024 / Sept"
+                            className="h-12 rounded-xl bg-muted/30 border-none"
+                         />
+                      </div>
+                   </div>
                 </div>
              </Card>
           </div>
 
           <div className="space-y-8">
              <Card className="rounded-[2.5rem] p-10 border-none shadow-xl bg-card text-center">
-                <div className="w-24 h-24 bg-primary rounded-[2rem] flex items-center justify-center text-4xl font-black text-primary-foreground mx-auto mb-6 shadow-2xl">
+                <div className="w-24 h-24 bg-[#FFD700] rounded-[2rem] flex items-center justify-center text-4xl font-black text-black mx-auto mb-6 shadow-2xl">
                    {getInitials(studentDossier.counselorName)}
                 </div>
                 <h4 className="text-xl font-black uppercase tracking-tight">{studentDossier.counselorName}</h4>
-                <p className="text-[10px] font-bold text-primary uppercase tracking-[0.2em] mb-8">Authorized Advisor</p>
+                <p className="text-[10px] font-bold text-[#FFD700] uppercase tracking-[0.2em] mb-8">Authorized Advisor</p>
                 <div className="space-y-3">
-                   <Button className="w-full h-14 rounded-2xl bg-secondary text-secondary-foreground font-black uppercase text-[9px] tracking-widest shadow-xl flex gap-3"><MessageCircle className="w-4 h-4" /> Initialize Comm Node</Button>
+                   <Button className="w-full h-14 rounded-2xl bg-[#111621] text-white font-black uppercase text-[9px] tracking-widest shadow-xl flex gap-3 hover:bg-[#FFD700] hover:text-black transition-all"><MessageCircle className="w-4 h-4" /> Initialize Comm Node</Button>
                    <Button variant="outline" className="w-full h-14 rounded-2xl font-black uppercase text-[9px] tracking-widest border-border hover:bg-muted">Book Consultation</Button>
                 </div>
              </Card>
 
-             <Card className="rounded-[2.5rem] p-10 border-none shadow-xl bg-primary text-primary-foreground relative overflow-hidden">
+             <Card className="rounded-[2.5rem] p-10 border-none shadow-xl bg-[#FFD700] text-black relative overflow-hidden">
                 <div className="absolute top-0 right-0 p-8 opacity-10"><Receipt className="w-32 h-32" /></div>
                 <h4 className="text-[9px] font-black uppercase tracking-[0.4em] mb-8 opacity-70">Financial Telemetry</h4>
                 <div className="space-y-2">
                    <p className="text-xs font-black uppercase">Outstanding Fees</p>
                    <p className="text-4xl font-black tracking-tighter">£0.00</p>
                 </div>
-                <Button className="w-full mt-10 h-14 bg-white text-primary rounded-2xl font-black uppercase text-[9px] tracking-widest hover:bg-white/90">Request Invoice</Button>
+                <Button className="w-full mt-10 h-14 bg-[#111621] text-white rounded-2xl font-black uppercase text-[9px] tracking-widest hover:bg-black">Request Invoice</Button>
              </Card>
           </div>
        </div>
@@ -836,10 +970,10 @@ function CounselorsHubView() {
        </div>
 
        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <MetricCard title="Total Advisors" value={counselors.length} icon={<Users className="text-primary" />} />
-          <MetricCard title="Global Portfolio" value={students.length} icon={<Briefcase className="text-primary" />} />
-          <MetricCard title="Active Signals" value={tasks.filter(t => t.status === 'pending').length} icon={<Megaphone className="text-primary" />} />
-          <MetricCard title="Yield Velocity" value={`${Math.round((students.filter(s => s.status === 'Converted').length / (students.length || 1)) * 100)}%`} icon={<TrendingUp className="text-primary" />} />
+          <MetricCard title="Total Advisors" value={counselors.length} icon={<Users className="text-[#FFD700]" />} />
+          <MetricCard title="Global Portfolio" value={students.length} icon={<Briefcase className="text-[#FFD700]" />} />
+          <MetricCard title="Active Signals" value={tasks.filter(t => t.status === 'pending').length} icon={<Megaphone className="text-[#FFD700]" />} />
+          <MetricCard title="Yield Velocity" value={`${Math.round((students.filter(s => s.status === 'Converted').length / (students.length || 1)) * 100)}%`} icon={<TrendingUp className="text-[#FFD700]" />} />
        </div>
 
        <Card className="rounded-[3rem] border-none shadow-2xl bg-card overflow-hidden mt-10">
@@ -858,7 +992,7 @@ function CounselorsHubView() {
                   <TableRow key={c.uid} className="hover:bg-muted/50 border-border/50 transition-colors cursor-pointer group" onClick={() => setSelectedCounselor(c)}>
                      <TableCell className="px-10 py-6">
                         <div className="flex items-center gap-4">
-                           <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-black text-xs shadow-sm group-hover:bg-primary group-hover:text-primary-foreground transition-all">{getInitials(c.name)}</div>
+                           <div className="w-10 h-10 rounded-xl bg-[#FFD700]/10 text-[#FFD700] flex items-center justify-center font-black text-xs shadow-sm group-hover:bg-[#FFD700] group-hover:text-black transition-all">{getInitials(c.name)}</div>
                            <div><p className="text-sm font-black text-foreground uppercase tracking-tight">{c.name}</p><p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">{c.branch || 'Global Command'}</p></div>
                         </div>
                      </TableCell>
@@ -870,12 +1004,12 @@ function CounselorsHubView() {
                      </TableCell>
                      <TableCell className="px-10 py-6 text-center">
                         <div className="space-y-2">
-                           <span className="text-[10px] font-black uppercase text-primary">{c.convertedCount} Converted</span>
-                           <div className="h-1.5 w-32 bg-muted rounded-full mx-auto overflow-hidden"><div className="h-full bg-primary rounded-full" style={{ width: `${(c.convertedCount / (c.studentCount || 1)) * 100}%` }}></div></div>
+                           <span className="text-[10px] font-black uppercase text-[#FFD700]">{c.convertedCount} Converted</span>
+                           <div className="h-1.5 w-32 bg-muted rounded-full mx-auto overflow-hidden"><div className="h-full bg-[#FFD700] rounded-full" style={{ width: `${(c.convertedCount / (c.studentCount || 1)) * 100}%` }}></div></div>
                         </div>
                      </TableCell>
                      <TableCell className="px-10 py-6 text-right">
-                        <Button variant="ghost" size="icon" className="hover:bg-primary/10 text-primary rounded-xl"><ChevronRight className="w-5 h-5" /></Button>
+                        <Button variant="ghost" size="icon" className="hover:bg-[#FFD700]/10 text-[#FFD700] rounded-xl"><ChevronRight className="w-5 h-5" /></Button>
                      </TableCell>
                   </TableRow>
                 ))}
@@ -901,13 +1035,13 @@ function CounselorPortfolioView({ counselor, students, tasks, onClose }: { couns
       <DialogContent className="rounded-[3rem] p-0 max-w-5xl max-h-[90vh] overflow-hidden shadow-2xl bg-card border-none flex flex-col">
         <DialogHeader className="p-8 bg-muted/30 border-b border-border flex items-center justify-between shrink-0">
           <div className="flex items-center gap-6">
-            <div className="w-16 h-16 rounded-[1.5rem] bg-primary text-primary-foreground flex items-center justify-center text-2xl font-black shadow-xl">
+            <div className="w-16 h-16 rounded-[1.5rem] bg-[#FFD700] text-black flex items-center justify-center text-2xl font-black shadow-xl">
               {getInitials(counselor.name)}
             </div>
             <div className="text-left">
               <DialogTitle className="text-2xl font-black uppercase tracking-tight text-foreground">{counselor.name}</DialogTitle>
               <DialogDescription className="flex items-center gap-3 mt-1">
-                <Badge className="bg-primary/10 text-primary border-none text-[8px] font-black px-2 py-0.5 rounded uppercase tracking-widest">{counselor.role.toUpperCase()}</Badge>
+                <Badge className="bg-[#FFD700]/10 text-[#FFD700] border-none text-[8px] font-black px-2 py-0.5 rounded uppercase tracking-widest">{counselor.role.toUpperCase()}</Badge>
                 <span className="text-[10px] font-bold text-muted-foreground uppercase">{counselor.branch || 'Global'} Branch</span>
               </DialogDescription>
             </div>
@@ -923,7 +1057,7 @@ function CounselorPortfolioView({ counselor, students, tasks, onClose }: { couns
               </div>
               <div className="p-6 bg-muted/30 rounded-3xl border border-border/50 text-center">
                  <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest mb-1">Conversion Yield</p>
-                 <p className="text-2xl font-black text-primary">{students.filter(s => s.status === 'Converted').length}</p>
+                 <p className="text-2xl font-black text-[#FFD700]">{students.filter(s => s.status === 'Converted').length}</p>
               </div>
               <div className="p-6 bg-muted/30 rounded-3xl border border-border/50 text-center">
                  <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest mb-1">Pending Signals</p>
@@ -952,7 +1086,7 @@ function CounselorPortfolioView({ counselor, students, tasks, onClose }: { couns
                             <TableRow key={s.id} className="border-border/30">
                                <TableCell className="px-6 py-4 text-xs font-black uppercase">{s.name}</TableCell>
                                <TableCell className="px-6 py-4">
-                                  <Badge className="bg-primary/10 text-primary border-none text-[8px] font-bold px-2 py-0.5 rounded">{s.status.toUpperCase()}</Badge>
+                                  <Badge className="bg-[#FFD700]/10 text-[#FFD700] border-none text-[8px] font-bold px-2 py-0.5 rounded">{s.status.toUpperCase()}</Badge>
                                </TableCell>
                                <TableCell className="px-6 py-4 text-right text-[10px] font-bold text-muted-foreground uppercase">{s.country}</TableCell>
                             </TableRow>
@@ -1029,7 +1163,7 @@ function VisaHubView() {
               className={cn(
                 "flex-1 py-4 px-2 text-center rounded-t-2xl text-[10px] font-black uppercase tracking-widest transition-all",
                 activeVisaTab === tab 
-                  ? "bg-muted border-t-2 border-x-2 border-border text-primary z-10 -mb-[1px]" 
+                  ? "bg-muted border-t-2 border-x-2 border-border text-[#FFD700] z-10 -mb-[1px]" 
                   : "bg-background text-muted-foreground hover:bg-muted/50"
               )}
             >
@@ -1044,7 +1178,7 @@ function VisaHubView() {
           <div className="p-8 bg-muted/30 border-b border-border">
             <div className="flex items-center gap-6">
               <div className="relative">
-                <div className="w-20 h-20 rounded-2xl bg-primary text-primary-foreground flex items-center justify-center text-3xl font-black shadow-xl">
+                <div className="w-20 h-20 rounded-2xl bg-[#FFD700] text-black flex items-center justify-center text-3xl font-black shadow-xl">
                   {getInitials(currentStudent?.name)}
                 </div>
                 <div className="absolute -bottom-1 -right-1 bg-emerald-500 w-5 h-5 rounded-full border-4 border-card"></div>
@@ -1053,7 +1187,7 @@ function VisaHubView() {
                 <h2 className="text-2xl font-black text-foreground uppercase tracking-tight">{currentStudent?.name || "Initializing..."}</h2>
                 <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Dossier ID: #{selectedVisa.id.slice(0, 8).toUpperCase()}</p>
                 <div className="flex gap-2 mt-4">
-                  <Badge className="bg-primary/20 text-primary border-none text-[8px] font-black px-3 py-1 uppercase tracking-widest">Authorized Lead</Badge>
+                  <Badge className="bg-[#FFD700]/20 text-[#FFD700] border-none text-[8px] font-black px-3 py-1 uppercase tracking-widest">Authorized Lead</Badge>
                   <Badge className="bg-secondary text-secondary-foreground border-none text-[8px] font-black px-3 py-1 uppercase tracking-widest">Priority Node</Badge>
                 </div>
               </div>
@@ -1063,12 +1197,12 @@ function VisaHubView() {
           <div className="p-10">
             <div className="flex justify-between items-center mb-10">
               <h3 className="font-black text-foreground text-[10px] uppercase tracking-[0.3em]">Process Timeline</h3>
-              <span className="text-[10px] font-mono text-primary font-black uppercase tracking-widest">Est. Sync: TBD</span>
+              <span className="text-[10px] font-mono text-[#FFD700] font-black uppercase tracking-widest">Est. Sync: TBD</span>
             </div>
 
             <div className="space-y-0">
               <div className={cn("relative flex gap-6 pb-12 step-line", selectedVisa.casStatus === 'Issued' && "step-line-active")}>
-                <div className={cn("z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white shadow-lg", selectedVisa.casStatus === 'Issued' ? "bg-primary" : "bg-muted text-muted-foreground")}>
+                <div className={cn("z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white shadow-lg", selectedVisa.casStatus === 'Issued' ? "bg-[#FFD700]" : "bg-muted text-muted-foreground")}>
                   {selectedVisa.casStatus === 'Issued' ? <Check className="w-4 h-4 font-black" /> : <Clock className="w-4 h-4" />}
                 </div>
                 <div className="flex flex-col">
@@ -1084,7 +1218,7 @@ function VisaHubView() {
               </div>
 
               <div className={cn("relative flex gap-6 pb-12 step-line", selectedVisa.ihsStatus === 'Paid' && "step-line-active")}>
-                <div className={cn("z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white shadow-lg", selectedVisa.ihsStatus === 'Paid' ? "bg-primary" : "bg-muted text-muted-foreground")}>
+                <div className={cn("z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white shadow-lg", selectedVisa.ihsStatus === 'Paid' ? "bg-[#FFD700]" : "bg-muted text-muted-foreground")}>
                   {selectedVisa.ihsStatus === 'Paid' ? <Check className="w-4 h-4 font-black" /> : <Receipt className="w-4 h-4" />}
                 </div>
                 <div className="flex flex-col">
@@ -1094,14 +1228,14 @@ function VisaHubView() {
               </div>
 
               <div className={cn("relative flex gap-6 pb-12 step-line", selectedVisa.visaStatus === 'Decision Received' && "step-line-active")}>
-                <div className={cn("z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full ring-4 ring-primary/10 text-white shadow-lg", selectedVisa.visaStatus === 'Biometrics Set' ? "bg-primary animate-pulse" : "bg-muted text-muted-foreground")}>
+                <div className={cn("z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full ring-4 ring-[#FFD700]/10 text-white shadow-lg", selectedVisa.visaStatus === 'Biometrics Set' ? "bg-[#FFD700] animate-pulse" : "bg-muted text-muted-foreground")}>
                   <ShieldCheck className="w-4 h-4" />
                 </div>
                 <div className="flex flex-col">
-                  <p className={cn("text-sm font-black uppercase tracking-tight", selectedVisa.visaStatus === 'Biometrics Set' ? "text-primary" : "text-muted-foreground")}>Biometrics Capture Hub</p>
+                  <p className={cn("text-sm font-black uppercase tracking-tight", selectedVisa.visaStatus === 'Biometrics Set' ? "text-[#FFD700]" : "text-muted-foreground")}>Biometrics Capture Hub</p>
                   <p className="text-[11px] text-muted-foreground mt-1 leading-relaxed font-medium">Authorized appointment scheduled for identity biometric validation.</p>
                   <div className="mt-4 flex gap-2">
-                    <Button className="bg-primary text-primary-foreground text-[9px] font-black px-6 py-2 rounded-xl uppercase tracking-widest h-10 shadow-lg shadow-primary/20">Update Node</Button>
+                    <Button className="bg-[#FFD700] text-black text-[9px] font-black px-6 py-2 rounded-xl uppercase tracking-widest h-10 shadow-lg shadow-[#FFD700]/20">Update Node</Button>
                   </div>
                 </div>
               </div>
@@ -1128,31 +1262,31 @@ function SettingsView({ handleLogout }: any) {
   return (
     <div className="max-w-4xl mx-auto space-y-12 animate-in fade-in duration-500 pb-20">
        <Card className="rounded-[3rem] p-12 bg-card shadow-2xl border-none flex flex-col items-center gap-8 text-center terminal-glow relative overflow-hidden">
-          <div className="absolute top-0 left-0 w-full h-2 bg-primary"></div>
-          <div className="w-44 h-44 rounded-[2.5rem] bg-primary text-primary-foreground flex items-center justify-center text-5xl font-black shadow-2xl border-4 border-background">
+          <div className="absolute top-0 left-0 w-full h-2 bg-[#FFD700]"></div>
+          <div className="w-44 h-44 rounded-[2.5rem] bg-[#FFD700] text-black flex items-center justify-center text-5xl font-black shadow-2xl border-4 border-background">
             {getInitials(profile?.name)}
           </div>
           <div>
              <h2 className="text-4xl font-black uppercase tracking-tight text-foreground">{profile?.name}</h2>
-             <Badge className="bg-primary/10 text-primary border-none text-[11px] font-black px-10 py-3 mt-4 uppercase tracking-widest rounded-2xl">{profile?.role}</Badge>
+             <Badge className="bg-[#FFD700]/10 text-[#FFD700] border-none text-[11px] font-black px-10 py-3 mt-4 uppercase tracking-widest rounded-2xl">{profile?.role}</Badge>
           </div>
           
           <div className="w-full space-y-8 pt-10 border-t border-border/50 text-left">
              <div className="grid md:grid-cols-2 gap-6">
                 <div className="p-8 rounded-[2rem] bg-muted/30 border border-border/50 flex items-center gap-5">
-                   <div className="w-14 h-14 bg-card rounded-2xl flex items-center justify-center text-primary shadow-sm"><AtSign className="w-6 h-6" /></div>
+                   <div className="w-14 h-14 bg-card rounded-2xl flex items-center justify-center text-[#FFD700] shadow-sm"><AtSign className="w-6 h-6" /></div>
                    <div><p className="text-[9px] font-black uppercase text-muted-foreground tracking-[0.2em] mb-1">Terminal ID</p><p className="text-sm font-black">{profile?.username}</p></div>
                 </div>
                 <div className="p-8 rounded-[2rem] bg-muted/30 border border-border/50 flex items-center gap-5">
-                   <div className="w-14 h-14 bg-card rounded-2xl flex items-center justify-center text-primary shadow-sm"><Mail className="w-6 h-6" /></div>
+                   <div className="w-14 h-14 bg-card rounded-2xl flex items-center justify-center text-[#FFD700] shadow-sm"><Mail className="w-6 h-6" /></div>
                    <div><p className="text-[9px] font-black uppercase text-muted-foreground tracking-[0.2em] mb-1">Authorized Email</p><p className="text-sm font-black truncate">{profile?.email}</p></div>
                 </div>
                 <div className="p-8 rounded-[2rem] bg-muted/30 border border-border/50 flex items-center gap-5">
-                   <div className="w-14 h-14 bg-card rounded-2xl flex items-center justify-center text-primary shadow-sm"><Key className="w-6 h-6" /></div>
+                   <div className="w-14 h-14 bg-card rounded-2xl flex items-center justify-center text-[#FFD700] shadow-sm"><Key className="w-6 h-6" /></div>
                    <div><p className="text-[9px] font-black uppercase text-muted-foreground tracking-[0.2em] mb-1">Security Credentials</p><p className="text-sm font-black">{profile?.password || '••••••••'}</p></div>
                 </div>
                 <div className="p-8 rounded-[2rem] bg-muted/30 border border-border/50 flex items-center gap-5">
-                   <div className="w-14 h-14 bg-card rounded-2xl flex items-center justify-center text-primary shadow-sm"><Phone className="w-6 h-6" /></div>
+                   <div className="w-14 h-14 bg-card rounded-2xl flex items-center justify-center text-[#FFD700] shadow-sm"><Phone className="w-6 h-6" /></div>
                    <div><p className="text-[9px] font-black uppercase text-muted-foreground tracking-[0.2em] mb-1">Alert Mobile Node</p><p className="text-sm font-black">{profile?.phoneNumber || 'Not Synchronized'}</p></div>
                 </div>
              </div>
@@ -1160,9 +1294,9 @@ function SettingsView({ handleLogout }: any) {
              <div className="space-y-6">
                 <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground flex items-center gap-2"><Monitor className="w-4 h-4" /> Display Configuration</h4>
                 <div className="flex gap-4 p-2 bg-muted/30 rounded-3xl border border-border/50">
-                   <Button onClick={() => setTheme('light')} className={cn("flex-1 h-14 rounded-2xl font-black uppercase text-[10px] transition-all", theme === 'light' ? 'bg-primary text-primary-foreground shadow-xl' : 'bg-transparent text-muted-foreground hover:bg-muted')}>Light Terminal</Button>
-                   <Button onClick={() => setTheme('dark')} className={cn("flex-1 h-14 rounded-2xl font-black uppercase text-[10px] transition-all", theme === 'dark' ? 'bg-primary text-primary-foreground shadow-xl' : 'bg-transparent text-muted-foreground hover:bg-muted')}>Dark Node</Button>
-                   <Button onClick={() => setTheme('amoled')} className={cn("flex-1 h-14 rounded-2xl font-black uppercase text-[10px] transition-all", theme === 'amoled' ? 'bg-primary text-primary-foreground shadow-xl' : 'bg-transparent text-muted-foreground hover:bg-muted')}>Amoled Mode</Button>
+                   <Button onClick={() => setTheme('light')} className={cn("flex-1 h-14 rounded-2xl font-black uppercase text-[10px] transition-all", theme === 'light' ? 'bg-[#FFD700] text-black shadow-xl' : 'bg-transparent text-muted-foreground hover:bg-muted')}>Light Terminal</Button>
+                   <Button onClick={() => setTheme('dark')} className={cn("flex-1 h-14 rounded-2xl font-black uppercase text-[10px] transition-all", theme === 'dark' ? 'bg-[#FFD700] text-black shadow-xl' : 'bg-transparent text-muted-foreground hover:bg-muted')}>Dark Mode</Button>
+                   <Button onClick={() => setTheme('amoled')} className={cn("flex-1 h-14 rounded-2xl font-black uppercase text-[10px] transition-all", theme === 'amoled' ? 'bg-[#FFD700] text-black shadow-xl' : 'bg-transparent text-muted-foreground hover:bg-muted')}>Amoled Mode</Button>
                 </div>
              </div>
           </div>
@@ -1184,7 +1318,7 @@ function InsightCard({ title, icon, data }: any) {
           {data.map((item: any, i: number) => (
             <div key={i} className="flex justify-between items-center group">
                <span className="text-[10px] font-bold uppercase text-muted-foreground truncate transition-colors group-hover:text-foreground">{item.label}</span>
-               <Badge className="bg-primary/5 text-primary border-none font-black text-[10px] px-3 py-1 rounded-lg">{item.value}</Badge>
+               <Badge className="bg-[#FFD700]/5 text-[#FFD700] border-none font-black text-[10px] px-3 py-1 rounded-lg">{item.value}</Badge>
             </div>
           ))}
           {data.length === 0 && <p className="italic text-[10px] text-muted-foreground text-center py-4">Awaiting telemetry data...</p>}
@@ -1239,7 +1373,7 @@ function TaskCenterView() {
              <h2 className="text-3xl font-black uppercase tracking-tight">Operational Tasks</h2>
              <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest mt-1">Authorized Agency Transmission Queue</p>
           </div>
-          <Button onClick={() => setIsAddOpen(true)} className="h-14 px-8 rounded-2xl bg-primary text-primary-foreground font-black uppercase text-[10px] shadow-xl shadow-primary/20 hover:shadow-2xl hover:-translate-y-1 transition-all">
+          <Button onClick={() => setIsAddOpen(true)} className="h-14 px-8 rounded-2xl bg-[#FFD700] text-black font-black uppercase text-[10px] shadow-xl shadow-[#FFD700]/20 hover:shadow-2xl hover:-translate-y-1 transition-all">
              <Plus className="w-5 h-5 mr-3" /> Initialize Task Node
           </Button>
        </div>
@@ -1247,7 +1381,7 @@ function TaskCenterView() {
           {tasks.map(t => (
             <Card key={t.id} className={cn("rounded-[2.5rem] p-10 border-none shadow-xl bg-card transition-all hover:shadow-2xl", t.status === 'completed' && "opacity-60")}>
                <div className="flex justify-between items-start mb-8 pb-6 border-b border-border/50">
-                  <Badge className={cn("text-[9px] font-black uppercase px-4 py-1.5 rounded-full border-none", t.priority === 'high' ? 'bg-destructive text-destructive-foreground' : 'bg-primary text-primary-foreground')}>{t.priority?.toUpperCase()}</Badge>
+                  <Badge className={cn("text-[9px] font-black uppercase px-4 py-1.5 rounded-full border-none", t.priority === 'high' ? 'bg-destructive text-destructive-foreground' : 'bg-[#FFD700] text-black')}>{t.priority?.toUpperCase()}</Badge>
                   {t.status === 'pending' && <Button onClick={() => updateDoc(doc(db, "tasks", t.id), { status: 'completed' })} variant="ghost" size="icon" className="hover:bg-emerald-500/10 text-emerald-500"><CheckCircle2 className="w-6 h-6" /></Button>}
                </div>
                <h4 className="text-xl font-black uppercase mb-3 tracking-tight">{t.title}</h4>
@@ -1271,7 +1405,7 @@ function TaskCenterView() {
              </DialogHeader>
              <div className="space-y-6 py-8 border-y border-border/50 my-8">
                 <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Task Objective</Label><Input className="h-14 rounded-2xl bg-muted/30 border-none" value={taskForm.title} onChange={e => setTaskForm({...taskForm, title: e.target.value})} /></div>
-                <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Technical Description</Label><textarea className="w-full h-32 rounded-2xl border-none bg-muted/30 p-5 text-sm font-medium focus:ring-2 focus:ring-primary transition-all" value={taskForm.description} onChange={e => setTaskForm({...taskForm, description: e.target.value})} /></div>
+                <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Technical Description</Label><textarea className="w-full h-32 rounded-2xl border-none bg-muted/30 p-5 text-sm font-medium focus:ring-2 focus:ring-[#FFD700] transition-all" value={taskForm.description} onChange={e => setTaskForm({...taskForm, description: e.target.value})} /></div>
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Assigned Personnel</Label>
                    <Select value={taskForm.assignedTo} onValueChange={v => setTaskForm({...taskForm, assignedTo: v})}>
@@ -1282,7 +1416,7 @@ function TaskCenterView() {
                    </Select>
                 </div>
              </div>
-             <DialogFooter><Button onClick={handleSaveTask} className="w-full h-16 bg-primary text-primary-foreground rounded-[1.5rem] font-black uppercase text-[10px] tracking-widest shadow-xl shadow-primary/20 hover:shadow-2xl transition-all">Deploy Task Node</Button></DialogFooter>
+             <DialogFooter><Button onClick={handleSaveTask} className="w-full h-16 bg-[#FFD700] text-black rounded-[1.5rem] font-black uppercase text-[10px] tracking-widest shadow-xl shadow-[#FFD700]/20 hover:shadow-2xl transition-all">Deploy Task Node</Button></DialogFooter>
           </DialogContent>
        </Dialog>
     </div>
@@ -1348,15 +1482,15 @@ function AdminCenterView() {
     <div className="space-y-8 animate-in fade-in duration-500">
       <Tabs defaultValue="personnel" className="w-full">
         <TabsList className="bg-card h-16 rounded-[1.5rem] p-1 mb-10 shadow-xl border-none">
-           <TabsTrigger value="personnel" className="rounded-2xl px-10 font-black uppercase text-[10px] tracking-widest h-14 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all">Personnel Command</TabsTrigger>
-           <TabsTrigger value="config" className="rounded-2xl px-10 font-black uppercase text-[10px] tracking-widest h-14 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all">System Config</TabsTrigger>
-           <TabsTrigger value="faults" className="rounded-2xl px-10 font-black uppercase text-[10px] tracking-widest h-14 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all">Audit Trail</TabsTrigger>
+           <TabsTrigger value="personnel" className="rounded-2xl px-10 font-black uppercase text-[10px] tracking-widest h-14 data-[state=active]:bg-[#FFD700] data-[state=active]:text-black transition-all">Personnel Command</TabsTrigger>
+           <TabsTrigger value="config" className="rounded-2xl px-10 font-black uppercase text-[10px] tracking-widest h-14 data-[state=active]:bg-[#FFD700] data-[state=active]:text-black transition-all">System Config</TabsTrigger>
+           <TabsTrigger value="faults" className="rounded-2xl px-10 font-black uppercase text-[10px] tracking-widest h-14 data-[state=active]:bg-[#FFD700] data-[state=active]:text-black transition-all">Audit Trail</TabsTrigger>
         </TabsList>
 
         <TabsContent value="personnel" className="space-y-8">
            <div className="flex justify-between items-center mb-8">
               <h3 className="text-2xl font-black uppercase tracking-tight">Security Clearance Hub</h3>
-              <Button onClick={() => { setSelectedUser(null); setUserForm({ role: 'counselor' }); setIsUserDialogOpen(true); }} className="h-14 px-8 rounded-2xl bg-primary text-primary-foreground font-black uppercase text-[10px] shadow-xl shadow-primary/20 hover:shadow-2xl transition-all"><UserPlus className="w-5 h-5 mr-3" /> Create Personnel</Button>
+              <Button onClick={() => { setSelectedUser(null); setUserForm({ role: 'counselor' }); setIsUserDialogOpen(true); }} className="h-14 px-8 rounded-2xl bg-[#FFD700] text-black font-black uppercase text-[10px] shadow-xl shadow-[#FFD700]/20 hover:shadow-2xl transition-all"><UserPlus className="w-5 h-5 mr-3" /> Create Personnel</Button>
            </div>
            <Card className="rounded-[3rem] border-none shadow-2xl bg-card overflow-hidden">
               <Table>
@@ -1373,19 +1507,19 @@ function AdminCenterView() {
                       <TableRow key={u.id} className="hover:bg-muted/50 border-border/50 transition-colors">
                          <TableCell className="px-10 py-6">
                             <div className="flex items-center gap-4">
-                               <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-black text-xs shadow-sm">{getInitials(u.name)}</div>
+                               <div className="w-10 h-10 rounded-xl bg-[#FFD700]/10 text-[#FFD700] flex items-center justify-center font-black text-xs shadow-sm">{getInitials(u.name)}</div>
                                <div><p className="text-sm font-black text-foreground uppercase tracking-tight">{u.name}</p><p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">{u.email}</p></div>
                             </div>
                          </TableCell>
                          <TableCell className="px-10 py-6">
                             <div className="flex flex-col gap-2">
-                               <Badge className="w-fit text-[9px] font-black uppercase bg-primary text-primary-foreground border-none px-3 py-1 rounded-lg shadow-sm">{u.role}</Badge>
+                               <Badge className="w-fit text-[9px] font-black uppercase bg-[#FFD700] text-black border-none px-3 py-1 rounded-lg shadow-sm">{u.role}</Badge>
                                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">{u.branch || 'Global Command'}</span>
                             </div>
                          </TableCell>
                          <TableCell className="px-10 py-6 text-sm font-mono font-bold text-foreground bg-muted/20">{u.username}</TableCell>
                          <TableCell className="px-10 py-6 text-right space-x-3">
-                            <Button variant="ghost" size="icon" className="hover:bg-primary/10 text-primary rounded-xl" onClick={() => { setSelectedUser(u); setUserForm(u); setIsUserDialogOpen(true); }}><Edit className="w-5 h-5" /></Button>
+                            <Button variant="ghost" size="icon" className="hover:bg-[#FFD700]/10 text-[#FFD700] rounded-xl" onClick={() => { setSelectedUser(u); setUserForm(u); setIsUserDialogOpen(true); }}><Edit className="w-5 h-5" /></Button>
                             <Button variant="ghost" size="icon" className="hover:bg-destructive/10 text-destructive rounded-xl" disabled={u.uid === profile?.uid} onClick={() => { setSelectedUser(u); setIsDeleteConfirmOpen(true); }}><Trash2 className="w-5 h-5" /></Button>
                          </TableCell>
                       </TableRow>
@@ -1397,8 +1531,8 @@ function AdminCenterView() {
 
         <TabsContent value="config" className="space-y-8">
            <Card className="rounded-[3rem] p-12 border-none shadow-2xl bg-card terminal-glow relative overflow-hidden">
-              <div className="absolute top-0 left-0 w-1 h-full bg-primary"></div>
-              <h4 className="text-[10px] font-black uppercase tracking-[0.4em] text-primary mb-10 flex items-center gap-3"><ShieldAlert className="w-5 h-5" /> Global Service Access Control</h4>
+              <div className="absolute top-0 left-0 w-1 h-full bg-[#FFD700]"></div>
+              <h4 className="text-[10px] font-black uppercase tracking-[0.4em] text-[#FFD700] mb-10 flex items-center gap-3"><ShieldAlert className="w-5 h-5" /> Global Service Access Control</h4>
               <div className="grid md:grid-cols-2 gap-8">
                  <div className="flex items-center justify-between p-8 bg-muted/40 rounded-[2.5rem] border border-border/50">
                     <div><p className="text-sm font-black uppercase text-foreground tracking-tight">Enforce 2FA Protocol</p><p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-1">Multi-factor identity challenge on session init</p></div>
@@ -1427,7 +1561,7 @@ function AdminCenterView() {
                     {logs.map(log => (
                       <TableRow key={log.id} className="hover:bg-muted/50 border-border/50 transition-colors">
                          <TableCell className="px-10 py-6">
-                            <Badge className={cn("text-[9px] font-black uppercase px-3 py-1 rounded-lg border-none", log.type === 'error' ? 'bg-destructive text-destructive-foreground' : 'bg-primary text-primary-foreground')}>{log.type}</Badge>
+                            <Badge className={cn("text-[9px] font-black uppercase px-3 py-1 rounded-lg border-none", log.type === 'error' ? 'bg-destructive text-destructive-foreground' : 'bg-[#FFD700] text-black')}>{log.type}</Badge>
                          </TableCell>
                          <TableCell className="px-10 py-6">
                             <div><p className="text-sm font-black text-foreground uppercase tracking-tight">{log.action}</p><p className="text-[10px] text-muted-foreground line-clamp-1 font-medium mt-1 uppercase tracking-widest">{log.details}</p></div>
@@ -1460,7 +1594,7 @@ function AdminCenterView() {
                <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Terminal Password</Label><Input className="h-14 rounded-2xl bg-muted/30 border-none font-mono" value={userForm.password} onChange={e => setUserForm({...userForm, password: e.target.value})} /></div>
                <div className="space-y-2 md:col-span-2"><Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Authorized Email Address</Label><Input className="h-14 rounded-2xl bg-muted/30 border-none" value={userForm.email} onChange={e => setUserForm({...userForm, email: e.target.value})} /></div>
             </div>
-            <DialogFooter><Button onClick={handleSaveUser} className="w-full h-16 bg-primary text-primary-foreground rounded-[1.5rem] font-black uppercase text-[10px] tracking-widest shadow-xl shadow-primary/20 hover:shadow-2xl transition-all">Synchronize Personnel Registry</Button></DialogFooter>
+            <DialogFooter><Button onClick={handleSaveUser} className="w-full h-16 bg-[#FFD700] text-black rounded-[1.5rem] font-black uppercase text-[10px] tracking-widest shadow-xl shadow-[#FFD700]/20 hover:shadow-2xl transition-all">Synchronize Personnel Registry</Button></DialogFooter>
          </DialogContent>
       </Dialog>
 
@@ -1468,6 +1602,7 @@ function AdminCenterView() {
          <DialogContent className="rounded-[2.5rem] p-12 max-w-md text-center bg-card border-none shadow-2xl">
             <DialogHeader className="mb-4 text-center">
                <DialogTitle className="text-2xl font-black uppercase tracking-tight text-foreground">Terminal Termination</DialogTitle>
+               <DialogDescription className="hidden">Confirm personnel purge</DialogDescription>
             </DialogHeader>
             <div className="mx-auto w-20 h-20 bg-destructive/10 text-destructive rounded-[2rem] flex items-center justify-center mb-8 shadow-inner"><ShieldX className="w-10 h-10" /></div>
             <p className="text-xs text-muted-foreground font-bold leading-relaxed mb-10 uppercase tracking-widest">Are you certain you wish to purge the identity node for <span className="text-destructive underline decoration-2 underline-offset-4">{selectedUser?.name}</span>? This action is irreversible.</p>
@@ -1484,7 +1619,7 @@ function AdminCenterView() {
 function POFView() { 
   return (
     <div className="py-20 text-center animate-in fade-in duration-500">
-       <WalletCards className="w-20 h-20 text-primary/30 mx-auto mb-8" />
+       <WalletCards className="w-20 h-20 text-[#FFD700]/30 mx-auto mb-8" />
        <h2 className="text-2xl font-black uppercase tracking-tight text-foreground">Financial POF Tracker</h2>
        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.3em] mt-2">Telemetry Synchronizing with global banking nodes</p>
        <div className="mt-12 p-8 max-w-md mx-auto bg-muted/30 rounded-[2.5rem] border border-border/50">
@@ -1497,7 +1632,7 @@ function POFView() {
 function FinanceHubView() { 
   return (
     <div className="py-20 text-center animate-in fade-in duration-500">
-       <Receipt className="w-20 h-20 text-primary/30 mx-auto mb-8" />
+       <Receipt className="w-20 h-20 text-[#FFD700]/30 mx-auto mb-8" />
        <h2 className="text-2xl font-black uppercase tracking-tight text-foreground">Revenue Invoicing Hub</h2>
        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.3em] mt-2">Authorized Transaction Queue Initializing</p>
        <div className="mt-12 p-8 max-w-md mx-auto bg-muted/30 rounded-[2.5rem] border border-border/50">
@@ -1510,32 +1645,12 @@ function FinanceHubView() {
 function ReportsHubView() { 
   return (
     <div className="py-20 text-center animate-in fade-in duration-500">
-       <BarChart3 className="w-20 h-20 text-primary/30 mx-auto mb-8" />
+       <BarChart3 className="w-20 h-20 text-[#FFD700]/30 mx-auto mb-8" />
        <h2 className="text-2xl font-black uppercase tracking-tight text-foreground">Intelligence Data Aggregator</h2>
        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.3em] mt-2">Yield performance analytics and yield velocity matrix</p>
        <div className="mt-12 p-8 max-w-md mx-auto bg-muted/30 rounded-[2.5rem] border border-border/50">
           <p className="text-xs font-medium text-muted-foreground">Generating quarterly recruitment velocity reports and branch-level ROI data.</p>
        </div>
     </div>
-  );
-}
-
-function InsightCard({ title, icon, data }: any) {
-  return (
-    <Card className="rounded-[2.5rem] border-none shadow-xl bg-card p-8">
-       <div className="flex items-center gap-4 mb-8 pb-4 border-b border-border/50">
-          <div className="p-3 bg-muted rounded-xl">{icon}</div>
-          <h3 className="text-[10px] font-black uppercase tracking-widest text-foreground">{title}</h3>
-       </div>
-       <div className="space-y-4">
-          {data.map((item: any, i: number) => (
-            <div key={i} className="flex justify-between items-center group">
-               <span className="text-[10px] font-bold uppercase text-muted-foreground truncate transition-colors group-hover:text-foreground">{item.label}</span>
-               <Badge className="bg-primary/5 text-primary border-none font-black text-[10px] px-3 py-1 rounded-lg">{item.value}</Badge>
-            </div>
-          ))}
-          {data.length === 0 && <p className="italic text-[10px] text-muted-foreground text-center py-4">Awaiting telemetry data...</p>}
-       </div>
-    </Card>
   );
 }
