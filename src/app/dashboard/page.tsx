@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
@@ -377,7 +376,7 @@ function OverviewView() {
     return counts;
   }, [students]);
 
-  const marketPieData = Object.entries(metrics.dest).map(([name, value]) => ({ name, value })).slice(0, 5);
+  const marketPieData = Object.entries(metrics.dest).map(([name, value]) => ({ label: name, value })).slice(0, 5);
   const sourceBarData = Object.entries(metrics.source).map(([name, value]) => ({ name, value }));
   const branchBarData = Object.entries(metrics.branch).map(([name, value]) => ({ name, value }));
 
@@ -399,7 +398,7 @@ function OverviewView() {
                 ))}
              </div>
           </Card>
-          <InsightCard title="Global Reach" icon={<Globe className="text-[#FFD700]" />} data={marketPieData.map(d => ({ label: d.name, value: d.value }))} />
+          <InsightCard title="Global Reach" icon={<Globe className="text-[#FFD700]" />} data={marketPieData} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -439,6 +438,26 @@ function OverviewView() {
           </Card>
       </div>
     </div>
+  );
+}
+
+function InsightCard({ title, icon, data }: { title: string, icon: React.ReactNode, data: { label: string, value: any }[] }) {
+  return (
+    <Card className="rounded-[2.5rem] border-none shadow-xl bg-card p-8">
+       <div className="flex items-center gap-4 mb-8 pb-4 border-b border-border/50">
+          <div className="p-3 bg-muted rounded-xl">{icon}</div>
+          <h3 className="text-[10px] font-black uppercase tracking-widest text-foreground">{title}</h3>
+       </div>
+       <div className="space-y-4">
+          {data.map((item, i) => (
+            <div key={i} className="flex justify-between items-center group">
+               <span className="text-[10px] font-bold uppercase text-muted-foreground truncate transition-colors group-hover:text-foreground">{item.label}</span>
+               <Badge className="bg-[#FFD700]/5 text-[#FFD700] border-none font-black text-[10px] px-3 py-1 rounded-lg">{item.value}</Badge>
+            </div>
+          ))}
+          {data.length === 0 && <p className="italic text-[10px] text-muted-foreground text-center py-4">Awaiting telemetry data...</p>}
+       </div>
+    </Card>
   );
 }
 
@@ -617,22 +636,24 @@ function StudentDossierView({ student, onClose, counselors }: { student: Student
   return (
     <Dialog open={true} onOpenChange={onClose}>
       <DialogContent className="rounded-[3rem] p-0 max-w-4xl max-h-[90vh] overflow-hidden shadow-2xl bg-card border-none flex flex-col">
-        <DialogHeader className="p-8 bg-muted/30 border-b border-border flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-6">
-            <div className="w-16 h-16 rounded-[1.5rem] bg-[#FFD700] text-black flex items-center justify-center text-2xl font-black shadow-xl">
-              {getInitials(localStudent.name)}
+        <DialogHeader className="p-8 bg-muted/30 border-b border-border shrink-0">
+          <div className="flex items-center justify-between w-full">
+            <div className="flex items-center gap-6 text-left">
+              <div className="w-16 h-16 rounded-[1.5rem] bg-[#FFD700] text-black flex items-center justify-center text-2xl font-black shadow-xl">
+                {getInitials(localStudent.name)}
+              </div>
+              <div className="text-left">
+                <DialogTitle className="text-2xl font-black uppercase tracking-tight text-foreground">{localStudent.name}</DialogTitle>
+                <DialogDescription className="flex items-center gap-3 mt-1">
+                  <Badge className="bg-[#FFD700]/10 text-[#FFD700] border-none text-[8px] font-black px-2 py-0.5 rounded uppercase tracking-widest">Dossier ID: #{localStudent.id.slice(0, 8).toUpperCase()}</Badge>
+                  <span className="text-[10px] font-bold text-muted-foreground uppercase">{localStudent.branch} Branch</span>
+                </DialogDescription>
+              </div>
             </div>
-            <div className="text-left">
-              <DialogTitle className="text-2xl font-black uppercase tracking-tight text-foreground">{localStudent.name}</DialogTitle>
-              <DialogDescription className="flex items-center gap-3 mt-1">
-                <Badge className="bg-[#FFD700]/10 text-[#FFD700] border-none text-[8px] font-black px-2 py-0.5 rounded uppercase tracking-widest">Dossier ID: #{localStudent.id.slice(0, 8).toUpperCase()}</Badge>
-                <span className="text-[10px] font-bold text-muted-foreground uppercase">{localStudent.branch} Branch</span>
-              </DialogDescription>
+            <div className="flex items-center gap-4">
+               <Button variant="ghost" size="icon" className="hover:bg-[#FFD700]/10 text-[#FFD700] rounded-xl" onClick={() => window.open(`mailto:${localStudent.email}`)}><Mail className="w-5 h-5" /></Button>
+               <Button variant="ghost" size="icon" className="hover:bg-[#FFD700]/10 text-[#FFD700] rounded-xl" onClick={() => window.open(`tel:${localStudent.phoneNumber}`)}><Phone className="w-5 h-5" /></Button>
             </div>
-          </div>
-          <div className="flex items-center gap-4">
-             <Button variant="ghost" size="icon" className="hover:bg-[#FFD700]/10 text-[#FFD700] rounded-xl" onClick={() => window.open(`mailto:${localStudent.email}`)}><Mail className="w-5 h-5" /></Button>
-             <Button variant="ghost" size="icon" className="hover:bg-[#FFD700]/10 text-[#FFD700] rounded-xl" onClick={() => window.open(`tel:${localStudent.phoneNumber}`)}><Phone className="w-5 h-5" /></Button>
           </div>
         </DialogHeader>
 
@@ -1305,26 +1326,6 @@ function SettingsView({ handleLogout }: any) {
           <Button variant="ghost" onClick={handleLogout} className="w-full h-16 rounded-2xl bg-destructive/5 text-destructive hover:bg-destructive hover:text-destructive-foreground font-black uppercase text-[10px] tracking-[0.3em] transition-all border border-destructive/20 mt-8">Terminate Authorized Session</Button>
        </Card>
     </div>
-  );
-}
-
-function InsightCard({ title, icon, data }: any) {
-  return (
-    <Card className="rounded-[2.5rem] border-none shadow-xl bg-card p-8">
-       <div className="flex items-center gap-4 mb-8 pb-4 border-b border-border/50">
-          <div className="p-3 bg-muted rounded-xl">{icon}</div>
-          <h3 className="text-[10px] font-black uppercase tracking-widest text-foreground">{title}</h3>
-       </div>
-       <div className="space-y-4">
-          {data.map((item: any, i: number) => (
-            <div key={i} className="flex justify-between items-center group">
-               <span className="text-[10px] font-bold uppercase text-muted-foreground truncate transition-colors group-hover:text-foreground">{item.label}</span>
-               <Badge className="bg-[#FFD700]/5 text-[#FFD700] border-none font-black text-[10px] px-3 py-1 rounded-lg">{item.value}</Badge>
-            </div>
-          ))}
-          {data.length === 0 && <p className="italic text-[10px] text-muted-foreground text-center py-4">Awaiting telemetry data...</p>}
-       </div>
-    </Card>
   );
 }
 
