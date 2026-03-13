@@ -77,7 +77,8 @@ import {
   X,
   User,
   LayoutDashboard,
-  UserCheck
+  UserCheck,
+  Link as LinkIcon
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -150,6 +151,32 @@ import { signOut } from "firebase/auth";
 import { format } from "date-fns";
 import { NavContent } from "@/components/dashboard/SidebarNav";
 import { logSystemAction, swallowError } from "@/lib/logger";
+
+const PARTNER_UNIVERSITIES = [
+  "University of Manchester",
+  "Coventry University",
+  "Heriot-Watt University",
+  "University of Hertfordshire",
+  "Nottingham Trent University",
+  "University of Portsmouth",
+  "University of Greenwich",
+  "De Montfort University",
+  "Northumbria University",
+  "Teesside University"
+];
+
+const REGISTERED_COURSES = [
+  "MSc Data Science",
+  "MSc Business Analytics",
+  "MBA International Business",
+  "MSc Project Management",
+  "BSc Computer Science",
+  "BSc Nursing",
+  "MSc Public Health",
+  "BSc Accounting & Finance",
+  "MSc Cybersecurity",
+  "LLM International Law"
+];
 
 export default function DashboardPage() {
   const { activeTab, setActiveTab } = useTab();
@@ -636,9 +663,9 @@ function StudentDossierView({ student, onClose, counselors }: { student: Student
   return (
     <Dialog open={true} onOpenChange={onClose}>
       <DialogContent className="rounded-[3rem] p-0 max-w-4xl max-h-[90vh] overflow-hidden shadow-2xl bg-card border-none flex flex-col">
-        <DialogHeader className="p-8 bg-muted/30 border-b border-border shrink-0">
+        <DialogHeader className="p-8 bg-muted/30 border-b border-border shrink-0 text-left">
           <div className="flex items-center justify-between w-full">
-            <div className="flex items-center gap-6 text-left">
+            <div className="flex items-center gap-6">
               <div className="w-16 h-16 rounded-[1.5rem] bg-[#FFD700] text-black flex items-center justify-center text-2xl font-black shadow-xl">
                 {getInitials(localStudent.name)}
               </div>
@@ -650,10 +677,6 @@ function StudentDossierView({ student, onClose, counselors }: { student: Student
                 </DialogDescription>
               </div>
             </div>
-            <div className="flex items-center gap-4">
-               <Button variant="ghost" size="icon" className="hover:bg-[#FFD700]/10 text-[#FFD700] rounded-xl" onClick={() => window.open(`mailto:${localStudent.email}`)}><Mail className="w-5 h-5" /></Button>
-               <Button variant="ghost" size="icon" className="hover:bg-[#FFD700]/10 text-[#FFD700] rounded-xl" onClick={() => window.open(`tel:${localStudent.phoneNumber}`)}><Phone className="w-5 h-5" /></Button>
-            </div>
           </div>
         </DialogHeader>
 
@@ -662,7 +685,6 @@ function StudentDossierView({ student, onClose, counselors }: { student: Student
             <TabsList className="bg-muted h-14 rounded-2xl p-1 mb-10 w-fit border border-border/50">
               <TabsTrigger value="identity" className="rounded-xl px-8 font-black uppercase text-[9px] tracking-widest h-12 data-[state=active]:bg-[#FFD700] data-[state=active]:text-black transition-all">Identity</TabsTrigger>
               <TabsTrigger value="academic" className="rounded-xl px-8 font-black uppercase text-[9px] tracking-widest h-12 data-[state=active]:bg-[#FFD700] data-[state=active]:text-black transition-all">Academic</TabsTrigger>
-              <TabsTrigger value="portal" className="rounded-xl px-8 font-black uppercase text-[9px] tracking-widest h-12 data-[state=active]:bg-[#FFD700] data-[state=active]:text-black transition-all">Portal Sync</TabsTrigger>
             </TabsList>
 
             <TabsContent value="identity" className="space-y-8 animate-in slide-in-from-bottom-2">
@@ -723,12 +745,22 @@ function StudentDossierView({ student, onClose, counselors }: { student: Student
                   <div className="space-y-4 p-8 bg-muted/30 rounded-[2rem] border border-border/50">
                      <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-[#FFD700]">University Detail</h4>
                      <div className="space-y-2">
-                        <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Proposed Institution</Label>
-                        <Input value={localStudent.university || ''} onChange={(e) => handleUpdate('university', e.target.value)} className="h-12 rounded-xl bg-card border-none shadow-sm" />
+                        <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Institution</Label>
+                        <Select value={localStudent.university || ''} onValueChange={(v) => handleUpdate('university', v)}>
+                          <SelectTrigger className="h-12 rounded-xl bg-card border-none shadow-sm"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            {PARTNER_UNIVERSITIES.map(u => <SelectItem key={u} value={u}>{u}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
                      </div>
                      <div className="space-y-2">
-                        <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Proposed Course</Label>
-                        <Input value={localStudent.course || ''} onChange={(e) => handleUpdate('course', e.target.value)} className="h-12 rounded-xl bg-card border-none shadow-sm" />
+                        <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Registered Course</Label>
+                        <Select value={localStudent.course || ''} onValueChange={(v) => handleUpdate('course', v)}>
+                          <SelectTrigger className="h-12 rounded-xl bg-card border-none shadow-sm"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            {REGISTERED_COURSES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
                      </div>
                   </div>
                   <div className="space-y-4 p-8 bg-muted/30 rounded-[2rem] border border-border/50">
@@ -755,20 +787,6 @@ function StudentDossierView({ student, onClose, counselors }: { student: Student
                   </div>
                </div>
             </TabsContent>
-
-            <TabsContent value="portal" className="space-y-8 animate-in slide-in-from-bottom-2">
-               <Card className="p-8 rounded-[2rem] border-none bg-muted/30">
-                  <div className="flex items-center gap-4 mb-6">
-                     <div className="p-3 bg-[#FFD700]/10 rounded-xl"><AtSign className="w-5 h-5 text-[#FFD700]" /></div>
-                     <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-[#FFD700]">Portal Synchronization Node</h4>
-                  </div>
-                  <p className="text-xs text-muted-foreground font-medium mb-8">Establish a secure link between this CRM dossier and a student portal user account.</p>
-                  <div className="flex gap-4">
-                     <Input placeholder="Enter registered portal username..." className="h-14 rounded-2xl bg-card border-none shadow-sm" />
-                     <Button className="h-14 px-8 rounded-2xl bg-[#FFD700] text-black font-black uppercase text-[10px] tracking-widest shadow-xl shadow-[#FFD700]/20">Sync Identities</Button>
-                  </div>
-               </Card>
-            </TabsContent>
           </Tabs>
         </div>
 
@@ -784,6 +802,8 @@ function StudentDossierView({ student, onClose, counselors }: { student: Student
 function MyHubView() {
   const { profile } = useAuth();
   const [studentDossier, setStudentDossier] = useState<Student | null>(null);
+  const [allStudents, setAllStudents] = useState<Student[]>([]);
+  const [selectedToLink, setSelectedToLink] = useState<string>("");
   const [isSaving, setIsSaving] = useState(false);
   const { toast } = useToast();
 
@@ -791,8 +811,14 @@ function MyHubView() {
     if (!profile?.email) return;
     const unsubS = onSnapshot(query(collection(db, "students"), where("email", "==", profile.email)), (snap) => {
       if (!snap.empty) setStudentDossier({ id: snap.docs[0].id, ...snap.docs[0].data() } as Student);
+      else setStudentDossier(null);
     });
-    return () => unsubS();
+
+    const unsubAll = onSnapshot(collection(db, "students"), (snap) => {
+      setAllStudents(snap.docs.map(d => ({ id: d.id, ...d.data() } as Student)));
+    });
+
+    return () => { unsubS(); unsubAll(); };
   }, [profile]);
 
   const updateDossier = async (field: string, value: any) => {
@@ -806,14 +832,46 @@ function MyHubView() {
     finally { setIsSaving(false); }
   };
 
+  const linkDossier = async () => {
+    if (!selectedToLink || !profile?.email) return;
+    setIsSaving(true);
+    try {
+      await updateDoc(doc(db, "students", selectedToLink), { 
+        email: profile.email,
+        linkedUserId: profile.uid 
+      });
+      toast({ title: "Portal Account Synchronized" });
+    } catch (e) { swallowError(e, "Dossier Linking Protocol"); }
+    finally { setIsSaving(false); }
+  };
+
   if (!studentDossier) {
     return (
-      <div className="py-40 text-center animate-in fade-in duration-500">
+      <div className="py-20 text-center animate-in fade-in duration-500">
          <ShieldAlert className="w-20 h-20 text-[#FFD700]/30 mx-auto mb-8" />
          <h2 className="text-2xl font-black uppercase tracking-tight text-foreground">Dossier Synchronization Required</h2>
          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.3em] mt-2">Awaiting authorized counselor account linkage</p>
-         <div className="mt-12 p-8 max-w-md mx-auto bg-muted/30 rounded-[2.5rem] border border-border/50">
-            <p className="text-xs font-medium text-muted-foreground">Please provide your terminal ID <span className="text-[#FFD700] font-black">@{profile?.username}</span> to your assigned counselor to initialize your portal synchronization.</p>
+         
+         <div className="mt-12 p-8 max-w-xl mx-auto bg-muted/30 rounded-[2.5rem] border border-border/50 text-left space-y-6">
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-[#FFD700] ml-1">Select Registered Student Dossier</Label>
+              <Select value={selectedToLink} onValueChange={setSelectedToLink}>
+                <SelectTrigger className="h-14 rounded-2xl bg-card border-none shadow-xl"><SelectValue placeholder="Select Identity Node" /></SelectTrigger>
+                <SelectContent>
+                  {allStudents.filter(s => !s.email || s.email === profile?.email).map(s => (
+                    <SelectItem key={s.id} value={s.id}>{s.name} ({s.country})</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <p className="text-[9px] font-medium text-muted-foreground uppercase leading-relaxed text-center">Syncing your portal ID <span className="text-[#FFD700] font-black">@{profile?.username}</span> with a registered recruitment dossier.</p>
+            <Button 
+              onClick={linkDossier} 
+              disabled={!selectedToLink || isSaving}
+              className="w-full h-14 rounded-2xl bg-[#FFD700] text-black font-black uppercase text-[10px] tracking-widest shadow-xl shadow-[#FFD700]/20 hover:shadow-2xl transition-all"
+            >
+              {isSaving ? 'Synchronizing...' : 'Initialize Linkage'}
+            </Button>
          </div>
       </div>
     );
@@ -858,13 +916,13 @@ function MyHubView() {
                 <div className="grid md:grid-cols-2 gap-8">
                    <div className="space-y-6">
                       <div className="space-y-2">
-                         <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Target School / University</Label>
-                         <Input 
-                            value={studentDossier.university || ''} 
-                            onChange={(e) => updateDossier('university', e.target.value)}
-                            placeholder="e.g. University of Manchester"
-                            className="h-12 rounded-xl bg-muted/30 border-none"
-                         />
+                         <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Registered Institution</Label>
+                         <Select value={studentDossier.university || ''} onValueChange={(v) => updateDossier('university', v)}>
+                            <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none"><SelectValue placeholder="Select Institution" /></SelectTrigger>
+                            <SelectContent>
+                               {PARTNER_UNIVERSITIES.map(u => <SelectItem key={u} value={u}>{u}</SelectItem>)}
+                            </SelectContent>
+                         </Select>
                       </div>
                       <div className="space-y-2">
                          <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Program Level</Label>
@@ -878,13 +936,13 @@ function MyHubView() {
                          </Select>
                       </div>
                       <div className="space-y-2">
-                         <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Proposed Course</Label>
-                         <Input 
-                            value={studentDossier.course || ''} 
-                            onChange={(e) => updateDossier('course', e.target.value)}
-                            placeholder="e.g. Data Science"
-                            className="h-12 rounded-xl bg-muted/30 border-none"
-                         />
+                         <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Registered Course</Label>
+                         <Select value={studentDossier.course || ''} onValueChange={(v) => updateDossier('course', v)}>
+                            <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none"><SelectValue placeholder="Select Course" /></SelectTrigger>
+                            <SelectContent>
+                               {REGISTERED_COURSES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                            </SelectContent>
+                         </Select>
                       </div>
                    </div>
 
@@ -932,7 +990,7 @@ function MyHubView() {
                 <div className="w-24 h-24 bg-[#FFD700] rounded-[2rem] flex items-center justify-center text-4xl font-black text-black mx-auto mb-6 shadow-2xl">
                    {getInitials(studentDossier.counselorName)}
                 </div>
-                <h4 className="text-xl font-black uppercase tracking-tight">{studentDossier.counselorName}</h4>
+                <h4 className="text-xl font-black uppercase tracking-tight">{studentDossier.counselorName || 'Unassigned'}</h4>
                 <p className="text-[10px] font-bold text-[#FFD700] uppercase tracking-[0.2em] mb-8">Authorized Advisor</p>
                 <div className="space-y-3">
                    <Button className="w-full h-14 rounded-2xl bg-[#111621] text-white font-black uppercase text-[9px] tracking-widest shadow-xl flex gap-3 hover:bg-[#FFD700] hover:text-black transition-all"><MessageCircle className="w-4 h-4" /> Initialize Comm Node</Button>
@@ -1055,7 +1113,7 @@ function CounselorPortfolioView({ counselor, students, tasks, onClose }: { couns
   return (
     <Dialog open={true} onOpenChange={onClose}>
       <DialogContent className="rounded-[3rem] p-0 max-w-5xl max-h-[90vh] overflow-hidden shadow-2xl bg-card border-none flex flex-col">
-        <DialogHeader className="p-8 bg-muted/30 border-b border-border flex items-center justify-between shrink-0">
+        <DialogHeader className="p-8 bg-muted/30 border-b border-border flex items-center justify-between shrink-0 text-left">
           <div className="flex items-center gap-6">
             <div className="w-16 h-16 rounded-[1.5rem] bg-[#FFD700] text-black flex items-center justify-center text-2xl font-black shadow-xl">
               {getInitials(counselor.name)}
@@ -1068,7 +1126,6 @@ function CounselorPortfolioView({ counselor, students, tasks, onClose }: { couns
               </DialogDescription>
             </div>
           </div>
-          <Button variant="ghost" onClick={onClose} className="rounded-xl h-10 w-10 text-muted-foreground"><X className="w-5 h-5" /></Button>
         </DialogHeader>
 
         <div className="flex-1 overflow-y-auto p-10 bg-card">
