@@ -616,9 +616,23 @@ function StudentsHubView() {
                   </div>
                 </TableCell>
                 <TableCell className="px-8 py-6 text-right">
-                  <Button variant="ghost" size="icon" className="hover:bg-[#FFD700]/10 text-[#FFD700] rounded-xl">
-                    <ChevronRight className="w-5 h-5" />
-                  </Button>
+                  <div className="flex items-center gap-2">
+                     <Button 
+                       variant="ghost" 
+                       size="icon" 
+                       className="hover:bg-[#FFD700]/10 text-[#FFD700] rounded-xl"
+                       onClick={(e) => {
+                         e.stopPropagation();
+                         setSelectedStudent(student);
+                         // Note: We'll need a mechanism to set the active dossier tab to 'chat'
+                       }}
+                     >
+                       <MessageCircle className="w-5 h-5" />
+                     </Button>
+                     <Button variant="ghost" size="icon" className="hover:bg-[#FFD700]/10 text-[#FFD700] rounded-xl">
+                       <ChevronRight className="w-5 h-5" />
+                     </Button>
+                  </div>
                 </TableCell>
               </TableRow>
             ))}
@@ -671,6 +685,7 @@ function StudentsHubView() {
 
 function StudentDossierView({ student, onClose, counselors }: { student: Student, onClose: () => void, counselors: UserProfile[] }) {
   const [localStudent, setLocalStudent] = useState(student);
+  const [activeDossierTab, setActiveDossierTab] = useState("identity");
   const [isAddingApp, setIsAddingApp] = useState(false);
   const [newApp, setNewApp] = useState<Partial<UniversityApplication>>({
     universityName: PARTNER_UNIVERSITIES[0],
@@ -723,18 +738,23 @@ function StudentDossierView({ student, onClose, counselors }: { student: Student
                 </DialogDescription>
               </div>
             </div>
-            <Badge className="bg-[#FFD700] text-black border-none px-4 py-1.5 rounded-xl font-black text-[10px] uppercase tracking-widest">{localStudent.status.toUpperCase()}</Badge>
+            <div className="flex items-center gap-3">
+               <Button onClick={() => setActiveDossierTab("chat")} variant="ghost" className="h-10 px-4 rounded-xl text-[#FFD700] hover:bg-[#FFD700]/10 flex gap-2 font-black uppercase text-[10px] tracking-widest">
+                  <MessageCircle className="w-4 h-4" /> Start Chat
+               </Button>
+               <Badge className="bg-[#FFD700] text-black border-none px-4 py-1.5 rounded-xl font-black text-[10px] uppercase tracking-widest">{localStudent.status.toUpperCase()}</Badge>
+            </div>
           </div>
         </DialogHeader>
 
         <div className="flex-1 overflow-y-auto bg-card">
-          <Tabs defaultValue="identity" className="w-full">
+          <Tabs value={activeDossierTab} onValueChange={setActiveDossierTab} className="w-full">
             <div className="sticky top-0 z-10 bg-card px-10 pt-8 border-b border-border/50">
               <TabsList className="bg-muted h-14 rounded-2xl p-1 mb-0 w-full flex border border-border/50">
                 <TabsTrigger value="identity" className="flex-1 rounded-xl font-black uppercase text-[9px] tracking-widest h-12 data-[state=active]:bg-[#FFD700] data-[state=active]:text-black transition-all">Identity</TabsTrigger>
                 <TabsTrigger value="academic" className="flex-1 rounded-xl font-black uppercase text-[9px] tracking-widest h-12 data-[state=active]:bg-[#FFD700] data-[state=active]:text-black transition-all">Academic Hub</TabsTrigger>
                 <TabsTrigger value="applications" className="flex-1 rounded-xl font-black uppercase text-[9px] tracking-widest h-12 data-[state=active]:bg-[#FFD700] data-[state=active]:text-black transition-all">Applications</TabsTrigger>
-                <TabsTrigger value="chat" className="flex-1 rounded-xl font-black uppercase text-[9px] tracking-widest h-12 data-[state=active]:bg-[#FFD700] data-[state=active]:text-black transition-all">Comm Node</TabsTrigger>
+                <TabsTrigger value="chat" className="flex-1 rounded-xl font-black uppercase text-[9px] tracking-widest h-12 data-[state=active]:bg-[#FFD700] data-[state=active]:text-black transition-all">Messages</TabsTrigger>
                 <TabsTrigger value="portal" className="flex-1 rounded-xl font-black uppercase text-[9px] tracking-widest h-12 data-[state=active]:bg-[#FFD700] data-[state=active]:text-black transition-all">Portal Sync</TabsTrigger>
               </TabsList>
             </div>
@@ -1029,7 +1049,7 @@ function ChatInterface({ studentId }: { studentId: string }) {
             <div className="w-8 h-8 rounded-full bg-[#FFD700]/10 flex items-center justify-center text-[#FFD700]">
                <MessageCircle className="w-4 h-4" />
             </div>
-            <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-foreground">Active Comm Node</h4>
+            <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-foreground">Active Message Node</h4>
          </div>
          <Badge className="bg-emerald-500 text-white border-none text-[8px] font-black uppercase px-2 py-0.5 rounded">ONLINE</Badge>
       </div>
@@ -1038,7 +1058,7 @@ function ChatInterface({ studentId }: { studentId: string }) {
         <div className="space-y-6">
           {messages.length === 0 ? (
             <div className="text-center py-20">
-              <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground italic">No transmissions logged. Comm Node ready.</p>
+              <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground italic">No transmissions logged. Message Node ready.</p>
             </div>
           ) : (
             messages.map((msg) => (
@@ -1181,7 +1201,7 @@ function MyHubView() {
                <TabsList className="bg-muted h-14 rounded-2xl p-1 mb-8 w-full flex border border-border/50">
                   <TabsTrigger value="roadmap" className="flex-1 rounded-xl font-black uppercase text-[9px] tracking-widest h-12">Roadmap</TabsTrigger>
                   <TabsTrigger value="profile" className="flex-1 rounded-xl font-black uppercase text-[9px] tracking-widest h-12">Dossier Profile</TabsTrigger>
-                  <TabsTrigger value="chat" className="flex-1 rounded-xl font-black uppercase text-[9px] tracking-widest h-12">Comm Node</TabsTrigger>
+                  <TabsTrigger value="chat" className="flex-1 rounded-xl font-black uppercase text-[9px] tracking-widest h-12">Messages</TabsTrigger>
                </TabsList>
 
                <TabsContent value="roadmap">
@@ -1297,7 +1317,7 @@ function MyHubView() {
                 <h4 className="text-xl font-black uppercase tracking-tight">{studentDossier.counselorName || 'Unassigned'}</h4>
                 <p className="text-[10px] font-bold text-[#FFD700] uppercase tracking-[0.2em] mb-8">Authorized Advisor</p>
                 <div className="space-y-3">
-                   <Button onClick={() => setActiveTab('chat')} className="w-full h-14 rounded-2xl bg-[#111621] text-white font-black uppercase text-[9px] tracking-widest shadow-xl flex gap-3 hover:bg-[#FFD700] hover:text-black transition-all items-center justify-center"><MessageCircle className="w-4 h-4" /> Initialize Comm Node</Button>
+                   <Button onClick={() => setActiveTab('chat')} className="w-full h-14 rounded-2xl bg-[#111621] text-white font-black uppercase text-[9px] tracking-widest shadow-xl flex gap-3 hover:bg-[#FFD700] hover:text-black transition-all items-center justify-center"><MessageCircle className="w-4 h-4" /> Message Advisor</Button>
                    <Button variant="outline" className="w-full h-14 rounded-2xl font-black uppercase text-[9px] tracking-widest border-border hover:bg-muted">Book Consultation</Button>
                 </div>
              </Card>
