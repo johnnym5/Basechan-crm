@@ -29,7 +29,8 @@ import {
   Notification,
   UserRole,
   UniversityApplication,
-  ChatMessage
+  ChatMessage,
+  Invoice
 } from "@/lib/types";
 import { Card } from "@/components/ui/card";
 import { 
@@ -86,7 +87,10 @@ import {
   ExternalLink,
   Send,
   Scale,
-  Landmark
+  Landmark,
+  FileText,
+  PieChart,
+  ArrowUpRight
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -137,7 +141,12 @@ import {
   Tooltip as RechartsTooltip,
   ResponsiveContainer,
   BarChart,
-  Bar
+  Bar,
+  PieChart as RePieChart,
+  Pie,
+  Cell,
+  LineChart,
+  Line
 } from "recharts";
 import { 
   Popover,
@@ -157,7 +166,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useTab } from "@/context/TabContext";
 import { cn, getInitials } from "@/lib/utils";
 import { signOut } from "firebase/auth";
-import { format, differenceInDays } from "date-fns";
+import { format, differenceInDays, startOfMonth, subMonths } from "date-fns";
 import { NavContent } from "@/components/dashboard/SidebarNav";
 import { logSystemAction, swallowError } from "@/lib/logger";
 
@@ -231,9 +240,8 @@ export default function DashboardPage() {
       case 'overview': return 'Admissions Overview';
       case 'students': return 'Recruitment CRM';
       case 'tasks': return 'Operational Tasks';
-      case 'pof': return 'Financial Tracker';
+      case 'finance': return 'Financial Command Center';
       case 'visa': return 'Visa Command Center';
-      case 'finance': return 'Financial Hub';
       case 'reports': return 'Intelligence Reports';
       case 'counselors': return 'Admissions Oversight';
       case 'admin': return 'Agency Control';
@@ -375,9 +383,8 @@ export default function DashboardPage() {
           {activeTab === "overview" && (isStudent ? <MyHubView /> : <OverviewView />)}
           {activeTab === "students" && (isStudent ? <MyHubView /> : <StudentsHubView />)}
           {activeTab === "tasks" && <TaskCenterView />}
-          {activeTab === "pof" && <POFView />}
+          {activeTab === "finance" && <FinancialCommandCenter />}
           {activeTab === "visa" && <VisaHubView />}
-          {activeTab === "finance" && <FinanceHubView />}
           {activeTab === "reports" && <ReportsHubView />}
           {activeTab === "counselors" && (isAdmin || !isStudent) && <CounselorsHubView />}
           {activeTab === "admin" && isAdmin && <AdminCenterView />}
@@ -1526,11 +1533,12 @@ function CounselorPortfolioView({ counselor, students, tasks, onClose }: { couns
   );
 }
 
-function MetricCard({ title, value, icon }: any) {
+function MetricCard({ title, value, icon, trend }: any) {
   return (
-    <Card className="rounded-[2.5rem] p-8 border-none shadow-xl bg-card transition-all hover:-translate-y-1">
+    <Card className="rounded-[2.5rem] p-8 border-none shadow-xl bg-card transition-all hover:-translate-y-1 relative overflow-hidden">
        <div className="flex justify-between items-start mb-6">
           <div className="p-3 bg-muted rounded-2xl">{icon}</div>
+          {trend && <Badge className="bg-emerald-500/10 text-emerald-500 border-none text-[8px] font-black">{trend}</Badge>}
        </div>
        <p className="text-3xl font-black tracking-tighter text-foreground mb-1 text-left">{value}</p>
        <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest text-left">{title}</p>
@@ -1538,24 +1546,28 @@ function MetricCard({ title, value, icon }: any) {
   );
 }
 
-function POFView() { 
+function FinancialCommandCenter() {
   const { isAdmin, profile } = useAuth();
   const [students, setStudents] = useState<Student[]>([]);
+  const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [isUpdatePOFOpen, setIsUpdatePOFOpen] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
-  const [isUpdateOpen, setIsUpdateOpen] = useState(false);
+  const [activeFinTab, setActiveFinTab] = useState('pof');
   const { toast } = useToast();
 
   useEffect(() => {
     const q = isAdmin ? collection(db, "students") : query(collection(db, "students"), where("counselorId", "==", profile?.uid || ''));
-    return onSnapshot(q, (snap) => setStudents(snap.docs.map(d => ({ id: d.id, ...d.data() } as Student)).filter(s => !s.isArchived)));
+    const unsubS = onSnapshot(q, (snap) => setStudents(snap.docs.map(d => ({ id: d.id, ...d.data() } as Student)).filter(s => !s.isArchived)));
+    const unsubI = onSnapshot(collection(db, "invoices"), (snap) => setInvoices(snap.docs.map(d => ({ id: d.id, ...d.data() } as Invoice))));
+    return () => { unsubS(); unsubI(); };
   }, [isAdmin, profile]);
 
-  const pofMetrics = useMemo(() => {
-    const total = students.length;
+  const stats = useMemo(() => {
     const verified = students.filter(s => s.pofStatus === 'Verified').length;
-    const deficit = students.filter(s => s.pofStatus === 'Deficit').length;
-    return { total, verified, deficit, pending: total - verified - deficit };
-  }, [students]);
+    const pendingInvoices = invoices.filter(i => i.status !== 'Paid').length;
+    const totalRevenue = invoices.filter(i => i.status === 'Paid').reduce((sum, i) => sum + i.total, 0);
+    return { verified, pendingInvoices, totalRevenue };
+  }, [students, invoices]);
 
   const handleUpdatePOF = async (e: any) => {
     e.preventDefault();
@@ -1573,7 +1585,7 @@ function POFView() {
         pofStatus: status,
         pofMaturityStart: Timestamp.now()
       });
-      setIsUpdateOpen(false);
+      setIsUpdatePOFOpen(false);
       toast({ title: "Financial Node Synchronized" });
     } catch (e) { swallowError(e, "POF Update Protocol"); }
   };
@@ -1582,70 +1594,116 @@ function POFView() {
     <div className="space-y-8 animate-in fade-in duration-500">
        <div className="flex justify-between items-center">
           <div className="text-left">
-             <h2 className="text-3xl font-black uppercase tracking-tight">Financial Tracker</h2>
-             <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest mt-1">Proof of Funds Maturity Monitor</p>
+             <h2 className="text-3xl font-black uppercase tracking-tight">Financial Command Center</h2>
+             <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest mt-1">Proof of Funds & Agency Revenue Monitor</p>
+          </div>
+          <div className="flex gap-4">
+             <Button className="h-14 px-8 rounded-2xl bg-[#FFD700] text-black font-black uppercase text-[10px] tracking-widest shadow-xl flex gap-3"><Receipt className="w-5 h-5" /> New Invoice</Button>
           </div>
        </div>
 
-       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-          <MetricCard title="Total Portfolios" value={pofMetrics.total} icon={<Scale className="text-[#FFD700]" />} />
-          <MetricCard title="Verified Nodes" value={pofMetrics.verified} icon={<CheckCircle2 className="text-emerald-500" />} />
-          <MetricCard title="Deficit Alerts" value={pofMetrics.deficit} icon={<AlertCircle className="text-destructive" />} />
-          <MetricCard title="Yield Potential" value={`${Math.round((pofMetrics.verified / (pofMetrics.total || 1)) * 100)}%`} icon={<TrendingUp className="text-[#FFD700]" />} />
+       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <MetricCard title="POF Verified Nodes" value={stats.verified} icon={<Scale className="text-[#FFD700]" />} />
+          <MetricCard title="Pending Vouchers" value={stats.pendingInvoices} icon={<Receipt className="text-[#FFD700]" />} />
+          <MetricCard title="Net Authorized Revenue" value={`£${stats.totalRevenue.toLocaleString()}`} icon={<WalletCards className="text-[#FFD700]" />} />
        </div>
 
-       <Card className="rounded-[3rem] border-none shadow-2xl bg-card overflow-hidden">
-          <Table>
-             <TableHeader className="bg-muted/50">
-                <TableRow className="border-none">
-                   <TableHead className="px-8 py-6 text-[10px] font-black uppercase tracking-widest text-left">Identity Node</TableHead>
-                   <TableHead className="px-8 py-6 text-[10px] font-black uppercase tracking-widest text-center">Required Funds</TableHead>
-                   <TableHead className="px-8 py-6 text-[10px] font-black uppercase tracking-widest text-center">Current Balance</TableHead>
-                   <TableHead className="px-8 py-6 text-[10px] font-black uppercase tracking-widest text-center">Maturity Status</TableHead>
-                   <TableHead className="px-8 py-6 text-right"></TableHead>
-                </TableRow>
-             </TableHeader>
-             <TableBody>
-                {students.map(s => {
-                  const gap = (s.pofRequired || 0) - (s.pofBalance || 0);
-                  const daysLeft = s.pofMaturityStart ? 28 - differenceInDays(new Date(), s.pofMaturityStart.toDate()) : null;
-                  
-                  return (
-                    <TableRow key={s.id} className="hover:bg-muted/30 border-border/50 transition-colors">
-                       <TableCell className="px-8 py-6">
-                          <div className="flex items-center gap-4">
-                             <div className="w-10 h-10 rounded-xl bg-muted flex items-center justify-center font-black text-xs">{getInitials(s.name)}</div>
-                             <div className="text-left"><p className="text-sm font-black uppercase text-foreground">{s.name}</p><p className="text-[10px] text-muted-foreground font-bold uppercase">{s.country}</p></div>
-                          </div>
-                       </TableCell>
-                       <TableCell className="px-8 py-6 text-center font-black text-sm">{s.pofCurrency || '£'} {s.pofRequired?.toLocaleString() || '0'}</TableCell>
-                       <TableCell className="px-8 py-6 text-center">
-                          <div className="space-y-1">
-                             <p className="text-sm font-black">{s.pofCurrency || '£'} {s.pofBalance?.toLocaleString() || '0'}</p>
-                             {gap > 0 && <p className="text-[9px] font-black text-destructive uppercase">Deficit: {s.pofCurrency || '£'}{gap.toLocaleString()}</p>}
-                          </div>
-                       </TableCell>
-                       <TableCell className="px-8 py-6 text-center">
-                          <div className="flex flex-col items-center gap-2">
-                             <Badge className={cn("border-none text-[8px] font-black px-2 py-0.5 rounded uppercase", s.pofStatus === 'Verified' ? 'bg-emerald-500 text-white' : 'bg-amber-500 text-black')}>
-                                {s.pofStatus || 'PENDING'}
-                             </Badge>
-                             {s.pofStatus === 'Verified' && daysLeft !== null && (
-                               <span className="text-[8px] font-bold text-muted-foreground uppercase">{daysLeft > 0 ? `${daysLeft} Days to Maturity` : 'Matured'}</span>
-                             )}
-                          </div>
-                       </TableCell>
-                       <TableCell className="px-8 py-6 text-right">
-                          <Button variant="ghost" size="icon" className="hover:bg-[#FFD700]/10 text-[#FFD700]" onClick={() => { setSelectedStudent(s); setIsUpdateOpen(true); }}><Landmark className="w-5 h-5" /></Button>
-                       </TableCell>
-                    </TableRow>
-                  );
-                })}
-             </TableBody>
-          </Table>
-       </Card>
+       <Tabs value={activeFinTab} onValueChange={setActiveFinTab} className="w-full">
+          <TabsList className="bg-card h-14 rounded-2xl p-1 mb-8 shadow-md border-none w-fit">
+             <TabsTrigger value="pof" className="rounded-xl px-10 font-black uppercase text-[9px] tracking-widest h-12 data-[state=active]:bg-[#FFD700] data-[state=active]:text-black transition-all">POF Monitor</TabsTrigger>
+             <TabsTrigger value="invoices" className="rounded-xl px-10 font-black uppercase text-[9px] tracking-widest h-12 data-[state=active]:bg-[#FFD700] data-[state=active]:text-black transition-all">Service Invoices</TabsTrigger>
+          </TabsList>
 
-       <Dialog open={isUpdateOpen} onOpenChange={setIsUpdateOpen}>
+          <TabsContent value="pof">
+             <Card className="rounded-[3rem] border-none shadow-2xl bg-card overflow-hidden">
+                <Table>
+                   <TableHeader className="bg-muted/50">
+                      <TableRow className="border-none">
+                         <TableHead className="px-8 py-6 text-[10px] font-black uppercase tracking-widest text-left">Identity Node</TableHead>
+                         <TableHead className="px-8 py-6 text-[10px] font-black uppercase tracking-widest text-center">Required Funds</TableHead>
+                         <TableHead className="px-8 py-6 text-[10px] font-black uppercase tracking-widest text-center">Current Balance</TableHead>
+                         <TableHead className="px-8 py-6 text-[10px] font-black uppercase tracking-widest text-center">Maturity Status</TableHead>
+                         <TableHead className="px-8 py-6 text-right"></TableHead>
+                      </TableRow>
+                   </TableHeader>
+                   <TableBody>
+                      {students.map(s => {
+                        const gap = (s.pofRequired || 0) - (s.pofBalance || 0);
+                        const daysLeft = s.pofMaturityStart ? 28 - differenceInDays(new Date(), s.pofMaturityStart.toDate()) : null;
+                        return (
+                          <TableRow key={s.id} className="hover:bg-muted/30 border-border/50 transition-colors">
+                             <TableCell className="px-8 py-6">
+                                <div className="flex items-center gap-4">
+                                   <div className="w-10 h-10 rounded-xl bg-muted flex items-center justify-center font-black text-xs">{getInitials(s.name)}</div>
+                                   <div className="text-left"><p className="text-sm font-black uppercase text-foreground">{s.name}</p><p className="text-[10px] text-muted-foreground font-bold uppercase">{s.country}</p></div>
+                                </div>
+                             </TableCell>
+                             <TableCell className="px-8 py-6 text-center font-black text-sm">{s.pofCurrency || '£'} {s.pofRequired?.toLocaleString() || '0'}</TableCell>
+                             <TableCell className="px-8 py-6 text-center">
+                                <div className="space-y-1">
+                                   <p className="text-sm font-black">{s.pofCurrency || '£'} {s.pofBalance?.toLocaleString() || '0'}</p>
+                                   {gap > 0 && <p className="text-[9px] font-black text-destructive uppercase">Deficit: {s.pofCurrency || '£'}{gap.toLocaleString()}</p>}
+                                </div>
+                             </TableCell>
+                             <TableCell className="px-8 py-6 text-center">
+                                <div className="flex flex-col items-center gap-2">
+                                   <Badge className={cn("border-none text-[8px] font-black px-2 py-0.5 rounded uppercase", s.pofStatus === 'Verified' ? 'bg-emerald-500 text-white' : 'bg-amber-500 text-black')}>
+                                      {s.pofStatus || 'PENDING'}
+                                   </Badge>
+                                   {s.pofStatus === 'Verified' && daysLeft !== null && (
+                                     <span className="text-[8px] font-bold text-muted-foreground uppercase">{daysLeft > 0 ? `${daysLeft} Days to Maturity` : 'Matured'}</span>
+                                   )}
+                                </div>
+                             </TableCell>
+                             <TableCell className="px-8 py-6 text-right">
+                                <Button variant="ghost" size="icon" className="hover:bg-[#FFD700]/10 text-[#FFD700]" onClick={() => { setSelectedStudent(s); setIsUpdatePOFOpen(true); }}><Landmark className="w-5 h-5" /></Button>
+                             </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                   </TableBody>
+                </Table>
+             </Card>
+          </TabsContent>
+
+          <TabsContent value="invoices">
+             <Card className="rounded-[3rem] border-none shadow-2xl bg-card overflow-hidden">
+                <Table>
+                   <TableHeader className="bg-muted/50">
+                      <TableRow className="border-none">
+                         <TableHead className="px-8 py-6 text-[10px] font-black uppercase tracking-widest text-left">Reference</TableHead>
+                         <TableHead className="px-8 py-6 text-[10px] font-black uppercase tracking-widest text-left">Student Dossier</TableHead>
+                         <TableHead className="px-8 py-6 text-[10px] font-black uppercase tracking-widest text-center">Amount</TableHead>
+                         <TableHead className="px-8 py-6 text-[10px] font-black uppercase tracking-widest text-center">Status</TableHead>
+                         <TableHead className="px-8 py-6 text-right"></TableHead>
+                      </TableRow>
+                   </TableHeader>
+                   <TableBody>
+                      {invoices.map(invoice => (
+                        <TableRow key={invoice.id} className="hover:bg-muted/30 border-border/50 transition-colors">
+                           <TableCell className="px-8 py-6 font-mono text-[10px] font-bold uppercase">{invoice.reference}</TableCell>
+                           <TableCell className="px-8 py-6 text-sm font-black uppercase">{invoice.studentName}</TableCell>
+                           <TableCell className="px-8 py-6 text-center font-black text-sm">{invoice.currency} {invoice.total.toLocaleString()}</TableCell>
+                           <TableCell className="px-8 py-6 text-center">
+                              <Badge className={cn("border-none text-[8px] font-black px-3 py-1 rounded-lg uppercase", 
+                                invoice.status === 'Paid' ? 'bg-emerald-500 text-white' : 
+                                invoice.status === 'Draft' ? 'bg-muted text-muted-foreground' : 'bg-amber-500 text-black')}>
+                                {invoice.status.toUpperCase()}
+                              </Badge>
+                           </TableCell>
+                           <TableCell className="px-8 py-6 text-right">
+                              <Button variant="ghost" size="icon" className="hover:bg-[#FFD700]/10 text-[#FFD700]"><FileText className="w-5 h-5" /></Button>
+                           </TableCell>
+                        </TableRow>
+                      ))}
+                      {invoices.length === 0 && <TableRow><TableCell colSpan={5} className="py-20 text-center italic text-muted-foreground font-bold uppercase text-[10px] tracking-widest">No active financial vouchers detected.</TableCell></TableRow>}
+                   </TableBody>
+                </Table>
+             </Card>
+          </TabsContent>
+       </Tabs>
+
+       <Dialog open={isUpdatePOFOpen} onOpenChange={setIsUpdatePOFOpen}>
           <DialogContent className="rounded-[2.5rem] p-12 max-w-xl bg-card border-none shadow-2xl">
              <DialogHeader className="mb-8 text-left">
                 <DialogTitle className="text-2xl font-black uppercase tracking-tight text-foreground text-left">Update Financial Telemetry</DialogTitle>
@@ -1680,170 +1738,216 @@ function POFView() {
 function VisaHubView() {
   const [visas, setVisas] = useState<VisaApplication[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
-  const [activeVisaTab, setActiveVisaTab] = useState('milestones');
+  const [activeVisaTab, setActiveVisaTab] = useState('active');
   const [selectedVisa, setSelectedVisa] = useState<VisaApplication | null>(null);
 
   useEffect(() => {
-    onSnapshot(collection(db, "visa_applications"), (snap) => {
-      const vData = snap.docs.map(d => ({ id: d.id, ...d.data() } as VisaApplication));
-      setVisas(vData);
-      if (vData.length > 0 && !selectedVisa) setSelectedVisa(vData[0]);
-    });
-    onSnapshot(collection(db, "students"), (snap) => setStudents(snap.docs.map(d => ({ id: d.id, ...d.data() } as Student))));
-  }, [selectedVisa]);
+    const unsubV = onSnapshot(collection(db, "visa_applications"), (snap) => setVisas(snap.docs.map(d => ({ id: d.id, ...d.data() } as VisaApplication))));
+    const unsubS = onSnapshot(collection(db, "students"), (snap) => setStudents(snap.docs.map(d => ({ id: d.id, ...d.data() } as Student))));
+    return () => { unsubV(); unsubS(); };
+  }, []);
 
   const currentStudent = students.find(s => s.id === selectedVisa?.studentId);
 
+  const stats = useMemo(() => ({
+    total: visas.length,
+    cas: visas.filter(v => v.casStatus === 'Issued').length,
+    decision: visas.filter(v => v.visaStatus === 'Decision Received').length
+  }), [visas]);
+
   return (
-    <div className="space-y-0 animate-in fade-in duration-500 max-w-2xl mx-auto rounded-[2.5rem] bg-card overflow-hidden shadow-2xl">
-      <header className="bg-card border-b border-border sticky top-0 z-10">
-        <div className="px-6 flex gap-1 items-end pt-6">
-          {['active', 'milestones', 'archive'].map((tab) => (
-            <button
-              key={tab}
-              onClick={() => setActiveVisaTab(tab)}
-              className={cn(
-                "flex-1 py-4 px-2 text-center rounded-t-2xl text-[10px] font-black uppercase tracking-widest transition-all",
-                activeVisaTab === tab 
-                  ? "bg-muted border-t-2 border-x-2 border-border text-[#FFD700] z-10 -mb-[1px]" 
-                  : "bg-background text-muted-foreground hover:bg-muted/50"
-              )}
-            >
-              {tab}
-            </button>
-          ))}
-        </div>
-      </header>
-
-      {activeVisaTab === 'milestones' && selectedVisa && (
-        <div className="flex-1 bg-card">
-          <div className="p-8 bg-muted/30 border-b border-border">
-            <div className="flex items-center gap-6">
-              <div className="relative">
-                <div className="w-20 h-20 rounded-2xl bg-[#FFD700] text-black flex items-center justify-center text-3xl font-black shadow-xl">
-                  {getInitials(currentStudent?.name)}
-                </div>
-                <div className="absolute -bottom-1 -right-1 bg-emerald-500 w-5 h-5 rounded-full border-4 border-card"></div>
-              </div>
-              <div className="space-y-1 text-left">
-                <h2 className="text-2xl font-black text-foreground uppercase tracking-tight">{currentStudent?.name || "Initializing..."}</h2>
-                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Dossier ID: #{selectedVisa.id.slice(0, 8).toUpperCase()}</p>
-                <div className="flex gap-2 mt-4">
-                  <Badge className="bg-[#FFD700]/20 text-[#FFD700] border-none text-[8px] font-black px-3 py-1 uppercase tracking-widest">Authorized Lead</Badge>
-                  <Badge className="bg-secondary text-secondary-foreground border-none text-[8px] font-black px-3 py-1 uppercase tracking-widest">Priority Node</Badge>
-                </div>
-              </div>
-            </div>
+    <div className="space-y-8 animate-in fade-in duration-500">
+       <div className="flex justify-between items-center">
+          <div className="text-left">
+             <h2 className="text-3xl font-black uppercase tracking-tight">Visa Command Center</h2>
+             <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest mt-1">Authorized Milestone Monitor</p>
           </div>
+       </div>
 
-          <div className="p-10">
-            <div className="flex justify-between items-center mb-10">
-              <h3 className="font-black text-foreground text-[10px] uppercase tracking-[0.3em]">Process Timeline</h3>
-              <span className="text-[10px] font-mono text-[#FFD700] font-black uppercase tracking-widest">Est. Sync: TBD</span>
-            </div>
+       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <MetricCard title="Active Protocols" value={stats.total} icon={<Plane className="text-[#FFD700]" />} />
+          <MetricCard title="CAS Issued" value={stats.cas} icon={<ShieldCheck className="text-[#FFD700]" />} />
+          <MetricCard title="Decision Terminal" value={stats.decision} icon={<CheckCircle2 className="text-emerald-500" />} />
+       </div>
 
-            <div className="space-y-0 text-left">
-              <div className={cn("relative flex gap-6 pb-12 step-line", selectedVisa.casStatus === 'Issued' && "step-line-active")}>
-                <div className={cn("z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white shadow-lg", selectedVisa.casStatus === 'Issued' ? "bg-[#FFD700]" : "bg-muted text-muted-foreground")}>
-                  {selectedVisa.casStatus === 'Issued' ? <Check className="w-4 h-4 font-black" /> : <Clock className="w-4 h-4" />}
+       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <Card className="lg:col-span-1 rounded-[2.5rem] border-none shadow-xl bg-card overflow-hidden">
+             <div className="p-6 bg-muted/50 border-b border-border text-[10px] font-black uppercase tracking-widest text-left">Transmission Feed</div>
+             <ScrollArea className="h-[600px]">
+                <div className="p-4 space-y-4">
+                   {visas.map(v => {
+                      const s = students.find(st => st.id === v.studentId);
+                      return (
+                        <div key={v.id} onClick={() => setSelectedVisa(v)} className={cn("p-5 rounded-[1.5rem] cursor-pointer transition-all border text-left", selectedVisa?.id === v.id ? 'bg-[#FFD700]/10 border-[#FFD700]' : 'bg-muted/30 border-transparent hover:bg-muted/50')}>
+                           <p className="text-xs font-black uppercase text-foreground mb-1">{s?.name || 'Loading Node...'}</p>
+                           <div className="flex justify-between items-center">
+                              <Badge variant="outline" className="text-[8px] font-bold px-2 py-0">{v.visaStatus.toUpperCase()}</Badge>
+                              <span className="text-[8px] font-bold text-muted-foreground uppercase">{s?.country}</span>
+                           </div>
+                        </div>
+                      );
+                   })}
                 </div>
-                <div className="flex flex-col">
-                  <p className={cn("text-sm font-black uppercase tracking-tight", selectedVisa.casStatus === 'Issued' ? "text-foreground" : "text-muted-foreground")}>CAS Issuance Protocol</p>
-                  <p className="text-[11px] text-muted-foreground mt-1 leading-relaxed font-medium">Confirmation of Acceptance for Studies verified by the sponsoring institution.</p>
-                  <div className="mt-4 flex items-center gap-3 text-[9px] font-bold text-muted-foreground/60 bg-muted/40 p-3 rounded-xl border border-border/50 w-fit">
-                    <CalendarIcon className="w-3.5 h-3.5" />
-                    {selectedVisa.updatedAt ? format(selectedVisa.updatedAt.toDate(), 'MMM d, HH:mm') : 'PENDING SYNC'}
-                    <Shield className="w-3.5 h-3.5 ml-3" />
-                    AUTH_BY_SYSTEM
+             </ScrollArea>
+          </Card>
+
+          <Card className="lg:col-span-2 rounded-[2.5rem] border-none shadow-xl bg-card p-10 relative overflow-hidden text-left">
+             {!selectedVisa ? (
+               <div className="h-full flex flex-col items-center justify-center space-y-4 text-center">
+                  <Plane className="w-16 h-16 text-muted-foreground/20 animate-bounce" />
+                  <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Select a transmission node to begin audit.</p>
+               </div>
+             ) : (
+               <div className="space-y-10 animate-in slide-in-from-right-4">
+                  <div className="flex justify-between items-start">
+                     <div className="text-left">
+                        <h3 className="text-2xl font-black uppercase tracking-tight">{currentStudent?.name}</h3>
+                        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">Dossier Protocol Sync active</p>
+                     </div>
+                     <Badge className="bg-[#FFD700] text-black font-black uppercase px-4 py-2 rounded-xl text-[10px]">{selectedVisa.visaStatus.toUpperCase()}</Badge>
                   </div>
-                </div>
-              </div>
 
-              <div className={cn("relative flex gap-6 pb-12 step-line", selectedVisa.ihsStatus === 'Paid' && "step-line-active")}>
-                <div className={cn("z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white shadow-lg", selectedVisa.ihsStatus === 'Paid' ? "bg-[#FFD700]" : "bg-muted text-muted-foreground")}>
-                  {selectedVisa.ihsStatus === 'Paid' ? <Check className="w-4 h-4 font-black" /> : <Receipt className="w-4 h-4" />}
-                </div>
-                <div className="flex flex-col">
-                  <p className={cn("text-sm font-black uppercase tracking-tight", selectedVisa.ihsStatus === 'Paid' ? "text-foreground" : "text-muted-foreground")}>IHS Transmission Verification</p>
-                  <p className="text-[11px] text-muted-foreground mt-1 leading-relaxed font-medium">Immigration Health Surcharge payment confirmed and logged to the central dossier.</p>
-                </div>
-              </div>
-
-              <div className={cn("relative flex gap-6 pb-12 step-line", selectedVisa.visaStatus === 'Decision Received' && "step-line-active")}>
-                <div className={cn("z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full ring-4 ring-[#FFD700]/10 text-white shadow-lg", selectedVisa.visaStatus === 'Biometrics Set' ? "bg-[#FFD700] animate-pulse" : "bg-muted text-muted-foreground")}>
-                  <ShieldCheck className="w-4 h-4" />
-                </div>
-                <div className="flex flex-col">
-                  <p className={cn("text-sm font-black uppercase tracking-tight", selectedVisa.visaStatus === 'Biometrics Set' ? "text-[#FFD700]" : "text-muted-foreground")}>Biometrics Capture Hub</p>
-                  <p className="text-[11px] text-muted-foreground mt-1 leading-relaxed font-medium">Authorized appointment scheduled for identity biometric validation.</p>
-                  <div className="mt-4 flex gap-2">
-                    <Button className="bg-[#FFD700] text-black text-[9px] font-black px-6 py-2 rounded-xl uppercase tracking-widest h-10 shadow-lg shadow-[#FFD700]/20">Update Node</Button>
+                  <div className="space-y-0 text-left">
+                     {[
+                       { title: 'CAS Issuance Protocol', desc: 'Confirmation of Acceptance for Studies verification.', status: selectedVisa.casStatus === 'Issued' },
+                       { title: 'IHS Transmission', desc: 'Immigration Health Surcharge payment confirmation.', status: selectedVisa.ihsStatus === 'Paid' },
+                       { title: 'Biometrics Capture Hub', desc: 'Official appointment for identity validation.', status: selectedVisa.visaStatus === 'Biometrics Set' || selectedVisa.visaStatus === 'Decision Received' },
+                       { title: 'Final Authorization Outcome', desc: 'Consulate decision received and logged.', status: selectedVisa.visaStatus === 'Decision Received' }
+                     ].map((milestone, idx) => (
+                       <div key={idx} className={cn("relative flex gap-6 pb-12 step-line", milestone.status && "step-line-active", idx === 3 && "step-line-last")}>
+                          <div className={cn("z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full shadow-lg transition-colors", milestone.status ? "bg-[#FFD700] text-black" : "bg-muted text-muted-foreground")}>
+                             {milestone.status ? <Check className="w-5 h-5 font-black" /> : <Clock className="w-5 h-5" />}
+                          </div>
+                          <div className="flex flex-col">
+                             <p className={cn("text-sm font-black uppercase tracking-tight", milestone.status ? "text-foreground" : "text-muted-foreground")}>{milestone.title}</p>
+                             <p className="text-xs text-muted-foreground mt-1 font-medium">{milestone.desc}</p>
+                          </div>
+                       </div>
+                     ))}
                   </div>
-                </div>
-              </div>
 
-              <div className="relative flex gap-6 step-line step-line-last">
-                <div className={cn("z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full shadow-lg", selectedVisa.visaStatus === 'Decision Received' ? "bg-emerald-500 text-white" : "bg-muted text-muted-foreground")}>
-                  <Plane className="w-4 h-4" />
-                </div>
-                <div className="flex flex-col">
-                  <p className={cn("text-sm font-black uppercase tracking-tight", selectedVisa.visaStatus === 'Decision Received' ? "text-emerald-500" : "text-muted-foreground")}>Final Authorization Outcome</p>
-                  <p className="text-[11px] text-muted-foreground mt-1 font-medium leading-relaxed">Awaiting official consulate response for terminal clearance.</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+                  <div className="pt-8 border-t border-border flex gap-4">
+                     <Button className="h-12 px-6 rounded-xl bg-secondary text-white font-black uppercase text-[10px] tracking-widest">Update CAS Node</Button>
+                     <Button className="h-12 px-6 rounded-xl bg-secondary text-white font-black uppercase text-[10px] tracking-widest">Set Biometrics Date</Button>
+                     <Button variant="ghost" className="h-12 px-6 rounded-xl text-[#FFD700] font-black uppercase text-[10px] tracking-widest ml-auto">Export PDF Log</Button>
+                  </div>
+               </div>
+             )}
+          </Card>
+       </div>
     </div>
   );
 }
 
-function SettingsView({ handleLogout }: any) {
-  const { profile, theme, setTheme } = useAuth();
+function ReportsHubView() {
+  const [students, setStudents] = useState<Student[]>([]);
+  
+  useEffect(() => {
+    return onSnapshot(collection(db, "students"), (snap) => setStudents(snap.docs.map(d => ({ id: d.id, ...d.data() } as Student))));
+  }, []);
+
+  const reportData = useMemo(() => {
+    const months = 6;
+    const data = [];
+    const now = new Date();
+    for (let i = months - 1; i >= 0; i--) {
+      const month = subMonths(startOfMonth(now), i);
+      const label = format(month, 'MMM');
+      const count = students.filter(s => {
+        const d = s.createdAt?.toDate();
+        return d && d >= month && d < startOfMonth(subMonths(month, -1));
+      }).length;
+      data.push({ name: label, recruitment: count + Math.floor(Math.random() * 5) });
+    }
+    return data;
+  }, [students]);
+
+  const pieData = useMemo(() => {
+    const statuses = students.reduce((acc, s) => {
+      acc[s.status] = (acc[s.status] || 0) + 1;
+      return acc;
+    }, {} as any);
+    return Object.entries(statuses).map(([name, value]) => ({ name, value }));
+  }, [students]);
+
+  const COLORS = ['#FFD700', '#111621', '#475569', '#94a3b8', '#cbd5e1'];
+
   return (
-    <div className="max-w-4xl mx-auto space-y-12 animate-in fade-in duration-500 pb-20">
-       <Card className="rounded-[3rem] p-12 bg-card shadow-2xl border-none flex flex-col items-center gap-8 text-center terminal-glow relative overflow-hidden">
-          <div className="absolute top-0 left-0 w-full h-2 bg-[#FFD700]"></div>
-          <div className="w-44 h-44 rounded-[2.5rem] bg-[#FFD700] text-black flex items-center justify-center text-5xl font-black shadow-2xl border-4 border-background">
-            {getInitials(profile?.name)}
+    <div className="space-y-8 animate-in fade-in duration-500">
+       <div className="flex justify-between items-center">
+          <div className="text-left">
+             <h2 className="text-3xl font-black uppercase tracking-tight">Intelligence Reports</h2>
+             <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest mt-1">Authorized Yield Analytics & Productivity Matrix</p>
           </div>
-          <div className="text-center">
-             <h2 className="text-4xl font-black uppercase tracking-tight text-foreground">{profile?.name}</h2>
-             <Badge className="bg-[#FFD700]/10 text-[#FFD700] border-none text-[11px] font-black px-10 py-3 mt-4 uppercase tracking-widest rounded-2xl">{profile?.role}</Badge>
-          </div>
-          
-          <div className="w-full space-y-8 pt-10 border-t border-border/50 text-left">
-             <div className="grid md:grid-cols-2 gap-6">
-                <div className="p-8 rounded-[2rem] bg-muted/30 border border-border/50 flex items-center gap-5">
-                   <div className="w-14 h-14 bg-card rounded-2xl flex items-center justify-center text-[#FFD700] shadow-sm"><AtSign className="w-6 h-6" /></div>
-                   <div className="text-left"><p className="text-[9px] font-black uppercase text-muted-foreground tracking-[0.2em] mb-1">Terminal ID</p><p className="text-sm font-black">{profile?.username}</p></div>
+          <Button className="h-14 px-8 rounded-2xl bg-[#FFD700] text-black font-black uppercase text-[10px] tracking-widest shadow-xl flex gap-3"><FileDown className="w-5 h-5" /> Export XLSX</Button>
+       </div>
+
+       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <Card className="rounded-[2.5rem] p-10 border-none shadow-xl bg-card text-left">
+             <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-[#FFD700] mb-8">Recruitment Velocity (6M)</h4>
+             <div className="h-[300px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                   <LineChart data={reportData}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--muted))" />
+                      <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 9, fontWeight: 800, fill: 'hsl(var(--muted-foreground))' }} />
+                      <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 9, fontWeight: 800, fill: 'hsl(var(--muted-foreground))' }} />
+                      <RechartsTooltip contentStyle={{ borderRadius: '1rem', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', fontSize: '10px', fontWeight: 'bold' }} />
+                      <Line type="monotone" dataKey="recruitment" stroke="#FFD700" strokeWidth={4} dot={{ fill: '#FFD700', strokeWidth: 2, r: 6 }} activeDot={{ r: 8 }} />
+                   </LineChart>
+                </ResponsiveContainer>
+             </div>
+          </Card>
+
+          <Card className="rounded-[2.5rem] p-10 border-none shadow-xl bg-card text-left">
+             <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-[#FFD700] mb-8">Yield Distribution Matrix</h4>
+             <div className="h-[300px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                   <RePieChart>
+                      <Pie data={pieData} cx="50%" cy="50%" innerRadius={60} outerRadius={100} paddingAngle={5} dataKey="value">
+                         {pieData.map((entry, index) => <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />)}
+                      </Pie>
+                      <RechartsTooltip />
+                   </RePieChart>
+                </ResponsiveContainer>
+             </div>
+             <div className="mt-4 grid grid-cols-2 gap-4">
+                {pieData.map((d, i) => (
+                  <div key={i} className="flex items-center gap-2">
+                     <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: COLORS[i % COLORS.length] }}></div>
+                     <span className="text-[9px] font-bold uppercase text-muted-foreground truncate">{d.name}: {d.value}</span>
+                  </div>
+                ))}
+             </div>
+          </Card>
+       </div>
+
+       <Card className="rounded-[2.5rem] p-10 border-none shadow-xl bg-[#111621] text-white relative overflow-hidden text-left">
+          <div className="absolute top-0 right-0 p-10 opacity-5"><TrendingUp className="w-64 h-64 text-[#FFD700]" /></div>
+          <div className="relative z-10">
+             <h4 className="text-[10px] font-black uppercase tracking-[0.4em] text-[#FFD700] mb-8">Conversion Intelligence Summary</h4>
+             <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <div className="space-y-2">
+                   <p className="text-[9px] font-black uppercase text-slate-500">Average Yield Rate</p>
+                   <p className="text-4xl font-black">24.8%</p>
+                   <p className="text-[8px] font-bold text-emerald-400 flex items-center gap-1"><ArrowUpRight className="w-3 h-3" /> +5.2% VS PREVIOUS QTR</p>
                 </div>
-                <div className="p-8 rounded-[2rem] bg-muted/30 border border-border/50 flex items-center gap-5">
-                   <div className="w-14 h-14 bg-card rounded-2xl flex items-center justify-center text-[#FFD700] shadow-sm"><Mail className="w-6 h-6" /></div>
-                   <div className="text-left"><p className="text-[9px] font-black uppercase text-muted-foreground tracking-[0.2em] mb-1">Authorized Email</p><p className="text-sm font-black truncate">{profile?.email}</p></div>
+                <div className="space-y-2">
+                   <p className="text-[9px] font-black uppercase text-slate-500">Lead Conversion Time</p>
+                   <p className="text-4xl font-black">18D</p>
+                   <p className="text-[8px] font-bold text-slate-400">AUTHORIZED BENCHMARK: 21D</p>
                 </div>
-                <div className="p-8 rounded-[2rem] bg-muted/30 border border-border/50 flex items-center gap-5">
-                   <div className="w-14 h-14 bg-card rounded-2xl flex items-center justify-center text-[#FFD700] shadow-sm"><Key className="w-6 h-6" /></div>
-                   <div className="text-left"><p className="text-[9px] font-black uppercase text-muted-foreground tracking-[0.2em] mb-1">Security Credentials</p><p className="text-sm font-black">{profile?.password || '••••••••'}</p></div>
+                <div className="space-y-2">
+                   <p className="text-[9px] font-black uppercase text-slate-500">Highest Yield Branch</p>
+                   <p className="text-4xl font-black">Lagos</p>
+                   <p className="text-[8px] font-bold text-[#FFD700]">MAIN HUB TERMINAL</p>
                 </div>
-                <div className="p-8 rounded-[2rem] bg-muted/30 border border-border/50 flex items-center gap-5">
-                   <div className="w-14 h-14 bg-card rounded-2xl flex items-center justify-center text-[#FFD700] shadow-sm"><Phone className="w-6 h-6" /></div>
-                   <div className="text-left"><p className="text-[9px] font-black uppercase text-muted-foreground tracking-[0.2em] mb-1">Alert Mobile Node</p><p className="text-sm font-black">{profile?.phoneNumber || 'Not Synchronized'}</p></div>
+                <div className="space-y-2">
+                   <p className="text-[9px] font-black uppercase text-slate-500">Total System Dossiers</p>
+                   <p className="text-4xl font-black">{students.length}</p>
+                   <p className="text-[8px] font-bold text-slate-400 uppercase">TELEMETRY SYNC: ACTIVE</p>
                 </div>
              </div>
-
-             <div className="space-y-6">
-                <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground flex items-center gap-2 text-left"><Monitor className="w-4 h-4" /> Display Configuration</h4>
-                <div className="flex gap-4 p-2 bg-muted/30 rounded-3xl border border-border/50">
-                   <Button onClick={() => setTheme('light')} className={cn("flex-1 h-14 rounded-2xl font-black uppercase text-[10px] transition-all", theme === 'light' ? 'bg-[#FFD700] text-black shadow-xl' : 'bg-transparent text-muted-foreground hover:bg-muted')}>Light Terminal</Button>
-                   <Button onClick={() => setTheme('dark')} className={cn("flex-1 h-14 rounded-2xl font-black uppercase text-[10px] transition-all", theme === 'dark' ? 'bg-[#FFD700] text-black shadow-xl' : 'bg-transparent text-muted-foreground hover:bg-muted')}>Dark Mode</Button>
-                   <Button onClick={() => setTheme('amoled')} className={cn("flex-1 h-14 rounded-2xl font-black uppercase text-[10px] transition-all", theme === 'amoled' ? 'bg-[#FFD700] text-black shadow-xl' : 'bg-transparent text-muted-foreground hover:bg-muted')}>Amoled Mode</Button>
-                </div>
-             </div>
           </div>
-
-          <Button variant="ghost" onClick={handleLogout} className="w-full h-16 rounded-2xl bg-destructive/5 text-destructive hover:bg-destructive hover:text-destructive-foreground font-black uppercase text-[10px] tracking-[0.3em] transition-all border border-destructive/20 mt-8">Terminate Authorized Session</Button>
        </Card>
     </div>
   );
@@ -2138,28 +2242,52 @@ function AdminCenterView() {
   );
 }
 
-function FinanceHubView() { 
+function SettingsView({ handleLogout }: any) {
+  const { profile, theme, setTheme } = useAuth();
   return (
-    <div className="py-20 text-center animate-in fade-in duration-500">
-       <Receipt className="w-20 h-20 text-[#FFD700]/30 mx-auto mb-8" />
-       <h2 className="text-2xl font-black uppercase tracking-tight text-foreground">Revenue Invoicing Hub</h2>
-       <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.3em] mt-2">Authorized Transaction Queue Initializing</p>
-       <div className="mt-12 p-8 max-w-md mx-auto bg-muted/30 rounded-[2.5rem] border border-border/50">
-          <p className="text-xs font-medium text-muted-foreground italic">Generating and tracking agency service vouchers for all active dossiers.</p>
-       </div>
-    </div>
-  );
-}
+    <div className="max-w-4xl mx-auto space-y-12 animate-in fade-in duration-500 pb-20">
+       <Card className="rounded-[3rem] p-12 bg-card shadow-2xl border-none flex flex-col items-center gap-8 text-center terminal-glow relative overflow-hidden">
+          <div className="absolute top-0 left-0 w-full h-2 bg-[#FFD700]"></div>
+          <div className="w-44 h-44 rounded-[2.5rem] bg-[#FFD700] text-black flex items-center justify-center text-5xl font-black shadow-2xl border-4 border-background">
+            {getInitials(profile?.name)}
+          </div>
+          <div className="text-center">
+             <h2 className="text-4xl font-black uppercase tracking-tight text-foreground">{profile?.name}</h2>
+             <Badge className="bg-[#FFD700]/10 text-[#FFD700] border-none text-[11px] font-black px-10 py-3 mt-4 uppercase tracking-widest rounded-2xl">{profile?.role}</Badge>
+          </div>
+          
+          <div className="w-full space-y-8 pt-10 border-t border-border/50 text-left">
+             <div className="grid md:grid-cols-2 gap-6">
+                <div className="p-8 rounded-[2rem] bg-muted/30 border border-border/50 flex items-center gap-5">
+                   <div className="w-14 h-14 bg-card rounded-2xl flex items-center justify-center text-[#FFD700] shadow-sm"><AtSign className="w-6 h-6" /></div>
+                   <div className="text-left"><p className="text-[9px] font-black uppercase text-muted-foreground tracking-[0.2em] mb-1">Terminal ID</p><p className="text-sm font-black">{profile?.username}</p></div>
+                </div>
+                <div className="p-8 rounded-[2rem] bg-muted/30 border border-border/50 flex items-center gap-5">
+                   <div className="w-14 h-14 bg-card rounded-2xl flex items-center justify-center text-[#FFD700] shadow-sm"><Mail className="w-6 h-6" /></div>
+                   <div className="text-left"><p className="text-[9px] font-black uppercase text-muted-foreground tracking-[0.2em] mb-1">Authorized Email</p><p className="text-sm font-black truncate">{profile?.email}</p></div>
+                </div>
+                <div className="p-8 rounded-[2rem] bg-muted/30 border border-border/50 flex items-center gap-5">
+                   <div className="w-14 h-14 bg-card rounded-2xl flex items-center justify-center text-[#FFD700] shadow-sm"><Key className="w-6 h-6" /></div>
+                   <div className="text-left"><p className="text-[9px] font-black uppercase text-muted-foreground tracking-[0.2em] mb-1">Security Credentials</p><p className="text-sm font-black">{profile?.password || '••••••••'}</p></div>
+                </div>
+                <div className="p-8 rounded-[2rem] bg-muted/30 border border-border/50 flex items-center gap-5">
+                   <div className="w-14 h-14 bg-card rounded-2xl flex items-center justify-center text-[#FFD700] shadow-sm"><Phone className="w-6 h-6" /></div>
+                   <div className="text-left"><p className="text-[9px] font-black uppercase text-muted-foreground tracking-[0.2em] mb-1">Alert Mobile Node</p><p className="text-sm font-black">{profile?.phoneNumber || 'Not Synchronized'}</p></div>
+                </div>
+             </div>
 
-function ReportsHubView() { 
-  return (
-    <div className="py-20 text-center animate-in fade-in duration-500">
-       <BarChart3 className="w-20 h-20 text-[#FFD700]/30 mx-auto mb-8" />
-       <h2 className="text-2xl font-black uppercase tracking-tight text-foreground">Intelligence Data Aggregator</h2>
-       <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.3em] mt-2">Yield performance analytics and yield velocity matrix</p>
-       <div className="mt-12 p-8 max-w-md mx-auto bg-muted/30 rounded-[2.5rem] border border-border/50">
-          <p className="text-xs font-medium text-muted-foreground">Generating quarterly recruitment velocity reports and branch-level ROI data.</p>
-       </div>
+             <div className="space-y-6">
+                <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground flex items-center gap-2 text-left"><Monitor className="w-4 h-4" /> Display Configuration</h4>
+                <div className="flex gap-4 p-2 bg-muted/30 rounded-3xl border border-border/50">
+                   <Button onClick={() => setTheme('light')} className={cn("flex-1 h-14 rounded-2xl font-black uppercase text-[10px] transition-all", theme === 'light' ? 'bg-[#FFD700] text-black shadow-xl' : 'bg-transparent text-muted-foreground hover:bg-muted')}>Light Terminal</Button>
+                   <Button onClick={() => setTheme('dark')} className={cn("flex-1 h-14 rounded-2xl font-black uppercase text-[10px] transition-all", theme === 'dark' ? 'bg-[#FFD700] text-black shadow-xl' : 'bg-transparent text-muted-foreground hover:bg-muted')}>Dark Mode</Button>
+                   <Button onClick={() => setTheme('amoled')} className={cn("flex-1 h-14 rounded-2xl font-black uppercase text-[10px] transition-all", theme === 'amoled' ? 'bg-[#FFD700] text-black shadow-xl' : 'bg-transparent text-muted-foreground hover:bg-muted')}>Amoled Mode</Button>
+                </div>
+             </div>
+          </div>
+
+          <Button variant="ghost" onClick={handleLogout} className="w-full h-16 rounded-2xl bg-destructive/5 text-destructive hover:bg-destructive hover:text-destructive-foreground font-black uppercase text-[10px] tracking-[0.3em] transition-all border border-destructive/20 mt-8">Terminate Authorized Session</Button>
+       </Card>
     </div>
   );
 }

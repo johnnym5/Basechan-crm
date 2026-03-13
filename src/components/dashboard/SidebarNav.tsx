@@ -13,7 +13,8 @@ import {
   CheckSquare,
   FileSpreadsheet,
   Plane,
-  Receipt
+  Receipt,
+  BarChart3
 } from "lucide-react";
 import { cn, getInitials } from "@/lib/utils";
 import { auth } from "@/lib/firebase";
@@ -27,12 +28,11 @@ const navItems = [
   { id: "overview", name: "Overview", icon: LayoutDashboard },
   { id: "students", name: "Student Hub", icon: Users }, 
   { id: "tasks", name: "Task Center", icon: CheckSquare },
-  { id: "pof", name: "POF Tracker", icon: WalletCards, permissionKey: 'showPOF' },
-  { id: "visa", name: "Visa Hub", icon: Plane },
-  { id: "finance", name: "Finance Hub", icon: Receipt },
-  { id: "reports", name: "Reports Hub", icon: FileSpreadsheet },
-  { id: "counselors", name: "Counselors Hub", icon: UserCheck, adminOnly: true },
-  { id: "admin", name: "Admin Center", icon: ShieldCheck, adminOnly: true },
+  { id: "finance", name: "Financial Hub", icon: WalletCards }, // Merged POF & Finance
+  { id: "visa", name: "Visa Command", icon: Plane },
+  { id: "reports", name: "Intelligence", icon: BarChart3 },
+  { id: "counselors", name: "Admissions Oversight", icon: UserCheck, adminOnly: true },
+  { id: "admin", name: "Agency Control", icon: ShieldCheck, adminOnly: true },
 ];
 
 interface NavContentProps {
@@ -56,7 +56,6 @@ export function NavContent({ onClose }: NavContentProps) {
     if (isSuperAdmin) return true;
     if (isStudent) return ['overview'].includes(item.id);
     if (item.adminOnly && !isAdmin) return false;
-    if (item.permissionKey && profile?.permissions) return !!(profile.permissions as any)[item.permissionKey];
     return true;
   });
 
