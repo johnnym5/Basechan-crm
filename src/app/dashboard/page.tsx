@@ -624,7 +624,6 @@ function StudentsHubView() {
                        onClick={(e) => {
                          e.stopPropagation();
                          setSelectedStudent(student);
-                         // Note: We'll need a mechanism to set the active dossier tab to 'chat'
                        }}
                      >
                        <MessageCircle className="w-5 h-5" />
@@ -1101,6 +1100,7 @@ function MyHubView() {
   const [allStudents, setAllStudents] = useState<Student[]>([]);
   const [selectedToLink, setSelectedToLink] = useState<string>("");
   const [isSaving, setIsSaving] = useState(false);
+  const [activeHubTab, setActiveHubTab] = useState("roadmap");
   const { toast } = useToast();
 
   useEffect(() => {
@@ -1120,11 +1120,11 @@ function MyHubView() {
       } else {
         setStudentDossier(null);
       }
-    });
+    }, (err) => swallowError(err, "MyHub Stream"));
 
     const unsubAll = onSnapshot(collection(db, "students"), (snap) => {
       setAllStudents(snap.docs.map(d => ({ id: d.id, ...d.data() } as Student)));
-    });
+    }, (err) => swallowError(err, "AllStudents Stream"));
 
     return () => { unsubS(); unsubAll(); };
   }, [profile]);
@@ -1197,7 +1197,7 @@ function MyHubView() {
 
        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-8">
-             <Tabs defaultValue="roadmap" className="w-full">
+             <Tabs value={activeHubTab} onValueChange={setActiveHubTab} className="w-full">
                <TabsList className="bg-muted h-14 rounded-2xl p-1 mb-8 w-full flex border border-border/50">
                   <TabsTrigger value="roadmap" className="flex-1 rounded-xl font-black uppercase text-[9px] tracking-widest h-12">Roadmap</TabsTrigger>
                   <TabsTrigger value="profile" className="flex-1 rounded-xl font-black uppercase text-[9px] tracking-widest h-12">Dossier Profile</TabsTrigger>
@@ -1317,7 +1317,7 @@ function MyHubView() {
                 <h4 className="text-xl font-black uppercase tracking-tight">{studentDossier.counselorName || 'Unassigned'}</h4>
                 <p className="text-[10px] font-bold text-[#FFD700] uppercase tracking-[0.2em] mb-8">Authorized Advisor</p>
                 <div className="space-y-3">
-                   <Button onClick={() => setActiveTab('chat')} className="w-full h-14 rounded-2xl bg-[#111621] text-white font-black uppercase text-[9px] tracking-widest shadow-xl flex gap-3 hover:bg-[#FFD700] hover:text-black transition-all items-center justify-center"><MessageCircle className="w-4 h-4" /> Message Advisor</Button>
+                   <Button onClick={() => setActiveHubTab('chat')} className="w-full h-14 rounded-2xl bg-[#111621] text-white font-black uppercase text-[9px] tracking-widest shadow-xl flex gap-3 hover:bg-[#FFD700] hover:text-black transition-all items-center justify-center"><MessageCircle className="w-4 h-4" /> Message Advisor</Button>
                    <Button variant="outline" className="w-full h-14 rounded-2xl font-black uppercase text-[9px] tracking-widest border-border hover:bg-muted">Book Consultation</Button>
                 </div>
              </Card>
