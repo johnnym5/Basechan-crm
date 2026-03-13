@@ -740,7 +740,7 @@ function StudentDossierView({ student, onClose, counselors }: { student: Student
               </div>
               <div className="text-left">
                 <DialogTitle className="text-2xl font-black uppercase tracking-tight text-foreground text-left">{localStudent.name}</DialogTitle>
-                <div className="text-[10px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-3 mt-1 text-left">
+                <div className="text-sm text-muted-foreground flex items-center gap-3 mt-1 text-left">
                   <Badge className="bg-[#FFD700]/10 text-[#FFD700] border-none text-[8px] font-black px-2 py-0.5 rounded uppercase tracking-widest">Dossier ID: #{localStudent.id.slice(0, 8).toUpperCase()}</Badge>
                   <span className="text-[10px] font-bold text-muted-foreground uppercase">{localStudent.branch} Branch</span>
                 </div>
@@ -1006,6 +1006,7 @@ function ChatInterface({ studentId }: { studentId: string }) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [newMessage, setNewMessage] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const { toast } = useToast();
 
   useEffect(() => {
     if (!studentId) return;
@@ -1013,8 +1014,7 @@ function ChatInterface({ studentId }: { studentId: string }) {
       const q = query(
         collection(db, "messages"),
         where("studentId", "==", studentId),
-        orderBy("createdAt", "asc"),
-        limit(50)
+        orderBy("createdAt", "asc")
       );
       const unsub = onSnapshot(q, (snap) => {
         setMessages(snap.docs.map(d => ({ id: d.id, ...d.data() } as ChatMessage)));
@@ -1031,23 +1031,30 @@ function ChatInterface({ studentId }: { studentId: string }) {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  const handleSendMessage = (e: React.FormEvent) => {
+  const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newMessage.trim() || !profile || !studentId) return;
     
-    const msgData = {
-      text: newMessage.trim(),
-      senderId: profile.uid,
-      senderName: profile.name,
-      studentId: studentId,
-      createdAt: Timestamp.now()
-    };
-    
-    setNewMessage("");
-    
-    addDoc(collection(db, "messages"), msgData).catch((err) => {
+    const text = newMessage.trim();
+    setNewMessage(""); // Optimistic clear
+
+    try {
+      await addDoc(collection(db, "messages"), {
+        text,
+        senderId: profile.uid,
+        senderName: profile.name,
+        studentId: studentId,
+        createdAt: Timestamp.now()
+      });
+    } catch (err: any) {
       swallowError(err, "Transmission Failed");
-    });
+      toast({
+        variant: "destructive",
+        title: "Signal Failure",
+        description: "Message node failed to synchronize. Retrying..."
+      });
+      setNewMessage(text); // Restore text on failure
+    }
   };
 
   return (
@@ -1115,28 +1122,32 @@ function MyHubView() {
   useEffect(() => {
     if (!profile?.uid) return;
     
-    const q = query(
-      collection(db, "students"), 
-      or(
-        where("linkedUserId", "==", profile.uid),
-        where("email", "==", profile.email || "")
-      )
-    );
+    // Admins viewing as students can manually select a dossier to "impersonate"
+    if (isAdmin && viewAs === 'student' && !studentDossier) {
+      // Logic handled via linkDossier selection
+    } else if (!isAdmin || viewAs === 'student') {
+      const q = query(
+        collection(db, "students"), 
+        or(
+          where("linkedUserId", "==", profile.uid),
+          where("email", "==", profile.email || "")
+        )
+      );
 
-    const unsubS = onSnapshot(q, (snap) => {
-      if (!snap.empty) {
-        setStudentDossier({ id: snap.docs[0].id, ...snap.docs[0].data() } as Student);
-      } else {
-        if (!isAdmin) setStudentDossier(null);
-      }
-    }, (err) => swallowError(err, "MyHub Stream"));
+      const unsubS = onSnapshot(q, (snap) => {
+        if (!snap.empty) {
+          setStudentDossier({ id: snap.docs[0].id, ...snap.docs[0].data() } as Student);
+        }
+      }, (err) => swallowError(err, "MyHub Stream"));
+      return unsubS;
+    }
 
     const unsubAll = onSnapshot(collection(db, "students"), (snap) => {
       setAllStudents(snap.docs.map(d => ({ id: d.id, ...d.data() } as Student)));
     }, (err) => swallowError(err, "AllStudents Stream"));
 
-    return () => { unsubS(); unsubAll(); };
-  }, [profile, isAdmin]);
+    return () => { unsubAll(); };
+  }, [profile, isAdmin, viewAs, studentDossier]);
 
   const updateDossier = async (field: string, value: any) => {
     if (!studentDossier) return;
@@ -1152,6 +1163,7 @@ function MyHubView() {
   const linkDossier = async () => {
     if (!selectedToLink || !profile?.uid) return;
     
+    // Admin Impersonation Bypass
     if (isAdmin && viewAs === 'student') {
       const student = allStudents.find(s => s.id === selectedToLink);
       if (student) {
