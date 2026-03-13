@@ -64,7 +64,6 @@ import {
   AtSign, 
   Plane, 
   Receipt, 
-  FileText, 
   Search, 
   CheckSquare, 
   ChevronRight, 
@@ -978,38 +977,48 @@ function ChatInterface({ studentId }: { studentId: string }) {
   const { profile } = useAuth();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [newMessage, setNewMessage] = useState("");
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const q = query(
-      collection(db, "messages"),
-      where("studentId", "==", studentId),
-      orderBy("createdAt", "asc"),
-      limit(50)
-    );
-    const unsub = onSnapshot(q, (snap) => {
-      setMessages(snap.docs.map(d => ({ id: d.id, ...d.data() } as ChatMessage)));
-    });
-    return unsub;
+    if (!studentId) return;
+    try {
+      const q = query(
+        collection(db, "messages"),
+        where("studentId", "==", studentId),
+        orderBy("createdAt", "asc"),
+        limit(50)
+      );
+      const unsub = onSnapshot(q, (snap) => {
+        setMessages(snap.docs.map(d => ({ id: d.id, ...d.data() } as ChatMessage)));
+      }, (err) => {
+        swallowError(err, "Chat Signal Error");
+      });
+      return unsub;
+    } catch (err) {
+      swallowError(err, "Chat Init Failed");
+    }
   }, [studentId]);
 
   useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-    }
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  const handleSendMessage = async (e: React.FormEvent) => {
+  const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newMessage.trim() || !profile) return;
-    const msg = newMessage;
-    setNewMessage("");
-    await addDoc(collection(db, "messages"), {
-      text: msg,
+    if (!newMessage.trim() || !profile || !studentId) return;
+    
+    const msgData = {
+      text: newMessage.trim(),
       senderId: profile.uid,
       senderName: profile.name,
-      studentId,
+      studentId: studentId,
       createdAt: Timestamp.now()
+    };
+    
+    setNewMessage("");
+    
+    addDoc(collection(db, "messages"), msgData).catch((err) => {
+      swallowError(err, "Transmission Failed");
     });
   };
 
@@ -1025,7 +1034,7 @@ function ChatInterface({ studentId }: { studentId: string }) {
          <Badge className="bg-emerald-500 text-white border-none text-[8px] font-black uppercase px-2 py-0.5 rounded">ONLINE</Badge>
       </div>
       
-      <ScrollArea className="flex-1 p-8" ref={scrollRef}>
+      <div className="flex-1 overflow-y-auto p-8 scrollbar-hide">
         <div className="space-y-6">
           {messages.length === 0 ? (
             <div className="text-center py-20">
@@ -1040,13 +1049,16 @@ function ChatInterface({ studentId }: { studentId: string }) {
                 </div>
                 <div className="flex items-center gap-2 mt-2 px-1">
                   <span className="text-[8px] font-black uppercase text-muted-foreground">{msg.senderName}</span>
-                  <span className="text-[7px] text-muted-foreground/50">{format(msg.createdAt.toDate(), 'HH:mm')}</span>
+                  <span className="text-[7px] text-muted-foreground/50">
+                    {msg.createdAt?.toDate ? format(msg.createdAt.toDate(), 'HH:mm') : 'Syncing...'}
+                  </span>
                 </div>
               </div>
             ))
           )}
+          <div ref={messagesEndRef} />
         </div>
-      </ScrollArea>
+      </div>
 
       <form onSubmit={handleSendMessage} className="p-6 bg-card/50 border-t border-border/50 flex gap-4">
         <Input 
