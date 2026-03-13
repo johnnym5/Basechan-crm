@@ -79,7 +79,8 @@ import {
   Briefcase,
   ExternalLink,
   MessageCircle,
-  FileDown
+  FileDown,
+  WalletCards
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -498,7 +499,7 @@ function StudentsHubView() {
           </TableHeader>
           <TableBody>
             {filteredStudents.map(student => (
-              <TableRow key={student.id} className="hover:bg-muted/30 border-border/50 transition-colors group">
+              <TableRow key={student.id} className="hover:bg-muted/30 border-border/50 transition-colors group cursor-pointer" onClick={() => setSelectedStudent(student)}>
                 <TableCell className="px-8 py-6">
                   <div className="flex items-center gap-4">
                     <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-black text-xs shadow-sm group-hover:bg-primary group-hover:text-primary-foreground transition-all">
@@ -528,7 +529,7 @@ function StudentsHubView() {
                   </div>
                 </TableCell>
                 <TableCell className="px-8 py-6 text-right">
-                  <Button variant="ghost" size="icon" className="hover:bg-primary/10 text-primary rounded-xl" onClick={() => setSelectedStudent(student)}>
+                  <Button variant="ghost" size="icon" className="hover:bg-primary/10 text-primary rounded-xl">
                     <ChevronRight className="w-5 h-5" />
                   </Button>
                 </TableCell>
@@ -818,6 +819,7 @@ function CounselorsHubView() {
   const [counselors, setCounselors] = useState<UserProfile[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [selectedCounselor, setSelectedCounselor] = useState<UserProfile | null>(null);
 
   useEffect(() => {
     const unsubC = onSnapshot(query(collection(db, "users"), where("role", "==", "counselor")), (snap) => setCounselors(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile))));
@@ -869,10 +871,10 @@ function CounselorsHubView() {
              </TableHeader>
              <TableBody>
                 {counselorMetrics.map(c => (
-                  <TableRow key={c.uid} className="hover:bg-muted/50 border-border/50 transition-colors">
+                  <TableRow key={c.uid} className="hover:bg-muted/50 border-border/50 transition-colors cursor-pointer group" onClick={() => setSelectedCounselor(c)}>
                      <TableCell className="px-10 py-6">
                         <div className="flex items-center gap-4">
-                           <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-black text-xs">{getInitials(c.name)}</div>
+                           <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-black text-xs shadow-sm group-hover:bg-primary group-hover:text-primary-foreground transition-all">{getInitials(c.name)}</div>
                            <div><p className="text-sm font-black text-foreground uppercase tracking-tight">{c.name}</p><p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">{c.branch || 'Global Command'}</p></div>
                         </div>
                      </TableCell>
@@ -896,7 +898,110 @@ function CounselorsHubView() {
              </TableBody>
           </Table>
        </Card>
+
+       {selectedCounselor && (
+         <CounselorPortfolioView 
+           counselor={selectedCounselor} 
+           students={students.filter(s => s.counselorId === selectedCounselor.uid)}
+           tasks={tasks.filter(t => t.assignedTo === selectedCounselor.uid)}
+           onClose={() => setSelectedCounselor(null)} 
+         />
+       )}
     </div>
+  );
+}
+
+function CounselorPortfolioView({ counselor, students, tasks, onClose }: { counselor: UserProfile, students: Student[], tasks: Task[], onClose: () => void }) {
+  return (
+    <Dialog open={true} onOpenChange={onClose}>
+      <DialogContent className="rounded-[3rem] p-0 max-w-5xl max-h-[90vh] overflow-hidden shadow-2xl bg-card border-none flex flex-col">
+        <header className="p-8 bg-muted/30 border-b border-border flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-6">
+            <div className="w-16 h-16 rounded-[1.5rem] bg-primary text-primary-foreground flex items-center justify-center text-2xl font-black shadow-xl">
+              {getInitials(counselor.name)}
+            </div>
+            <div>
+              <h2 className="text-2xl font-black uppercase tracking-tight text-foreground">{counselor.name}</h2>
+              <div className="flex items-center gap-3 mt-1">
+                <Badge className="bg-primary/10 text-primary border-none text-[8px] font-black px-2 py-0.5 rounded uppercase tracking-widest">{counselor.role.toUpperCase()}</Badge>
+                <span className="text-[10px] font-bold text-muted-foreground uppercase">{counselor.branch || 'Global'} Branch</span>
+              </div>
+            </div>
+          </div>
+          <Button variant="ghost" onClick={onClose} className="rounded-xl h-10 w-10 text-muted-foreground"><X className="w-5 h-5" /></Button>
+        </header>
+
+        <div className="flex-1 overflow-y-auto p-10 bg-card">
+           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+              <div className="p-6 bg-muted/30 rounded-3xl border border-border/50 text-center">
+                 <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest mb-1">Portfolio Size</p>
+                 <p className="text-2xl font-black text-foreground">{students.length}</p>
+              </div>
+              <div className="p-6 bg-muted/30 rounded-3xl border border-border/50 text-center">
+                 <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest mb-1">Conversion Yield</p>
+                 <p className="text-2xl font-black text-primary">{students.filter(s => s.status === 'Converted').length}</p>
+              </div>
+              <div className="p-6 bg-muted/30 rounded-3xl border border-border/50 text-center">
+                 <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest mb-1">Pending Signals</p>
+                 <p className="text-2xl font-black text-emerald-500">{tasks.filter(t => t.status === 'pending').length}</p>
+              </div>
+           </div>
+
+           <Tabs defaultValue="portfolio" className="w-full">
+              <TabsList className="bg-muted h-12 rounded-xl p-1 mb-8 w-fit border border-border/50">
+                <TabsTrigger value="portfolio" className="rounded-lg px-8 font-black uppercase text-[9px] tracking-widest h-10">Student Registry</TabsTrigger>
+                <TabsTrigger value="tasks" className="rounded-lg px-8 font-black uppercase text-[9px] tracking-widest h-10">Operational Nodes</TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="portfolio">
+                 <Card className="rounded-[2rem] border-none shadow-sm bg-muted/20 overflow-hidden">
+                    <Table>
+                       <TableHeader className="bg-muted/50">
+                          <TableRow className="border-none">
+                             <TableHead className="px-6 py-4 text-[9px] font-black uppercase tracking-widest">Dossier</TableHead>
+                             <TableHead className="px-6 py-4 text-[9px] font-black uppercase tracking-widest">Stage</TableHead>
+                             <TableHead className="px-6 py-4 text-[9px] font-black uppercase tracking-widest text-right">Country</TableHead>
+                          </TableRow>
+                       </TableHeader>
+                       <TableBody>
+                          {students.map(s => (
+                            <TableRow key={s.id} className="border-border/30">
+                               <TableCell className="px-6 py-4 text-xs font-black uppercase">{s.name}</TableCell>
+                               <TableCell className="px-6 py-4">
+                                  <Badge className="bg-primary/10 text-primary border-none text-[8px] font-bold px-2 py-0.5 rounded">{s.status.toUpperCase()}</Badge>
+                               </TableCell>
+                               <TableCell className="px-6 py-4 text-right text-[10px] font-bold text-muted-foreground uppercase">{s.country}</TableCell>
+                            </TableRow>
+                          ))}
+                          {students.length === 0 && <TableRow><TableCell colSpan={3} className="py-10 text-center italic text-muted-foreground text-[10px] font-black uppercase tracking-widest">No assigned leads detected.</TableCell></TableRow>}
+                       </TableBody>
+                    </Table>
+                 </Card>
+              </TabsContent>
+
+              <TabsContent value="tasks">
+                 <div className="space-y-4">
+                    {tasks.map(t => (
+                      <div key={t.id} className="p-5 bg-muted/20 rounded-2xl border border-border/50 flex items-center justify-between">
+                         <div>
+                            <p className="text-sm font-black uppercase text-foreground">{t.title}</p>
+                            <p className="text-[10px] text-muted-foreground font-medium mt-1">{t.description}</p>
+                         </div>
+                         <Badge className={cn("text-[8px] font-black px-2 py-1 rounded", t.status === 'completed' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-amber-500/10 text-amber-500')}>{t.status.toUpperCase()}</Badge>
+                      </div>
+                    ))}
+                    {tasks.length === 0 && <p className="py-10 text-center italic text-muted-foreground text-[10px] font-black uppercase tracking-widest">No operational signals assigned.</p>}
+                 </div>
+              </TabsContent>
+           </Tabs>
+        </div>
+
+        <DialogFooter className="p-8 border-t border-border shrink-0 bg-muted/10">
+           <Button variant="ghost" onClick={onClose} className="h-12 px-10 rounded-xl font-black uppercase text-[10px] tracking-widest hover:bg-muted">Close Hub</Button>
+           <Button className="h-12 px-10 rounded-xl bg-secondary text-secondary-foreground font-black uppercase text-[10px] tracking-widest shadow-xl">Contact Advisor</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -1175,7 +1280,7 @@ function TaskCenterView() {
        </div>
 
        <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
-          <DialogContent className="rounded-[3rem] p-12 max-w-xl shadow-2xl border-none bg-card">
+          <DialogContent className="rounded-[3rem] p-12 max-xl shadow-2xl border-none bg-card">
              <DialogHeader className="mb-8">
                 <DialogTitle className="text-2xl font-black uppercase tracking-tight">Initialize Operational Task</DialogTitle>
                 <DialogDescription className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Authorized personnel delegation protocol</DialogDescription>
