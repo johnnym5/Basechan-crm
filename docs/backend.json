@@ -51,6 +51,18 @@
         "performedBy": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" }
       }
+    },
+    "Message": {
+      "title": "Chat Message",
+      "description": "Communication between staff and students.",
+      "type": "object",
+      "properties": {
+        "text": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "studentId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
     }
   },
   "auth": {
@@ -60,6 +72,7 @@
     "/users/{uid}": { "schema": "#/backend/entities/StaffProfile", "description": "Staff profiles." },
     "/students/{studentId}": { "schema": "#/backend/entities/Student", "description": "Student records." },
     "/tasks/{taskId}": { "schema": "#/backend/entities/Task", "description": "Agency operational tasks." },
-    "/system_logs/{logId}": { "schema": "#/backend/entities/SystemLog", "description": "Audit trail." }
+    "/system_logs/{logId}": { "schema": "#/backend/entities/SystemLog", "description": "Audit trail." },
+    "/messages/{messageId}": { "schema": "#/backend/entities/Message", "description": "Communication logs." }
   }
 }

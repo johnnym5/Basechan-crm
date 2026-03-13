@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import { 
   collection, 
   onSnapshot, 
@@ -29,7 +30,8 @@ import {
   VisaApplication, 
   Notification,
   UserRole,
-  UniversityApplication
+  UniversityApplication,
+  ChatMessage
 } from "@/lib/types";
 import { Card } from "@/components/ui/card";
 import { 
@@ -84,7 +86,8 @@ import {
   Link as LinkIcon,
   History,
   Info,
-  ExternalLink
+  ExternalLink,
+  Send
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -149,6 +152,7 @@ import {
   SheetHeader,
   SheetTitle
 } from "@/components/ui/sheet";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/context/AuthContext";
 import { useTab } from "@/context/TabContext";
@@ -255,7 +259,7 @@ export default function DashboardPage() {
             </SheetTrigger>
             <SheetContent side="left" className="p-0 w-64 bg-sidebar border-none">
               <SheetHeader className="p-6 text-left border-b border-white/5">
-                <SheetTitle className="text-white text-xs font-black uppercase tracking-widest">Navigation</SheetTitle>
+                <SheetTitle className="text-white text-xs font-black uppercase tracking-widest text-left">Navigation</SheetTitle>
               </SheetHeader>
               <NavContent onClose={() => setIsMobileNavOpen(false)} />
             </SheetContent>
@@ -629,8 +633,8 @@ function StudentsHubView() {
       <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
         <DialogContent className="rounded-[3rem] p-12 max-w-xl shadow-2xl bg-card border-none">
           <DialogHeader className="mb-8">
-            <DialogTitle className="text-2xl font-black uppercase tracking-tight text-foreground">Initialize Lead Dossier</DialogTitle>
-            <DialogDescription className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Register a new prospective student into the agency ecosystem.</DialogDescription>
+            <DialogTitle className="text-2xl font-black uppercase tracking-tight text-foreground text-left">Initialize Lead Dossier</DialogTitle>
+            <DialogDescription className="text-[10px] font-black uppercase tracking-widest text-muted-foreground text-left">Register a new prospective student into the agency ecosystem.</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleAddStudent} className="space-y-6 py-4">
             <div className="space-y-2">
@@ -713,8 +717,8 @@ function StudentDossierView({ student, onClose, counselors }: { student: Student
                 {getInitials(localStudent.name)}
               </div>
               <div className="text-left">
-                <DialogTitle className="text-2xl font-black uppercase tracking-tight text-foreground">{localStudent.name}</DialogTitle>
-                <DialogDescription className="text-[10px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-3 mt-1">
+                <DialogTitle className="text-2xl font-black uppercase tracking-tight text-foreground text-left">{localStudent.name}</DialogTitle>
+                <DialogDescription className="text-[10px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-3 mt-1 text-left">
                   <Badge className="bg-[#FFD700]/10 text-[#FFD700] border-none text-[8px] font-black px-2 py-0.5 rounded uppercase tracking-widest">Dossier ID: #{localStudent.id.slice(0, 8).toUpperCase()}</Badge>
                   <span className="text-[10px] font-bold text-muted-foreground uppercase">{localStudent.branch} Branch</span>
                 </DialogDescription>
@@ -731,7 +735,7 @@ function StudentDossierView({ student, onClose, counselors }: { student: Student
                 <TabsTrigger value="identity" className="flex-1 rounded-xl font-black uppercase text-[9px] tracking-widest h-12 data-[state=active]:bg-[#FFD700] data-[state=active]:text-black transition-all">Identity</TabsTrigger>
                 <TabsTrigger value="academic" className="flex-1 rounded-xl font-black uppercase text-[9px] tracking-widest h-12 data-[state=active]:bg-[#FFD700] data-[state=active]:text-black transition-all">Academic Hub</TabsTrigger>
                 <TabsTrigger value="applications" className="flex-1 rounded-xl font-black uppercase text-[9px] tracking-widest h-12 data-[state=active]:bg-[#FFD700] data-[state=active]:text-black transition-all">Applications</TabsTrigger>
-                <TabsTrigger value="vault" className="flex-1 rounded-xl font-black uppercase text-[9px] tracking-widest h-12 data-[state=active]:bg-[#FFD700] data-[state=active]:text-black transition-all">Vault</TabsTrigger>
+                <TabsTrigger value="chat" className="flex-1 rounded-xl font-black uppercase text-[9px] tracking-widest h-12 data-[state=active]:bg-[#FFD700] data-[state=active]:text-black transition-all">Comm Node</TabsTrigger>
                 <TabsTrigger value="portal" className="flex-1 rounded-xl font-black uppercase text-[9px] tracking-widest h-12 data-[state=active]:bg-[#FFD700] data-[state=active]:text-black transition-all">Portal Sync</TabsTrigger>
               </TabsList>
             </div>
@@ -853,13 +857,13 @@ function StudentDossierView({ student, onClose, counselors }: { student: Student
                     </div>
                   ) : (
                     localStudent.applications?.map((app) => (
-                      <Card key={app.id} className="rounded-[2rem] p-8 border-none shadow-xl bg-muted/30 relative overflow-hidden group transition-all hover:bg-muted/40 terminal-glow">
+                      <Card key={app.id} className="rounded-[2rem] p-8 border-none shadow-xl bg-muted/30 relative overflow-hidden group transition-all hover:bg-muted/40 terminal-glow text-left">
                         <div className="flex justify-between items-start gap-6 relative z-10">
                           <div className="flex items-center gap-5">
                             <div className="w-12 h-12 rounded-2xl bg-[#FFD700] text-black flex items-center justify-center shadow-lg transform -rotate-3 group-hover:rotate-0 transition-transform">
                               <Building2 className="w-6 h-6" />
                             </div>
-                            <div>
+                            <div className="text-left">
                               <p className="text-sm font-black text-foreground uppercase tracking-tight">{app.universityName}</p>
                               <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-0.5">{app.programmeName}</p>
                             </div>
@@ -889,10 +893,10 @@ function StudentDossierView({ student, onClose, counselors }: { student: Student
 
                 {isAddingApp && (
                   <div className="mt-10 p-8 bg-[#111621] rounded-[2.5rem] border-none shadow-2xl animate-in slide-in-from-top-4">
-                    <h5 className="text-[10px] font-black uppercase tracking-[0.4em] text-[#FFD700] mb-8">New Application Payload Configuration</h5>
+                    <h5 className="text-[10px] font-black uppercase tracking-[0.4em] text-[#FFD700] mb-8 text-left">New Application Payload Configuration</h5>
                     <div className="grid md:grid-cols-2 gap-8">
                       <div className="space-y-4">
-                        <div className="space-y-2">
+                        <div className="space-y-2 text-left">
                           <Label className="text-[9px] font-bold uppercase text-white/50 ml-1">Authorized Institution</Label>
                           <Select value={newApp.universityName} onValueChange={(v) => setNewApp({...newApp, universityName: v})}>
                             <SelectTrigger className="h-12 rounded-xl bg-white/5 border-none text-white shadow-sm"><SelectValue /></SelectTrigger>
@@ -901,7 +905,7 @@ function StudentDossierView({ student, onClose, counselors }: { student: Student
                             </SelectContent>
                           </Select>
                         </div>
-                        <div className="space-y-2">
+                        <div className="space-y-2 text-left">
                           <Label className="text-[9px] font-bold uppercase text-white/50 ml-1">Registered Programme</Label>
                           <Select value={newApp.programmeName} onValueChange={(v) => setNewApp({...newApp, programmeName: v})}>
                             <SelectTrigger className="h-12 rounded-xl bg-white/5 border-none text-white shadow-sm"><SelectValue /></SelectTrigger>
@@ -912,7 +916,7 @@ function StudentDossierView({ student, onClose, counselors }: { student: Student
                         </div>
                       </div>
                       <div className="space-y-4">
-                        <div className="space-y-2">
+                        <div className="space-y-2 text-left">
                           <Label className="text-[9px] font-bold uppercase text-white/50 ml-1">Agency Reference Node</Label>
                           <Input value={newApp.refNumber || ''} onChange={(e) => setNewApp({...newApp, refNumber: e.target.value})} className="h-12 rounded-xl bg-white/5 border-none text-white shadow-sm" placeholder="e.g. UCAS-9921" />
                         </div>
@@ -926,19 +930,14 @@ function StudentDossierView({ student, onClose, counselors }: { student: Student
                 )}
               </TabsContent>
 
-              <TabsContent value="vault" className="space-y-8 animate-in slide-in-from-bottom-2">
-                <div className="py-20 text-center bg-muted/20 rounded-[3rem] border border-dashed border-border/50">
-                  <Upload className="w-16 h-16 text-[#FFD700]/30 mx-auto mb-6" />
-                  <h4 className="text-xl font-black uppercase tracking-tight text-foreground">Dossier Asset Vault</h4>
-                  <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.3em] mt-2">Secure identity & academic document storage node</p>
-                  <Button className="mt-8 h-12 px-10 rounded-2xl bg-muted text-muted-foreground font-black uppercase text-[10px] tracking-widest border border-border cursor-not-allowed">Initialize Vault Sync</Button>
-                </div>
+              <TabsContent value="chat" className="animate-in slide-in-from-bottom-2">
+                <ChatInterface studentId={localStudent.id} />
               </TabsContent>
 
               <TabsContent value="portal" className="space-y-8 animate-in slide-in-from-bottom-2">
                 <div className="p-10 bg-[#FFD700]/5 rounded-[2.5rem] border border-[#FFD700]/20">
                    <div className="flex items-center justify-between mb-8 pb-6 border-b border-[#FFD700]/10">
-                      <div>
+                      <div className="text-left">
                         <h4 className="text-sm font-black uppercase text-[#FFD700] tracking-tight">Portal Identity Sync</h4>
                         <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-1">Authorized Student Portal Status</p>
                       </div>
@@ -947,15 +946,15 @@ function StudentDossierView({ student, onClose, counselors }: { student: Student
                       </Badge>
                    </div>
                    <div className="grid md:grid-cols-3 gap-6">
-                      <div className="p-6 bg-card rounded-2xl shadow-sm border border-border/50">
+                      <div className="p-6 bg-card rounded-2xl shadow-sm border border-border/50 text-left">
                         <p className="text-[9px] font-black uppercase text-muted-foreground mb-1">Linked UID</p>
                         <p className="text-[11px] font-mono font-bold truncate">{localStudent.linkedUserId || 'N/A'}</p>
                       </div>
-                      <div className="p-6 bg-card rounded-2xl shadow-sm border border-border/50">
+                      <div className="p-6 bg-card rounded-2xl shadow-sm border border-border/50 text-left">
                         <p className="text-[9px] font-black uppercase text-muted-foreground mb-1">Access Level</p>
                         <p className="text-[11px] font-black uppercase">Authorized Student</p>
                       </div>
-                      <div className="p-6 bg-card rounded-2xl shadow-sm border border-border/50">
+                      <div className="p-6 bg-card rounded-2xl shadow-sm border border-border/50 text-left">
                         <p className="text-[9px] font-black uppercase text-muted-foreground mb-1">Terminal Active</p>
                         <p className="text-[11px] font-black uppercase text-emerald-500">Node Online</p>
                       </div>
@@ -972,6 +971,95 @@ function StudentDossierView({ student, onClose, counselors }: { student: Student
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function ChatInterface({ studentId }: { studentId: string }) {
+  const { profile } = useAuth();
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [newMessage, setNewMessage] = useState("");
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const q = query(
+      collection(db, "messages"),
+      where("studentId", "==", studentId),
+      orderBy("createdAt", "asc"),
+      limit(50)
+    );
+    const unsub = onSnapshot(q, (snap) => {
+      setMessages(snap.docs.map(d => ({ id: d.id, ...d.data() } as ChatMessage)));
+    });
+    return unsub;
+  }, [studentId]);
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [messages]);
+
+  const handleSendMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newMessage.trim() || !profile) return;
+    const msg = newMessage;
+    setNewMessage("");
+    await addDoc(collection(db, "messages"), {
+      text: msg,
+      senderId: profile.uid,
+      senderName: profile.name,
+      studentId,
+      createdAt: Timestamp.now()
+    });
+  };
+
+  return (
+    <div className="flex flex-col h-[500px] bg-muted/20 rounded-[2.5rem] border border-border/50 overflow-hidden terminal-glow">
+      <div className="p-6 border-b border-border/50 flex items-center justify-between bg-card/50">
+         <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-full bg-[#FFD700]/10 flex items-center justify-center text-[#FFD700]">
+               <MessageCircle className="w-4 h-4" />
+            </div>
+            <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-foreground">Active Comm Node</h4>
+         </div>
+         <Badge className="bg-emerald-500 text-white border-none text-[8px] font-black uppercase px-2 py-0.5 rounded">ONLINE</Badge>
+      </div>
+      
+      <ScrollArea className="flex-1 p-8" ref={scrollRef}>
+        <div className="space-y-6">
+          {messages.length === 0 ? (
+            <div className="text-center py-20">
+              <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground italic">No transmissions logged. Comm Node ready.</p>
+            </div>
+          ) : (
+            messages.map((msg) => (
+              <div key={msg.id} className={cn("flex flex-col max-w-[80%]", msg.senderId === profile?.uid ? "ml-auto items-end" : "mr-auto items-start")}>
+                <div className={cn("px-5 py-3 rounded-2xl shadow-sm text-xs font-medium", 
+                  msg.senderId === profile?.uid ? "bg-[#FFD700] text-black" : "bg-card text-foreground border border-border/50")}>
+                  {msg.text}
+                </div>
+                <div className="flex items-center gap-2 mt-2 px-1">
+                  <span className="text-[8px] font-black uppercase text-muted-foreground">{msg.senderName}</span>
+                  <span className="text-[7px] text-muted-foreground/50">{format(msg.createdAt.toDate(), 'HH:mm')}</span>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </ScrollArea>
+
+      <form onSubmit={handleSendMessage} className="p-6 bg-card/50 border-t border-border/50 flex gap-4">
+        <Input 
+          value={newMessage} 
+          onChange={(e) => setNewMessage(e.target.value)}
+          placeholder="Transmit signal..."
+          className="h-14 rounded-2xl bg-background border-none shadow-inner text-sm font-medium focus:ring-2 focus:ring-[#FFD700]"
+        />
+        <Button type="submit" className="h-14 w-14 rounded-2xl bg-[#FFD700] text-black shadow-lg shadow-[#FFD700]/20 hover:scale-105 transition-transform">
+          <Send className="w-5 h-5" />
+        </Button>
+      </form>
+    </div>
   );
 }
 
@@ -1077,100 +1165,116 @@ function MyHubView() {
 
        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-8">
-             <Card className="rounded-[2.5rem] p-10 border-none shadow-xl bg-card terminal-glow overflow-hidden relative">
-                <div className="absolute top-0 right-0 p-8 opacity-5"><Activity className="w-48 h-48 text-[#FFD700]" /></div>
-                <h4 className="text-[10px] font-black uppercase tracking-[0.4em] text-[#FFD700] mb-10 flex items-center gap-3"><Activity className="w-5 h-5" /> Application Roadmap</h4>
-                <div className="space-y-0">
-                   {['Initial Dossier', 'University Match', 'Offer Received', 'Visa Protocol', 'Final Clearance'].map((step, idx) => (
-                     <div key={idx} className={cn("relative flex gap-6 pb-12 step-line", idx < 2 && "step-line-active")}>
-                        <div className={cn("z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full shadow-lg", idx < 2 ? "bg-[#FFD700] text-black" : "bg-muted text-muted-foreground")}>
-                           {idx < 2 ? <Check className="w-4 h-4 font-black" /> : <Clock className="w-4 h-4" />}
-                        </div>
-                        <div className="flex flex-col">
-                           <p className={cn("text-sm font-black uppercase tracking-tight", idx < 2 ? "text-foreground" : "text-muted-foreground")}>{step}</p>
-                           <p className="text-[11px] text-muted-foreground mt-1 font-medium">{idx < 2 ? 'Authorized & Verified' : 'Awaiting counselor synchronization'}</p>
-                        </div>
-                     </div>
-                   ))}
-                </div>
-             </Card>
+             <Tabs defaultValue="roadmap" className="w-full">
+               <TabsList className="bg-muted h-14 rounded-2xl p-1 mb-8 w-full flex border border-border/50">
+                  <TabsTrigger value="roadmap" className="flex-1 rounded-xl font-black uppercase text-[9px] tracking-widest h-12">Roadmap</TabsTrigger>
+                  <TabsTrigger value="profile" className="flex-1 rounded-xl font-black uppercase text-[9px] tracking-widest h-12">Dossier Profile</TabsTrigger>
+                  <TabsTrigger value="chat" className="flex-1 rounded-xl font-black uppercase text-[9px] tracking-widest h-12">Comm Node</TabsTrigger>
+               </TabsList>
 
-             <Card className="rounded-[2.5rem] p-10 border-none shadow-xl bg-card">
-                <div className="flex items-center justify-between mb-10">
-                   <h4 className="text-[10px] font-black uppercase tracking-[0.4em] text-[#FFD700] flex items-center gap-3"><GraduationCap className="w-5 h-5" /> Dossier Configuration</h4>
-                   {isSaving && <Badge className="bg-[#FFD700]/10 text-[#FFD700] text-[8px] animate-pulse">Syncing...</Badge>}
-                </div>
-                
-                <div className="grid md:grid-cols-2 gap-8">
-                   <div className="space-y-6">
-                      <div className="space-y-2">
-                         <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Registered Institution</Label>
-                         <Select value={studentDossier.university || ''} onValueChange={(v) => updateDossier('university', v)}>
-                            <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none"><SelectValue placeholder="Select Institution" /></SelectTrigger>
-                            <SelectContent>
-                               {PARTNER_UNIVERSITIES.map(u => <SelectItem key={u} value={u}>{u}</SelectItem>)}
-                            </SelectContent>
-                         </Select>
-                      </div>
-                      <div className="space-y-2">
-                         <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Program Level</Label>
-                         <Select value={studentDossier.program || ''} onValueChange={(v: any) => updateDossier('program', v)}>
-                            <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none"><SelectValue placeholder="Select Level" /></SelectTrigger>
-                            <SelectContent>
-                               <SelectItem value="Bsc">Undergraduate (Pregrad)</SelectItem>
-                               <SelectItem value="Msc">Postgraduate</SelectItem>
-                               <SelectItem value="PG">Postgraduate Diploma</SelectItem>
-                            </SelectContent>
-                         </Select>
-                      </div>
-                      <div className="space-y-2">
-                         <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Registered Course</Label>
-                         <Select value={studentDossier.course || ''} onValueChange={(v) => updateDossier('course', v)}>
-                            <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none"><SelectValue placeholder="Select Course" /></SelectTrigger>
-                            <SelectContent>
-                               {REGISTERED_COURSES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                            </SelectContent>
-                         </Select>
-                      </div>
-                   </div>
+               <TabsContent value="roadmap">
+                 <Card className="rounded-[2.5rem] p-10 border-none shadow-xl bg-card terminal-glow overflow-hidden relative">
+                    <div className="absolute top-0 right-0 p-8 opacity-5"><Activity className="w-48 h-48 text-[#FFD700]" /></div>
+                    <h4 className="text-[10px] font-black uppercase tracking-[0.4em] text-[#FFD700] mb-10 flex items-center gap-3"><Activity className="w-5 h-5" /> Application Roadmap</h4>
+                    <div className="space-y-0">
+                       {['Initial Dossier', 'University Match', 'Offer Received', 'Visa Protocol', 'Final Clearance'].map((step, idx) => (
+                         <div key={idx} className={cn("relative flex gap-6 pb-12 step-line", idx < 2 && "step-line-active")}>
+                            <div className={cn("z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full shadow-lg", idx < 2 ? "bg-[#FFD700] text-black" : "bg-muted text-muted-foreground")}>
+                               {idx < 2 ? <Check className="w-4 h-4 font-black" /> : <Clock className="w-4 h-4" />}
+                            </div>
+                            <div className="flex flex-col text-left">
+                               <p className={cn("text-sm font-black uppercase tracking-tight", idx < 2 ? "text-foreground" : "text-muted-foreground")}>{step}</p>
+                               <p className="text-[11px] text-muted-foreground mt-1 font-medium">{idx < 2 ? 'Authorized & Verified' : 'Awaiting counselor synchronization'}</p>
+                            </div>
+                         </div>
+                       ))}
+                    </div>
+                 </Card>
+               </TabsContent>
 
-                   <div className="space-y-6">
-                      <div className="space-y-2">
-                         <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Sponsorship Source</Label>
-                         <Select value={studentDossier.sponsorship || ''} onValueChange={(v: any) => updateDossier('sponsorship', v)}>
-                            <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none"><SelectValue placeholder="Select Source" /></SelectTrigger>
-                            <SelectContent>
-                               <SelectItem value="Self-funded">Self-funded</SelectItem>
-                               <SelectItem value="Parents/Relative">Parents / Relative</SelectItem>
-                               <SelectItem value="Sponsorship">Official Sponsorship</SelectItem>
-                            </SelectContent>
-                         </Select>
-                      </div>
-                      <div className="space-y-2">
-                         <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">English Proficiency Test</Label>
-                         <Select value={studentDossier.englishTestType || ''} onValueChange={(v: any) => updateDossier('englishTestType', v)}>
-                            <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none"><SelectValue placeholder="Select Test" /></SelectTrigger>
-                            <SelectContent>
-                               <SelectItem value="None">No Test Yet</SelectItem>
-                               <SelectItem value="IELTS">IELTS</SelectItem>
-                               <SelectItem value="TOEFL">TOEFL</SelectItem>
-                               <SelectItem value="Duolingo">Duolingo</SelectItem>
-                               <SelectItem value="PTE">PTE</SelectItem>
-                            </SelectContent>
-                         </Select>
-                      </div>
-                      <div className="space-y-2">
-                         <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Target Intake Year</Label>
-                         <Input 
-                            value={studentDossier.startYear || ''} 
-                            onChange={(e) => updateDossier('startYear', e.target.value)}
-                            placeholder="e.g. 2024 / Sept"
-                            className="h-12 rounded-xl bg-muted/30 border-none"
-                         />
-                      </div>
-                   </div>
-                </div>
-             </Card>
+               <TabsContent value="profile">
+                 <Card className="rounded-[2.5rem] p-10 border-none shadow-xl bg-card">
+                    <div className="flex items-center justify-between mb-10">
+                       <h4 className="text-[10px] font-black uppercase tracking-[0.4em] text-[#FFD700] flex items-center gap-3"><GraduationCap className="w-5 h-5" /> Dossier Configuration</h4>
+                       {isSaving && <Badge className="bg-[#FFD700]/10 text-[#FFD700] text-[8px] animate-pulse">Syncing...</Badge>}
+                    </div>
+                    
+                    <div className="grid md:grid-cols-2 gap-8">
+                       <div className="space-y-6">
+                          <div className="space-y-2 text-left">
+                             <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Registered Institution</Label>
+                             <Select value={studentDossier.university || ''} onValueChange={(v) => updateDossier('university', v)}>
+                                <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none text-left"><SelectValue placeholder="Select Institution" /></SelectTrigger>
+                                <SelectContent>
+                                   {PARTNER_UNIVERSITIES.map(u => <SelectItem key={u} value={u}>{u}</SelectItem>)}
+                                </SelectContent>
+                             </Select>
+                          </div>
+                          <div className="space-y-2 text-left">
+                             <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Program Level</Label>
+                             <Select value={studentDossier.program || ''} onValueChange={(v: any) => updateDossier('program', v)}>
+                                <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none text-left"><SelectValue placeholder="Select Level" /></SelectTrigger>
+                                <SelectContent>
+                                   <SelectItem value="Bsc">Undergraduate (Pregrad)</SelectItem>
+                                   <SelectItem value="Msc">Postgraduate</SelectItem>
+                                   <SelectItem value="PG">Postgraduate Diploma</SelectItem>
+                                </SelectContent>
+                             </Select>
+                          </div>
+                          <div className="space-y-2 text-left">
+                             <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Registered Course</Label>
+                             <Select value={studentDossier.course || ''} onValueChange={(v) => updateDossier('course', v)}>
+                                <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none text-left"><SelectValue placeholder="Select Course" /></SelectTrigger>
+                                <SelectContent>
+                                   {REGISTERED_COURSES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                                </SelectContent>
+                             </Select>
+                          </div>
+                       </div>
+
+                       <div className="space-y-6">
+                          <div className="space-y-2 text-left">
+                             <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Sponsorship Source</Label>
+                             <Select value={studentDossier.sponsorship || ''} onValueChange={(v: any) => updateDossier('sponsorship', v)}>
+                                <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none text-left"><SelectValue placeholder="Select Source" /></SelectTrigger>
+                                <SelectContent>
+                                   <SelectItem value="Self-funded">Self-funded</SelectItem>
+                                   <SelectItem value="Parents/Relative">Parents / Relative</SelectItem>
+                                   <SelectItem value="Sponsorship">Official Sponsorship</SelectItem>
+                                </SelectContent>
+                             </Select>
+                          </div>
+                          <div className="space-y-2 text-left">
+                             <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">English Proficiency Test</Label>
+                             <Select value={studentDossier.englishTestType || ''} onValueChange={(v: any) => updateDossier('englishTestType', v)}>
+                                <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none text-left"><SelectValue placeholder="Select Test" /></SelectTrigger>
+                                <SelectContent>
+                                   <SelectItem value="None">No Test Yet</SelectItem>
+                                   <SelectItem value="IELTS">IELTS</SelectItem>
+                                   <SelectItem value="TOEFL">TOEFL</SelectItem>
+                                   <SelectItem value="Duolingo">Duolingo</SelectItem>
+                                   <SelectItem value="PTE">PTE</SelectItem>
+                                </SelectContent>
+                             </Select>
+                          </div>
+                          <div className="space-y-2 text-left">
+                             <Label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Target Intake Year</Label>
+                             <Input 
+                                value={studentDossier.startYear || ''} 
+                                onChange={(e) => updateDossier('startYear', e.target.value)}
+                                placeholder="e.g. 2024 / Sept"
+                                className="h-12 rounded-xl bg-muted/30 border-none"
+                             />
+                          </div>
+                       </div>
+                    </div>
+                 </Card>
+               </TabsContent>
+
+               <TabsContent value="chat">
+                 <ChatInterface studentId={studentDossier.id} />
+               </TabsContent>
+             </Tabs>
           </div>
 
           <div className="space-y-8">
@@ -1181,12 +1285,12 @@ function MyHubView() {
                 <h4 className="text-xl font-black uppercase tracking-tight">{studentDossier.counselorName || 'Unassigned'}</h4>
                 <p className="text-[10px] font-bold text-[#FFD700] uppercase tracking-[0.2em] mb-8">Authorized Advisor</p>
                 <div className="space-y-3">
-                   <Button className="w-full h-14 rounded-2xl bg-[#111621] text-white font-black uppercase text-[9px] tracking-widest shadow-xl flex gap-3 hover:bg-[#FFD700] hover:text-black transition-all"><MessageCircle className="w-4 h-4" /> Initialize Comm Node</Button>
+                   <Button onClick={() => setActiveTab('chat')} className="w-full h-14 rounded-2xl bg-[#111621] text-white font-black uppercase text-[9px] tracking-widest shadow-xl flex gap-3 hover:bg-[#FFD700] hover:text-black transition-all items-center justify-center"><MessageCircle className="w-4 h-4" /> Initialize Comm Node</Button>
                    <Button variant="outline" className="w-full h-14 rounded-2xl font-black uppercase text-[9px] tracking-widest border-border hover:bg-muted">Book Consultation</Button>
                 </div>
              </Card>
 
-             <Card className="rounded-[2.5rem] p-10 border-none shadow-xl bg-[#FFD700] text-black relative overflow-hidden">
+             <Card className="rounded-[2.5rem] p-10 border-none shadow-xl bg-[#FFD700] text-black relative overflow-hidden text-left">
                 <div className="absolute top-0 right-0 p-8 opacity-10"><Receipt className="w-32 h-32" /></div>
                 <h4 className="text-[9px] font-black uppercase tracking-[0.4em] mb-8 opacity-70">Financial Telemetry</h4>
                 <div className="space-y-2">
@@ -1230,7 +1334,7 @@ function CounselorsHubView() {
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
        <div className="flex justify-between items-center">
-          <div>
+          <div className="text-left">
              <h2 className="text-3xl font-black uppercase tracking-tight">Admissions Oversight</h2>
              <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest mt-1">Counselor Portfolio Performance Matrix</p>
           </div>
@@ -1261,7 +1365,7 @@ function CounselorsHubView() {
                      <TableCell className="px-10 py-6">
                         <div className="flex items-center gap-4">
                            <div className="w-10 h-10 rounded-xl bg-[#FFD700]/10 text-[#FFD700] flex items-center justify-center font-black text-xs shadow-sm group-hover:bg-[#FFD700] group-hover:text-black transition-all">{getInitials(c.name)}</div>
-                           <div><p className="text-sm font-black text-foreground uppercase tracking-tight">{c.name}</p><p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">{c.branch || 'Global Command'}</p></div>
+                           <div className="text-left"><p className="text-sm font-black text-foreground uppercase tracking-tight">{c.name}</p><p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">{c.branch || 'Global Command'}</p></div>
                         </div>
                      </TableCell>
                      <TableCell className="px-10 py-6 text-center">
@@ -1307,8 +1411,8 @@ function CounselorPortfolioView({ counselor, students, tasks, onClose }: { couns
               {getInitials(counselor.name)}
             </div>
             <div className="text-left">
-              <DialogTitle className="text-2xl font-black uppercase tracking-tight text-foreground">{counselor.name}</DialogTitle>
-              <DialogDescription className="text-sm text-muted-foreground flex items-center gap-3 mt-1">
+              <DialogTitle className="text-2xl font-black uppercase tracking-tight text-foreground text-left">{counselor.name}</DialogTitle>
+              <DialogDescription className="text-sm text-muted-foreground flex items-center gap-3 mt-1 text-left">
                 <Badge className="bg-[#FFD700]/10 text-[#FFD700] border-none text-[8px] font-black px-2 py-0.5 rounded uppercase tracking-widest">{counselor.role.toUpperCase()}</Badge>
                 <span className="text-[10px] font-bold text-muted-foreground uppercase">{counselor.branch || 'Global'} Branch</span>
               </DialogDescription>
@@ -1351,8 +1455,8 @@ function CounselorPortfolioView({ counselor, students, tasks, onClose }: { couns
                        <TableBody>
                           {students.map(s => (
                             <TableRow key={s.id} className="border-border/30">
-                               <TableCell className="px-6 py-4 text-xs font-black uppercase">{s.name}</TableCell>
-                               <TableCell className="px-6 py-4">
+                               <TableCell className="px-6 py-4 text-xs font-black uppercase text-left">{s.name}</TableCell>
+                               <TableCell className="px-6 py-4 text-center">
                                   <Badge className="bg-[#FFD700]/10 text-[#FFD700] border-none text-[8px] font-bold px-2 py-0.5 rounded">{s.status.toUpperCase()}</Badge>
                                </TableCell>
                                <TableCell className="px-6 py-4 text-right text-[10px] font-bold text-muted-foreground uppercase">{s.country}</TableCell>
@@ -1367,7 +1471,7 @@ function CounselorPortfolioView({ counselor, students, tasks, onClose }: { couns
               <TabsContent value="tasks">
                  <div className="space-y-4">
                     {tasks.map(t => (
-                      <div key={t.id} className="p-5 bg-muted/20 rounded-2xl border border-border/50 flex items-center justify-between">
+                      <div key={t.id} className="p-5 bg-muted/20 rounded-2xl border border-border/50 flex items-center justify-between text-left">
                          <div>
                             <p className="text-sm font-black uppercase text-foreground">{t.title}</p>
                             <p className="text-[10px] text-muted-foreground font-medium mt-1">{t.description}</p>
@@ -1382,7 +1486,7 @@ function CounselorPortfolioView({ counselor, students, tasks, onClose }: { couns
         </div>
 
         <DialogFooter className="p-8 border-t border-border shrink-0 bg-muted/10">
-           <Button variant="ghost" onClose={onClose} className="h-12 px-10 rounded-xl font-black uppercase text-[10px] tracking-widest hover:bg-muted">Close Hub</Button>
+           <Button variant="ghost" onClick={onClose} className="h-12 px-10 rounded-xl font-black uppercase text-[10px] tracking-widest hover:bg-muted">Close Hub</Button>
            <Button className="h-12 px-10 rounded-xl bg-secondary text-secondary-foreground font-black uppercase text-[10px] tracking-widest shadow-xl">Contact Advisor</Button>
         </DialogFooter>
       </DialogContent>
@@ -1450,7 +1554,7 @@ function VisaHubView() {
                 </div>
                 <div className="absolute -bottom-1 -right-1 bg-emerald-500 w-5 h-5 rounded-full border-4 border-card"></div>
               </div>
-              <div className="space-y-1">
+              <div className="space-y-1 text-left">
                 <h2 className="text-2xl font-black text-foreground uppercase tracking-tight">{currentStudent?.name || "Initializing..."}</h2>
                 <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Dossier ID: #{selectedVisa.id.slice(0, 8).toUpperCase()}</p>
                 <div className="flex gap-2 mt-4">
@@ -1467,7 +1571,7 @@ function VisaHubView() {
               <span className="text-[10px] font-mono text-[#FFD700] font-black uppercase tracking-widest">Est. Sync: TBD</span>
             </div>
 
-            <div className="space-y-0">
+            <div className="space-y-0 text-left">
               <div className={cn("relative flex gap-6 pb-12 step-line", selectedVisa.casStatus === 'Issued' && "step-line-active")}>
                 <div className={cn("z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white shadow-lg", selectedVisa.casStatus === 'Issued' ? "bg-[#FFD700]" : "bg-muted text-muted-foreground")}>
                   {selectedVisa.casStatus === 'Issued' ? <Check className="w-4 h-4 font-black" /> : <Clock className="w-4 h-4" />}
@@ -1475,7 +1579,7 @@ function VisaHubView() {
                 <div className="flex flex-col">
                   <p className={cn("text-sm font-black uppercase tracking-tight", selectedVisa.casStatus === 'Issued' ? "text-foreground" : "text-muted-foreground")}>CAS Issuance Protocol</p>
                   <p className="text-[11px] text-muted-foreground mt-1 leading-relaxed font-medium">Confirmation of Acceptance for Studies verified by the sponsoring institution.</p>
-                  <div className="mt-4 flex items-center gap-3 text-[9px] font-bold text-muted-foreground/60 bg-muted/40 p-3 rounded-xl border border-border/50">
+                  <div className="mt-4 flex items-center gap-3 text-[9px] font-bold text-muted-foreground/60 bg-muted/40 p-3 rounded-xl border border-border/50 w-fit">
                     <CalendarIcon className="w-3.5 h-3.5" />
                     {selectedVisa.updatedAt ? format(selectedVisa.updatedAt.toDate(), 'MMM d, HH:mm') : 'PENDING SYNC'}
                     <Shield className="w-3.5 h-3.5 ml-3" />
@@ -1616,7 +1720,7 @@ function TaskCenterView() {
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
        <div className="flex justify-between items-center">
-          <div>
+          <div className="text-left">
              <h2 className="text-3xl font-black uppercase tracking-tight">Operational Tasks</h2>
              <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest mt-1">Authorized Agency Transmission Queue</p>
           </div>
@@ -1626,7 +1730,7 @@ function TaskCenterView() {
        </div>
        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {tasks.map(t => (
-            <Card key={t.id} className={cn("rounded-[2.5rem] p-10 border-none shadow-xl bg-card transition-all hover:shadow-2xl", t.status === 'completed' && "opacity-60")}>
+            <Card key={t.id} className={cn("rounded-[2.5rem] p-10 border-none shadow-xl bg-card transition-all hover:shadow-2xl text-left", t.status === 'completed' && "opacity-60")}>
                <div className="flex justify-between items-start mb-8 pb-6 border-b border-border/50">
                   <Badge className={cn("text-[9px] font-black uppercase px-4 py-1.5 rounded-full border-none", t.priority === 'high' ? 'bg-destructive text-destructive-foreground' : 'bg-[#FFD700] text-black')}>{t.priority?.toUpperCase()}</Badge>
                   {t.status === 'pending' && <Button onClick={() => updateDoc(doc(db, "tasks", t.id), { status: 'completed' })} variant="ghost" size="icon" className="hover:bg-emerald-500/10 text-emerald-500"><CheckCircle2 className="w-6 h-6" /></Button>}
@@ -1647,13 +1751,13 @@ function TaskCenterView() {
        <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
           <DialogContent className="rounded-[3rem] p-12 max-xl shadow-2xl border-none bg-card">
              <DialogHeader className="mb-8 text-left">
-                <DialogTitle className="text-2xl font-black uppercase tracking-tight text-foreground">Initialize Operational Task</DialogTitle>
-                <DialogDescription className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Authorized personnel delegation protocol for agency operations.</DialogDescription>
+                <DialogTitle className="text-2xl font-black uppercase tracking-tight text-foreground text-left">Initialize Operational Task</DialogTitle>
+                <DialogDescription className="text-[10px] font-black uppercase tracking-widest text-muted-foreground text-left">Authorized personnel delegation protocol for agency operations.</DialogDescription>
              </DialogHeader>
              <div className="space-y-6 py-8 border-y border-border/50 my-8">
-                <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Task Objective</Label><Input className="h-14 rounded-2xl bg-muted/30 border-none" value={taskForm.title} onChange={e => setTaskForm({...taskForm, title: e.target.value})} /></div>
-                <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Technical Description</Label><textarea className="w-full h-32 rounded-2xl border-none bg-muted/30 p-5 text-sm font-medium focus:ring-2 focus:ring-[#FFD700] transition-all" value={taskForm.description} onChange={e => setTaskForm({...taskForm, description: e.target.value})} /></div>
-                <div className="space-y-2">
+                <div className="space-y-2 text-left"><Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Task Objective</Label><Input className="h-14 rounded-2xl bg-muted/30 border-none" value={taskForm.title} onChange={e => setTaskForm({...taskForm, title: e.target.value})} /></div>
+                <div className="space-y-2 text-left"><Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Technical Description</Label><textarea className="w-full h-32 rounded-2xl border-none bg-muted/30 p-5 text-sm font-medium focus:ring-2 focus:ring-[#FFD700] transition-all" value={taskForm.description} onChange={e => setTaskForm({...taskForm, description: e.target.value})} /></div>
+                <div className="space-y-2 text-left">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Assigned Personnel</Label>
                    <Select value={taskForm.assignedTo} onValueChange={v => setTaskForm({...taskForm, assignedTo: v})}>
                       <SelectTrigger className="h-14 rounded-2xl bg-muted/30 border-none"><SelectValue /></SelectTrigger>
@@ -1755,11 +1859,11 @@ function AdminCenterView() {
                          <TableCell className="px-10 py-6">
                             <div className="flex items-center gap-4">
                                <div className="w-10 h-10 rounded-xl bg-[#FFD700]/10 text-[#FFD700] flex items-center justify-center font-black text-xs shadow-sm">{getInitials(u.name)}</div>
-                               <div><p className="text-sm font-black text-foreground uppercase tracking-tight">{u.name}</p><p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">{u.email}</p></div>
+                               <div className="text-left"><p className="text-sm font-black text-foreground uppercase tracking-tight">{u.name}</p><p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">{u.email}</p></div>
                             </div>
                          </TableCell>
                          <TableCell className="px-10 py-6">
-                            <div className="flex flex-col gap-2">
+                            <div className="flex flex-col gap-2 text-left">
                                <Badge className="w-fit text-[9px] font-black uppercase bg-[#FFD700] text-black border-none px-3 py-1 rounded-lg shadow-sm">{u.role}</Badge>
                                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">{u.branch || 'Global Command'}</span>
                             </div>
@@ -1781,11 +1885,11 @@ function AdminCenterView() {
               <div className="absolute top-0 left-0 w-1 h-full bg-[#FFD700]"></div>
               <h4 className="text-[10px] font-black uppercase tracking-[0.4em] text-[#FFD700] mb-10 flex items-center gap-3"><ShieldAlert className="w-5 h-5" /> Global Service Access Control</h4>
               <div className="grid md:grid-cols-2 gap-8">
-                 <div className="flex items-center justify-between p-8 bg-muted/40 rounded-[2.5rem] border border-border/50">
+                 <div className="flex items-center justify-between p-8 bg-muted/40 rounded-[2.5rem] border border-border/50 text-left">
                     <div><p className="text-sm font-black uppercase text-foreground tracking-tight">Enforce 2FA Protocol</p><p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-1">Multi-factor identity challenge on session init</p></div>
                     <Switch checked={config?.enforce2FA || false} onCheckedChange={(v) => updateGlobalConfig('enforce2FA', v)} />
                  </div>
-                 <div className="flex items-center justify-between p-8 bg-muted/40 rounded-[2.5rem] border border-border/50">
+                 <div className="flex items-center justify-between p-8 bg-muted/40 rounded-[2.5rem] border border-border/50 text-left">
                     <div><p className="text-sm font-black uppercase text-foreground tracking-tight">Operational Logging</p><p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-1">Deep terminal audit telemetry capture</p></div>
                     <Switch checked={config?.operationalLogging || false} onCheckedChange={(v) => updateGlobalConfig('operationalLogging', v)} />
                  </div>
@@ -1806,12 +1910,12 @@ function AdminCenterView() {
                  </TableHeader>
                  <TableBody>
                     {logs.map(log => (
-                      <TableRow key={log.id} className="hover:bg-muted/50 border-border/50 transition-colors">
+                      <TableRow key={log.id} className="hover:bg-muted/50 border-border/50 transition-colors text-left">
                          <TableCell className="px-10 py-6">
                             <Badge className={cn("text-[9px] font-black uppercase px-3 py-1 rounded-lg border-none", log.type === 'error' ? 'bg-destructive text-destructive-foreground' : 'bg-[#FFD700] text-black')}>{log.type}</Badge>
                          </TableCell>
                          <TableCell className="px-10 py-6">
-                            <div><p className="text-sm font-black text-foreground uppercase tracking-tight">{log.action}</p><p className="text-[10px] text-muted-foreground line-clamp-1 font-medium mt-1 uppercase tracking-widest">{log.details}</p></div>
+                            <div className="text-left"><p className="text-sm font-black text-foreground uppercase tracking-tight">{log.action}</p><p className="text-[10px] text-muted-foreground line-clamp-1 font-medium mt-1 uppercase tracking-widest">{log.details}</p></div>
                          </TableCell>
                          <TableCell className="px-10 py-6 text-[10px] font-black uppercase text-foreground bg-muted/10 tracking-widest">{log.performedByName}</TableCell>
                          <TableCell className="px-10 py-6 text-[10px] font-bold text-muted-foreground font-mono">{format(log.createdAt.toDate(), 'MMM d, HH:mm:ss')}</TableCell>
@@ -1826,20 +1930,20 @@ function AdminCenterView() {
       <Dialog open={isUserDialogOpen} onOpenChange={setIsUserDialogOpen}>
          <DialogContent className="rounded-[3rem] p-12 max-w-2xl shadow-2xl bg-card border-none">
             <DialogHeader className="mb-8 text-left">
-               <DialogTitle className="text-2xl font-black uppercase tracking-tight text-foreground">{selectedUser ? 'Modify Personnel' : 'Initialize Personnel Node'}</DialogTitle>
-               <DialogDescription className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Manage authorized staff credentials and agency access levels.</DialogDescription>
+               <DialogTitle className="text-2xl font-black uppercase tracking-tight text-foreground text-left">{selectedUser ? 'Modify Personnel' : 'Initialize Personnel Node'}</DialogTitle>
+               <DialogDescription className="text-[10px] font-black uppercase tracking-widest text-muted-foreground text-left">Manage authorized staff credentials and agency access levels.</DialogDescription>
             </DialogHeader>
             <div className="grid md:grid-cols-2 gap-8 py-8 border-y border-border/50 my-8">
-               <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Full Identity Name</Label><Input className="h-14 rounded-2xl bg-muted/30 border-none" value={userForm.name} onChange={e => setUserForm({...userForm, name: e.target.value})} /></div>
-               <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Role Assignment</Label>
+               <div className="space-y-2 text-left"><Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Full Identity Name</Label><Input className="h-14 rounded-2xl bg-muted/30 border-none" value={userForm.name} onChange={e => setUserForm({...userForm, name: e.target.value})} /></div>
+               <div className="space-y-2 text-left"><Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Role Assignment</Label>
                   <Select value={userForm.role} onValueChange={(v: any) => setUserForm({...userForm, role: v})}>
-                     <SelectTrigger className="h-14 rounded-2xl bg-muted/30 border-none"><SelectValue /></SelectTrigger>
+                     <SelectTrigger className="h-14 rounded-2xl bg-muted/30 border-none text-left"><SelectValue /></SelectTrigger>
                      <SelectContent>{['counselor', 'admin', 'finance', 'student', 'superadmin'].map(r => <SelectItem key={r} value={r}>{r.toUpperCase()}</SelectItem>)}</SelectContent>
                   </Select>
                </div>
-               <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Terminal Username</Label><Input className="h-14 rounded-2xl bg-muted/30 border-none font-mono" value={userForm.username} onChange={e => setUserForm({...userForm, username: e.target.value})} /></div>
-               <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Terminal Password</Label><Input className="h-14 rounded-2xl bg-muted/30 border-none font-mono" value={userForm.password} onChange={e => setUserForm({...userForm, password: e.target.value})} /></div>
-               <div className="space-y-2 md:col-span-2"><Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Authorized Email Address</Label><Input className="h-14 rounded-2xl bg-muted/30 border-none" value={userForm.email} onChange={e => setUserForm({...userForm, email: e.target.value})} /></div>
+               <div className="space-y-2 text-left"><Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Terminal Username</Label><Input className="h-14 rounded-2xl bg-muted/30 border-none font-mono" value={userForm.username} onChange={e => setUserForm({...userForm, username: e.target.value})} /></div>
+               <div className="space-y-2 text-left"><Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Terminal Password</Label><Input className="h-14 rounded-2xl bg-muted/30 border-none font-mono" value={userForm.password} onChange={e => setUserForm({...userForm, password: e.target.value})} /></div>
+               <div className="space-y-2 md:col-span-2 text-left"><Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Authorized Email Address</Label><Input className="h-14 rounded-2xl bg-muted/30 border-none" value={userForm.email} onChange={e => setUserForm({...userForm, email: e.target.value})} /></div>
             </div>
             <DialogFooter><Button onClick={handleSaveUser} className="w-full h-16 bg-[#FFD700] text-black rounded-[1.5rem] font-black uppercase text-[10px] tracking-widest shadow-xl shadow-[#FFD700]/20 hover:shadow-2xl transition-all">Synchronize Personnel Registry</Button></DialogFooter>
          </DialogContent>
@@ -1848,7 +1952,7 @@ function AdminCenterView() {
       <Dialog open={isDeleteConfirmOpen} onOpenChange={setIsDeleteConfirmOpen}>
          <DialogContent className="rounded-[2.5rem] p-12 max-w-md text-center bg-card border-none shadow-2xl">
             <DialogHeader className="mb-4 text-center">
-               <DialogTitle className="text-2xl font-black uppercase tracking-tight text-foreground">Terminal Termination</DialogTitle>
+               <DialogTitle className="text-2xl font-black uppercase tracking-tight text-foreground text-center">Terminal Termination</DialogTitle>
                <DialogDescription className="hidden">Confirm personnel purge</DialogDescription>
             </DialogHeader>
             <div className="mx-auto w-20 h-20 bg-destructive/10 text-destructive rounded-[2rem] flex items-center justify-center mb-8 shadow-inner"><ShieldX className="w-10 h-10" /></div>

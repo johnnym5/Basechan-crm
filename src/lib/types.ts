@@ -1,3 +1,4 @@
+
 import { Timestamp } from "firebase/firestore";
 
 export type UserRole = 'superadmin' | 'admin' | 'counselor' | 'finance' | 'student' | 'user';
@@ -44,7 +45,7 @@ export type StudentStatus =
 
 export interface UniversityApplication {
   id: string;
-  universityId: string;
+  universityId?: string;
   universityName: string;
   programmeName: string;
   refNumber?: string;
@@ -114,8 +115,6 @@ export interface Student {
   invoices?: Invoice[];
   isArchived?: boolean;
   linkedUserId?: string;
-  
-  // AI fields removed for manual operational phase
 }
 
 export interface POFRecord {
@@ -205,6 +204,7 @@ export interface ChatMessage {
   id: string;
   senderId: string;
   senderName: string;
+  studentId: string;
   text: string;
   createdAt: Timestamp;
 }
