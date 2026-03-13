@@ -14,8 +14,7 @@ import {
   limit,
   getDoc,
   setDoc,
-  deleteDoc,
-  deleteField
+  deleteDoc
 } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { 
@@ -26,12 +25,9 @@ import {
   Broadcast, 
   AppConfig, 
   VisaApplication, 
-  Invoice, 
-  Notification, 
-  POFRecord,
-  ChatMessage
+  Notification
 } from "@/lib/types";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { 
   Users, 
   CheckCircle2, 
@@ -43,7 +39,6 @@ import {
   Globe, 
   TrendingUp, 
   Building2, 
-  Send, 
   Menu, 
   ShieldCheck, 
   BarChart3, 
@@ -63,12 +58,10 @@ import {
   AtSign, 
   Plane, 
   Receipt, 
-  MapPin, 
   FileText, 
   Search, 
   CheckSquare, 
   ChevronRight, 
-  UserCheck, 
   ShieldX, 
   Moon, 
   Sun, 
@@ -77,17 +70,16 @@ import {
   Calendar as CalendarIcon,
   Shield,
   Briefcase,
-  ExternalLink,
   MessageCircle,
   FileDown,
-  WalletCards
+  WalletCards,
+  X
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { 
   Table, 
   TableBody, 
@@ -545,7 +537,8 @@ function StudentsHubView() {
       <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
         <DialogContent className="rounded-[3rem] p-12 max-w-xl shadow-2xl bg-card border-none">
           <DialogHeader className="mb-8">
-            <DialogTitle className="text-2xl font-black uppercase tracking-tight">Initialize Lead Dossier</DialogTitle>
+            <DialogTitle className="text-2xl font-black uppercase tracking-tight text-foreground">Initialize Lead Dossier</DialogTitle>
+            <DialogDescription className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Register a new prospective student into the agency ecosystem.</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleAddStudent} className="space-y-6 py-4">
             <div className="space-y-2">
@@ -596,24 +589,24 @@ function StudentDossierView({ student, onClose, counselors }: { student: Student
   return (
     <Dialog open={true} onOpenChange={onClose}>
       <DialogContent className="rounded-[3rem] p-0 max-w-4xl max-h-[90vh] overflow-hidden shadow-2xl bg-card border-none flex flex-col">
-        <header className="p-8 bg-muted/30 border-b border-border flex items-center justify-between shrink-0">
+        <DialogHeader className="p-8 bg-muted/30 border-b border-border flex items-center justify-between shrink-0">
           <div className="flex items-center gap-6">
             <div className="w-16 h-16 rounded-[1.5rem] bg-primary text-primary-foreground flex items-center justify-center text-2xl font-black shadow-xl">
               {getInitials(localStudent.name)}
             </div>
-            <div>
-              <h2 className="text-2xl font-black uppercase tracking-tight text-foreground">{localStudent.name}</h2>
-              <div className="flex items-center gap-3 mt-1">
+            <div className="text-left">
+              <DialogTitle className="text-2xl font-black uppercase tracking-tight text-foreground">{localStudent.name}</DialogTitle>
+              <DialogDescription className="flex items-center gap-3 mt-1">
                 <Badge className="bg-primary/10 text-primary border-none text-[8px] font-black px-2 py-0.5 rounded uppercase tracking-widest">Dossier ID: #{localStudent.id.slice(0, 8).toUpperCase()}</Badge>
                 <span className="text-[10px] font-bold text-muted-foreground uppercase">{localStudent.branch} Branch</span>
-              </div>
+              </DialogDescription>
             </div>
           </div>
           <div className="flex items-center gap-4">
              <Button variant="ghost" size="icon" className="hover:bg-primary/10 text-primary rounded-xl" onClick={() => window.open(`mailto:${localStudent.email}`)}><Mail className="w-5 h-5" /></Button>
              <Button variant="ghost" size="icon" className="hover:bg-primary/10 text-primary rounded-xl" onClick={() => window.open(`tel:${localStudent.phoneNumber}`)}><Phone className="w-5 h-5" /></Button>
           </div>
-        </header>
+        </DialogHeader>
 
         <div className="flex-1 overflow-y-auto p-10 bg-card">
           <Tabs defaultValue="identity" className="w-full">
@@ -710,7 +703,6 @@ function StudentDossierView({ student, onClose, counselors }: { student: Student
 function MyHubView() {
   const { profile } = useAuth();
   const [studentDossier, setStudentDossier] = useState<Student | null>(null);
-  const [visaInfo, setVisaInfo] = useState<VisaApplication | null>(null);
 
   useEffect(() => {
     if (!profile?.email) return;
@@ -719,14 +711,6 @@ function MyHubView() {
     });
     return () => unsubS();
   }, [profile]);
-
-  useEffect(() => {
-    if (!studentDossier?.id) return;
-    const unsubV = onSnapshot(query(collection(db, "visa_applications"), where("studentId", "==", studentDossier.id)), (snap) => {
-      if (!snap.empty) setVisaInfo({ id: snap.docs[0].id, ...snap.docs[0].data() } as VisaApplication);
-    });
-    return () => unsubV();
-  }, [studentDossier]);
 
   if (!studentDossier) {
     return (
@@ -915,21 +899,21 @@ function CounselorPortfolioView({ counselor, students, tasks, onClose }: { couns
   return (
     <Dialog open={true} onOpenChange={onClose}>
       <DialogContent className="rounded-[3rem] p-0 max-w-5xl max-h-[90vh] overflow-hidden shadow-2xl bg-card border-none flex flex-col">
-        <header className="p-8 bg-muted/30 border-b border-border flex items-center justify-between shrink-0">
+        <DialogHeader className="p-8 bg-muted/30 border-b border-border flex items-center justify-between shrink-0">
           <div className="flex items-center gap-6">
             <div className="w-16 h-16 rounded-[1.5rem] bg-primary text-primary-foreground flex items-center justify-center text-2xl font-black shadow-xl">
               {getInitials(counselor.name)}
             </div>
-            <div>
-              <h2 className="text-2xl font-black uppercase tracking-tight text-foreground">{counselor.name}</h2>
-              <div className="flex items-center gap-3 mt-1">
+            <div className="text-left">
+              <DialogTitle className="text-2xl font-black uppercase tracking-tight text-foreground">{counselor.name}</DialogTitle>
+              <DialogDescription className="flex items-center gap-3 mt-1">
                 <Badge className="bg-primary/10 text-primary border-none text-[8px] font-black px-2 py-0.5 rounded uppercase tracking-widest">{counselor.role.toUpperCase()}</Badge>
                 <span className="text-[10px] font-bold text-muted-foreground uppercase">{counselor.branch || 'Global'} Branch</span>
-              </div>
+              </DialogDescription>
             </div>
           </div>
           <Button variant="ghost" onClick={onClose} className="rounded-xl h-10 w-10 text-muted-foreground"><X className="w-5 h-5" /></Button>
-        </header>
+        </DialogHeader>
 
         <div className="flex-1 overflow-y-auto p-10 bg-card">
            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
@@ -1281,9 +1265,9 @@ function TaskCenterView() {
 
        <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
           <DialogContent className="rounded-[3rem] p-12 max-xl shadow-2xl border-none bg-card">
-             <DialogHeader className="mb-8">
-                <DialogTitle className="text-2xl font-black uppercase tracking-tight">Initialize Operational Task</DialogTitle>
-                <DialogDescription className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Authorized personnel delegation protocol</DialogDescription>
+             <DialogHeader className="mb-8 text-left">
+                <DialogTitle className="text-2xl font-black uppercase tracking-tight text-foreground">Initialize Operational Task</DialogTitle>
+                <DialogDescription className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Authorized personnel delegation protocol for agency operations.</DialogDescription>
              </DialogHeader>
              <div className="space-y-6 py-8 border-y border-border/50 my-8">
                 <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Task Objective</Label><Input className="h-14 rounded-2xl bg-muted/30 border-none" value={taskForm.title} onChange={e => setTaskForm({...taskForm, title: e.target.value})} /></div>
@@ -1460,8 +1444,9 @@ function AdminCenterView() {
 
       <Dialog open={isUserDialogOpen} onOpenChange={setIsUserDialogOpen}>
          <DialogContent className="rounded-[3rem] p-12 max-w-2xl shadow-2xl bg-card border-none">
-            <DialogHeader className="mb-8">
+            <DialogHeader className="mb-8 text-left">
                <DialogTitle className="text-2xl font-black uppercase tracking-tight text-foreground">{selectedUser ? 'Modify Personnel' : 'Initialize Personnel Node'}</DialogTitle>
+               <DialogDescription className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Manage authorized staff credentials and agency access levels.</DialogDescription>
             </DialogHeader>
             <div className="grid md:grid-cols-2 gap-8 py-8 border-y border-border/50 my-8">
                <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Full Identity Name</Label><Input className="h-14 rounded-2xl bg-muted/30 border-none" value={userForm.name} onChange={e => setUserForm({...userForm, name: e.target.value})} /></div>
@@ -1481,6 +1466,7 @@ function AdminCenterView() {
 
       <Dialog open={isDeleteConfirmOpen} onOpenChange={setIsDeleteConfirmOpen}>
          <DialogContent className="rounded-[2.5rem] p-12 max-w-md text-center bg-card border-none shadow-2xl">
+            <DialogHeader className="hidden"><DialogTitle>Confirm Personnel Termination</DialogTitle></DialogHeader>
             <div className="mx-auto w-20 h-20 bg-destructive/10 text-destructive rounded-[2rem] flex items-center justify-center mb-8 shadow-inner"><ShieldX className="w-10 h-10" /></div>
             <h3 className="text-2xl font-black uppercase tracking-tight mb-4 text-foreground">Terminal Termination</h3>
             <p className="text-xs text-muted-foreground font-bold leading-relaxed mb-10 uppercase tracking-widest">Are you certain you wish to purge the identity node for <span className="text-destructive underline decoration-2 underline-offset-4">{selectedUser?.name}</span>? This action is irreversible.</p>
@@ -1530,5 +1516,25 @@ function ReportsHubView() {
           <p className="text-xs font-medium text-muted-foreground">Generating quarterly recruitment velocity reports and branch-level ROI data.</p>
        </div>
     </div>
+  );
+}
+
+function InsightCard({ title, icon, data }: any) {
+  return (
+    <Card className="rounded-[2.5rem] border-none shadow-xl bg-card p-8">
+       <div className="flex items-center gap-4 mb-8 pb-4 border-b border-border/50">
+          <div className="p-3 bg-muted rounded-xl">{icon}</div>
+          <h3 className="text-[10px] font-black uppercase tracking-widest text-foreground">{title}</h3>
+       </div>
+       <div className="space-y-4">
+          {data.map((item: any, i: number) => (
+            <div key={i} className="flex justify-between items-center group">
+               <span className="text-[10px] font-bold uppercase text-muted-foreground truncate transition-colors group-hover:text-foreground">{item.label}</span>
+               <Badge className="bg-primary/5 text-primary border-none font-black text-[10px] px-3 py-1 rounded-lg">{item.value}</Badge>
+            </div>
+          ))}
+          {data.length === 0 && <p className="italic text-[10px] text-muted-foreground text-center py-4">Awaiting telemetry data...</p>}
+       </div>
+    </Card>
   );
 }
