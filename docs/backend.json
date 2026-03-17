@@ -27,9 +27,23 @@
         "country": { "type": "string" },
         "counselorId": { "type": "string" },
         "branch": { "type": "string" },
-        "startYear": { "type": "string" }
+        "startYear": { "type": "string" },
+        "instituteId": { "type": "string" },
+        "program": { "type": "string" }
       },
       "required": ["name", "email", "status", "country", "counselorId"]
+    },
+    "Institute": {
+      "title": "Partner Institute",
+      "description": "Educational institution and its course offerings.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "location": { "type": "string" },
+        "courses": { "type": "array", "items": { "type": "string" } },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["name"]
     },
     "Task": {
       "title": "Agency Task",
@@ -71,6 +85,7 @@
   "firestore": {
     "/users/{uid}": { "schema": "#/backend/entities/StaffProfile", "description": "Staff profiles." },
     "/students/{studentId}": { "schema": "#/backend/entities/Student", "description": "Student records." },
+    "/institutes/{instituteId}": { "schema": "#/backend/entities/Institute", "description": "Partner institutions." },
     "/tasks/{taskId}": { "schema": "#/backend/entities/Task", "description": "Agency operational tasks." },
     "/system_logs/{logId}": { "schema": "#/backend/entities/SystemLog", "description": "Audit trail." },
     "/messages/{messageId}": { "schema": "#/backend/entities/Message", "description": "Communication logs." }

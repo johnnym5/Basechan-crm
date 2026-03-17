@@ -1,14 +1,20 @@
+
 import { openDB, IDBPDatabase } from 'idb';
-import { Student, Task, Activity, UserProfile, DocumentAsset, Message } from './types';
+import { Student, Task, Activity, UserProfile, DocumentAsset, Message, Institute } from './types';
 
 const DB_NAME = 'BSIHub_Offline_DB';
-const DB_VERSION = 4;
+const DB_VERSION = 5;
 
 export interface BSIHubDBSchema {
   students: {
     key: string;
     value: Student;
     indexes: { 'by-status': string; 'by-updated': number };
+  };
+  institutes: {
+    key: string;
+    value: Institute;
+    indexes: { 'by-updated': number };
   };
   tasks: {
     key: string;
@@ -58,6 +64,10 @@ export const getDB = () => {
           const studentStore = db.createObjectStore('students', { keyPath: 'id' });
           studentStore.createIndex('by-status', 'status');
           studentStore.createIndex('by-updated', 'updatedAt');
+        }
+        if (!db.objectStoreNames.contains('institutes')) {
+          const instStore = db.createObjectStore('institutes', { keyPath: 'id' });
+          instStore.createIndex('by-updated', 'updatedAt');
         }
         if (!db.objectStoreNames.contains('tasks')) {
           const taskStore = db.createObjectStore('tasks', { keyPath: 'id' });

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -19,7 +20,10 @@ import {
   History,
   CheckCircle2,
   XCircle,
-  FileSpreadsheet
+  FileSpreadsheet,
+  GraduationCap,
+  MapPin,
+  Library
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
@@ -29,23 +33,21 @@ import { useFirestore } from "@/firebase";
 import { format } from "date-fns";
 import { useAuth } from "@/context/AuthContext";
 import { logSystemAction } from "@/lib/logger";
+import { useInstitutes } from "@/hooks/useInstitutes";
 
 export default function SettingsPage() {
   const { toast } = useToast();
   const db = useFirestore();
   const { isSuperAdmin, profile } = useAuth();
+  const { institutes, addInstitute, deleteInstitute, updateInstitute } = useInstitutes();
+  
   const [staff, setStaff] = useState<any[]>([]);
   const [systemLogs, setSystemLogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   
-  const [pipelineStages] = useState([
-    { id: '1', name: 'Lead', color: 'bg-slate-400' },
-    { id: '2', name: 'Contacted', color: 'bg-blue-500' },
-    { id: '3', name: 'Applied', color: 'bg-amber-500' },
-    { id: '4', name: 'Reviewing', color: 'bg-orange-500' },
-    { id: '5', name: 'Accepted', color: 'bg-green-500' },
-    { id: '6', name: 'Enrolled', color: 'bg-purple-500' },
-  ]);
+  const [newInstName, setNewInstName] = useState("");
+  const [newInstLoc, setNewInstLoc] = useState("");
+  const [newCourse, setNewCourse] = useState("");
 
   const fetchStaff = async () => {
     try {
@@ -73,6 +75,37 @@ export default function SettingsPage() {
     fetchStaff();
     fetchLogs();
   }, [db]);
+
+  const handleAddInstitute = async () => {
+    if (!newInstName.trim()) return;
+    await addInstitute({
+      name: newInstName,
+      location: newInstLoc,
+      courses: []
+    });
+    setNewInstName("");
+    setNewInstLoc("");
+    toast({ title: "Institute Registered", description: `${newInstName} added to registry.` });
+  };
+
+  const handleAddCourse = async (instId: string) => {
+    if (!newCourse.trim()) return;
+    const inst = institutes.find(i => i.id === instId);
+    if (!inst) return;
+    
+    const updatedCourses = [...(inst.courses || []), newCourse.trim()];
+    await updateInstitute(instId, { courses: updatedCourses });
+    setNewCourse("");
+    toast({ title: "Course Added", description: "Standardized course added to institute profile." });
+  };
+
+  const handleRemoveCourse = async (instId: string, courseName: string) => {
+    const inst = institutes.find(i => i.id === instId);
+    if (!inst) return;
+    
+    const updatedCourses = inst.courses.filter(c => c !== courseName);
+    await updateInstitute(instId, { courses: updatedCourses });
+  };
 
   const handleUpdateRole = async (uid: string, currentRole: string) => {
     if (!isSuperAdmin) return;
@@ -168,19 +201,14 @@ export default function SettingsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">Agency Control Center</h1>
-          <p className="text-muted-foreground text-sm font-medium">Manage organization profile, pipeline architecture, and security nodes.</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button className="gap-2 bg-primary">
-            <Save className="w-4 h-4" />
-            Global Save
-          </Button>
+          <p className="text-muted-foreground text-sm font-medium">Manage organization profile, partner institutes, and security nodes.</p>
         </div>
       </div>
 
       <Tabs defaultValue="profile" className="w-full">
         <TabsList className="bg-transparent border-b rounded-none h-12 p-0 gap-8 mb-8">
           <TabsTrigger value="profile" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Agency Profile</TabsTrigger>
+          <TabsTrigger value="institutes" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Partner Institutes</TabsTrigger>
           <TabsTrigger value="pipeline" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Pipeline Config</TabsTrigger>
           <TabsTrigger value="security" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Personnel Command</TabsTrigger>
           <TabsTrigger value="data" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Data & Logs</TabsTrigger>
@@ -209,6 +237,91 @@ export default function SettingsPage() {
           </Card>
         </TabsContent>
 
+        <TabsContent value="institutes" className="space-y-6 mt-0">
+          <Card className="border-none shadow-sm">
+            <CardHeader className="bg-slate-50/50 rounded-t-lg flex flex-row items-center justify-between">
+              <div>
+                <CardTitle className="flex items-center gap-2 text-md">
+                  <Library className="w-5 h-5 text-primary" />
+                  Institutional Registry
+                </CardTitle>
+                <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Manage partner universities and standardized course catalogs.</CardDescription>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-6 space-y-8">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 border rounded-2xl bg-slate-50/50">
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase tracking-widest">Institute Name</Label>
+                  <Input 
+                    placeholder="University of Greenwich" 
+                    value={newInstName}
+                    onChange={(e) => setNewInstName(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase tracking-widest">Location</Label>
+                  <Input 
+                    placeholder="London, UK" 
+                    value={newInstLoc}
+                    onChange={(e) => setNewInstLoc(e.target.value)}
+                  />
+                </div>
+                <div className="flex items-end">
+                  <Button className="w-full gap-2 font-black uppercase text-[10px] tracking-widest" onClick={handleAddInstitute}>
+                    <Plus className="w-4 h-4" />
+                    Add Institute
+                  </Button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {institutes.map(inst => (
+                  <Card key={inst.id} className="border-slate-200 hover:border-primary/30 transition-colors">
+                    <CardHeader className="p-4 pb-2 border-b bg-slate-50/30">
+                      <div className="flex justify-between items-start">
+                        <div>
+                          <CardTitle className="text-sm font-black text-slate-900">{inst.name}</CardTitle>
+                          <div className="flex items-center gap-1.5 mt-1 text-slate-500">
+                            <MapPin className="w-3 h-3" />
+                            <span className="text-[10px] font-bold uppercase tracking-tight">{inst.location}</span>
+                          </div>
+                        </div>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => deleteInstitute(inst.id)}>
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="p-4 space-y-4">
+                      <div className="flex gap-2">
+                        <Input 
+                          placeholder="Add standardized course..." 
+                          className="h-8 text-xs"
+                          value={newCourse}
+                          onChange={(e) => setNewCourse(e.target.value)}
+                          onKeyPress={(e) => e.key === 'Enter' && handleAddCourse(inst.id)}
+                        />
+                        <Button size="sm" className="h-8 px-3" onClick={() => handleAddCourse(inst.id)}>
+                          <Plus className="w-3 h-3" />
+                        </Button>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {(inst.courses || []).map(course => (
+                          <Badge key={course} variant="secondary" className="gap-1.5 px-2 py-0.5 text-[9px] font-bold uppercase bg-white border border-slate-100">
+                            {course}
+                            <button onClick={() => handleRemoveCourse(inst.id, course)}>
+                              <XCircle className="w-3 h-3 text-slate-400 hover:text-destructive" />
+                            </button>
+                          </Badge>
+                        ))}
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
         <TabsContent value="pipeline" className="space-y-6 mt-0">
           <Card className="border-none shadow-sm">
             <CardHeader className="bg-slate-50/50 rounded-t-lg flex flex-row items-center justify-between">
@@ -222,7 +335,14 @@ export default function SettingsPage() {
             </CardHeader>
             <CardContent className="pt-6">
               <div className="space-y-3">
-                {pipelineStages.map((stage, idx) => (
+                {[
+                  { id: '1', name: 'Lead', color: 'bg-slate-400' },
+                  { id: '2', name: 'Contacted', color: 'bg-blue-500' },
+                  { id: '3', name: 'Applied', color: 'bg-amber-500' },
+                  { id: '4', name: 'Reviewing', color: 'bg-orange-500' },
+                  { id: '5', name: 'Accepted', color: 'bg-green-500' },
+                  { id: '6', name: 'Enrolled', color: 'bg-purple-500' },
+                ].map((stage, idx) => (
                   <div key={stage.id} className="flex items-center justify-between p-4 border rounded-2xl bg-white group hover:border-primary/30 transition-all">
                     <div className="flex items-center gap-4">
                       <GripVertical className="w-4 h-4 text-slate-300 cursor-grab" />

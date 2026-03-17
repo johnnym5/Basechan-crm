@@ -1,3 +1,4 @@
+
 import { 
   collection, 
   doc, 
@@ -55,7 +56,7 @@ export async function processSyncQueue() {
 export function setupRemoteListeners() {
   if (typeof window === 'undefined') return () => {};
 
-  const stores = ['students', 'tasks', 'activities', 'documents', 'messages'];
+  const stores = ['students', 'institutes', 'tasks', 'activities', 'documents', 'messages'];
   const unsubscribes: (() => void)[] = [];
 
   stores.forEach(storeName => {

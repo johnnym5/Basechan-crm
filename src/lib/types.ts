@@ -1,3 +1,4 @@
+
 export type StudentStatus = 'Lead' | 'Contacted' | 'Applied' | 'Reviewing' | 'Accepted' | 'Enrolled';
 
 export interface Student {
@@ -14,10 +15,19 @@ export interface Student {
   counselorId?: string;
   branch?: string;
   startYear?: string;
+  instituteId?: string;
   // Financial Hub / POF Fields
   pofRequired?: number;
   pofCurrent?: number;
   pofStatus?: 'Pending' | 'Verified' | 'Rejected';
+}
+
+export interface Institute {
+  id: string;
+  name: string;
+  location: string;
+  courses: string[];
+  updatedAt: number;
 }
 
 export interface Task {

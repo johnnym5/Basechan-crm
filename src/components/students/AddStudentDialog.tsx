@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useForm } from "react-hook-form";
@@ -28,12 +29,15 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useStudents } from "@/hooks/useStudents";
+import { useInstitutes } from "@/hooks/useInstitutes";
+import { useState, useEffect } from "react";
 
 const formSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
   email: z.string().email("Invalid email address"),
   phone: z.string().min(5, "Invalid phone number"),
-  program: z.string().min(2, "Program is required"),
+  instituteId: z.string().min(1, "Please select an institute"),
+  program: z.string().min(1, "Please select a program"),
   intake: z.string().min(2, "Intake (e.g. Sept 2024) is required"),
   country: z.string().min(2, "Country is required"),
   status: z.enum(["Lead", "Contacted", "Applied", "Reviewing", "Accepted", "Enrolled"]),
@@ -46,6 +50,8 @@ interface AddStudentDialogProps {
 
 export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) {
   const { addStudent } = useStudents();
+  const { institutes } = useInstitutes();
+  const [selectedInstId, setSelectedInstId] = useState<string>("");
   
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -53,6 +59,7 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
       name: "",
       email: "",
       phone: "",
+      instituteId: "",
       program: "",
       intake: "",
       country: "",
@@ -60,12 +67,15 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
     },
   });
 
+  const selectedInstitute = institutes.find(i => i.id === selectedInstId);
+
   async function onSubmit(values: z.infer<typeof formSchema>) {
     await addStudent({
       ...values,
       tags: []
     });
     form.reset();
+    setSelectedInstId("");
     onOpenChange(false);
   }
 
@@ -73,7 +83,7 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
-          <DialogTitle>Add New Student Dossier</DialogTitle>
+          <DialogTitle className="text-lg font-black uppercase tracking-widest text-slate-900">Add New Student Dossier</DialogTitle>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
@@ -82,7 +92,7 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Full Name</FormLabel>
+                  <FormLabel className="text-[10px] font-black uppercase tracking-widest">Full Legal Name</FormLabel>
                   <FormControl>
                     <Input placeholder="John Doe" {...field} />
                   </FormControl>
@@ -96,7 +106,7 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Email</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest">Email</FormLabel>
                     <FormControl>
                       <Input placeholder="john@example.com" {...field} />
                     </FormControl>
@@ -109,35 +119,77 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                 name="phone"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Phone</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest">Phone</FormLabel>
                     <FormControl>
-                      <Input placeholder="+234 800 000 0000" {...field} />
+                      <Input placeholder="+234..." {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
             </div>
+
             <div className="grid grid-cols-2 gap-4">
               <FormField
                 control={form.control}
-                name="program"
+                name="instituteId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Program / Course</FormLabel>
-                    <FormControl>
-                      <Input placeholder="MSc Data Science" {...field} />
-                    </FormControl>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest">Partner Institute</FormLabel>
+                    <Select 
+                      onValueChange={(val) => {
+                        field.onChange(val);
+                        setSelectedInstId(val);
+                        form.setValue('program', ''); // Reset course on school change
+                      }} 
+                      defaultValue={field.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select School" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {institutes.map(inst => (
+                          <SelectItem key={inst.id} value={inst.id}>{inst.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                     <FormMessage />
                   </FormItem>
                 )}
               />
               <FormField
                 control={form.control}
+                name="program"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest">Selected Course</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value} disabled={!selectedInstId}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select Course" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {selectedInstitute?.courses.map(course => (
+                          <SelectItem key={course} value={course}>{course}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
                 name="intake"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Intake</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest">Intake</FormLabel>
                     <FormControl>
                       <Input placeholder="Sept 2024" {...field} />
                     </FormControl>
@@ -145,26 +197,27 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                   </FormItem>
                 )}
               />
+              <FormField
+                control={form.control}
+                name="country"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest">Country</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Nigeria" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             </div>
-            <FormField
-              control={form.control}
-              name="country"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Country of Residence</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Nigeria" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            
             <FormField
               control={form.control}
               name="status"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Pipeline Stage</FormLabel>
+                  <FormLabel className="text-[10px] font-black uppercase tracking-widest">Pipeline Stage</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
                       <SelectTrigger>
@@ -185,10 +238,10 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
               )}
             />
             <DialogFooter className="pt-4">
-              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)} className="text-[10px] font-black uppercase tracking-widest">
                 Cancel
               </Button>
-              <Button type="submit">Create Dossier</Button>
+              <Button type="submit" className="text-[10px] font-black uppercase tracking-widest bg-primary">Create Dossier</Button>
             </DialogFooter>
           </form>
         </Form>
