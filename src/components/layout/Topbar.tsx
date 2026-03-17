@@ -1,8 +1,7 @@
-
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
-import { Search, Bell, Plus, Settings2, HelpCircle, User, ShieldAlert } from 'lucide-react';
+import { Search, Bell, Plus, Settings2, HelpCircle, User } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useStudents } from '@/hooks/useStudents';
@@ -11,6 +10,7 @@ import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { AddStudentDialog } from '@/components/students/AddStudentDialog';
+import { useToast } from '@/hooks/use-toast';
 
 export function Topbar() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -18,6 +18,7 @@ export function Topbar() {
   const [showResults, setShowResults] = useState(false);
   const { students } = useStudents();
   const { isStudent } = useAuth();
+  const { toast } = useToast();
   const searchRef = useRef<HTMLDivElement>(null);
 
   const filteredStudents = searchQuery.length > 1 
@@ -36,6 +37,20 @@ export function Topbar() {
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
+
+  const handleHelpClick = () => {
+    toast({
+      title: "Assistance Protocol Initiated",
+      description: "BSIHub terminal documentation is loading. Please check your assigned counselor for mission-specific help.",
+    });
+  };
+
+  const handleNotificationsClick = () => {
+    toast({
+      title: "Mission Updates",
+      description: "No new high-priority transmissions detected in your operational sector.",
+    });
+  };
 
   return (
     <header className="h-20 border-b bg-white/80 backdrop-blur-md flex items-center justify-between px-10 sticky top-0 z-30 transition-bsi">
@@ -92,7 +107,12 @@ export function Topbar() {
       
       <div className="flex items-center gap-6">
         <div className="flex items-center gap-1 pr-4 border-r">
-          <Button variant="ghost" size="icon" className="text-slate-400 hover:text-primary transition-bsi rounded-xl">
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="text-slate-400 hover:text-primary transition-bsi rounded-xl"
+            onClick={handleHelpClick}
+          >
             <HelpCircle className="w-5 h-5" />
           </Button>
           {!isStudent && (
@@ -103,7 +123,12 @@ export function Topbar() {
             </Button>
           )}
           <div className="relative">
-            <Button variant="ghost" size="icon" className="text-slate-400 hover:text-primary transition-bsi rounded-xl">
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="text-slate-400 hover:text-primary transition-bsi rounded-xl"
+              onClick={handleNotificationsClick}
+            >
               <Bell className="w-5 h-5" />
             </Button>
             <span className="absolute top-2.5 right-2.5 w-2 h-2 bg-red-500 rounded-full border-2 border-white" />

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -12,16 +11,13 @@ import {
   Shield, 
   Kanban, 
   Download, 
-  Save,
   Plus,
-  Settings2,
   Trash2,
   GripVertical,
   History,
   CheckCircle2,
   XCircle,
   FileSpreadsheet,
-  GraduationCap,
   MapPin,
   Library
 } from "lucide-react";
@@ -34,6 +30,13 @@ import { format } from "date-fns";
 import { useAuth } from "@/context/AuthContext";
 import { logSystemAction } from "@/lib/logger";
 import { useInstitutes } from "@/hooks/useInstitutes";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export default function SettingsPage() {
   const { toast } = useToast();
@@ -107,10 +110,9 @@ export default function SettingsPage() {
     await updateInstitute(instId, { courses: updatedCourses });
   };
 
-  const handleUpdateRole = async (uid: string, currentRole: string) => {
+  const handleUpdateRole = async (uid: string, newRole: string) => {
     if (!isSuperAdmin) return;
     setLoading(true);
-    const newRole = currentRole === 'admin' ? 'counselor' : 'admin';
     try {
       const userRef = doc(db, "users", uid);
       await updateDoc(userRef, { role: newRole, updatedAt: Timestamp.now() });
@@ -119,7 +121,7 @@ export default function SettingsPage() {
         `Role for user ${uid} changed to ${newRole}`, 
         profile?.name || "SuperAdmin"
       );
-      toast({ title: "Authorization Updated", description: "Personnel role has been synchronized." });
+      toast({ title: "Authorization Updated", description: `Personnel role changed to ${newRole}.` });
       fetchStaff();
     } catch (error) {
       toast({ variant: "destructive", title: "Update Failed", description: "Security constraints blocked the operation." });
@@ -389,15 +391,22 @@ export default function SettingsPage() {
                     <div className="flex items-center gap-2">
                       {isSuperAdmin && user.uid !== profile?.uid && (
                         <>
-                          <Button 
-                            variant="outline" 
-                            size="sm" 
-                            className="text-[9px] uppercase font-black h-7"
-                            onClick={() => handleUpdateRole(user.uid, user.role)}
+                          <Select 
+                            onValueChange={(val) => handleUpdateRole(user.uid, val)} 
+                            value={user.role}
                             disabled={loading}
                           >
-                            Cycle Role
-                          </Button>
+                            <SelectTrigger className="h-8 w-24 text-[9px] font-black uppercase bg-white">
+                              <SelectValue placeholder="Role" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="admin">Admin</SelectItem>
+                              <SelectItem value="counselor">Counselor</SelectItem>
+                              <SelectItem value="finance">Finance</SelectItem>
+                              <SelectItem value="staff">Staff</SelectItem>
+                              <SelectItem value="student">Student</SelectItem>
+                            </SelectContent>
+                          </Select>
                           <Button 
                             variant="ghost" 
                             size="icon" 
