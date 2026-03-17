@@ -11,6 +11,9 @@ export interface Student {
   status: StudentStatus;
   tags: string[];
   updatedAt: number;
+  counselorId?: string;
+  branch?: string;
+  startYear?: string;
 }
 
 export interface Task {
@@ -43,4 +46,24 @@ export interface UserProfile {
   isActive: boolean;
   createdAt: any;
   lastActive?: any;
+  permissions?: {
+    showCRM: boolean;
+    showPOF: boolean;
+    showAnalytics: boolean;
+    canAdd: boolean;
+    canEdit: boolean;
+    canDelete: boolean;
+    canViewAllData: boolean;
+  };
+}
+
+export interface SystemLog {
+  id: string;
+  action: string;
+  details: string;
+  performedBy: string;
+  performedByName: string;
+  type: 'info' | 'warning' | 'critical' | 'error';
+  createdAt: any;
+  terminalId: string;
 }

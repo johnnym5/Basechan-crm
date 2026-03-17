@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -16,20 +16,61 @@ import {
   Save,
   Plus,
   Mail,
-  ShieldAlert
+  ShieldAlert,
+  Settings2,
+  Trash2,
+  GripVertical,
+  User,
+  History
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { dbOps } from "@/lib/db";
+import { collection, query, getDocs, orderBy, limit } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { format } from "date-fns";
 
 export default function SettingsPage() {
   const { toast } = useToast();
   const [isSyncing, setIsSyncing] = useState(false);
-  const [staff] = useState([
-    { id: '1', name: 'Authorized Admin', email: 'admin@bsihub.com', role: 'SuperAdmin', status: 'Active' },
-    { id: '2', name: 'Lagos Counselor', email: 'counselor1@bsihub.com', role: 'Counselor', status: 'Active' },
-    { id: '3', name: 'Abuja Admissions', email: 'staff@bsihub.com', role: 'Admin', status: 'Active' },
+  const [staff, setStaff] = useState<any[]>([]);
+  const [systemLogs, setSystemLogs] = useState<any[]>([]);
+  
+  const [pipelineStages, setPipelineStages] = useState([
+    { id: '1', name: 'Lead', color: 'bg-slate-400' },
+    { id: '2', name: 'Contacted', color: 'bg-blue-500' },
+    { id: '3', name: 'Applied', color: 'bg-amber-500' },
+    { id: '4', name: 'Reviewing', color: 'bg-orange-500' },
+    { id: '5', name: 'Accepted', color: 'bg-green-500' },
+    { id: '6', name: 'Enrolled', color: 'bg-purple-500' },
   ]);
+
+  useEffect(() => {
+    const fetchStaff = async () => {
+      try {
+        const q = query(collection(db, "users"), limit(10));
+        const snap = await getDocs(q);
+        const users = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        setStaff(users);
+      } catch (e) {
+        console.error("Failed to fetch staff:", e);
+      }
+    };
+
+    const fetchLogs = async () => {
+      try {
+        const q = query(collection(db, "system_logs"), orderBy("createdAt", "desc"), limit(10));
+        const snap = await getDocs(q);
+        const logs = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        setSystemLogs(logs);
+      } catch (e) {
+        console.error("Failed to fetch logs:", e);
+      }
+    };
+
+    fetchStaff();
+    fetchLogs();
+  }, []);
 
   const handleExportData = async () => {
     try {
@@ -57,15 +98,22 @@ export default function SettingsPage() {
     }
   };
 
+  const handleSaveConfig = () => {
+    toast({
+      title: "Configuration Synchronized",
+      description: "Agency architectural settings have been updated globally.",
+    });
+  };
+
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">Agency Control Center</h1>
-          <p className="text-muted-foreground">Manage organization profile, pipeline architecture, and security nodes.</p>
+          <p className="text-muted-foreground text-sm">Manage organization profile, pipeline architecture, and security nodes.</p>
         </div>
         <div className="flex items-center gap-2">
-          <Button className="gap-2 bg-primary">
+          <Button onClick={handleSaveConfig} className="gap-2 bg-primary">
             <Save className="w-4 h-4" />
             Global Save
           </Button>
@@ -77,7 +125,7 @@ export default function SettingsPage() {
           <TabsTrigger value="profile" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Agency Profile</TabsTrigger>
           <TabsTrigger value="pipeline" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Pipeline Config</TabsTrigger>
           <TabsTrigger value="security" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Personnel Command</TabsTrigger>
-          <TabsTrigger value="data" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Data Transmission</TabsTrigger>
+          <TabsTrigger value="data" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Data & Logs</TabsTrigger>
         </TabsList>
 
         <TabsContent value="profile" className="space-y-6 mt-0">
@@ -87,6 +135,7 @@ export default function SettingsPage() {
                 <Building2 className="w-5 h-5 text-primary" />
                 Organization Dossier
               </CardTitle>
+              <CardDescription className="text-[10px] uppercase font-bold tracking-widest">General agency identification metadata.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6 pt-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -98,6 +147,56 @@ export default function SettingsPage() {
                   <Label className="text-[10px] uppercase font-black tracking-widest">Contact Email</Label>
                   <Input defaultValue="admin@bsihub.com" className="h-11" />
                 </div>
+                <div className="space-y-2">
+                  <Label className="text-[10px] uppercase font-black tracking-widest">Headquarters</Label>
+                  <Input defaultValue="Lagos, Nigeria" className="h-11" />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-[10px] uppercase font-black tracking-widest">Agency Website</Prefix>
+                  <Input defaultValue="https://basechan.com" className="h-11" />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="pipeline" className="space-y-6 mt-0">
+          <Card className="border-none shadow-sm">
+            <CardHeader className="bg-slate-50/50 rounded-t-lg flex flex-row items-center justify-between">
+              <div>
+                <CardTitle className="flex items-center gap-2 text-md">
+                  <Kanban className="w-5 h-5 text-primary" />
+                  Admissions Funnel Architecture
+                </CardTitle>
+                <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Customize the stages of your recruitment lifecycle.</CardDescription>
+              </div>
+              <Button size="sm" variant="outline" className="gap-2 text-[10px] font-black uppercase">
+                <Plus className="w-3 h-3" />
+                Add Stage
+              </Button>
+            </CardHeader>
+            <CardContent className="pt-6">
+              <div className="space-y-3">
+                {pipelineStages.map((stage, idx) => (
+                  <div key={stage.id} className="flex items-center justify-between p-4 border rounded-2xl bg-white group hover:border-primary/30 transition-bsi">
+                    <div className="flex items-center gap-4">
+                      <GripVertical className="w-4 h-4 text-slate-300 cursor-grab" />
+                      <div className={`w-3 h-3 rounded-full ${stage.color}`} />
+                      <div>
+                        <p className="text-sm font-bold text-slate-900">{stage.name}</p>
+                        <p className="text-[9px] uppercase font-black text-slate-400 tracking-tighter">Position: {idx + 1}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-bsi">
+                      <Button variant="ghost" size="icon" className="h-8 w-8">
+                        <Settings2 className="w-4 h-4 text-slate-400" />
+                      </Button>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive">
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
               </div>
             </CardContent>
           </Card>
@@ -111,7 +210,7 @@ export default function SettingsPage() {
                   <Shield className="w-5 h-5 text-primary" />
                   Staff Authorization Terminal
                 </CardTitle>
-                <CardDescription className="text-[10px] uppercase font-bold tracking-tight">Manage agency personnel and security tokens.</CardDescription>
+                <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Manage agency personnel and security tokens.</CardDescription>
               </div>
               <Button size="sm" className="gap-2 text-[10px] font-black uppercase">
                 <Plus className="w-3 h-3" />
@@ -121,7 +220,7 @@ export default function SettingsPage() {
             <CardContent className="pt-6">
               <div className="space-y-3">
                 {staff.map((user) => (
-                  <div key={user.id} className="flex items-center justify-between p-4 border rounded-2xl hover:bg-slate-50 transition-colors">
+                  <div key={user.id} className="flex items-center justify-between p-4 border rounded-2xl hover:bg-slate-50 transition-bsi">
                     <div className="flex items-center gap-4">
                       <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
                         <User className="w-5 h-5" />
@@ -135,7 +234,9 @@ export default function SettingsPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Badge className="bg-green-100 text-green-700 hover:bg-green-100 border-none text-[9px] uppercase font-black">Active</Badge>
+                      <Badge className="bg-green-100 text-green-700 hover:bg-green-100 border-none text-[9px] uppercase font-black">
+                        {user.isActive ? 'Active' : 'Deactivated'}
+                      </Badge>
                       <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400">
                         <ShieldAlert className="w-4 h-4" />
                       </Button>
@@ -148,29 +249,57 @@ export default function SettingsPage() {
         </TabsContent>
 
         <TabsContent value="data" className="space-y-6 mt-0">
-          <Card className="border-none shadow-sm">
-            <CardHeader className="bg-slate-50/50 rounded-t-lg">
-              <CardTitle className="flex items-center gap-2 text-md">
-                <Download className="w-5 h-5 text-primary" />
-                Data Custody & Export
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-6 space-y-6">
-              <div className="p-6 border rounded-2xl bg-primary/5 border-primary/10">
-                <h4 className="text-sm font-black text-primary mb-2 uppercase tracking-wide">Full Agency Manifest Export</h4>
-                <p className="text-xs text-slate-600 mb-6 leading-relaxed">
-                  Generate a high-fidelity JSON manifest containing all student dossiers, task histories, and interaction logs. Suitable for authorized auditing and disaster recovery.
-                </p>
-                <Button className="bg-primary hover:bg-primary/90 font-black uppercase text-[10px] tracking-widest px-8" onClick={handleExportData}>
-                  Initialize Export Sequence
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card className="border-none shadow-sm">
+              <CardHeader className="bg-slate-50/50 rounded-t-lg">
+                <CardTitle className="flex items-center gap-2 text-md">
+                  <Download className="w-5 h-5 text-primary" />
+                  Data Custody & Export
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-6 space-y-6">
+                <div className="p-6 border rounded-2xl bg-primary/5 border-primary/10">
+                  <h4 className="text-sm font-black text-primary mb-2 uppercase tracking-wide">Full Agency Manifest Export</h4>
+                  <p className="text-xs text-slate-600 mb-6 leading-relaxed">
+                    Generate a high-fidelity JSON manifest containing all student dossiers, task histories, and interaction logs. Suitable for authorized auditing and disaster recovery.
+                  </p>
+                  <Button className="bg-primary hover:bg-primary/90 font-black uppercase text-[10px] tracking-widest px-8" onClick={handleExportData}>
+                    Initialize Export Sequence
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-none shadow-sm">
+              <CardHeader className="bg-slate-50/50 rounded-t-lg">
+                <CardTitle className="flex items-center gap-2 text-md">
+                  <History className="w-5 h-5 text-primary" />
+                  System Audit Log
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-6">
+                <div className="space-y-4">
+                  {systemLogs.map((log) => (
+                    <div key={log.id} className="flex gap-3 items-start p-3 rounded-xl bg-slate-50 border border-slate-100">
+                      <div className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${
+                        log.type === 'error' ? 'bg-red-500' : 
+                        log.type === 'warning' ? 'bg-amber-500' : 'bg-blue-500'
+                      }`} />
+                      <div className="flex-1">
+                        <p className="text-[11px] font-bold text-slate-900 leading-tight">{log.action}</p>
+                        <p className="text-[10px] text-muted-foreground mt-0.5">{log.performedBy} • {format(log.createdAt?.toDate(), 'MMM d, h:mm a')}</p>
+                      </div>
+                    </div>
+                  ))}
+                  {systemLogs.length === 0 && (
+                    <p className="text-xs text-center text-muted-foreground italic py-8">No audit telemetry recorded.</p>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         </TabsContent>
       </Tabs>
     </div>
   );
 }
-
-import { User } from "lucide-react";

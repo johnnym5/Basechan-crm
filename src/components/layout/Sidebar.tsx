@@ -9,7 +9,8 @@ import {
   CheckSquare, 
   BarChart3, 
   Settings,
-  GraduationCap
+  GraduationCap,
+  ChevronRight
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -26,18 +27,19 @@ export function Sidebar() {
   const pathname = usePathname();
 
   return (
-    <aside className="w-64 sidebar-dark h-screen flex flex-col fixed left-0 top-0 z-40 border-r border-gray-800">
-      <div className="p-6 flex items-center gap-3">
-        <div className="bg-primary p-2 rounded-lg shadow-lg">
-          <GraduationCap className="w-6 h-6 text-white" />
+    <aside className="w-64 sidebar-dark h-screen flex flex-col fixed left-0 top-0 z-40 border-r border-slate-800 shadow-2xl">
+      <div className="p-8 flex items-center gap-4">
+        <div className="bg-primary p-2.5 rounded-2xl shadow-lg gold-glow transform -rotate-3 transition-transform hover:rotate-0">
+          <GraduationCap className="w-7 h-7 text-white" />
         </div>
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-white">BSIHub</h1>
-          <p className="text-[9px] uppercase font-bold tracking-[0.2em] text-[#D4AF37]">Student CRM</p>
+          <h1 className="text-2xl font-black tracking-tighter text-white leading-none">BSIHub</h1>
+          <p className="text-[9px] uppercase font-black tracking-[0.3em] text-[#D4AF37] mt-1 opacity-80">Operational Hub</p>
         </div>
       </div>
       
-      <nav className="flex-1 px-4 py-6 space-y-1">
+      <nav className="flex-1 px-4 py-8 space-y-1.5 overflow-y-auto">
+        <div className="px-4 mb-4 text-[9px] font-black uppercase tracking-[0.4em] text-slate-500/60">Authorized Command</div>
         {navItems.map((item) => {
           const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href));
           const Icon = item.icon;
@@ -47,27 +49,33 @@ export function Sidebar() {
               key={item.name}
               href={item.href}
               className={cn(
-                "flex items-center gap-3 px-4 py-3 rounded-md text-[11px] font-bold uppercase tracking-wider transition-all duration-200",
+                "flex items-center justify-between px-4 py-3.5 rounded-xl transition-bsi group relative overflow-hidden",
                 isActive 
                   ? "sidebar-item-active" 
-                  : "text-gray-400 hover:text-white hover:bg-gray-800/50"
+                  : "text-slate-400 hover:text-white hover:bg-slate-800/40"
               )}
             >
-              <Icon className={cn("w-4 h-4", isActive ? "text-white" : "text-[#D4AF37]/60")} />
-              {item.name}
+              <div className="flex items-center gap-3.5 z-10">
+                <Icon className={cn("w-5 h-5 transition-transform group-hover:scale-110", isActive ? "text-white" : "text-[#D4AF37]/50")} />
+                <span className="text-[10px] font-black uppercase tracking-widest">{item.name}</span>
+              </div>
+              {isActive && <ChevronRight className="w-3.5 h-3.5 z-10 animate-in slide-in-from-left-2 duration-300" />}
             </Link>
           );
         })}
       </nav>
       
-      <div className="p-6 border-t border-gray-800 bg-gray-900/50 mt-auto">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-full bg-primary flex items-center justify-center text-xs font-bold text-white border border-white/10">
+      <div className="p-6 border-t border-slate-800 bg-slate-900/40 mt-auto">
+        <div className="flex items-center gap-4 p-2 rounded-2xl bg-white/5 border border-white/5">
+          <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-xs font-black text-white border-2 border-white/10 shadow-xl gold-glow shrink-0">
             AD
           </div>
-          <div className="text-sm overflow-hidden">
-            <p className="text-[10px] font-bold text-white uppercase tracking-wide truncate">Admin User</p>
-            <p className="text-gray-500 text-[9px] truncate uppercase font-bold">Authorized</p>
+          <div className="min-w-0 flex-1">
+            <p className="text-[10px] font-black text-white uppercase tracking-wider truncate">Authorized Admin</p>
+            <div className="flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
+              <p className="text-slate-500 text-[9px] truncate uppercase font-black tracking-tighter">Terminal Online</p>
+            </div>
           </div>
         </div>
       </div>

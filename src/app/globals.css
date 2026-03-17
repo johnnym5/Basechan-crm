@@ -4,23 +4,29 @@
 
 @layer base {
   :root {
-    /* BSIHub HubSpot-inspired Design Tokens */
+    /* BSIHub HubSpot-inspired Design Tokens - Refined Blue & Gold */
     --background: 210 40% 98%; /* #F9FAFB */
     --foreground: 222 47% 11%; /* #111827 */
     --card: 0 0% 100%; /* #FFFFFF */
     --card-foreground: 222 47% 11%;
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
+    
     --primary: 221 83% 53%; /* #2563EB - Primary Blue */
     --primary-foreground: 210 40% 98%;
-    --secondary: 47 67% 53%; /* #D4AF37 - Accent Gold */
+    
+    --secondary: 46 64% 52%; /* #D4AF37 - Accent Gold */
     --secondary-foreground: 222 47% 11%;
-    --muted: 210 40% 92%; /* #E5E7EB - Border/Muted tint */
+    
+    --muted: 210 40% 92%; /* #E5E7EB */
     --muted-foreground: 215 16% 47%; /* #6B7280 */
-    --accent: 47 67% 96%;
-    --accent-foreground: 222 47% 11%;
+    
+    --accent: 46 64% 96%;
+    --accent-foreground: 221 83% 33%;
+    
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
+    
     --border: 214.3 31.8% 91.4%; /* #E5E7EB */
     --input: 214.3 31.8% 91.4%;
     --ring: 221 83% 53%;
@@ -31,7 +37,9 @@
     --background: 222 47% 11%;
     --foreground: 210 40% 98%;
     --primary: 221 83% 53%;
-    --secondary: 47 67% 53%;
+    --secondary: 46 64% 52%;
+    --card: 222 47% 11%;
+    --card-foreground: 210 40% 98%;
   }
 }
 
@@ -56,4 +64,24 @@
 
 .terminal-glow {
   box-shadow: 0 0 15px rgba(37, 99, 235, 0.1);
+}
+
+.gold-glow {
+  box-shadow: 0 0 15px rgba(212, 175, 55, 0.15);
+}
+
+.transition-bsi {
+  @apply transition-all duration-200 ease-in-out;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  @apply bg-transparent;
+}
+::-webkit-scrollbar-thumb {
+  @apply bg-muted-foreground/20 rounded-full hover:bg-muted-foreground/30 transition-colors;
 }
