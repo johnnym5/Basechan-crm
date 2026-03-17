@@ -30,6 +30,13 @@ import { StudentDocuments } from "@/components/students/StudentDocuments";
 import { StudentChat } from "@/components/students/StudentChat";
 import { formatDateSafe } from "@/lib/utils";
 
+// Required for static export with dynamic segments
+export function generateStaticParams() {
+  return [];
+}
+
+export const dynamicParams = true;
+
 export default function StudentDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const { students, loading: studentLoading } = useStudents();
