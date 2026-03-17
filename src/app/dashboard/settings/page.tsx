@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -31,6 +30,7 @@ import { format } from "date-fns";
 import { useAuth } from "@/context/AuthContext";
 import { logSystemAction } from "@/lib/logger";
 import { useInstitutes } from "@/hooks/useInstitutes";
+import { cn } from "@/lib/utils";
 import {
   Select,
   SelectContent,
