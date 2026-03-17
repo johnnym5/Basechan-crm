@@ -28,15 +28,15 @@ export function Sidebar() {
   return (
     <aside className="w-64 sidebar-dark h-screen flex flex-col fixed left-0 top-0">
       <div className="p-6 flex items-center gap-3">
-        <div className="bg-primary p-2 rounded-lg">
+        <div className="bg-primary p-2 rounded-lg shadow-lg">
           <GraduationCap className="w-6 h-6 text-white" />
         </div>
-        <h1 className="text-xl font-bold tracking-tight">BSIHub</h1>
+        <h1 className="text-xl font-bold tracking-tight text-white">BSIHub</h1>
       </div>
       
       <nav className="flex-1 px-4 py-4 space-y-1">
         {navItems.map((item) => {
-          const isActive = pathname === item.href;
+          const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href));
           const Icon = item.icon;
           
           return (
@@ -44,10 +44,10 @@ export function Sidebar() {
               key={item.name}
               href={item.href}
               className={cn(
-                "flex items-center gap-3 px-4 py-3 rounded-md text-sm font-medium transition-colors",
+                "flex items-center gap-3 px-4 py-3 rounded-md text-sm font-medium transition-all duration-200",
                 isActive 
-                  ? "sidebar-item-active" 
-                  : "text-gray-400 hover:text-white hover:bg-gray-800"
+                  ? "sidebar-item-active shadow-md" 
+                  : "text-gray-400 hover:text-white hover:bg-gray-800/50"
               )}
             >
               <Icon className="w-5 h-5" />
@@ -57,14 +57,14 @@ export function Sidebar() {
         })}
       </nav>
       
-      <div className="p-6 border-t border-gray-800">
+      <div className="p-6 border-t border-gray-800 bg-gray-900/50">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full bg-gray-700 flex items-center justify-center text-xs font-bold">
-            JD
+          <div className="w-9 h-9 rounded-full bg-primary flex items-center justify-center text-xs font-bold text-white shadow-sm">
+            AD
           </div>
-          <div className="text-sm">
-            <p className="font-medium">Jane Doe</p>
-            <p className="text-gray-500 text-xs">Admin</p>
+          <div className="text-sm overflow-hidden">
+            <p className="font-medium text-white truncate">Admin User</p>
+            <p className="text-gray-500 text-xs truncate">System Administrator</p>
           </div>
         </div>
       </div>
