@@ -19,7 +19,8 @@ import {
   MapPin,
   Library,
   XCircle,
-  Database
+  Database,
+  RefreshCw
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
@@ -100,7 +101,7 @@ export default function SettingsPage() {
     
     const updatedProgrammes = [...(inst.programmes || []), {
       name: newCourse.trim(),
-      requirement: "Standard",
+      requirement: "Standard Entry",
       status: "Available",
       tuition: "TBD"
     }];
@@ -161,9 +162,8 @@ export default function SettingsPage() {
   const handleSyncDatabase = async () => {
     setLoading(true);
     try {
-      // Force refresh from IndexedDB which syncs with Firestore
       await refresh();
-      toast({ title: "Database Synchronized", description: "Schools registry has been pulled from authorized Firestore collection." });
+      toast({ title: "Registry Synchronized", description: "School profiles pulled from authorized Firestore collection." });
     } catch (error) {
       toast({ variant: "destructive", title: "Sync Failed", description: "Could not connect to remote schools registry." });
     } finally {
@@ -268,17 +268,17 @@ export default function SettingsPage() {
                   <Library className="w-5 h-5 text-primary" />
                   Authorized School Registry
                 </CardTitle>
-                <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Direct synchronization with authorized Firestore 'schools' database.</CardDescription>
+                <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Direct pull from authorized Firestore 'schools' collection.</CardDescription>
               </div>
               <Button 
                 variant="outline" 
                 size="sm" 
-                className="gap-2 text-[10px] font-black uppercase tracking-widest h-10 px-4 border-primary/20 text-primary hover:bg-primary/5"
+                className="gap-2 text-[10px] font-black uppercase tracking-widest h-10 px-4 border-primary/20 text-primary hover:bg-primary/5 shadow-sm"
                 onClick={handleSyncDatabase}
                 disabled={loading}
               >
-                <Database className={cn("w-3.5 h-3.5", loading && "animate-spin")} />
-                Sync Database
+                <RefreshCw className={cn("w-3.5 h-3.5", loading && "animate-spin")} />
+                Sync Registry
               </Button>
             </CardHeader>
             <CardContent className="pt-6 space-y-8">
@@ -292,7 +292,7 @@ export default function SettingsPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest">Country</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest">Location / Country</Label>
                   <Input 
                     placeholder="UK" 
                     value={newInstLoc}
@@ -300,7 +300,7 @@ export default function SettingsPage() {
                   />
                 </div>
                 <div className="flex items-end">
-                  <Button className="w-full gap-2 font-black uppercase text-[10px] tracking-widest h-10" onClick={handleAddInstitute}>
+                  <Button className="w-full gap-2 font-black uppercase text-[10px] tracking-widest h-10 shadow-md" onClick={handleAddInstitute}>
                     <Plus className="w-4 h-4" />
                     Register School
                   </Button>
@@ -328,7 +328,7 @@ export default function SettingsPage() {
                     <CardContent className="p-4 space-y-4">
                       <div className="flex gap-2">
                         <Input 
-                          placeholder="Standardized programme name..." 
+                          placeholder="Programme name..." 
                           className="h-8 text-[10px] uppercase font-bold"
                           value={newCourse}
                           onChange={(e) => setNewCourse(e.target.value)}
@@ -340,14 +340,14 @@ export default function SettingsPage() {
                       </div>
                       <div className="space-y-2">
                         {(inst.programmes || []).map(prog => (
-                          <div key={prog.name} className="p-3 bg-white rounded-lg border border-slate-100 flex flex-col gap-1 relative group hover:border-primary/20 transition-all">
+                          <div key={prog.name} className="p-3 bg-white rounded-lg border border-slate-100 flex flex-col gap-1 relative group hover:border-primary/20 transition-all shadow-sm">
                             <div className="flex justify-between items-center">
                               <span className="text-[10px] font-black uppercase text-slate-900">{prog.name}</span>
                               <button onClick={() => handleRemoveCourse(inst.id, prog.name)} className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-red-50 rounded">
                                 <XCircle className="w-3 h-3 text-destructive" />
                               </button>
                             </div>
-                            <p className="text-[9px] font-bold text-slate-500 line-clamp-2 uppercase tracking-tight">Requirement: {prog.requirement}</p>
+                            <p className="text-[9px] font-bold text-slate-500 line-clamp-2 uppercase tracking-tight">Entry: {prog.requirement}</p>
                             <div className="flex justify-between items-center mt-1">
                               <span className="text-[9px] font-black text-primary uppercase">{prog.tuition}</span>
                               <Badge className="text-[7px] h-4 font-black uppercase tracking-tighter px-1">{prog.status}</Badge>
@@ -384,7 +384,7 @@ export default function SettingsPage() {
                   { id: '5', name: 'Accepted', color: 'bg-green-500' },
                   { id: '6', name: 'Enrolled', color: 'bg-purple-500' },
                 ].map((stage, idx) => (
-                  <div key={stage.id} className="flex items-center justify-between p-4 border rounded-2xl bg-white group hover:border-primary/30 transition-all">
+                  <div key={stage.id} className="flex items-center justify-between p-4 border rounded-2xl bg-white group hover:border-primary/30 transition-all shadow-sm">
                     <div className="flex items-center gap-4">
                       <GripVertical className="w-4 h-4 text-slate-300 cursor-grab" />
                       <div className={`w-3 h-3 rounded-full ${stage.color}`} />
@@ -414,7 +414,7 @@ export default function SettingsPage() {
             <CardContent className="pt-6">
               <div className="space-y-3">
                 {staff.map((user) => (
-                  <div key={user.id} className="flex items-center justify-between p-4 border rounded-2xl bg-white hover:bg-slate-50 transition-all">
+                  <div key={user.id} className="flex items-center justify-between p-4 border rounded-2xl bg-white hover:bg-slate-50 transition-all shadow-sm">
                     <div className="flex items-center gap-4">
                       <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary font-bold text-xs uppercase">
                         {user.name?.slice(0, 2) || 'ST'}
@@ -470,14 +470,6 @@ export default function SettingsPage() {
                           </div>
                         </>
                       )}
-                      {!isSuperAdmin && (
-                        <div className="flex items-center gap-2">
-                          <Badge variant="outline" className="text-[9px] font-black uppercase bg-white">{user.role}</Badge>
-                          <Badge className={cn("border-none text-[9px] uppercase font-black", user.isActive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700')}>
-                            {user.isActive ? 'Authorized' : 'Deactivated'}
-                          </Badge>
-                        </div>
-                      )}
                     </div>
                   </div>
                 ))}
@@ -496,7 +488,7 @@ export default function SettingsPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="pt-6 space-y-6">
-                <div className="p-6 border rounded-2xl bg-primary/5 border-primary/10">
+                <div className="p-6 border rounded-2xl bg-primary/5 border-primary/10 shadow-sm">
                   <div className="flex items-center gap-3 mb-2">
                     <FileSpreadsheet className="w-5 h-5 text-primary" />
                     <h4 className="text-sm font-black text-primary uppercase tracking-wide">Excel Registry Export</h4>
@@ -504,7 +496,7 @@ export default function SettingsPage() {
                   <p className="text-xs text-slate-600 mb-6 leading-relaxed">
                     Generate a high-fidelity CSV manifest containing all student dossiers, interaction history, and financial status.
                   </p>
-                  <Button className="bg-primary font-black uppercase text-[10px] tracking-widest px-8" onClick={handleExportCSV}>
+                  <Button className="bg-primary font-black uppercase text-[10px] tracking-widest px-8 shadow-lg" onClick={handleExportCSV}>
                     Initialize CSV Export
                   </Button>
                 </div>
@@ -521,7 +513,7 @@ export default function SettingsPage() {
               <CardContent className="pt-6">
                 <div className="space-y-4">
                   {systemLogs.map((log) => (
-                    <div key={log.id} className="flex gap-3 items-start p-3 rounded-xl bg-slate-50 border border-slate-100">
+                    <div key={log.id} className="flex gap-3 items-start p-3 rounded-xl bg-slate-50 border border-slate-100 shadow-sm">
                       <div className={`w-2 h-2 rounded-full mt-1.5 shrink-0 bg-primary`} />
                       <div className="flex-1">
                         <p className="text-[11px] font-bold text-slate-900 leading-tight">{log.action}</p>

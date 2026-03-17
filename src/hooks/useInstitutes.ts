@@ -6,8 +6,8 @@ import { School } from '@/lib/types';
 
 /**
  * Hook to manage the Schools registry.
- * Synchronizes directly with the authorized Firestore 'schools' collection.
- * AI functionality is strictly disabled.
+ * Strictly synchronized with the authorized Firestore 'schools' collection.
+ * AI functionality is decommissioned.
  */
 export function useInstitutes() {
   const [institutes, setInstitutes] = useState<School[]>([]);
@@ -39,7 +39,7 @@ export function useInstitutes() {
     };
 
     setInstitutes(prev => [newInst, ...prev]);
-    await dbOps.save('schools', newInst);
+    await dbOps.save('schools', newInst, false);
     return newInst;
   };
 
@@ -49,12 +49,12 @@ export function useInstitutes() {
 
     const updated = { ...existing, ...updates, lastUpdated: Date.now(), updatedAt: Date.now() };
     setInstitutes(prev => prev.map(i => i.id === id ? updated : i));
-    await dbOps.save('schools', updated);
+    await dbOps.save('schools', updated, false);
   };
 
   const deleteInstitute = async (id: string) => {
     setInstitutes(prev => prev.filter(i => i.id !== id));
-    await dbOps.delete('schools', id);
+    await dbOps.delete('schools', id, false);
   };
 
   return {

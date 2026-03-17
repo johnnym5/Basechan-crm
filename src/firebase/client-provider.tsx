@@ -10,7 +10,7 @@ import { Auth } from 'firebase/auth';
 /**
  * FirebaseClientProvider
  * Handles idempotent initialization of Firebase services on the client.
- * Ensures stable rendering during the SSR hydration pass to prevent Internal Server Errors.
+ * Refined for Next.js 15 'output: export' stability to prevent Internal Server Errors.
  */
 export function FirebaseClientProvider({ children }: { children: React.ReactNode }) {
   const [instances, setInstances] = useState<{
@@ -19,20 +19,25 @@ export function FirebaseClientProvider({ children }: { children: React.ReactNode
     auth: Auth;
   } | null>(null);
 
-  const [isMounted, setIsMounted] = useState(false);
-
   useEffect(() => {
-    setIsMounted(true);
-    const { app, firestore, auth } = initializeFirebase();
-    setInstances({ app, firestore, auth });
+    // Initialize services only once on the client mount
+    try {
+      const { app, firestore, auth } = initializeFirebase();
+      setInstances({ app, firestore, auth });
+    } catch (error) {
+      console.error('[Terminal Error] Firebase initialization failed:', error);
+    }
   }, []);
 
-  // During initial SSR pass, render a consistent shell but skip provider initialization
-  // until the client-side mount is confirmed.
-  if (!isMounted || !instances) {
+  // During initial SSR pass or before instances are ready, render a stable loading shell.
+  // This prevents hydration mismatches and "Internal Server Error" faults.
+  if (!instances) {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
-        <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+      <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center gap-4">
+        <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-500">
+          Initializing Terminal...
+        </p>
       </div>
     );
   }
