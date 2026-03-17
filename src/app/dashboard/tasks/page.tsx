@@ -16,7 +16,7 @@ import {
   MoreVertical,
   Filter
 } from "lucide-react";
-import { format } from "date-fns";
+import { formatDateSafe } from "@/lib/utils";
 import { AddTaskDialog } from "@/components/tasks/AddTaskDialog";
 import { cn } from "@/lib/utils";
 
@@ -118,7 +118,7 @@ export default function TasksPage() {
                     </div>
                     <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                       <Calendar className="w-3 h-3" />
-                      {format(task.dueDate, 'MMM d, yyyy')}
+                      {formatDateSafe(task.dueDate, 'MMM d, yyyy')}
                     </div>
                     <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                       <Clock className="w-3 h-3" />

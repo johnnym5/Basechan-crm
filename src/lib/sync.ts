@@ -1,4 +1,3 @@
-
 import { 
   collection, 
   doc, 
@@ -41,6 +40,9 @@ export async function processSyncQueue() {
         if (firestoreData.uploadedAt) {
           firestoreData.uploadedAt = Timestamp.fromMillis(firestoreData.uploadedAt);
         }
+        if (firestoreData.dueDate) {
+          firestoreData.dueDate = Timestamp.fromMillis(firestoreData.dueDate);
+        }
         await setDoc(docRef, firestoreData, { merge: true });
       } else if (op.action === 'delete') {
         await deleteDoc(docRef);
@@ -68,7 +70,7 @@ export function setupRemoteListeners() {
         const idbData = { ...data, id: change.doc.id };
 
         // Convert Firestore Timestamps back to numbers
-        ['updatedAt', 'timestamp', 'uploadedAt'].forEach(field => {
+        ['updatedAt', 'timestamp', 'uploadedAt', 'dueDate'].forEach(field => {
           if (idbData[field] instanceof Timestamp) {
             idbData[field] = idbData[field].toMillis();
           }
