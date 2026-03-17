@@ -36,11 +36,11 @@ export default function ReportsPage() {
       value: students.filter(s => s.status === stage).length
     }));
 
-    // Mock Regional Data based on student countries
-    const countries = Array.from(new Set(students.map(s => s.country)));
+    // Regional Data based on student countries
+    const countries = Array.from(new Set(students.map(s => s.country || "Unknown")));
     const regionalData = countries.map(country => ({
       name: country,
-      value: students.filter(s => s.country === country).length
+      value: students.filter(s => (s.country || "Unknown") === country).length
     })).sort((a, b) => b.value - a.value).slice(0, 5);
 
     // Mock Enrollment Trend
@@ -152,7 +152,7 @@ export default function ReportsPage() {
                 />
                 <Bar dataKey="value" radius={[4, 4, 0, 0]} barSize={50}>
                   {analytics.distribution.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.name === 'Enrolled' ? '#D4AF37' : '#2563EB'} />
+                    <Cell key={`dist-cell-${index}`} fill={entry.name === 'Enrolled' ? '#D4AF37' : '#2563EB'} />
                   ))}
                 </Bar>
               </BarChart>
@@ -180,7 +180,7 @@ export default function ReportsPage() {
                   dataKey="value"
                 >
                   {analytics.regionalData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                    <Cell key={`regional-cell-${index}`} fill={COLORS[index % COLORS.length]} />
                   ))}
                 </Pie>
                 <ChartTooltip 
@@ -190,7 +190,7 @@ export default function ReportsPage() {
             </ResponsiveContainer>
             <div className="flex flex-wrap justify-center gap-4 mt-4">
               {analytics.regionalData.map((entry, index) => (
-                <div key={entry.name} className="flex items-center gap-2">
+                <div key={`legend-${entry.name}-${index}`} className="flex items-center gap-2">
                   <div className="w-2 h-2 rounded-full" style={{ backgroundColor: COLORS[index % COLORS.length] }} />
                   <span className="text-[10px] font-black uppercase text-slate-500">{entry.name}</span>
                 </div>
