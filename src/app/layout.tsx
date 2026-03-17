@@ -3,8 +3,8 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 
 export const metadata: Metadata = {
-  title: 'BSIhub - Basechan International ERP',
-  description: 'Integrated Management System for Scholarship and Study-Abroad Agency',
+  title: 'BSIHub Student CRM',
+  description: 'Manage student lifecycle from lead to enrollment.',
 };
 
 export default function RootLayout({
@@ -13,8 +13,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className="antialiased" suppressHydrationWarning>
+    <html lang="en">
+      <body className="antialiased">
         {children}
         <Toaster />
       </body>
