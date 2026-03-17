@@ -41,8 +41,8 @@ export default function StudentsPage() {
   const filteredStudents = students.filter(student => 
     student.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     student.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    student.program.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    student.country.toLowerCase().includes(searchQuery.toLowerCase())
+    (student.program || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (student.country || "").toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   const getStatusColor = (status: string) => {
@@ -126,7 +126,7 @@ export default function StudentsPage() {
                       <div className="font-bold text-slate-900 group-hover:text-primary transition-colors">{student.name}</div>
                       <div className="flex items-center gap-2 mt-1">
                         <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-tighter">ID: {student.id.slice(0, 8)}</span>
-                        {student.tags.map(tag => (
+                        {(student.tags || []).map(tag => (
                           <Badge key={tag} variant="outline" className="text-[9px] px-1 py-0 h-4 border-slate-200 text-slate-500">{tag}</Badge>
                         ))}
                       </div>
