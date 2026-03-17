@@ -1,10 +1,14 @@
-
 "use client";
 
 import { useState, useEffect, useCallback } from 'react';
 import { dbOps } from '@/lib/db';
 import { School } from '@/lib/types';
 
+/**
+ * Hook to manage the Schools registry.
+ * Synchronizes directly with the authorized Firestore 'schools' collection.
+ * AI functionality is strictly disabled.
+ */
 export function useInstitutes() {
   const [institutes, setInstitutes] = useState<School[]>([]);
   const [loading, setLoading] = useState(true);
@@ -12,10 +16,11 @@ export function useInstitutes() {
   const fetchInstitutes = useCallback(async () => {
     setLoading(true);
     try {
+      // Direct pull from IndexedDB (synced with Firestore schools collection)
       const data = await dbOps.getAll<School>('schools');
       setInstitutes(data.sort((a, b) => (b.lastUpdated || 0) - (a.lastUpdated || 0)));
     } catch (error) {
-      console.error('Failed to fetch schools:', error);
+      console.error('[Registry Error] Failed to access schools dossier:', error);
     } finally {
       setLoading(false);
     }

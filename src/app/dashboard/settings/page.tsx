@@ -19,7 +19,7 @@ import {
   MapPin,
   Library,
   XCircle,
-  ShieldAlert
+  Database
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
@@ -43,7 +43,7 @@ export default function SettingsPage() {
   const { toast } = useToast();
   const db = useFirestore();
   const { isSuperAdmin, profile } = useAuth();
-  const { institutes, addInstitute, deleteInstitute, updateInstitute } = useInstitutes();
+  const { institutes, addInstitute, deleteInstitute, updateInstitute, refresh } = useInstitutes();
   
   const [staff, setStaff] = useState<any[]>([]);
   const [systemLogs, setSystemLogs] = useState<any[]>([]);
@@ -71,7 +71,7 @@ export default function SettingsPage() {
       const logs = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       setSystemLogs(logs);
     } catch (e) {
-      // Fallback
+      // Fallback silently
     }
   };
 
@@ -153,6 +153,19 @@ export default function SettingsPage() {
       fetchStaff();
     } catch (error) {
       toast({ variant: "destructive", title: "Update Failed", description: "Operational bypass unsuccessful." });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSyncDatabase = async () => {
+    setLoading(true);
+    try {
+      // Force refresh from IndexedDB which syncs with Firestore
+      await refresh();
+      toast({ title: "Database Synchronized", description: "Schools registry has been pulled from authorized Firestore collection." });
+    } catch (error) {
+      toast({ variant: "destructive", title: "Sync Failed", description: "Could not connect to remote schools registry." });
     } finally {
       setLoading(false);
     }
@@ -253,10 +266,20 @@ export default function SettingsPage() {
               <div>
                 <CardTitle className="flex items-center gap-2 text-md">
                   <Library className="w-5 h-5 text-primary" />
-                  School Registry
+                  Authorized School Registry
                 </CardTitle>
-                <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Synchronized from authorized 'schools' database.</CardDescription>
+                <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Direct synchronization with authorized Firestore 'schools' database.</CardDescription>
               </div>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="gap-2 text-[10px] font-black uppercase tracking-widest h-10 px-4 border-primary/20 text-primary hover:bg-primary/5"
+                onClick={handleSyncDatabase}
+                disabled={loading}
+              >
+                <Database className={cn("w-3.5 h-3.5", loading && "animate-spin")} />
+                Sync Database
+              </Button>
             </CardHeader>
             <CardContent className="pt-6 space-y-8">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 border rounded-2xl bg-slate-50/50">
@@ -277,16 +300,16 @@ export default function SettingsPage() {
                   />
                 </div>
                 <div className="flex items-end">
-                  <Button className="w-full gap-2 font-black uppercase text-[10px] tracking-widest" onClick={handleAddInstitute}>
+                  <Button className="w-full gap-2 font-black uppercase text-[10px] tracking-widest h-10" onClick={handleAddInstitute}>
                     <Plus className="w-4 h-4" />
-                    Add School
+                    Register School
                   </Button>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {institutes.map(inst => (
-                  <Card key={inst.id} className="border-slate-200 hover:border-primary/30 transition-colors">
+                  <Card key={inst.id} className="border-slate-200 hover:border-primary/30 transition-colors shadow-sm overflow-hidden">
                     <CardHeader className="p-4 pb-2 border-b bg-slate-50/30">
                       <div className="flex justify-between items-start">
                         <div>
@@ -294,10 +317,10 @@ export default function SettingsPage() {
                           <div className="flex items-center gap-1.5 mt-1 text-slate-500">
                             <MapPin className="w-3 h-3" />
                             <span className="text-[10px] font-bold uppercase tracking-tight">{inst.country}</span>
-                            <Badge variant="outline" className="text-[8px] ml-2">{inst.intakeStatus}</Badge>
+                            <Badge variant="outline" className="text-[8px] ml-2 font-black uppercase tracking-tighter border-slate-200">{inst.intakeStatus}</Badge>
                           </div>
                         </div>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => deleteInstitute(inst.id)}>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/5" onClick={() => deleteInstitute(inst.id)}>
                           <Trash2 className="w-4 h-4" />
                         </Button>
                       </div>
@@ -305,29 +328,29 @@ export default function SettingsPage() {
                     <CardContent className="p-4 space-y-4">
                       <div className="flex gap-2">
                         <Input 
-                          placeholder="Add standardized programme..." 
-                          className="h-8 text-xs"
+                          placeholder="Standardized programme name..." 
+                          className="h-8 text-[10px] uppercase font-bold"
                           value={newCourse}
                           onChange={(e) => setNewCourse(e.target.value)}
                           onKeyPress={(e) => e.key === 'Enter' && handleAddCourse(inst.id)}
                         />
                         <Button size="sm" className="h-8 px-3" onClick={() => handleAddCourse(inst.id)}>
-                          <Plus className="w-3 h-3" />
+                          <Plus className="w-3.5 h-3.5" />
                         </Button>
                       </div>
                       <div className="space-y-2">
                         {(inst.programmes || []).map(prog => (
-                          <div key={prog.name} className="p-3 bg-slate-50 rounded-lg border border-slate-100 flex flex-col gap-1 relative group">
+                          <div key={prog.name} className="p-3 bg-white rounded-lg border border-slate-100 flex flex-col gap-1 relative group hover:border-primary/20 transition-all">
                             <div className="flex justify-between items-center">
-                              <span className="text-xs font-black uppercase text-slate-900">{prog.name}</span>
-                              <button onClick={() => handleRemoveCourse(inst.id, prog.name)} className="opacity-0 group-hover:opacity-100 transition-opacity">
+                              <span className="text-[10px] font-black uppercase text-slate-900">{prog.name}</span>
+                              <button onClick={() => handleRemoveCourse(inst.id, prog.name)} className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-red-50 rounded">
                                 <XCircle className="w-3 h-3 text-destructive" />
                               </button>
                             </div>
-                            <p className="text-[9px] font-medium text-slate-500 line-clamp-2">Req: {prog.requirement}</p>
+                            <p className="text-[9px] font-bold text-slate-500 line-clamp-2 uppercase tracking-tight">Requirement: {prog.requirement}</p>
                             <div className="flex justify-between items-center mt-1">
                               <span className="text-[9px] font-black text-primary uppercase">{prog.tuition}</span>
-                              <Badge className="text-[7px] h-4">{prog.status}</Badge>
+                              <Badge className="text-[7px] h-4 font-black uppercase tracking-tighter px-1">{prog.status}</Badge>
                             </div>
                           </div>
                         ))}

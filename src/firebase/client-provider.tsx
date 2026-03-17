@@ -7,6 +7,11 @@ import { FirebaseApp } from 'firebase/app';
 import { Firestore } from 'firebase/firestore';
 import { Auth } from 'firebase/auth';
 
+/**
+ * FirebaseClientProvider
+ * Handles idempotent initialization of Firebase services on the client.
+ * Ensures stable rendering during the SSR hydration pass to prevent Internal Server Errors.
+ */
 export function FirebaseClientProvider({ children }: { children: React.ReactNode }) {
   const [instances, setInstances] = useState<{
     app: FirebaseApp;
@@ -14,19 +19,29 @@ export function FirebaseClientProvider({ children }: { children: React.ReactNode
     auth: Auth;
   } | null>(null);
 
+  const [isMounted, setIsMounted] = useState(false);
+
   useEffect(() => {
-    // Idempotent initialization on the client
+    setIsMounted(true);
     const { app, firestore, auth } = initializeFirebase();
     setInstances({ app, firestore, auth });
   }, []);
 
-  // During SSR or until initialized, we provide null instances but DON'T block rendering
-  // to prevent "Internal Server Error" or blank hydration mismatches.
+  // During initial SSR pass, render a consistent shell but skip provider initialization
+  // until the client-side mount is confirmed.
+  if (!isMounted || !instances) {
+    return (
+      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
+        <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    );
+  }
+
   return (
     <FirebaseProvider
-      app={instances?.app as any}
-      firestore={instances?.firestore as any}
-      auth={instances?.auth as any}
+      app={instances.app}
+      firestore={instances.firestore}
+      auth={instances.auth}
     >
       {children}
     </FirebaseProvider>
