@@ -28,7 +28,7 @@ import { StudentTimeline } from "@/components/students/StudentTimeline";
 import { StudentNotes } from "@/components/students/StudentNotes";
 import { StudentDocuments } from "@/components/students/StudentDocuments";
 import { StudentChat } from "@/components/students/StudentChat";
-import { format } from "date-fns";
+import { formatDateSafe } from "@/lib/utils";
 
 export default function StudentDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -183,7 +183,7 @@ export default function StudentDetailPage({ params }: { params: Promise<{ id: st
                           <Clock className="w-4 h-4 text-slate-400" />
                           <div className="flex-1 overflow-hidden">
                             <p className="text-xs font-bold text-slate-800 truncate">{task.title}</p>
-                            <p className="text-[10px] text-muted-foreground font-medium uppercase mt-0.5">{format(task.dueDate, 'MMM d')}</p>
+                            <p className="text-[10px] text-muted-foreground font-medium uppercase mt-0.5">{formatDateSafe(task.dueDate, 'MMM d')}</p>
                           </div>
                         </div>
                       ))
@@ -226,7 +226,7 @@ export default function StudentDetailPage({ params }: { params: Promise<{ id: st
                             <div>
                               <p className="text-sm font-bold text-slate-900">{task.title}</p>
                               <div className="flex items-center gap-3 mt-1">
-                                <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">Due: {format(task.dueDate, 'MMM d, yyyy')}</span>
+                                <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">Due: {formatDateSafe(task.dueDate, 'MMM d, yyyy')}</span>
                               </div>
                             </div>
                          </div>

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useAuth } from "@/context/AuthContext";
@@ -6,7 +5,7 @@ import { useStudents } from "@/hooks/useStudents";
 import { useTasks } from "@/hooks/useTasks";
 import { useActivities } from "@/hooks/useActivities";
 import { useMemo, useEffect, useState } from "react";
-import { format } from "date-fns";
+import { formatDateSafe } from "@/lib/utils";
 import { 
   Card, 
   CardContent, 
@@ -178,7 +177,7 @@ export default function DashboardPage() {
                     <div className="w-1 h-10 bg-primary rounded-full opacity-40 group-hover:opacity-100 transition-opacity"></div>
                     <div className="flex-1">
                       <p className="text-xs font-bold text-slate-800">{task.title}</p>
-                      <p className="text-[9px] text-muted-foreground font-bold uppercase mt-1">Due: {format(task.dueDate, 'MMM d')}</p>
+                      <p className="text-[9px] text-muted-foreground font-bold uppercase mt-1">Due: {formatDateSafe(task.dueDate, 'MMM d')}</p>
                     </div>
                   </div>
                 ))}
@@ -253,7 +252,7 @@ export default function DashboardPage() {
                           {activity.type} with {getStudentName(activity.studentId)}
                         </p>
                         <span className="text-[9px] font-bold text-slate-400 uppercase">
-                          {format(activity.timestamp, 'MMM d, p')}
+                          {formatDateSafe(activity.timestamp, 'MMM d, p')}
                         </span>
                       </div>
                       <p className="text-xs text-muted-foreground line-clamp-1 mt-0.5 italic">"{activity.content}"</p>
@@ -283,7 +282,7 @@ export default function DashboardPage() {
                   <p className="text-[10px] text-muted-foreground font-medium uppercase mt-0.5 truncate">Student: {getStudentName(task.studentId)}</p>
                 </div>
                 <div className="text-[9px] font-bold text-slate-400 uppercase whitespace-nowrap">
-                  {format(task.dueDate, 'MMM d')}
+                  {formatDateSafe(task.dueDate, 'MMM d')}
                 </div>
               </div>
             ))}

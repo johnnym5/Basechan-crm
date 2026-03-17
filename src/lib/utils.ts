@@ -1,6 +1,6 @@
-
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
+import { format, isValid } from "date-fns"
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -21,6 +21,22 @@ export function safeExecute<T>(fn: () => T, fallback: T): T {
     return fn();
   } catch (e) {
     console.warn("[Safe Execution Bypass] Anomaly encountered:", e);
+    return fallback;
+  }
+}
+
+/**
+ * Safe date formatting utility to prevent RangeError: Invalid time value.
+ */
+export function formatDateSafe(date: any, formatStr: string, fallback: string = 'N/A'): string {
+  if (!date) return fallback;
+  
+  try {
+    const dateObj = new Date(date);
+    if (!isValid(dateObj)) return fallback;
+    return format(dateObj, formatStr);
+  } catch (e) {
+    console.warn("[Date Formatting Anomaly]", e);
     return fallback;
   }
 }

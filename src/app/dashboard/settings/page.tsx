@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -12,16 +11,13 @@ import {
   Shield, 
   Kanban, 
   Download, 
-  Save,
   Plus,
-  Settings2,
   Trash2,
   GripVertical,
   History,
   CheckCircle2,
   XCircle,
   FileSpreadsheet,
-  GraduationCap,
   MapPin,
   Library
 } from "lucide-react";
@@ -34,6 +30,14 @@ import { format } from "date-fns";
 import { useAuth } from "@/context/AuthContext";
 import { logSystemAction } from "@/lib/logger";
 import { useInstitutes } from "@/hooks/useInstitutes";
+import { cn } from "@/lib/utils";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export default function SettingsPage() {
   const { toast } = useToast();
@@ -107,10 +111,9 @@ export default function SettingsPage() {
     await updateInstitute(instId, { courses: updatedCourses });
   };
 
-  const handleUpdateRole = async (uid: string, currentRole: string) => {
+  const handleUpdateRole = async (uid: string, newRole: string) => {
     if (!isSuperAdmin) return;
     setLoading(true);
-    const newRole = currentRole === 'admin' ? 'counselor' : 'admin';
     try {
       const userRef = doc(db, "users", uid);
       await updateDoc(userRef, { role: newRole, updatedAt: Timestamp.now() });
@@ -119,7 +122,7 @@ export default function SettingsPage() {
         `Role for user ${uid} changed to ${newRole}`, 
         profile?.name || "SuperAdmin"
       );
-      toast({ title: "Authorization Updated", description: "Personnel role has been synchronized." });
+      toast({ title: "Authorization Updated", description: `Personnel role changed to ${newRole}.` });
       fetchStaff();
     } catch (error) {
       toast({ variant: "destructive", title: "Update Failed", description: "Security constraints blocked the operation." });
@@ -128,21 +131,22 @@ export default function SettingsPage() {
     }
   };
 
-  const handleToggleActive = async (uid: string, currentStatus: boolean) => {
+  const handleUpdateStatus = async (uid: string, statusStr: string) => {
     if (!isSuperAdmin) return;
+    const newStatus = statusStr === 'active';
     setLoading(true);
     try {
       const userRef = doc(db, "users", uid);
-      await updateDoc(userRef, { isActive: !currentStatus, updatedAt: Timestamp.now() });
+      await updateDoc(userRef, { isActive: newStatus, updatedAt: Timestamp.now() });
       await logSystemAction(
-        "Access Protocol Toggle", 
-        `User ${uid} status changed to ${!currentStatus ? 'Active' : 'Inactive'}`, 
+        "Access Protocol Update", 
+        `User ${uid} status changed to ${newStatus ? 'Authorized' : 'Deactivated'}`, 
         profile?.name || "SuperAdmin"
       );
       toast({ title: "Status Synchronized", description: "Personnel access has been updated." });
       fetchStaff();
     } catch (error) {
-      toast({ variant: "destructive", title: "Toggle Failed", description: "Operational bypass unsuccessful." });
+      toast({ variant: "destructive", title: "Update Failed", description: "Operational bypass unsuccessful." });
     } finally {
       setLoading(false);
     }
@@ -381,39 +385,62 @@ export default function SettingsPage() {
                       <div>
                         <p className="text-sm font-bold text-slate-900">{user.name}</p>
                         <div className="flex items-center gap-2 mt-1">
-                          <Badge variant="outline" className="text-[9px] font-black uppercase tracking-tighter bg-white">{user.role}</Badge>
                           <span className="text-[10px] text-muted-foreground">{user.email}</span>
                         </div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-4">
                       {isSuperAdmin && user.uid !== profile?.uid && (
                         <>
-                          <Button 
-                            variant="outline" 
-                            size="sm" 
-                            className="text-[9px] uppercase font-black h-7"
-                            onClick={() => handleUpdateRole(user.uid, user.role)}
-                            disabled={loading}
-                          >
-                            Cycle Role
-                          </Button>
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            className={user.isActive ? "text-red-500" : "text-green-500"}
-                            onClick={() => handleToggleActive(user.uid, user.isActive)}
-                            disabled={loading}
-                          >
-                            {user.isActive ? <XCircle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
-                          </Button>
+                          <div className="flex flex-col gap-1">
+                            <Label className="text-[8px] font-black uppercase tracking-widest text-slate-400">Security Role</Label>
+                            <Select 
+                              onValueChange={(val) => handleUpdateRole(user.uid, val)} 
+                              value={user.role}
+                              disabled={loading}
+                            >
+                              <SelectTrigger className="h-9 w-28 text-[10px] font-black uppercase bg-slate-50 border-slate-200">
+                                <SelectValue placeholder="Role" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="admin">Admin</SelectItem>
+                                <SelectItem value="counselor">Counselor</SelectItem>
+                                <SelectItem value="finance">Finance</SelectItem>
+                                <SelectItem value="staff">Staff</SelectItem>
+                                <SelectItem value="student">Student</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          
+                          <div className="flex flex-col gap-1">
+                            <Label className="text-[8px] font-black uppercase tracking-widest text-slate-400">Access Status</Label>
+                            <Select 
+                              onValueChange={(val) => handleUpdateStatus(user.uid, val)} 
+                              value={user.isActive ? 'active' : 'inactive'}
+                              disabled={loading}
+                            >
+                              <SelectTrigger className={cn(
+                                "h-9 w-32 text-[10px] font-black uppercase border-none",
+                                user.isActive ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
+                              )}>
+                                <SelectValue placeholder="Status" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="active">Authorized</SelectItem>
+                                <SelectItem value="inactive">Deactivated</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
                         </>
                       )}
-                      <Badge className={`border-none text-[9px] uppercase font-black ${
-                        user.isActive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
-                      }`}>
-                        {user.isActive ? 'Authorized' : 'Deactivated'}
-                      </Badge>
+                      {!isSuperAdmin && (
+                        <div className="flex items-center gap-2">
+                          <Badge variant="outline" className="text-[9px] font-black uppercase bg-white">{user.role}</Badge>
+                          <Badge className={cn("border-none text-[9px] uppercase font-black", user.isActive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700')}>
+                            {user.isActive ? 'Authorized' : 'Deactivated'}
+                          </Badge>
+                        </div>
+                      )}
                     </div>
                   </div>
                 ))}
