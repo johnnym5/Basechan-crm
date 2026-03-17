@@ -4,6 +4,6 @@ export const firebaseConfig = {
   projectId: "bsihub",
   storageBucket: "bsihub.firebasestorage.app",
   messagingSenderId: "101770616673",
-  appId: "1:101770616673:web:581ea859b4d307bac1af20",
-  measurementId: "G-B0YY7VNSRZ"
+  appId: "1:101770616673:web:acde372c96c095a7c1af20",
+  measurementId: "G-ME6FRC9D2H"
 };
