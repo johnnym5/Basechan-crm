@@ -5,6 +5,7 @@ import { FirebaseClientProvider } from '@/firebase/client-provider';
 import { AuthProvider } from '@/context/AuthContext';
 import { TabProvider } from '@/context/TabContext';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
+import { GlobalErrorBoundary } from '@/components/GlobalErrorBoundary';
 
 export const metadata: Metadata = {
   title: 'BSIHub Student CRM',
@@ -19,15 +20,17 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="antialiased">
-        <FirebaseClientProvider>
-          <AuthProvider>
-            <TabProvider>
-              <FirebaseErrorListener />
-              {children}
-              <Toaster />
-            </TabProvider>
-          </AuthProvider>
-        </FirebaseClientProvider>
+        <GlobalErrorBoundary>
+          <FirebaseClientProvider>
+            <AuthProvider>
+              <TabProvider>
+                <FirebaseErrorListener />
+                {children}
+                <Toaster />
+              </TabProvider>
+            </AuthProvider>
+          </FirebaseClientProvider>
+        </GlobalErrorBoundary>
       </body>
     </html>
   );

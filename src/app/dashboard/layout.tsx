@@ -3,8 +3,9 @@
 import { AppShell } from "@/components/layout/AppShell";
 import { useSync } from "@/hooks/useSync";
 import { Badge } from "@/components/ui/badge";
-import { Cloud, CloudOff, RefreshCcw, Activity } from "lucide-react";
+import { Cloud, CloudOff, RefreshCcw, Activity, AlertTriangle } from "lucide-react";
 import { useState, useEffect } from "react";
+import { safeExecute } from "@/lib/utils";
 
 export default function DashboardLayout({
   children,
@@ -13,13 +14,15 @@ export default function DashboardLayout({
 }) {
   const { isOnline, isSyncing } = useSync();
   const [lastSync, setLastSync] = useState<string>("Just now");
+  const [syncError, setSyncError] = useState(false);
 
   useEffect(() => {
     if (isSyncing) {
       setLastSync("Processing...");
+      setSyncError(false);
     } else {
       const timer = setTimeout(() => {
-        setLastSync(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+        setLastSync(safeExecute(() => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), "N/A"));
       }, 500);
       return () => clearTimeout(timer);
     }
@@ -33,6 +36,12 @@ export default function DashboardLayout({
             <Badge variant="secondary" className="bg-primary/10 backdrop-blur shadow-lg border-primary/20 text-primary gap-2 px-4 py-1.5 animate-in fade-in slide-in-from-bottom-2">
               <RefreshCcw className="w-3.5 h-3.5 animate-spin" />
               <span className="text-[10px] font-black uppercase tracking-widest">Synchronizing Dossiers</span>
+            </Badge>
+          )}
+          {syncError && (
+            <Badge variant="destructive" className="shadow-lg border-none px-4 py-1.5 gap-2 animate-bounce">
+              <AlertTriangle className="w-3.5 h-3.5" />
+              <span className="text-[10px] font-black uppercase tracking-widest">Sync Pulse Anomaly</span>
             </Badge>
           )}
           <Badge 
