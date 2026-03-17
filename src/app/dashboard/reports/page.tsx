@@ -12,33 +12,33 @@ import {
   ResponsiveContainer,
   PieChart,
   Pie,
-  Cell,
-  LineChart,
-  Line
+  Cell
 } from "recharts";
-import { Badge } from "@/components/ui/badge";
-import { TrendingUp, Users, Target, Activity } from "lucide-react";
+import { Users, Target, TrendingUp } from "lucide-react";
+import { useMemo } from "react";
 
 export default function ReportsPage() {
   const { students, loading } = useStudents();
 
-  // Simple aggregation for chart data
-  const statusData = [
-    { name: 'Lead', value: students.filter(s => s.status === 'Lead').length },
-    { name: 'Contacted', value: students.filter(s => s.status === 'Contacted').length },
-    { name: 'Applied', value: students.filter(s => s.status === 'Applied').length },
-    { name: 'Accepted', value: students.filter(s => s.status === 'Accepted').length },
-    { name: 'Enrolled', value: students.filter(s => s.status === 'Enrolled').length },
-  ];
+  const dashboardData = useMemo(() => {
+    const total = students.length;
+    const enrolled = students.filter(s => s.status === 'Enrolled').length;
+    const conversionRate = total > 0 ? ((enrolled / total) * 100).toFixed(1) : "0.0";
 
-  const COLORS = ['#94a3b8', '#3b82f6', '#eab308', '#22c55e', '#a855f7'];
+    const stages = ['Lead', 'Contacted', 'Applied', 'Reviewing', 'Accepted', 'Enrolled'];
+    const distribution = stages.map(stage => ({
+      name: stage,
+      value: students.filter(s => s.status === stage).length
+    }));
 
-  const stats = [
-    { title: "Total Dossiers", value: students.length, icon: Users, color: "text-blue-600", trend: "+12%" },
-    { title: "Active Conversion", value: "14.2%", icon: Target, color: "text-green-600", trend: "+2.5%" },
-    { title: "Quarterly Target", value: "85%", icon: TrendingUp, color: "text-gold-600", trend: "On track" },
-    { title: "System Velocity", value: "High", icon: Activity, color: "text-purple-600", trend: "Stable" },
-  ];
+    return {
+      total,
+      conversionRate,
+      distribution
+    };
+  }, [students]);
+
+  const COLORS = ['#94a3b8', '#3b82f6', '#eab308', '#f97316', '#22c55e', '#a855f7'];
 
   if (loading) {
     return (
@@ -52,34 +52,54 @@ export default function ReportsPage() {
     <div className="space-y-8">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">Institutional Intelligence</h1>
-        <p className="text-muted-foreground">High-fidelity recruitment velocity and funnel analytics.</p>
+        <p className="text-muted-foreground text-sm">Targeted analytics for conversion velocity and recruitment yields.</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {stats.map((stat) => (
-          <Card key={stat.title} className="border-slate-200">
-            <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-              <CardTitle className="text-sm font-bold uppercase tracking-widest text-muted-foreground">{stat.title}</CardTitle>
-              <stat.icon className={`w-4 h-4 ${stat.color}`} />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-slate-900">{stat.value}</div>
-              <p className="text-[10px] font-bold text-green-600 mt-1 uppercase tracking-tighter">
-                {stat.trend} <span className="text-muted-foreground font-medium">vs last period</span>
-              </p>
-            </CardContent>
-          </Card>
-        ))}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <Card className="border-slate-200">
+          <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+            <CardTitle className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">Total Students</CardTitle>
+            <Users className="w-4 h-4 text-blue-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-bold text-slate-900">{dashboardData.total}</div>
+            <p className="text-[10px] text-muted-foreground mt-1 font-medium">All registered dossiers</p>
+          </CardContent>
+        </Card>
+
+        <Card className="border-slate-200">
+          <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+            <CardTitle className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">Conversion Rate</CardTitle>
+            <TrendingUp className="w-4 h-4 text-green-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-bold text-slate-900">{dashboardData.conversionRate}%</div>
+            <p className="text-[10px] text-muted-foreground mt-1 font-medium">Yield from Lead to Enrollment</p>
+          </CardContent>
+        </Card>
+
+        <Card className="border-slate-200">
+          <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+            <CardTitle className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">Active Leads</CardTitle>
+            <Target className="w-4 h-4 text-[#D4AF37]" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-bold text-slate-900">
+              {students.filter(s => s.status === 'Lead').length}
+            </div>
+            <p className="text-[10px] text-muted-foreground mt-1 font-medium">Potential enrollment prospects</p>
+          </CardContent>
+        </Card>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="lg:col-span-2 border-slate-200">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Card className="border-slate-200">
           <CardHeader>
-            <CardTitle className="text-lg font-bold">Recruitment Velocity (Admissions Funnel)</CardTitle>
+            <CardTitle className="text-sm font-bold uppercase tracking-wider">Pipeline Distribution</CardTitle>
           </CardHeader>
           <CardContent className="h-[350px]">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={statusData}>
+              <BarChart data={dashboardData.distribution}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
                 <XAxis 
                   dataKey="name" 
@@ -104,13 +124,13 @@ export default function ReportsPage() {
 
         <Card className="border-slate-200">
           <CardHeader>
-            <CardTitle className="text-lg font-bold">Yield Distribution</CardTitle>
+            <CardTitle className="text-sm font-bold uppercase tracking-wider">Yield Segmentation</CardTitle>
           </CardHeader>
           <CardContent className="h-[350px] flex flex-col items-center justify-center">
             <ResponsiveContainer width="100%" height="250">
               <PieChart>
                 <Pie
-                  data={statusData}
+                  data={dashboardData.distribution}
                   cx="50%"
                   cy="50%"
                   innerRadius={60}
@@ -118,15 +138,15 @@ export default function ReportsPage() {
                   paddingAngle={5}
                   dataKey="value"
                 >
-                  {statusData.map((entry, index) => (
+                  {dashboardData.distribution.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                   ))}
                 </Pie>
                 <ChartTooltip />
               </PieChart>
             </ResponsiveContainer>
-            <div className="w-full mt-4 grid grid-cols-2 gap-2">
-              {statusData.map((item, idx) => (
+            <div className="w-full mt-4 grid grid-cols-3 gap-2">
+              {dashboardData.distribution.map((item, idx) => (
                 <div key={item.name} className="flex items-center gap-2">
                   <div className="w-2 h-2 rounded-full" style={{ backgroundColor: COLORS[idx] }}></div>
                   <span className="text-[10px] font-bold text-slate-600 uppercase truncate">{item.name}</span>
