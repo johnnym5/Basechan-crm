@@ -13,23 +13,27 @@ import {
   GraduationCap,
   ChevronRight,
   WalletCards,
-  MessageSquare
+  MessageSquare,
+  ShieldCheck,
+  UserCircle
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-
-const navItems = [
-  { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-  { name: 'Students', href: '/dashboard/students', icon: Users },
-  { name: 'Pipeline', href: '/dashboard/pipeline', icon: Kanban },
-  { name: 'Tasks', href: '/dashboard/tasks', icon: CheckSquare },
-  { name: 'Financial Hub', href: '/dashboard/finance', icon: WalletCards },
-  { name: 'Staff Chat', href: '/dashboard/messages', icon: MessageSquare },
-  { name: 'Reports', href: '/dashboard/reports', icon: BarChart3 },
-  { name: 'Settings', href: '/dashboard/settings', icon: Settings },
-];
+import { useAuth } from '@/context/AuthContext';
 
 export function Sidebar() {
   const pathname = usePathname();
+  const { isStudent, profile, isAdmin } = useAuth();
+
+  const navItems = [
+    { name: isStudent ? 'My Hub' : 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
+    { name: 'Students', href: '/dashboard/students', icon: Users, hide: isStudent },
+    { name: 'Pipeline', href: '/dashboard/pipeline', icon: Kanban, hide: isStudent },
+    { name: 'Tasks', href: '/dashboard/tasks', icon: CheckSquare, hide: isStudent },
+    { name: 'Financial Hub', href: '/dashboard/finance', icon: WalletCards, hide: isStudent },
+    { name: 'Staff Chat', href: '/dashboard/messages', icon: MessageSquare, hide: isStudent },
+    { name: 'Reports', href: '/dashboard/reports', icon: BarChart3, hide: isStudent },
+    { name: 'Settings', href: '/dashboard/settings', icon: Settings, hide: isStudent },
+  ];
 
   return (
     <aside className="w-64 sidebar-dark h-screen flex flex-col fixed left-0 top-0 z-40 border-r border-slate-800 shadow-2xl">
@@ -39,13 +43,17 @@ export function Sidebar() {
         </div>
         <div>
           <h1 className="text-2xl font-black tracking-tighter text-white leading-none">BSIHub</h1>
-          <p className="text-[9px] uppercase font-black tracking-[0.3em] text-[#D4AF37] mt-1 opacity-80">Operational Hub</p>
+          <p className="text-[9px] uppercase font-black tracking-[0.3em] text-[#D4AF37] mt-1 opacity-80">
+            {isStudent ? 'Student Portal' : 'Operational Hub'}
+          </p>
         </div>
       </div>
       
       <nav className="flex-1 px-4 py-8 space-y-1.5 overflow-y-auto">
-        <div className="px-4 mb-4 text-[9px] font-black uppercase tracking-[0.4em] text-slate-500/60">Authorized Command</div>
-        {navItems.map((item) => {
+        <div className="px-4 mb-4 text-[9px] font-black uppercase tracking-[0.4em] text-slate-500/60">
+          {isStudent ? 'Your Dashboard' : 'Authorized Command'}
+        </div>
+        {navItems.filter(item => !item.hide).map((item) => {
           const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href));
           const Icon = item.icon;
           
@@ -73,13 +81,15 @@ export function Sidebar() {
       <div className="p-6 border-t border-slate-800 bg-slate-900/40 mt-auto">
         <div className="flex items-center gap-4 p-2 rounded-2xl bg-white/5 border border-white/5">
           <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-xs font-black text-white border-2 border-white/10 shadow-xl gold-glow shrink-0">
-            AD
+            {profile?.name?.slice(0, 2).toUpperCase() || 'ST'}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-black text-white uppercase tracking-wider truncate">Authorized Admin</p>
+            <p className="text-[10px] font-black text-white uppercase tracking-wider truncate">{profile?.name || 'Authorized User'}</p>
             <div className="flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-              <p className="text-slate-500 text-[9px] truncate uppercase font-black tracking-tighter">Terminal Online</p>
+              <p className="text-slate-500 text-[9px] truncate uppercase font-black tracking-tighter">
+                {isStudent ? 'Portal Access' : 'Terminal Online'}
+              </p>
             </div>
           </div>
         </div>
