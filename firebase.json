@@ -1,7 +1,8 @@
 
 {
   "hosting": {
-    "public": "out",
+    "site": "basechancrm",
+    "public": "public",
     "ignore": [
       "firebase.json",
       "**/.*",
