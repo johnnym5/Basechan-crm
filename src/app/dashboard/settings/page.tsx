@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -19,7 +20,10 @@ import {
   XCircle,
   FileSpreadsheet,
   MapPin,
-  Library
+  Library,
+  Zap,
+  RefreshCw,
+  Search
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
@@ -31,6 +35,7 @@ import { useAuth } from "@/context/AuthContext";
 import { logSystemAction } from "@/lib/logger";
 import { useInstitutes } from "@/hooks/useInstitutes";
 import { cn } from "@/lib/utils";
+import { scanInstitutes } from "@/ai/flows/scan-institutes-flow";
 import {
   Select,
   SelectContent,
@@ -43,11 +48,12 @@ export default function SettingsPage() {
   const { toast } = useToast();
   const db = useFirestore();
   const { isSuperAdmin, profile } = useAuth();
-  const { institutes, addInstitute, deleteInstitute, updateInstitute } = useInstitutes();
+  const { institutes, addInstitute, deleteInstitute, updateInstitute, refresh: refreshInstitutes } = useInstitutes();
   
   const [staff, setStaff] = useState<any[]>([]);
   const [systemLogs, setSystemLogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const [isScanning, setIsScanning] = useState(false);
   
   const [newInstName, setNewInstName] = useState("");
   const [newInstLoc, setNewInstLoc] = useState("");
@@ -90,6 +96,48 @@ export default function SettingsPage() {
     setNewInstName("");
     setNewInstLoc("");
     toast({ title: "Institute Registered", description: `${newInstName} added to registry.` });
+  };
+
+  const handleScanAndImport = async () => {
+    setIsScanning(true);
+    toast({
+      title: "Intelligence Protocol Initiated",
+      description: "Scanning international databases for partner institutes...",
+    });
+
+    try {
+      const result = await scanInstitutes({});
+      
+      let importCount = 0;
+      for (const inst of result.institutes) {
+        // Check if already exists by name to avoid duplicates
+        const exists = institutes.find(existing => existing.name.toLowerCase() === inst.name.toLowerCase());
+        if (!exists) {
+          await addInstitute({
+            name: inst.name,
+            location: inst.location,
+            courses: inst.courses,
+            requirements: inst.requirements,
+            priceRange: inst.priceRange
+          });
+          importCount++;
+        }
+      }
+
+      toast({
+        title: "Intelligence Import Complete",
+        description: `Successfully ingested ${importCount} new partner dossiers into the registry.`,
+      });
+      await refreshInstitutes();
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Scan Interrupted",
+        description: "Intelligence stream lost. Please re-authenticate and retry.",
+      });
+    } finally {
+      setIsScanning(false);
+    }
   };
 
   const handleAddCourse = async (instId: string) => {
@@ -251,6 +299,19 @@ export default function SettingsPage() {
                 </CardTitle>
                 <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Manage partner universities and standardized course catalogs.</CardDescription>
               </div>
+              <Button 
+                variant="outline" 
+                className="gap-2 border-primary text-primary hover:bg-primary hover:text-white font-black uppercase text-[10px] tracking-widest h-10 px-6 transition-all"
+                onClick={handleScanAndImport}
+                disabled={isScanning}
+              >
+                {isScanning ? (
+                  <RefreshCw className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Zap className="w-4 h-4 fill-current" />
+                )}
+                {isScanning ? "Scanning Intelligence..." : "Intelligence Scan & Import"}
+              </Button>
             </CardHeader>
             <CardContent className="pt-6 space-y-8">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 border rounded-2xl bg-slate-50/50">
@@ -296,6 +357,21 @@ export default function SettingsPage() {
                       </div>
                     </CardHeader>
                     <CardContent className="p-4 space-y-4">
+                      {inst.requirements && (
+                        <div className="p-3 bg-slate-50 rounded-lg border border-slate-100">
+                          <p className="text-[9px] font-black uppercase text-slate-400 mb-1">Entry Requirements</p>
+                          <p className="text-[11px] font-medium text-slate-600 italic leading-relaxed">"{inst.requirements}"</p>
+                        </div>
+                      )}
+                      
+                      {inst.priceRange && (
+                        <div className="flex items-center gap-2">
+                          <Badge variant="outline" className="bg-white text-[9px] font-black uppercase border-primary/20 text-primary">
+                            Fees: {inst.priceRange}
+                          </Badge>
+                        </div>
+                      )}
+
                       <div className="flex gap-2">
                         <Input 
                           placeholder="Add standardized course..." 

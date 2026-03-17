@@ -28,6 +28,8 @@ export interface Institute {
   name: string;
   location: string;
   courses: string[];
+  requirements?: string;
+  priceRange?: string;
   updatedAt: number;
 }
 
