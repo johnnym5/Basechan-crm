@@ -1,15 +1,18 @@
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, Target, BarChart, CheckSquare, Clock, TrendingUp } from "lucide-react";
+import { Users, Target, CheckSquare, Clock, TrendingUp, Phone, Mail, MessageSquare } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useStudents } from "@/hooks/useStudents";
 import { useTasks } from "@/hooks/useTasks";
+import { useActivities } from "@/hooks/useActivities";
 import { useMemo } from "react";
+import { format } from "date-fns";
 
 export default function DashboardPage() {
   const { students } = useStudents();
   const { tasks } = useTasks();
+  const { activities } = useActivities();
 
   const metrics = useMemo(() => {
     const total = students.length;
@@ -32,11 +35,24 @@ export default function DashboardPage() {
     { title: "Tasks Due", value: tasks.filter(t => t.status === 'Pending').length, icon: CheckSquare, color: "text-purple-600", description: "Pending operational actions" },
   ];
 
+  const getActivityIcon = (type: string) => {
+    switch (type) {
+      case 'Call': return Phone;
+      case 'Email': return Mail;
+      case 'Meeting': return Users;
+      default: return MessageSquare;
+    }
+  };
+
+  const getStudentName = (id: string) => {
+    return students.find(s => s.id === id)?.name || "Unknown Student";
+  };
+
   return (
     <div className="space-y-8">
       <div>
         <h1 className="text-2xl font-bold text-slate-900">BSIHub Command Center</h1>
-        <p className="text-muted-foreground text-sm">Real-time recruitment telemetry and agency operational status.</p>
+        <p className="text-muted-foreground text-sm font-medium">Real-time recruitment telemetry and agency operational status.</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -56,34 +72,36 @@ export default function DashboardPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <Card className="lg:col-span-2 border-slate-200 shadow-sm">
-          <CardHeader className="border-b bg-slate-50/50 py-4">
-            <CardTitle className="text-xs font-bold uppercase tracking-widest">Recent Activity Stream</CardTitle>
+          <CardHeader className="border-b bg-slate-50/50 py-4 flex flex-row items-center justify-between">
+            <CardTitle className="text-xs font-bold uppercase tracking-widest">Interaction Stream</CardTitle>
+            <Badge variant="outline" className="text-[9px] font-bold uppercase tracking-tighter bg-white">Live Telemetry</Badge>
           </CardHeader>
           <CardContent className="pt-6">
             <div className="space-y-4">
-              {students.slice(0, 5).map((student) => (
-                <div key={student.id} className="flex items-center justify-between p-3 border rounded-xl bg-white hover:border-primary/30 transition-colors">
-                  <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-[11px] font-bold text-primary shadow-sm">
-                      {student.name.slice(0, 2).toUpperCase()}
+              {activities.slice(0, 6).map((activity) => {
+                const Icon = getActivityIcon(activity.type);
+                return (
+                  <div key={activity.id} className="flex items-start gap-4 p-3 border rounded-xl bg-white hover:border-primary/30 transition-colors">
+                    <div className="w-10 h-10 shrink-0 rounded-xl bg-slate-50 border flex items-center justify-center text-primary shadow-sm">
+                      <Icon className="w-4 h-4" />
                     </div>
-                    <div>
-                      <p className="text-sm font-bold text-slate-900">{student.name}</p>
-                      <div className="flex items-center gap-2 mt-1">
-                        <Badge variant="outline" className="text-[9px] uppercase tracking-tighter bg-slate-50">{student.status}</Badge>
-                        <span className="text-[10px] text-muted-foreground">{student.program}</span>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between">
+                        <p className="text-sm font-bold text-slate-900">
+                          {activity.type} with {getStudentName(activity.studentId)}
+                        </p>
+                        <span className="text-[9px] font-bold text-slate-400 uppercase">
+                          {format(activity.timestamp, 'MMM d, p')}
+                        </span>
                       </div>
+                      <p className="text-xs text-muted-foreground line-clamp-1 mt-0.5 italic">"{activity.content}"</p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1 text-[9px] font-bold text-slate-400 uppercase">
-                    <Clock className="w-3 h-3" />
-                    Updated {new Date(student.updatedAt).toLocaleDateString()}
-                  </div>
-                </div>
-              ))}
-              {students.length === 0 && (
+                );
+              })}
+              {activities.length === 0 && (
                 <div className="text-center py-12 text-muted-foreground text-sm italic border-2 border-dashed rounded-xl">
-                  No operational telemetry detected. Add a student to begin tracking.
+                  No operational telemetry detected. Log an activity to begin tracking.
                 </div>
               )}
             </div>
@@ -98,12 +116,12 @@ export default function DashboardPage() {
             {tasks.filter(t => t.status === 'Pending').slice(0, 5).map((task) => (
               <div key={task.id} className="flex gap-3 items-start group">
                 <div className="w-1 h-10 bg-[#D4AF37] rounded-full opacity-40 group-hover:opacity-100 transition-opacity"></div>
-                <div className="flex-1">
-                  <p className="text-xs font-bold text-slate-800 line-clamp-1">{task.title}</p>
-                  <p className="text-[10px] text-muted-foreground font-medium uppercase mt-0.5">Priority: {task.priority}</p>
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-bold text-slate-800 truncate">{task.title}</p>
+                  <p className="text-[10px] text-muted-foreground font-medium uppercase mt-0.5 truncate">Student: {getStudentName(task.studentId)}</p>
                 </div>
                 <div className="text-[9px] font-bold text-slate-400 uppercase whitespace-nowrap">
-                  {new Date(task.dueDate).toLocaleDateString()}
+                  {format(task.dueDate, 'MMM d')}
                 </div>
               </div>
             ))}

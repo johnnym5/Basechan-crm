@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -11,7 +10,6 @@ import {
   Building2, 
   Shield, 
   Kanban, 
-  Users, 
   Download, 
   Save,
   Plus,
@@ -29,13 +27,15 @@ import { dbOps } from "@/lib/db";
 import { collection, query, getDocs, orderBy, limit } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { format } from "date-fns";
+import { useAuth } from "@/context/AuthContext";
 
 export default function SettingsPage() {
   const { toast } = useToast();
+  const { isSuperAdmin } = useAuth();
   const [staff, setStaff] = useState<any[]>([]);
   const [systemLogs, setSystemLogs] = useState<any[]>([]);
   
-  const [pipelineStages, setPipelineStages] = useState([
+  const [pipelineStages] = useState([
     { id: '1', name: 'Lead', color: 'bg-slate-400' },
     { id: '2', name: 'Contacted', color: 'bg-blue-500' },
     { id: '3', name: 'Applied', color: 'bg-amber-500' },
@@ -44,7 +44,7 @@ export default function SettingsPage() {
     { id: '6', name: 'Enrolled', color: 'bg-purple-500' },
   ]);
 
-  const [customFields, setCustomFields] = useState([
+  const [customFields] = useState([
     { id: '1', name: 'Scholarship Type', type: 'Dropdown' },
     { id: '2', name: 'Passport Number', type: 'Text' },
     { id: '3', name: 'Funding Proof Received', type: 'Checkbox' },
@@ -53,7 +53,7 @@ export default function SettingsPage() {
   useEffect(() => {
     const fetchStaff = async () => {
       try {
-        const q = query(collection(db, "users"), limit(10));
+        const q = query(collection(db, "users"), limit(20));
         const snap = await getDocs(q);
         const users = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
         setStaff(users);
@@ -69,7 +69,7 @@ export default function SettingsPage() {
         const logs = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
         setSystemLogs(logs);
       } catch (e) {
-        console.error("Failed to fetch logs:", e);
+        // Fallback for missing collection
       }
     };
 
@@ -121,7 +121,7 @@ export default function SettingsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">Agency Control Center</h1>
-          <p className="text-muted-foreground text-sm">Manage organization profile, pipeline architecture, and security nodes.</p>
+          <p className="text-muted-foreground text-sm font-medium">Manage organization profile, pipeline architecture, and security nodes.</p>
         </div>
         <div className="flex items-center gap-2">
           <Button onClick={handleSaveConfig} className="gap-2 bg-primary">
@@ -239,17 +239,19 @@ export default function SettingsPage() {
                 </CardTitle>
                 <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Manage agency personnel and security tokens.</CardDescription>
               </div>
-              <Button size="sm" className="gap-2 text-[10px] font-black uppercase">
-                <Plus className="w-3 h-3" /> Invite Staff
-              </Button>
+              {isSuperAdmin && (
+                <Button size="sm" className="gap-2 text-[10px] font-black uppercase">
+                  <Plus className="w-3 h-3" /> Invite Staff
+                </Button>
+              )}
             </CardHeader>
             <CardContent className="pt-6">
               <div className="space-y-3">
                 {staff.map((user) => (
-                  <div key={user.id} className="flex items-center justify-between p-4 border rounded-2xl hover:bg-slate-50 transition-all">
+                  <div key={user.id} className="flex items-center justify-between p-4 border rounded-2xl bg-white hover:bg-slate-50 transition-all">
                     <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
-                        <User className="w-5 h-5" />
+                      <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary font-bold text-xs">
+                        {user.name?.slice(0, 2).toUpperCase() || 'ST'}
                       </div>
                       <div>
                         <p className="text-sm font-bold text-slate-900">{user.name}</p>
@@ -260,8 +262,10 @@ export default function SettingsPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Badge className="bg-green-100 text-green-700 hover:bg-green-100 border-none text-[9px] uppercase font-black">
-                        {user.isActive ? 'Active' : 'Deactivated'}
+                      <Badge className={`border-none text-[9px] uppercase font-black ${
+                        user.isActive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
+                      }`}>
+                        {user.isActive ? 'Authorized' : 'Deactivated'}
                       </Badge>
                       <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400">
                         <ShieldAlert className="w-4 h-4" />
@@ -287,7 +291,7 @@ export default function SettingsPage() {
                 <div className="p-6 border rounded-2xl bg-primary/5 border-primary/10">
                   <h4 className="text-sm font-black text-primary mb-2 uppercase tracking-wide">Full Agency Manifest Export</h4>
                   <p className="text-xs text-slate-600 mb-6 leading-relaxed">
-                    Generate a high-fidelity JSON manifest containing all student dossiers, interaction histories, and asset metadata.
+                    Generate a high-fidelity JSON manifest containing all student dossiers, interaction histories, and asset metadata for local custody.
                   </p>
                   <Button className="bg-primary hover:bg-primary/90 font-black uppercase text-[10px] tracking-widest px-8" onClick={handleExportData}>
                     Initialize Export Sequence
@@ -313,10 +317,13 @@ export default function SettingsPage() {
                       }`} />
                       <div className="flex-1">
                         <p className="text-[11px] font-bold text-slate-900 leading-tight">{log.action}</p>
-                        <p className="text-[10px] text-muted-foreground mt-0.5">{log.performedBy} • {format(log.createdAt?.toDate(), 'MMM d, h:mm a')}</p>
+                        <p className="text-[10px] text-muted-foreground mt-0.5">{log.performedBy} • {log.createdAt?.toDate ? format(log.createdAt.toDate(), 'MMM d, h:mm a') : 'Recently'}</p>
                       </div>
                     </div>
                   ))}
+                  {systemLogs.length === 0 && (
+                    <p className="text-xs text-center py-12 text-muted-foreground italic">No audit telemetry recorded.</p>
+                  )}
                 </div>
               </CardContent>
             </Card>
