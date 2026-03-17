@@ -1,0 +1,71 @@
+"use client";
+
+import { useState } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { useActivities } from "@/hooks/useActivities";
+import { format } from "date-fns";
+import { StickyNote, Plus, Trash2 } from "lucide-react";
+
+export function StudentNotes({ studentId }: { studentId: string }) {
+  const { activities, logActivity } = useActivities(studentId);
+  const notes = activities.filter(a => a.type === 'Note');
+  const [newNote, setNewNote] = useState("");
+
+  const handleSaveNote = async () => {
+    if (!newNote.trim()) return;
+    await logActivity({
+      studentId,
+      type: 'Note',
+      content: newNote.trim()
+    });
+    setNewNote("");
+  };
+
+  return (
+    <div className="space-y-6">
+      <Card className="border-slate-200 bg-slate-50/50">
+        <CardContent className="p-4 space-y-4">
+          <Textarea 
+            placeholder="Document an internal observation for this dossier..." 
+            className="min-h-[100px] bg-white border-slate-200"
+            value={newNote}
+            onChange={(e) => setNewNote(e.target.value)}
+          />
+          <div className="flex justify-end">
+            <Button size="sm" onClick={handleSaveNote} disabled={!newNote.trim()} className="gap-2">
+              <Plus className="w-4 h-4" />
+              Save Observation
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {notes.length === 0 ? (
+          <div className="md:col-span-2 py-12 text-center text-muted-foreground bg-white border-2 border-dashed rounded-xl">
+            <StickyNote className="w-8 h-8 mx-auto mb-3 opacity-20" />
+            <p className="text-sm font-bold opacity-60">No internal notes identified.</p>
+          </div>
+        ) : (
+          notes.map(note => (
+            <Card key={note.id} className="border-yellow-200 bg-yellow-50/30 group hover:shadow-md transition-shadow">
+              <CardContent className="p-4">
+                <div className="flex items-start justify-between mb-2">
+                  <Badge variant="outline" className="text-[9px] uppercase border-yellow-200 text-yellow-700 bg-white">Internal Note</Badge>
+                  <span className="text-[10px] text-muted-foreground">{format(note.timestamp, 'MMM d, yyyy')}</span>
+                </div>
+                <p className="text-sm text-slate-700 leading-relaxed italic">
+                  "{note.content}"
+                </p>
+              </CardContent>
+            </Card>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
+
+import { Badge } from "@/components/ui/badge";

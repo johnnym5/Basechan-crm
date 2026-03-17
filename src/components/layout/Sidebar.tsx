@@ -26,7 +26,7 @@ export function Sidebar() {
   const pathname = usePathname();
 
   return (
-    <aside className="w-64 sidebar-dark h-screen flex flex-col fixed left-0 top-0">
+    <aside className="w-64 sidebar-dark h-screen flex flex-col fixed left-0 top-0 z-40">
       <div className="p-6 flex items-center gap-3">
         <div className="bg-primary p-2 rounded-lg shadow-lg">
           <GraduationCap className="w-6 h-6 text-white" />
@@ -57,14 +57,14 @@ export function Sidebar() {
         })}
       </nav>
       
-      <div className="p-6 border-t border-gray-800 bg-gray-900/50">
+      <div className="p-6 border-t border-gray-800 bg-gray-900/50 mt-auto">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-full bg-primary flex items-center justify-center text-xs font-bold text-white shadow-sm">
             AD
           </div>
           <div className="text-sm overflow-hidden">
             <p className="font-medium text-white truncate">Admin User</p>
-            <p className="text-gray-500 text-xs truncate">System Administrator</p>
+            <p className="text-gray-500 text-xs truncate uppercase font-bold tracking-tighter">System Node</p>
           </div>
         </div>
       </div>
