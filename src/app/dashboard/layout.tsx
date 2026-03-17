@@ -3,7 +3,8 @@
 import { AppShell } from "@/components/layout/AppShell";
 import { useSync } from "@/hooks/useSync";
 import { Badge } from "@/components/ui/badge";
-import { Cloud, CloudOff, RefreshCcw } from "lucide-react";
+import { Cloud, CloudOff, RefreshCcw, Activity } from "lucide-react";
+import { useState, useEffect } from "react";
 
 export default function DashboardLayout({
   children,
@@ -11,27 +12,47 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const { isOnline, isSyncing } = useSync();
+  const [lastSync, setLastSync] = useState<string>("Just now");
+
+  useEffect(() => {
+    if (isSyncing) {
+      setLastSync("Processing...");
+    } else {
+      const timer = setTimeout(() => {
+        setLastSync(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+      }, 500);
+      return () => clearTimeout(timer);
+    }
+  }, [isSyncing]);
 
   return (
     <AppShell>
-      <div className="fixed bottom-4 right-4 z-50 flex items-center gap-2">
-        {isSyncing && (
-          <Badge variant="secondary" className="bg-white/80 backdrop-blur shadow-sm border-blue-100 text-blue-600 gap-2 px-3 py-1">
-            <RefreshCcw className="w-3 h-3 animate-spin" />
-            <span className="text-[10px] font-bold uppercase tracking-widest">Syncing</span>
+      <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-2">
+        <div className="flex items-center gap-2">
+          {isSyncing && (
+            <Badge variant="secondary" className="bg-primary/10 backdrop-blur shadow-lg border-primary/20 text-primary gap-2 px-4 py-1.5 animate-in fade-in slide-in-from-bottom-2">
+              <RefreshCcw className="w-3.5 h-3.5 animate-spin" />
+              <span className="text-[10px] font-black uppercase tracking-widest">Synchronizing Dossiers</span>
+            </Badge>
+          )}
+          <Badge 
+            variant="outline" 
+            className={`shadow-lg border-none px-4 py-1.5 gap-2 backdrop-blur-md ${
+              isOnline ? 'bg-green-500/10 text-green-600' : 'bg-red-500/10 text-red-600'
+            }`}
+          >
+            {isOnline ? <Cloud className="w-3.5 h-3.5" /> : <CloudOff className="w-3.5 h-3.5" />}
+            <span className="text-[10px] font-black uppercase tracking-[0.2em]">
+              {isOnline ? 'Terminal Online' : 'Terminal Offline'}
+            </span>
           </Badge>
-        )}
-        <Badge 
-          variant="outline" 
-          className={`shadow-sm border-none px-3 py-1 gap-2 ${
-            isOnline ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'
-          }`}
-        >
-          {isOnline ? <Cloud className="w-3 h-3" /> : <CloudOff className="w-3 h-3" />}
-          <span className="text-[10px] font-bold uppercase tracking-widest">
-            {isOnline ? 'Terminal Online' : 'Terminal Offline'}
+        </div>
+        <div className="bg-white/80 backdrop-blur border rounded-full px-3 py-1 flex items-center gap-2 shadow-sm border-slate-100">
+          <Activity className="w-3 h-3 text-slate-400" />
+          <span className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">
+            Last Telemetery Pulse: {lastSync}
           </span>
-        </Badge>
+        </div>
       </div>
       {children}
     </AppShell>
