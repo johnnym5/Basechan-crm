@@ -7,8 +7,9 @@ export interface Student {
   phone: string;
   program: string;
   intake: string;
+  country: string;
   status: StudentStatus;
-  tags?: string[];
+  tags: string[];
   updatedAt: number;
 }
 
@@ -30,6 +31,15 @@ export interface Activity {
   content: string;
   timestamp: number;
   updatedAt: number;
+}
+
+export interface Document {
+  id: string;
+  studentId: string;
+  name: string;
+  category: 'ID' | 'Certificate' | 'Application' | 'Other';
+  fileUrl: string;
+  uploadedAt: number;
 }
 
 export interface User {

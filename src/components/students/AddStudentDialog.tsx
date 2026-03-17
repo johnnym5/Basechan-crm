@@ -35,6 +35,7 @@ const formSchema = z.object({
   phone: z.string().min(5, "Invalid phone number"),
   program: z.string().min(2, "Program is required"),
   intake: z.string().min(2, "Intake (e.g. Sept 2024) is required"),
+  country: z.string().min(2, "Country is required"),
   status: z.enum(["Lead", "Contacted", "Applied", "Reviewing", "Accepted", "Enrolled"]),
 });
 
@@ -54,12 +55,16 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
       phone: "",
       program: "",
       intake: "",
+      country: "",
       status: "Lead",
     },
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    await addStudent(values);
+    await addStudent({
+      ...values,
+      tags: []
+    });
     form.reset();
     onOpenChange(false);
   }
@@ -141,6 +146,19 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                 )}
               />
             </div>
+            <FormField
+              control={form.control}
+              name="country"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Country of Residence</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Nigeria" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <FormField
               control={form.control}
               name="status"

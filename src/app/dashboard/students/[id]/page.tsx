@@ -16,12 +16,16 @@ import {
   FileText, 
   Clock,
   Plus,
-  MessageSquare,
-  User
+  Globe,
+  Tag,
+  User,
+  StickyNote,
+  Briefcase
 } from "lucide-react";
 import Link from "next/link";
 import { StudentTimeline } from "@/components/students/StudentTimeline";
 import { StudentNotes } from "@/components/students/StudentNotes";
+import { StudentDocuments } from "@/components/students/StudentDocuments";
 import { format } from "date-fns";
 
 export default function StudentDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -43,7 +47,7 @@ export default function StudentDetailPage({ params }: { params: Promise<{ id: st
       <div className="h-[80vh] flex items-center justify-center">
         <div className="flex flex-col items-center gap-2">
           <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
-          <p className="text-sm text-muted-foreground font-medium uppercase tracking-widest">Accessing Dossier...</p>
+          <p className="text-sm text-muted-foreground font-bold uppercase tracking-[0.2em]">Accessing Dossier...</p>
         </div>
       </div>
     );
@@ -65,16 +69,16 @@ export default function StudentDetailPage({ params }: { params: Promise<{ id: st
                 {student.status}
               </Badge>
             </div>
-            <p className="text-sm text-muted-foreground font-medium">Student ID: {student.id.slice(0, 8)}</p>
+            <p className="text-xs text-muted-foreground font-bold uppercase tracking-wide">ID Reference: {student.id.slice(0, 8)}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" className="gap-2">
-            <Mail className="w-4 h-4" />
+          <Button variant="outline" className="gap-2 text-xs font-bold uppercase">
+            <Mail className="w-3.5 h-3.5" />
             Send Email
           </Button>
-          <Button className="gap-2">
-            <Plus className="w-4 h-4" />
+          <Button className="gap-2 text-xs font-bold uppercase">
+            <Plus className="w-3.5 h-3.5" />
             Log Activity
           </Button>
         </div>
@@ -82,36 +86,37 @@ export default function StudentDetailPage({ params }: { params: Promise<{ id: st
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-1 space-y-6">
-          <Card className="border-slate-200 shadow-sm">
+          <Card className="border-slate-200 shadow-sm overflow-hidden">
+            <div className="h-2 bg-primary"></div>
             <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Contact & Identity</CardTitle>
+              <CardTitle className="text-xs font-bold uppercase tracking-[0.2em] text-muted-foreground">Contact & Region</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center">
-                  <Mail className="w-4 h-4 text-slate-500" />
+                <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500">
+                  <Mail className="w-4 h-4" />
                 </div>
                 <div className="overflow-hidden">
-                  <p className="text-xs text-muted-foreground">Email Address</p>
+                  <p className="text-[10px] font-bold text-muted-foreground uppercase">Email Address</p>
                   <p className="text-sm font-medium truncate">{student.email}</p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center">
-                  <Phone className="w-4 h-4 text-slate-500" />
+                <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500">
+                  <Phone className="w-4 h-4" />
                 </div>
                 <div>
-                  <p className="text-xs text-muted-foreground">Phone Number</p>
+                  <p className="text-[10px] font-bold text-muted-foreground uppercase">Phone Number</p>
                   <p className="text-sm font-medium">{student.phone}</p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center">
-                  <Calendar className="w-4 h-4 text-slate-500" />
+                <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500">
+                  <Globe className="w-4 h-4" />
                 </div>
                 <div>
-                  <p className="text-xs text-muted-foreground">Last Updated</p>
-                  <p className="text-sm font-medium">{format(student.updatedAt, 'MMM d, yyyy')}</p>
+                  <p className="text-[10px] font-bold text-muted-foreground uppercase">Country</p>
+                  <p className="text-sm font-medium">{student.country}</p>
                 </div>
               </div>
             </CardContent>
@@ -119,25 +124,33 @@ export default function StudentDetailPage({ params }: { params: Promise<{ id: st
 
           <Card className="border-slate-200 shadow-sm">
             <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Academic Profile</CardTitle>
+              <CardTitle className="text-xs font-bold uppercase tracking-[0.2em] text-muted-foreground">Academic Dossier</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
-                  <FileText className="w-4 h-4 text-primary" />
+                <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
+                  <Briefcase className="w-4 h-4" />
                 </div>
                 <div>
-                  <p className="text-xs text-muted-foreground">Program of Study</p>
+                  <p className="text-[10px] font-bold text-muted-foreground uppercase">Program</p>
                   <p className="text-sm font-bold text-slate-900">{student.program}</p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center">
-                  <User className="w-4 h-4 text-slate-500" />
+                <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500">
+                  <Calendar className="w-4 h-4" />
                 </div>
                 <div>
-                  <p className="text-xs text-muted-foreground">Assigned Advisor</p>
-                  <p className="text-sm font-medium text-slate-900">Admin User</p>
+                  <p className="text-[10px] font-bold text-muted-foreground uppercase">Intake</p>
+                  <p className="text-sm font-bold text-slate-900">{student.intake}</p>
+                </div>
+              </div>
+              <div className="pt-2">
+                <p className="text-[10px] font-bold text-muted-foreground uppercase mb-2">Metadata Tags</p>
+                <div className="flex flex-wrap gap-1">
+                  {student.tags?.length > 0 ? student.tags.map(tag => (
+                    <Badge key={tag} variant="outline" className="text-[9px] font-bold border-slate-200 text-slate-500 bg-slate-50">{tag}</Badge>
+                  )) : <span className="text-[10px] text-muted-foreground italic">No tags assigned.</span>}
                 </div>
               </div>
             </CardContent>
@@ -148,38 +161,41 @@ export default function StudentDetailPage({ params }: { params: Promise<{ id: st
           <Tabs defaultValue="overview" className="w-full">
             <TabsList className="w-full justify-start bg-transparent border-b rounded-none h-12 p-0 gap-8 mb-6">
               <TabsTrigger value="overview" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest transition-all">Overview</TabsTrigger>
-              <TabsTrigger value="timeline" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest transition-all">Activity Timeline</TabsTrigger>
+              <TabsTrigger value="timeline" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest transition-all">Timeline</TabsTrigger>
+              <TabsTrigger value="documents" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest transition-all">Documents</TabsTrigger>
               <TabsTrigger value="notes" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest transition-all">Notes</TabsTrigger>
               <TabsTrigger value="tasks" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest transition-all">Tasks ({tasks.length})</TabsTrigger>
             </TabsList>
             
             <TabsContent value="overview" className="space-y-6 mt-0">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <Card className="border-slate-200">
-                  <CardHeader>
-                    <CardTitle className="text-sm">Recent Interactions</CardTitle>
+                <Card className="border-slate-200 shadow-sm">
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Recent Timeline</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <StudentTimeline activities={activities.slice(0, 3)} compact />
                   </CardContent>
                 </Card>
-                <Card className="border-slate-200">
-                  <CardHeader>
-                    <CardTitle className="text-sm">Active Tasks</CardTitle>
+                <Card className="border-slate-200 shadow-sm">
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Active Tasks</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-3">
                     {tasks.filter(t => t.status === 'Pending').length > 0 ? (
                       tasks.filter(t => t.status === 'Pending').map(task => (
-                        <div key={task.id} className="flex items-center gap-3 p-2 rounded-lg bg-slate-50 border border-slate-100">
+                        <div key={task.id} className="flex items-center gap-3 p-3 rounded-lg bg-slate-50 border border-slate-100">
                           <Clock className="w-4 h-4 text-slate-400" />
-                          <div className="flex-1">
-                            <p className="text-xs font-bold text-slate-800">{task.title}</p>
-                            <p className="text-[10px] text-muted-foreground">{format(task.dueDate, 'MMM d')}</p>
+                          <div className="flex-1 overflow-hidden">
+                            <p className="text-xs font-bold text-slate-800 truncate">{task.title}</p>
+                            <p className="text-[10px] text-muted-foreground font-medium uppercase mt-0.5">{format(task.dueDate, 'MMM d')}</p>
                           </div>
                         </div>
                       ))
                     ) : (
-                      <p className="text-xs text-muted-foreground italic">No pending tasks.</p>
+                      <div className="text-center py-6">
+                        <p className="text-[10px] text-muted-foreground font-bold uppercase">No active operational tasks.</p>
+                      </div>
                     )}
                   </CardContent>
                 </Card>
@@ -190,23 +206,32 @@ export default function StudentDetailPage({ params }: { params: Promise<{ id: st
               <StudentTimeline activities={activities} onLogActivity={(type, content) => logActivity({ studentId: id, type, content })} />
             </TabsContent>
 
+            <TabsContent value="documents" className="mt-0">
+              <StudentDocuments studentId={id} />
+            </TabsContent>
+
             <TabsContent value="notes" className="mt-0">
               <StudentNotes studentId={id} />
             </TabsContent>
 
             <TabsContent value="tasks" className="mt-0">
-               <Card className="border-slate-200">
+               <Card className="border-slate-200 shadow-sm">
                  <CardContent className="pt-6">
                    <div className="space-y-4">
-                     {tasks.map(task => (
-                       <div key={task.id} className="flex items-center justify-between p-3 border rounded-lg hover:bg-slate-50 transition-colors">
-                         <div className="flex items-center gap-3">
-                            <Badge variant={task.status === 'Completed' ? 'secondary' : 'outline'} className="text-[9px] uppercase">
+                     {tasks.length === 0 ? (
+                       <div className="text-center py-12 text-muted-foreground italic text-sm">No tasks identified for this dossier.</div>
+                     ) : tasks.map(task => (
+                       <div key={task.id} className="flex items-center justify-between p-4 border rounded-xl hover:bg-slate-50 transition-colors">
+                         <div className="flex items-center gap-4">
+                            <Badge variant={task.status === 'Completed' ? 'secondary' : 'outline'} className="text-[10px] font-bold uppercase tracking-tighter px-2">
                               {task.status}
                             </Badge>
                             <div>
                               <p className="text-sm font-bold text-slate-900">{task.title}</p>
-                              <p className="text-xs text-muted-foreground">Due: {format(task.dueDate, 'MMM d, yyyy')}</p>
+                              <div className="flex items-center gap-3 mt-1">
+                                <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">Due: {format(task.dueDate, 'MMM d, yyyy')}</span>
+                                <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">Assignee: {task.assignedTo}</span>
+                              </div>
                             </div>
                          </div>
                        </div>
