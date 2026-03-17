@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from 'next/link';
@@ -18,6 +17,12 @@ import {
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
 
+/**
+ * BSIHub Hover-Expand Sidebar
+ * - Collapses to 80px (icons-only) by default.
+ * - Expands to 256px on hover.
+ * - Transitions are smoothed to prevent layout flicker.
+ */
 export function Sidebar() {
   const pathname = usePathname();
   const { isStudent, profile } = useAuth();
@@ -35,8 +40,9 @@ export function Sidebar() {
 
   return (
     <aside className="w-20 hover:w-64 sidebar-dark h-screen flex flex-col fixed left-0 top-0 z-50 border-r border-slate-800 shadow-2xl transition-all duration-300 group overflow-x-hidden">
+      {/* Branding Node */}
       <div className="p-5 group-hover:p-8 flex items-center gap-4 transition-all duration-300">
-        <div className="bg-primary p-2.5 rounded-2xl shadow-lg gold-glow transform -rotate-3 transition-transform hover:rotate-0 shrink-0">
+        <div className="bg-primary p-2.5 rounded-2xl shadow-lg transform -rotate-3 transition-transform hover:rotate-0 shrink-0">
           <GraduationCap className="w-7 h-7 text-white" />
         </div>
         <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300 whitespace-nowrap overflow-hidden">
@@ -47,6 +53,7 @@ export function Sidebar() {
         </div>
       </div>
       
+      {/* Navigation Node */}
       <nav className="flex-1 px-4 py-8 space-y-1.5 overflow-y-auto scrollbar-hide">
         <div className="px-4 mb-4 text-[9px] font-black uppercase tracking-[0.4em] text-slate-500/60 opacity-0 group-hover:opacity-100 transition-opacity duration-300 whitespace-nowrap">
           {isStudent ? 'Your Dashboard' : 'Authorized Command'}
@@ -78,9 +85,10 @@ export function Sidebar() {
         })}
       </nav>
       
+      {/* Personnel Node */}
       <div className="p-4 group-hover:p-6 border-t border-slate-800 bg-slate-900/40 mt-auto transition-all duration-300">
         <div className="flex items-center gap-4 p-1.5 group-hover:p-2 rounded-2xl bg-white/5 border border-white/5 transition-all duration-300 overflow-hidden">
-          <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-xs font-black text-white border-2 border-white/10 shadow-xl gold-glow shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-xs font-black text-white border-2 border-white/10 shadow-xl shrink-0">
             {profile?.name?.slice(0, 2).toUpperCase() || 'ST'}
           </div>
           <div className="min-w-0 flex-1 opacity-0 group-hover:opacity-100 transition-opacity duration-300 whitespace-nowrap overflow-hidden">

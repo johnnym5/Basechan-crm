@@ -19,7 +19,6 @@ import {
   MapPin,
   Library,
   XCircle,
-  Database,
   RefreshCw
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -40,6 +39,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+/**
+ * Agency Control Center
+ * 100% Focused on direct database management. AI research functionality is decommissioned.
+ */
 export default function SettingsPage() {
   const { toast } = useToast();
   const db = useFirestore();

@@ -1,23 +1,24 @@
 import { Redirector } from './redirector';
 
 /**
- * Satisfies static export requirements for dynamic routes in Next.js 15.
- * Dynamic routes must provide static params at build time when 'output: export' is enabled.
+ * Static Parameter Generation for production builds.
+ * This satisfies the 'output: export' requirement for dynamic routes.
+ * We generate a dummy path to pass build validation while the client-side 
+ * Redirector handles the actual dossier routing.
  */
 export function generateStaticParams() {
-  return [];
+  return [{ id: 'redirect' }];
 }
 
 /**
- * Explicitly disables dynamic parameters for static export.
- * This prevents the build server from attempting to resolve these paths dynamically.
+ * Disables dynamic parameters for static export.
+ * This is mandatory for standalone terminal builds.
  */
 export const dynamicParams = false;
 
 /**
  * Legacy Dossier Redirector Shell
- * This is a Server Component that renders a client-side transition node.
- * It facilitates the move from /students/[id] to /students/profile/?id=[id].
+ * Facilitates the transition from /students/[id] to /students/profile/?id=[id].
  */
 export default function LegacyProfilePage() {
   return <Redirector />;
