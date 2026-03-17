@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useCallback } from 'react';
@@ -5,7 +6,7 @@ import { dbOps } from '@/lib/db';
 import { Message } from '@/lib/types';
 import { useAuth } from '@/context/AuthContext';
 
-export function useMessages(studentId: string) {
+export function useMessages(studentId?: string, type: 'student-staff' | 'staff-internal' = 'student-staff') {
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
   const { profile } = useAuth();
@@ -14,14 +15,20 @@ export function useMessages(studentId: string) {
     setLoading(true);
     try {
       const all = await dbOps.getAll<Message>('messages');
-      const filtered = all.filter(m => m.studentId === studentId);
+      const filtered = all.filter(m => {
+        if (type === 'student-staff') {
+          return m.type === 'student-staff' && m.studentId === studentId;
+        } else {
+          return m.type === 'staff-internal';
+        }
+      });
       setMessages(filtered.sort((a, b) => a.timestamp - b.timestamp));
     } catch (error) {
       console.error('Failed to fetch messages:', error);
     } finally {
       setLoading(false);
     }
-  }, [studentId]);
+  }, [studentId, type]);
 
   useEffect(() => {
     fetchMessages();
@@ -32,11 +39,12 @@ export function useMessages(studentId: string) {
 
     const newMessage: Message = {
       id: crypto.randomUUID(),
-      studentId,
       text,
       senderId: profile.uid,
       senderName: profile.name,
-      senderType: profile.role === 'student' ? 'Student' : 'Counselor',
+      senderRole: profile.role,
+      type: type,
+      studentId: type === 'student-staff' ? studentId : undefined,
       timestamp: Date.now(),
       updatedAt: Date.now(),
     };

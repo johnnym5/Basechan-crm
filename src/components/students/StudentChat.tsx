@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -8,9 +9,11 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { useMessages } from "@/hooks/useMessages";
+import { useAuth } from "@/context/AuthContext";
 
 export function StudentChat({ studentId }: { studentId: string }) {
-  const { messages, loading, sendMessage } = useMessages(studentId);
+  const { messages, loading, sendMessage } = useMessages(studentId, 'student-staff');
+  const { profile } = useAuth();
   const [inputText, setInputText] = useState("");
 
   const handleSend = async () => {
@@ -45,15 +48,15 @@ export function StudentChat({ studentId }: { studentId: string }) {
       <ScrollArea className="flex-1 p-4">
         <div className="space-y-4">
           {messages.map((msg) => {
-            const isCounselor = msg.senderType === 'Counselor';
+            const isMe = msg.senderId === profile?.uid;
             return (
               <div key={msg.id} className={cn(
                 "flex flex-col max-w-[80%]",
-                isCounselor ? "ml-auto items-end" : "items-start"
+                isMe ? "ml-auto items-end" : "items-start"
               )}>
                 <div className={cn(
                   "px-4 py-3 rounded-2xl text-sm shadow-sm",
-                  isCounselor 
+                  isMe 
                     ? "bg-primary text-white rounded-tr-none" 
                     : "bg-slate-100 text-slate-900 rounded-tl-none"
                 )}>

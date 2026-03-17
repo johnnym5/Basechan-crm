@@ -68,12 +68,14 @@
     },
     "Message": {
       "title": "Chat Message",
-      "description": "Communication between staff and students.",
+      "description": "Communication logs for staff and students.",
       "type": "object",
       "properties": {
         "text": { "type": "string" },
         "senderId": { "type": "string" },
         "senderName": { "type": "string" },
+        "senderRole": { "type": "string" },
+        "type": { "type": "string", "enum": ["student-staff", "staff-internal"] },
         "studentId": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" }
       }

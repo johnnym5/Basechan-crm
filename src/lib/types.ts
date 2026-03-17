@@ -63,11 +63,12 @@ export interface DocumentAsset {
 
 export interface Message {
   id: string;
-  studentId: string;
   text: string;
   senderId: string;
   senderName: string;
-  senderType: 'Counselor' | 'Student';
+  senderRole: string;
+  type: 'student-staff' | 'staff-internal';
+  studentId?: string; // Only for student-staff chat
   timestamp: number;
   updatedAt: number;
 }

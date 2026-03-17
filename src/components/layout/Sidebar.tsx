@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from 'next/link';
@@ -11,7 +12,8 @@ import {
   Settings,
   GraduationCap,
   ChevronRight,
-  WalletCards
+  WalletCards,
+  MessageSquare
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -21,6 +23,7 @@ const navItems = [
   { name: 'Pipeline', href: '/dashboard/pipeline', icon: Kanban },
   { name: 'Tasks', href: '/dashboard/tasks', icon: CheckSquare },
   { name: 'Financial Hub', href: '/dashboard/finance', icon: WalletCards },
+  { name: 'Staff Chat', href: '/dashboard/messages', icon: MessageSquare },
   { name: 'Reports', href: '/dashboard/reports', icon: BarChart3 },
   { name: 'Settings', href: '/dashboard/settings', icon: Settings },
 ];
