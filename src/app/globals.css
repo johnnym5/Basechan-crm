@@ -4,20 +4,20 @@
 
 @layer base {
   :root {
-    /* HubSpot Inspired Palette from BrandGuidelines.md */
+    /* BSIHub Imperial Palette: Blue & Gold */
     --background: 210 40% 98%; /* #F9FAFB */
     --foreground: 222 47% 11%; /* #111827 */
     --card: 0 0% 100%;
     --card-foreground: 222 47% 11%;
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
-    --primary: 221 83% 53%; /* #2563EB - Blue */
+    --primary: 221 83% 53%; /* #2563EB - Primary Blue */
     --primary-foreground: 210 40% 98%;
-    --secondary: 47 67% 53%; /* #D4AF37 - Gold */
+    --secondary: 47 67% 53%; /* #D4AF37 - Accent Gold */
     --secondary-foreground: 222 47% 11%;
     --muted: 210 40% 92%;
     --muted-foreground: 215 16% 47%;
-    --accent: 210 40% 96%;
+    --accent: 47 67% 96%; /* Very light gold tint */
     --accent-foreground: 222 47% 11%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
@@ -30,7 +30,8 @@
   .dark {
     --background: 222 47% 11%;
     --foreground: 210 40% 98%;
-    /* ... other dark mode colors if needed ... */
+    --primary: 221 83% 53%;
+    --secondary: 47 67% 53%;
   }
 }
 
@@ -50,6 +51,13 @@
 }
 
 .sidebar-item-active {
-  background-color: #2563EB;
-  color: #FFFFFF;
+  @apply bg-primary text-white shadow-lg shadow-primary/20;
+}
+
+.gold-accent {
+  color: #D4AF37;
+}
+
+.terminal-glow {
+  box-shadow: 0 0 15px rgba(37, 99, 235, 0.15);
 }
