@@ -1,9 +1,9 @@
 
 import { openDB, IDBPDatabase } from 'idb';
-import { Student, Task, Activity, UserProfile, DocumentAsset, Message, Institute } from './types';
+import { Student, Task, Activity, UserProfile, DocumentAsset, Message, School } from './types';
 
 const DB_NAME = 'BSIHub_Offline_DB';
-const DB_VERSION = 5;
+const DB_VERSION = 6;
 
 export interface BSIHubDBSchema {
   students: {
@@ -11,9 +11,9 @@ export interface BSIHubDBSchema {
     value: Student;
     indexes: { 'by-status': string; 'by-updated': number };
   };
-  institutes: {
+  schools: {
     key: string;
-    value: Institute;
+    value: School;
     indexes: { 'by-updated': number };
   };
   tasks: {
@@ -65,9 +65,9 @@ export const getDB = () => {
           studentStore.createIndex('by-status', 'status');
           studentStore.createIndex('by-updated', 'updatedAt');
         }
-        if (!db.objectStoreNames.contains('institutes')) {
-          const instStore = db.createObjectStore('institutes', { keyPath: 'id' });
-          instStore.createIndex('by-updated', 'updatedAt');
+        if (!db.objectStoreNames.contains('schools')) {
+          const schoolStore = db.createObjectStore('schools', { keyPath: 'id' });
+          schoolStore.createIndex('by-updated', 'updatedAt');
         }
         if (!db.objectStoreNames.contains('tasks')) {
           const taskStore = db.createObjectStore('tasks', { keyPath: 'id' });
@@ -150,13 +150,11 @@ export const dbOps = {
     const items = await db.getAll(storeName);
     const threshold = Date.now() - olderThanMs;
     
-    // Using a transaction to batch delete for performance
     const tx = db.transaction(storeName, 'readwrite');
     let deletedCount = 0;
     
     for (const item of items) {
-      // Evict items older than threshold, fallback to 0 if no timestamp
-      const itemTime = item.timestamp || item.updatedAt || 0;
+      const itemTime = item.timestamp || item.updatedAt || item.lastUpdated || 0;
       if (itemTime > 0 && itemTime < threshold) {
         tx.store.delete(item.id);
         deletedCount++;

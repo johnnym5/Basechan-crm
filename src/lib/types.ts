@@ -23,14 +23,21 @@ export interface Student {
   sortOrder?: number;
 }
 
-export interface Institute {
+export interface Programme {
+  name: string;
+  requirement: string;
+  status: string;
+  tuition: string;
+}
+
+export interface School {
   id: string;
   name: string;
-  location: string;
-  courses: string[];
-  requirements?: string;
-  priceRange?: string;
-  updatedAt: number;
+  country: string;
+  intakeStatus: string;
+  programmes: Programme[];
+  lastUpdated: number;
+  updatedAt?: number; // Internal sync tracker
 }
 
 export interface Task {

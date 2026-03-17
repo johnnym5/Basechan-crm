@@ -3,19 +3,19 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { dbOps } from '@/lib/db';
-import { Institute } from '@/lib/types';
+import { School } from '@/lib/types';
 
 export function useInstitutes() {
-  const [institutes, setInstitutes] = useState<Institute[]>([]);
+  const [institutes, setInstitutes] = useState<School[]>([]);
   const [loading, setLoading] = useState(true);
 
   const fetchInstitutes = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await dbOps.getAll<Institute>('institutes');
-      setInstitutes(data.sort((a, b) => b.updatedAt - a.updatedAt));
+      const data = await dbOps.getAll<School>('schools');
+      setInstitutes(data.sort((a, b) => (b.lastUpdated || 0) - (a.lastUpdated || 0)));
     } catch (error) {
-      console.error('Failed to fetch institutes:', error);
+      console.error('Failed to fetch schools:', error);
     } finally {
       setLoading(false);
     }
@@ -25,30 +25,31 @@ export function useInstitutes() {
     fetchInstitutes();
   }, [fetchInstitutes]);
 
-  const addInstitute = async (instData: Omit<Institute, 'id' | 'updatedAt'>) => {
-    const newInst: Institute = {
+  const addInstitute = async (instData: Omit<School, 'id' | 'lastUpdated'>) => {
+    const newInst: School = {
       ...instData,
       id: crypto.randomUUID(),
+      lastUpdated: Date.now(),
       updatedAt: Date.now(),
     };
 
     setInstitutes(prev => [newInst, ...prev]);
-    await dbOps.save('institutes', newInst);
+    await dbOps.save('schools', newInst);
     return newInst;
   };
 
-  const updateInstitute = async (id: string, updates: Partial<Institute>) => {
-    const existing = await dbOps.getById<Institute>('institutes', id);
+  const updateInstitute = async (id: string, updates: Partial<School>) => {
+    const existing = await dbOps.getById<School>('schools', id);
     if (!existing) return;
 
-    const updated = { ...existing, ...updates, updatedAt: Date.now() };
+    const updated = { ...existing, ...updates, lastUpdated: Date.now(), updatedAt: Date.now() };
     setInstitutes(prev => prev.map(i => i.id === id ? updated : i));
-    await dbOps.save('institutes', updated);
+    await dbOps.save('schools', updated);
   };
 
   const deleteInstitute = async (id: string) => {
     setInstitutes(prev => prev.filter(i => i.id !== id));
-    await dbOps.delete('institutes', id);
+    await dbOps.delete('schools', id);
   };
 
   return {

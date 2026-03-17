@@ -30,14 +30,14 @@ import {
 } from "@/components/ui/select";
 import { useStudents } from "@/hooks/useStudents";
 import { useInstitutes } from "@/hooks/useInstitutes";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 
 const formSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
   email: z.string().email("Invalid email address"),
   phone: z.string().min(5, "Invalid phone number"),
-  instituteId: z.string().min(1, "Please select an institute"),
-  program: z.string().min(1, "Please select a program"),
+  schoolId: z.string().min(1, "Please select a school"),
+  program: z.string().min(1, "Please select a programme"),
   intake: z.string().min(2, "Intake (e.g. Sept 2024) is required"),
   country: z.string().min(2, "Country is required"),
   status: z.enum(["Lead", "Contacted", "Applied", "Reviewing", "Accepted", "Enrolled"]),
@@ -50,8 +50,8 @@ interface AddStudentDialogProps {
 
 export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) {
   const { addStudent } = useStudents();
-  const { institutes } = useInstitutes();
-  const [selectedInstId, setSelectedInstId] = useState<string>("");
+  const { institutes: schools } = useInstitutes();
+  const [selectedSchoolId, setSelectedSchoolId] = useState<string>("");
   
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -59,7 +59,7 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
       name: "",
       email: "",
       phone: "",
-      instituteId: "",
+      schoolId: "",
       program: "",
       intake: "",
       country: "",
@@ -67,15 +67,21 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
     },
   });
 
-  const selectedInstitute = institutes.find(i => i.id === selectedInstId);
+  const selectedSchool = schools.find(s => s.id === selectedSchoolId);
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     await addStudent({
-      ...values,
+      name: values.name,
+      email: values.email,
+      phone: values.phone,
+      program: values.program,
+      intake: values.intake,
+      country: values.country,
+      status: values.status,
       tags: []
     });
     form.reset();
-    setSelectedInstId("");
+    setSelectedSchoolId("");
     onOpenChange(false);
   }
 
@@ -132,15 +138,15 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
             <div className="grid grid-cols-2 gap-4">
               <FormField
                 control={form.control}
-                name="instituteId"
+                name="schoolId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest">Partner Institute</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest">Select School</FormLabel>
                     <Select 
                       onValueChange={(val) => {
                         field.onChange(val);
-                        setSelectedInstId(val);
-                        form.setValue('program', ''); // Reset course on school change
+                        setSelectedSchoolId(val);
+                        form.setValue('program', ''); 
                       }} 
                       defaultValue={field.value}
                     >
@@ -150,8 +156,8 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {institutes.map(inst => (
-                          <SelectItem key={inst.id} value={inst.id}>{inst.name}</SelectItem>
+                        {schools.map(school => (
+                          <SelectItem key={school.id} value={school.id}>{school.name}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
@@ -164,16 +170,16 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                 name="program"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest">Selected Course</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value} disabled={!selectedInstId}>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest">Select Programme</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value} disabled={!selectedSchoolId}>
                       <FormControl>
                         <SelectTrigger>
-                          <SelectValue placeholder="Select Course" />
+                          <SelectValue placeholder="Select Programme" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {selectedInstitute?.courses.map(course => (
-                          <SelectItem key={course} value={course}>{course}</SelectItem>
+                        {selectedSchool?.programmes.map(prog => (
+                          <SelectItem key={prog.name} value={prog.name}>{prog.name}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>

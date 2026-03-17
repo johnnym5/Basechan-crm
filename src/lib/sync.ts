@@ -1,3 +1,4 @@
+
 import { 
   collection, 
   doc, 
@@ -5,7 +6,6 @@ import {
   deleteDoc, 
   onSnapshot, 
   query, 
-  where,
   Timestamp
 } from 'firebase/firestore';
 import { db as firestore } from './firebase';
@@ -31,18 +31,11 @@ export async function processSyncQueue() {
       if (op.action === 'save') {
         const firestoreData = { ...op.data };
         // Convert local timestamps to Firestore Timestamps
-        if (firestoreData.updatedAt) {
-          firestoreData.updatedAt = Timestamp.fromMillis(firestoreData.updatedAt);
-        }
-        if (firestoreData.timestamp) {
-          firestoreData.timestamp = Timestamp.fromMillis(firestoreData.timestamp);
-        }
-        if (firestoreData.uploadedAt) {
-          firestoreData.uploadedAt = Timestamp.fromMillis(firestoreData.uploadedAt);
-        }
-        if (firestoreData.dueDate) {
-          firestoreData.dueDate = Timestamp.fromMillis(firestoreData.dueDate);
-        }
+        ['updatedAt', 'timestamp', 'uploadedAt', 'dueDate', 'lastUpdated'].forEach(field => {
+          if (firestoreData[field]) {
+            firestoreData[field] = Timestamp.fromMillis(firestoreData[field]);
+          }
+        });
         await setDoc(docRef, firestoreData, { merge: true });
       } else if (op.action === 'delete') {
         await deleteDoc(docRef);
@@ -54,7 +47,6 @@ export async function processSyncQueue() {
     }
   }
 
-  // TTL Data Eviction: Clean up local activities/tasks older than 6 months (approx 15,552,000,000 ms)
   const SIX_MONTHS_MS = 6 * 30 * 24 * 60 * 60 * 1000;
   await dbOps.clearStaleData('activities', SIX_MONTHS_MS);
   await dbOps.clearStaleData('tasks', SIX_MONTHS_MS);
@@ -64,7 +56,7 @@ export async function processSyncQueue() {
 export function setupRemoteListeners() {
   if (typeof window === 'undefined') return () => {};
 
-  const stores = ['students', 'institutes', 'tasks', 'activities', 'documents', 'messages'];
+  const stores = ['students', 'schools', 'tasks', 'activities', 'documents', 'messages'];
   const unsubscribes: (() => void)[] = [];
 
   stores.forEach(storeName => {
@@ -76,7 +68,7 @@ export function setupRemoteListeners() {
         const idbData: any = { ...data, id: change.doc.id };
 
         // Convert Firestore Timestamps back to numbers
-        ['updatedAt', 'timestamp', 'uploadedAt', 'dueDate'].forEach(field => {
+        ['updatedAt', 'timestamp', 'uploadedAt', 'dueDate', 'lastUpdated'].forEach(field => {
           if (idbData[field] instanceof Timestamp) {
             idbData[field] = idbData[field].toMillis();
           }
@@ -87,24 +79,15 @@ export function setupRemoteListeners() {
           if (!local) {
             await dbOps.save(storeName, idbData, true);
           } else {
-            // Field-level conflict resolution
             const merged = { ...local };
             let hasChanges = false;
             
-            for (const key of Object.keys(idbData)) {
-              // If the field is a timestamp type, sync it. Otherwise, prefer the newer object's field if the overall object is newer
-              if (key === 'updatedAt' || key === 'timestamp' || key === 'uploadedAt') {
-                if (idbData[key] > (local[key] || 0)) {
-                  merged[key] = idbData[key];
-                  hasChanges = true;
-                }
-              } else {
-                // Simplistic field merge: if idbData is newer, accept its fields
-                if (idbData.updatedAt > local.updatedAt) {
-                  merged[key] = idbData[key];
-                  hasChanges = true;
-                }
-              }
+            const remoteTime = idbData.updatedAt || idbData.lastUpdated || 0;
+            const localTime = local.updatedAt || local.lastUpdated || 0;
+
+            if (remoteTime > localTime) {
+              Object.assign(merged, idbData);
+              hasChanges = true;
             }
             
             if (hasChanges) {

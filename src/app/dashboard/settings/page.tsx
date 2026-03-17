@@ -16,14 +16,12 @@ import {
   Trash2,
   GripVertical,
   History,
-  CheckCircle2,
-  XCircle,
   FileSpreadsheet,
   MapPin,
   Library,
-  Zap,
   RefreshCw,
-  Search
+  Search,
+  XCircle
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
@@ -35,7 +33,6 @@ import { useAuth } from "@/context/AuthContext";
 import { logSystemAction } from "@/lib/logger";
 import { useInstitutes } from "@/hooks/useInstitutes";
 import { cn } from "@/lib/utils";
-import { scanInstitutes } from "@/ai/flows/scan-institutes-flow";
 import {
   Select,
   SelectContent,
@@ -53,7 +50,6 @@ export default function SettingsPage() {
   const [staff, setStaff] = useState<any[]>([]);
   const [systemLogs, setSystemLogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
-  const [isScanning, setIsScanning] = useState(false);
   
   const [newInstName, setNewInstName] = useState("");
   const [newInstLoc, setNewInstLoc] = useState("");
@@ -90,54 +86,13 @@ export default function SettingsPage() {
     if (!newInstName.trim()) return;
     await addInstitute({
       name: newInstName,
-      location: newInstLoc,
-      courses: []
+      country: newInstLoc,
+      intakeStatus: "Open",
+      programmes: []
     });
     setNewInstName("");
     setNewInstLoc("");
-    toast({ title: "Institute Registered", description: `${newInstName} added to registry.` });
-  };
-
-  const handleScanAndImport = async () => {
-    setIsScanning(true);
-    toast({
-      title: "Intelligence Protocol Initiated",
-      description: "Scanning international databases for partner institutes...",
-    });
-
-    try {
-      const result = await scanInstitutes({});
-      
-      let importCount = 0;
-      for (const inst of result.institutes) {
-        // Check if already exists by name to avoid duplicates
-        const exists = institutes.find(existing => existing.name.toLowerCase() === inst.name.toLowerCase());
-        if (!exists) {
-          await addInstitute({
-            name: inst.name,
-            location: inst.location,
-            courses: inst.courses,
-            requirements: inst.requirements,
-            priceRange: inst.priceRange
-          });
-          importCount++;
-        }
-      }
-
-      toast({
-        title: "Intelligence Import Complete",
-        description: `Successfully ingested ${importCount} new partner dossiers into the registry.`,
-      });
-      await refreshInstitutes();
-    } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Scan Interrupted",
-        description: "Intelligence stream lost. Please re-authenticate and retry.",
-      });
-    } finally {
-      setIsScanning(false);
-    }
+    toast({ title: "School Registered", description: `${newInstName} added to registry.` });
   };
 
   const handleAddCourse = async (instId: string) => {
@@ -145,18 +100,23 @@ export default function SettingsPage() {
     const inst = institutes.find(i => i.id === instId);
     if (!inst) return;
     
-    const updatedCourses = [...(inst.courses || []), newCourse.trim()];
-    await updateInstitute(instId, { courses: updatedCourses });
+    const updatedProgrammes = [...(inst.programmes || []), {
+      name: newCourse.trim(),
+      requirement: "Standard",
+      status: "Available",
+      tuition: "TBD"
+    }];
+    await updateInstitute(instId, { programmes: updatedProgrammes });
     setNewCourse("");
-    toast({ title: "Course Added", description: "Standardized course added to institute profile." });
+    toast({ title: "Programme Added", description: "Standardized programme added to school profile." });
   };
 
   const handleRemoveCourse = async (instId: string, courseName: string) => {
     const inst = institutes.find(i => i.id === instId);
     if (!inst) return;
     
-    const updatedCourses = inst.courses.filter(c => c !== courseName);
-    await updateInstitute(instId, { courses: updatedCourses });
+    const updatedProgrammes = (inst.programmes || []).filter(c => c.name !== courseName);
+    await updateInstitute(instId, { programmes: updatedProgrammes });
   };
 
   const handleUpdateRole = async (uid: string, newRole: string) => {
@@ -253,14 +213,14 @@ export default function SettingsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">Agency Control Center</h1>
-          <p className="text-muted-foreground text-sm font-medium">Manage organization profile, partner institutes, and security nodes.</p>
+          <p className="text-muted-foreground text-sm font-medium">Manage organization profile, partner schools, and security nodes.</p>
         </div>
       </div>
 
       <Tabs defaultValue="profile" className="w-full">
         <TabsList className="bg-transparent border-b rounded-none h-12 p-0 gap-8 mb-8">
           <TabsTrigger value="profile" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Agency Profile</TabsTrigger>
-          <TabsTrigger value="institutes" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Partner Institutes</TabsTrigger>
+          <TabsTrigger value="institutes" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Partner Schools</TabsTrigger>
           <TabsTrigger value="pipeline" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Pipeline Config</TabsTrigger>
           <TabsTrigger value="security" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Personnel Command</TabsTrigger>
           <TabsTrigger value="data" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Data & Logs</TabsTrigger>
@@ -295,38 +255,25 @@ export default function SettingsPage() {
               <div>
                 <CardTitle className="flex items-center gap-2 text-md">
                   <Library className="w-5 h-5 text-primary" />
-                  Institutional Registry
+                  School Registry
                 </CardTitle>
-                <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Manage partner universities and standardized course catalogs.</CardDescription>
+                <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Pulling from authorized 'schools' database.</CardDescription>
               </div>
-              <Button 
-                variant="outline" 
-                className="gap-2 border-primary text-primary hover:bg-primary hover:text-white font-black uppercase text-[10px] tracking-widest h-10 px-6 transition-all"
-                onClick={handleScanAndImport}
-                disabled={isScanning}
-              >
-                {isScanning ? (
-                  <RefreshCw className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Zap className="w-4 h-4 fill-current" />
-                )}
-                {isScanning ? "Scanning Intelligence..." : "Intelligence Scan & Import"}
-              </Button>
             </CardHeader>
             <CardContent className="pt-6 space-y-8">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 border rounded-2xl bg-slate-50/50">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest">Institute Name</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest">School Name</Label>
                   <Input 
-                    placeholder="University of Greenwich" 
+                    placeholder="University of York" 
                     value={newInstName}
                     onChange={(e) => setNewInstName(e.target.value)}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest">Location</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest">Country</Label>
                   <Input 
-                    placeholder="London, UK" 
+                    placeholder="UK" 
                     value={newInstLoc}
                     onChange={(e) => setNewInstLoc(e.target.value)}
                   />
@@ -334,7 +281,7 @@ export default function SettingsPage() {
                 <div className="flex items-end">
                   <Button className="w-full gap-2 font-black uppercase text-[10px] tracking-widest" onClick={handleAddInstitute}>
                     <Plus className="w-4 h-4" />
-                    Add Institute
+                    Add School
                   </Button>
                 </div>
               </div>
@@ -348,7 +295,8 @@ export default function SettingsPage() {
                           <CardTitle className="text-sm font-black text-slate-900">{inst.name}</CardTitle>
                           <div className="flex items-center gap-1.5 mt-1 text-slate-500">
                             <MapPin className="w-3 h-3" />
-                            <span className="text-[10px] font-bold uppercase tracking-tight">{inst.location}</span>
+                            <span className="text-[10px] font-bold uppercase tracking-tight">{inst.country}</span>
+                            <Badge variant="outline" className="text-[8px] ml-2">{inst.intakeStatus}</Badge>
                           </div>
                         </div>
                         <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => deleteInstitute(inst.id)}>
@@ -357,24 +305,9 @@ export default function SettingsPage() {
                       </div>
                     </CardHeader>
                     <CardContent className="p-4 space-y-4">
-                      {inst.requirements && (
-                        <div className="p-3 bg-slate-50 rounded-lg border border-slate-100">
-                          <p className="text-[9px] font-black uppercase text-slate-400 mb-1">Entry Requirements</p>
-                          <p className="text-[11px] font-medium text-slate-600 italic leading-relaxed">"{inst.requirements}"</p>
-                        </div>
-                      )}
-                      
-                      {inst.priceRange && (
-                        <div className="flex items-center gap-2">
-                          <Badge variant="outline" className="bg-white text-[9px] font-black uppercase border-primary/20 text-primary">
-                            Fees: {inst.priceRange}
-                          </Badge>
-                        </div>
-                      )}
-
                       <div className="flex gap-2">
                         <Input 
-                          placeholder="Add standardized course..." 
+                          placeholder="Add standardized programme..." 
                           className="h-8 text-xs"
                           value={newCourse}
                           onChange={(e) => setNewCourse(e.target.value)}
@@ -384,14 +317,21 @@ export default function SettingsPage() {
                           <Plus className="w-3 h-3" />
                         </Button>
                       </div>
-                      <div className="flex flex-wrap gap-2">
-                        {(inst.courses || []).map(course => (
-                          <Badge key={course} variant="secondary" className="gap-1.5 px-2 py-0.5 text-[9px] font-bold uppercase bg-white border border-slate-100">
-                            {course}
-                            <button onClick={() => handleRemoveCourse(inst.id, course)}>
-                              <XCircle className="w-3 h-3 text-slate-400 hover:text-destructive" />
-                            </button>
-                          </Badge>
+                      <div className="space-y-2">
+                        {(inst.programmes || []).map(prog => (
+                          <div key={prog.name} className="p-3 bg-slate-50 rounded-lg border border-slate-100 flex flex-col gap-1 relative group">
+                            <div className="flex justify-between items-center">
+                              <span className="text-xs font-black uppercase text-slate-900">{prog.name}</span>
+                              <button onClick={() => handleRemoveCourse(inst.id, prog.name)} className="opacity-0 group-hover:opacity-100 transition-opacity">
+                                <XCircle className="w-3 h-3 text-destructive" />
+                              </button>
+                            </div>
+                            <p className="text-[9px] font-medium text-slate-500 line-clamp-2">Req: {prog.requirement}</p>
+                            <div className="flex justify-between items-center mt-1">
+                              <span className="text-[9px] font-black text-primary uppercase">{prog.tuition}</span>
+                              <Badge className="text-[7px] h-4">{prog.status}</Badge>
+                            </div>
+                          </div>
                         ))}
                       </div>
                     </CardContent>

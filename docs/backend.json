@@ -33,15 +33,27 @@
       },
       "required": ["name", "email", "status", "country", "counselorId"]
     },
-    "Institute": {
-      "title": "Partner Institute",
-      "description": "Educational institution and its course offerings.",
+    "School": {
+      "title": "Partner School",
+      "description": "Educational institution from the 'schools' collection.",
       "type": "object",
       "properties": {
         "name": { "type": "string" },
-        "location": { "type": "string" },
-        "courses": { "type": "array", "items": { "type": "string" } },
-        "updatedAt": { "type": "number" }
+        "country": { "type": "string" },
+        "intakeStatus": { "type": "string" },
+        "programmes": { 
+          "type": "array", 
+          "items": { 
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "requirement": { "type": "string" },
+              "status": { "type": "string" },
+              "tuition": { "type": "string" }
+            }
+          } 
+        },
+        "lastUpdated": { "type": "number" }
       },
       "required": ["name"]
     },
@@ -87,7 +99,7 @@
   "firestore": {
     "/users/{uid}": { "schema": "#/backend/entities/StaffProfile", "description": "Staff profiles." },
     "/students/{studentId}": { "schema": "#/backend/entities/Student", "description": "Student records." },
-    "/institutes/{instituteId}": { "schema": "#/backend/entities/Institute", "description": "Partner institutions." },
+    "/schools/{schoolId}": { "schema": "#/backend/entities/School", "description": "Partner schools." },
     "/tasks/{taskId}": { "schema": "#/backend/entities/Task", "description": "Agency operational tasks." },
     "/system_logs/{logId}": { "schema": "#/backend/entities/SystemLog", "description": "Audit trail." },
     "/messages/{messageId}": { "schema": "#/backend/entities/Message", "description": "Communication logs." }
