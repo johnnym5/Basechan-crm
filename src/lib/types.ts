@@ -33,18 +33,14 @@ export interface Activity {
   updatedAt: number;
 }
 
-export interface Document {
+export interface UserProfile {
   id: string;
-  studentId: string;
-  name: string;
-  category: 'ID' | 'Certificate' | 'Application' | 'Other';
-  fileUrl: string;
-  uploadedAt: number;
-}
-
-export interface User {
-  id: string;
-  name: string;
-  role: 'Admin' | 'Staff';
+  uid: string;
+  username: string;
   email: string;
+  name: string;
+  role: 'superadmin' | 'admin' | 'staff' | 'counselor' | 'finance' | 'student';
+  isActive: boolean;
+  createdAt: any;
+  lastActive?: any;
 }

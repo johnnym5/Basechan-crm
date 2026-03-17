@@ -1,0 +1,49 @@
+"use client";
+
+import { useEffect, useState } from 'react';
+import { processSyncQueue, setupRemoteListeners } from '@/lib/sync';
+
+export function useSync() {
+  const [isOnline, setIsOnline] = useState(true);
+  const [isSyncing, setIsSyncing] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const handleOnline = () => {
+      setIsOnline(true);
+      triggerSync();
+    };
+    const handleOffline = () => setIsOnline(false);
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    setIsOnline(navigator.onLine);
+
+    // Initial sync
+    triggerSync();
+
+    // Setup remote listeners for real-time updates from other staff
+    const unsubscribe = setupRemoteListeners();
+
+    // Periodic sync check
+    const interval = setInterval(triggerSync, 30000);
+
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+      unsubscribe();
+      clearInterval(interval);
+    };
+  }, []);
+
+  const triggerSync = async () => {
+    if (navigator.onLine) {
+      setIsSyncing(true);
+      await processSyncQueue();
+      setIsSyncing(false);
+    }
+  };
+
+  return { isOnline, isSyncing, triggerSync };
+}

@@ -1,8 +1,8 @@
 import { openDB, IDBPDatabase } from 'idb';
-import { Student, Task, Activity, User } from './types';
+import { Student, Task, Activity, UserProfile } from './types';
 
 const DB_NAME = 'BSIHub_Offline_DB';
-const DB_VERSION = 2; // Incremented for new stores
+const DB_VERSION = 3;
 
 export interface BSIHubDBSchema {
   students: {
@@ -22,12 +22,17 @@ export interface BSIHubDBSchema {
   };
   users: {
     key: string;
-    value: User;
+    value: UserProfile;
   };
-  messages: {
+  sync_queue: {
     key: string;
-    value: any;
-    indexes: { 'by-student': string };
+    value: {
+      id: string;
+      store: string;
+      action: 'save' | 'delete';
+      data: any;
+      timestamp: number;
+    };
   };
 }
 
@@ -39,35 +44,25 @@ export const getDB = () => {
   if (!dbPromise) {
     dbPromise = openDB(DB_NAME, DB_VERSION, {
       upgrade(db) {
-        // Students Store
         if (!db.objectStoreNames.contains('students')) {
           const studentStore = db.createObjectStore('students', { keyPath: 'id' });
           studentStore.createIndex('by-status', 'status');
           studentStore.createIndex('by-updated', 'updatedAt');
         }
-        
-        // Tasks Store
         if (!db.objectStoreNames.contains('tasks')) {
           const taskStore = db.createObjectStore('tasks', { keyPath: 'id' });
           taskStore.createIndex('by-student', 'studentId');
           taskStore.createIndex('by-status', 'status');
         }
-        
-        // Activities Store
         if (!db.objectStoreNames.contains('activities')) {
           const activityStore = db.createObjectStore('activities', { keyPath: 'id' });
           activityStore.createIndex('by-student', 'studentId');
         }
-        
-        // Users Store
         if (!db.objectStoreNames.contains('users')) {
           db.createObjectStore('users', { keyPath: 'id' });
         }
-
-        // Messages Store
-        if (!db.objectStoreNames.contains('messages')) {
-          const messageStore = db.createObjectStore('messages', { keyPath: 'id' });
-          messageStore.createIndex('by-student', 'studentId');
+        if (!db.objectStoreNames.contains('sync_queue')) {
+          db.createObjectStore('sync_queue', { keyPath: 'id' });
         }
       },
     });
@@ -88,15 +83,47 @@ export const dbOps = {
     return db.get(storeName, id);
   },
   
-  async save<T>(storeName: string, data: T) {
+  async save<T>(storeName: string, data: any, skipQueue = false) {
     const db = await getDB();
     if (!db) return;
-    return db.put(storeName, data);
+    await db.put(storeName, data);
+    
+    if (!skipQueue) {
+      await db.put('sync_queue', {
+        id: crypto.randomUUID(),
+        store: storeName,
+        action: 'save',
+        data,
+        timestamp: Date.now()
+      });
+    }
   },
   
-  async delete(storeName: string, id: string) {
+  async delete(storeName: string, id: string, skipQueue = false) {
     const db = await getDB();
     if (!db) return;
-    return db.delete(storeName, id);
+    await db.delete(storeName, id);
+    
+    if (!skipQueue) {
+      await db.put('sync_queue', {
+        id: crypto.randomUUID(),
+        store: storeName,
+        action: 'delete',
+        data: { id },
+        timestamp: Date.now()
+      });
+    }
+  },
+
+  async getSyncQueue() {
+    const db = await getDB();
+    if (!db) return [];
+    return db.getAll('sync_queue');
+  },
+
+  async removeFromSyncQueue(id: string) {
+    const db = await getDB();
+    if (!db) return;
+    return db.delete('sync_queue', id);
   }
 };
