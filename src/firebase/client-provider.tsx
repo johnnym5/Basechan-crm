@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useEffect, useState } from 'react';
@@ -18,9 +19,10 @@ export function FirebaseClientProvider({ children }: { children: React.ReactNode
     firestore: Firestore;
     auth: Auth;
   } | null>(null);
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    // Initialize services only once on the client mount
+    setMounted(true);
     try {
       const { app, firestore, auth } = initializeFirebase();
       setInstances({ app, firestore, auth });
@@ -29,9 +31,8 @@ export function FirebaseClientProvider({ children }: { children: React.ReactNode
     }
   }, []);
 
-  // During initial SSR pass or before instances are ready, render a stable loading shell.
-  // This prevents hydration mismatches and "Internal Server Error" faults.
-  if (!instances) {
+  // During initial SSR pass and until first mount, render a stable hydration-safe shell.
+  if (!mounted || !instances) {
     return (
       <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center gap-4">
         <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
