@@ -4,10 +4,10 @@
 
 @layer base {
   :root {
-    /* BSIHub Imperial Palette: Blue & Gold */
+    /* BSIHub HubSpot-inspired Design Tokens */
     --background: 210 40% 98%; /* #F9FAFB */
     --foreground: 222 47% 11%; /* #111827 */
-    --card: 0 0% 100%;
+    --card: 0 0% 100%; /* #FFFFFF */
     --card-foreground: 222 47% 11%;
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
@@ -15,13 +15,13 @@
     --primary-foreground: 210 40% 98%;
     --secondary: 47 67% 53%; /* #D4AF37 - Accent Gold */
     --secondary-foreground: 222 47% 11%;
-    --muted: 210 40% 92%;
-    --muted-foreground: 215 16% 47%;
-    --accent: 47 67% 96%; /* Very light gold tint */
+    --muted: 210 40% 92%; /* #E5E7EB - Border/Muted tint */
+    --muted-foreground: 215 16% 47%; /* #6B7280 */
+    --accent: 47 67% 96%;
     --accent-foreground: 222 47% 11%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
+    --border: 214.3 31.8% 91.4%; /* #E5E7EB */
     --input: 214.3 31.8% 91.4%;
     --ring: 221 83% 53%;
     --radius: 0.5rem;
@@ -54,10 +54,6 @@
   @apply bg-primary text-white shadow-lg shadow-primary/20;
 }
 
-.gold-accent {
-  color: #D4AF37;
-}
-
 .terminal-glow {
-  box-shadow: 0 0 15px rgba(37, 99, 235, 0.15);
+  box-shadow: 0 0 15px rgba(37, 99, 235, 0.1);
 }

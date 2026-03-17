@@ -26,18 +26,18 @@ export function Sidebar() {
   const pathname = usePathname();
 
   return (
-    <aside className="w-64 sidebar-dark h-screen flex flex-col fixed left-0 top-0 z-40">
+    <aside className="w-64 sidebar-dark h-screen flex flex-col fixed left-0 top-0 z-40 border-r border-gray-800">
       <div className="p-6 flex items-center gap-3">
-        <div className="bg-primary p-2 rounded-lg shadow-lg terminal-glow">
+        <div className="bg-primary p-2 rounded-lg shadow-lg">
           <GraduationCap className="w-6 h-6 text-white" />
         </div>
         <div>
           <h1 className="text-xl font-bold tracking-tight text-white">BSIHub</h1>
-          <p className="text-[9px] uppercase font-bold tracking-[0.2em] text-[#D4AF37]">Agency Terminal</p>
+          <p className="text-[9px] uppercase font-bold tracking-[0.2em] text-[#D4AF37]">Student CRM</p>
         </div>
       </div>
       
-      <nav className="flex-1 px-4 py-4 space-y-1">
+      <nav className="flex-1 px-4 py-6 space-y-1">
         {navItems.map((item) => {
           const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href));
           const Icon = item.icon;
@@ -62,12 +62,12 @@ export function Sidebar() {
       
       <div className="p-6 border-t border-gray-800 bg-gray-900/50 mt-auto">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-full bg-primary flex items-center justify-center text-xs font-bold text-white shadow-sm border border-white/10">
+          <div className="w-9 h-9 rounded-full bg-primary flex items-center justify-center text-xs font-bold text-white border border-white/10">
             AD
           </div>
           <div className="text-sm overflow-hidden">
             <p className="text-[10px] font-bold text-white uppercase tracking-wide truncate">Admin User</p>
-            <p className="text-gray-500 text-[9px] truncate uppercase font-bold tracking-tighter">System Node</p>
+            <p className="text-gray-500 text-[9px] truncate uppercase font-bold">Authorized</p>
           </div>
         </div>
       </div>

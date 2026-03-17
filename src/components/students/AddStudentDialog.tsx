@@ -28,14 +28,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useStudents } from "@/hooks/useStudents";
-import { StudentStatus } from "@/lib/types";
 
 const formSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
   email: z.string().email("Invalid email address"),
   phone: z.string().min(5, "Invalid phone number"),
   program: z.string().min(2, "Program is required"),
-  status: z.enum(["Lead", "Contacted", "Applied", "Accepted", "Enrolled", "Graduated"]),
+  intake: z.string().min(2, "Intake (e.g. Sept 2024) is required"),
+  status: z.enum(["Lead", "Contacted", "Applied", "Reviewing", "Accepted", "Enrolled"]),
 });
 
 interface AddStudentDialogProps {
@@ -53,6 +53,7 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
       email: "",
       phone: "",
       program: "",
+      intake: "",
       status: "Lead",
     },
   });
@@ -67,7 +68,7 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
-          <DialogTitle>Add New Student</DialogTitle>
+          <DialogTitle>Add New Student Dossier</DialogTitle>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
@@ -105,7 +106,35 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                   <FormItem>
                     <FormLabel>Phone</FormLabel>
                     <FormControl>
-                      <Input placeholder="+1 234 567 890" {...field} />
+                      <Input placeholder="+234 800 000 0000" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="program"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Program / Course</FormLabel>
+                    <FormControl>
+                      <Input placeholder="MSc Data Science" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="intake"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Intake</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Sept 2024" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -114,23 +143,10 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
             </div>
             <FormField
               control={form.control}
-              name="program"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Program / Course</FormLabel>
-                  <FormControl>
-                    <Input placeholder="MSc Computer Science" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
               name="status"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Initial Status</FormLabel>
+                  <FormLabel>Pipeline Stage</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
                       <SelectTrigger>
@@ -141,9 +157,9 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                       <SelectItem value="Lead">Lead</SelectItem>
                       <SelectItem value="Contacted">Contacted</SelectItem>
                       <SelectItem value="Applied">Applied</SelectItem>
+                      <SelectItem value="Reviewing">Reviewing</SelectItem>
                       <SelectItem value="Accepted">Accepted</SelectItem>
                       <SelectItem value="Enrolled">Enrolled</SelectItem>
-                      <SelectItem value="Graduated">Graduated</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
@@ -154,7 +170,7 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 Cancel
               </Button>
-              <Button type="submit">Create Record</Button>
+              <Button type="submit">Create Dossier</Button>
             </DialogFooter>
           </form>
         </Form>

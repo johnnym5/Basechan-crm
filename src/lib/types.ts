@@ -1,4 +1,4 @@
-export type StudentStatus = 'Lead' | 'Contacted' | 'Applied' | 'Accepted' | 'Enrolled' | 'Graduated';
+export type StudentStatus = 'Lead' | 'Contacted' | 'Applied' | 'Reviewing' | 'Accepted' | 'Enrolled';
 
 export interface Student {
   id: string;
@@ -6,7 +6,9 @@ export interface Student {
   email: string;
   phone: string;
   program: string;
+  intake: string;
   status: StudentStatus;
+  tags?: string[];
   updatedAt: number;
 }
 
@@ -17,6 +19,7 @@ export interface Task {
   dueDate: number;
   assignedTo: string;
   status: 'Pending' | 'Completed';
+  priority: 'Low' | 'Medium' | 'High';
   updatedAt: number;
 }
 
@@ -34,9 +37,4 @@ export interface User {
   name: string;
   role: 'Admin' | 'Staff';
   email: string;
-}
-
-export interface OrganizationSettings {
-  name: string;
-  pipelineStages: StudentStatus[];
 }
