@@ -17,23 +17,27 @@ import {
   Settings2,
   Trash2,
   GripVertical,
-  User,
   History,
-  Tag
+  Tag,
+  CheckCircle2,
+  XCircle
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { dbOps } from "@/lib/db";
-import { collection, query, getDocs, orderBy, limit } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { collection, query, getDocs, orderBy, limit, doc, updateDoc, Timestamp } from "firebase/firestore";
+import { useFirestore } from "@/firebase";
 import { format } from "date-fns";
 import { useAuth } from "@/context/AuthContext";
+import { logSystemAction } from "@/lib/logger";
 
 export default function SettingsPage() {
   const { toast } = useToast();
-  const { isSuperAdmin } = useAuth();
+  const db = useFirestore();
+  const { isSuperAdmin, profile } = useAuth();
   const [staff, setStaff] = useState<any[]>([]);
   const [systemLogs, setSystemLogs] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
   
   const [pipelineStages] = useState([
     { id: '1', name: 'Lead', color: 'bg-slate-400' },
@@ -44,38 +48,72 @@ export default function SettingsPage() {
     { id: '6', name: 'Enrolled', color: 'bg-purple-500' },
   ]);
 
-  const [customFields] = useState([
-    { id: '1', name: 'Scholarship Type', type: 'Dropdown' },
-    { id: '2', name: 'Passport Number', type: 'Text' },
-    { id: '3', name: 'Funding Proof Received', type: 'Checkbox' },
-  ]);
+  const fetchStaff = async () => {
+    try {
+      const q = query(collection(db, "users"), limit(20));
+      const snap = await getDocs(q);
+      const users = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      setStaff(users);
+    } catch (e) {
+      console.error("Failed to fetch staff:", e);
+    }
+  };
+
+  const fetchLogs = async () => {
+    try {
+      const q = query(collection(db, "system_logs"), orderBy("createdAt", "desc"), limit(10));
+      const snap = await getDocs(q);
+      const logs = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      setSystemLogs(logs);
+    } catch (e) {
+      // Fallback for missing collection
+    }
+  };
 
   useEffect(() => {
-    const fetchStaff = async () => {
-      try {
-        const q = query(collection(db, "users"), limit(20));
-        const snap = await getDocs(q);
-        const users = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-        setStaff(users);
-      } catch (e) {
-        console.error("Failed to fetch staff:", e);
-      }
-    };
-
-    const fetchLogs = async () => {
-      try {
-        const q = query(collection(db, "system_logs"), orderBy("createdAt", "desc"), limit(10));
-        const snap = await getDocs(q);
-        const logs = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-        setSystemLogs(logs);
-      } catch (e) {
-        // Fallback for missing collection
-      }
-    };
-
     fetchStaff();
     fetchLogs();
-  }, []);
+  }, [db]);
+
+  const handleUpdateRole = async (uid: string, newRole: string) => {
+    if (!isSuperAdmin) return;
+    setLoading(true);
+    try {
+      const userRef = doc(db, "users", uid);
+      await updateDoc(userRef, { role: newRole, updatedAt: Timestamp.now() });
+      await logSystemAction(
+        "Security Token Update", 
+        `Role for user ${uid} changed to ${newRole}`, 
+        profile?.name || "SuperAdmin"
+      );
+      toast({ title: "Authorization Updated", description: "Personnel role has been synchronized." });
+      fetchStaff();
+    } catch (error) {
+      toast({ variant: "destructive", title: "Update Failed", description: "Security constraints blocked the operation." });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleToggleActive = async (uid: string, currentStatus: boolean) => {
+    if (!isSuperAdmin) return;
+    setLoading(true);
+    try {
+      const userRef = doc(db, "users", uid);
+      await updateDoc(userRef, { isActive: !currentStatus, updatedAt: Timestamp.now() });
+      await logSystemAction(
+        "Access Protocol Toggle", 
+        `User ${uid} status changed to ${!currentStatus ? 'Active' : 'Inactive'}`, 
+        profile?.name || "SuperAdmin"
+      );
+      toast({ title: "Status Synchronized", description: "Personnel access has been updated." });
+      fetchStaff();
+    } catch (error) {
+      toast({ variant: "destructive", title: "Toggle Failed", description: "Operational bypass unsuccessful." });
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleExportData = async () => {
     try {
@@ -109,13 +147,6 @@ export default function SettingsPage() {
     }
   };
 
-  const handleSaveConfig = () => {
-    toast({
-      title: "Configuration Synchronized",
-      description: "Agency architectural settings have been updated globally.",
-    });
-  };
-
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between">
@@ -124,7 +155,7 @@ export default function SettingsPage() {
           <p className="text-muted-foreground text-sm font-medium">Manage organization profile, pipeline architecture, and security nodes.</p>
         </div>
         <div className="flex items-center gap-2">
-          <Button onClick={handleSaveConfig} className="gap-2 bg-primary">
+          <Button className="gap-2 bg-primary">
             <Save className="w-4 h-4" />
             Global Save
           </Button>
@@ -158,32 +189,6 @@ export default function SettingsPage() {
                   <Input defaultValue="admin@bsihub.com" className="h-11" />
                 </div>
               </div>
-
-              <div className="pt-6 border-t">
-                <div className="flex items-center justify-between mb-4">
-                  <div>
-                    <h4 className="text-sm font-bold text-slate-900 uppercase tracking-wider">Custom Fields</h4>
-                    <p className="text-[10px] text-muted-foreground font-medium uppercase">Extend the student dossier with agency-specific metadata.</p>
-                  </div>
-                  <Button size="sm" variant="outline" className="gap-2 text-[10px] font-bold uppercase">
-                    <Plus className="w-3 h-3" /> Add Field
-                  </Button>
-                </div>
-                <div className="space-y-2">
-                  {customFields.map(field => (
-                    <div key={field.id} className="flex items-center justify-between p-3 border rounded-xl bg-white hover:border-primary/20 transition-all">
-                      <div className="flex items-center gap-3">
-                        <Tag className="w-3.5 h-3.5 text-slate-400" />
-                        <span className="text-sm font-bold text-slate-700">{field.name}</span>
-                        <Badge variant="secondary" className="text-[9px] uppercase font-black px-1.5">{field.type}</Badge>
-                      </div>
-                      <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-400">
-                        <Settings2 className="w-3.5 h-3.5" />
-                      </Button>
-                    </div>
-                  ))}
-                </div>
-              </div>
             </CardContent>
           </Card>
         </TabsContent>
@@ -214,14 +219,6 @@ export default function SettingsPage() {
                         <p className="text-[9px] uppercase font-black text-slate-400 tracking-tighter">Position: {idx + 1}</p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-all">
-                      <Button variant="ghost" size="icon" className="h-8 w-8">
-                        <Settings2 className="w-4 h-4 text-slate-400" />
-                      </Button>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive">
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
-                    </div>
                   </div>
                 ))}
               </div>
@@ -239,19 +236,14 @@ export default function SettingsPage() {
                 </CardTitle>
                 <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Manage agency personnel and security tokens.</CardDescription>
               </div>
-              {isSuperAdmin && (
-                <Button size="sm" className="gap-2 text-[10px] font-black uppercase">
-                  <Plus className="w-3 h-3" /> Invite Staff
-                </Button>
-              )}
             </CardHeader>
             <CardContent className="pt-6">
               <div className="space-y-3">
                 {staff.map((user) => (
                   <div key={user.id} className="flex items-center justify-between p-4 border rounded-2xl bg-white hover:bg-slate-50 transition-all">
                     <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary font-bold text-xs">
-                        {user.name?.slice(0, 2).toUpperCase() || 'ST'}
+                      <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary font-bold text-xs uppercase">
+                        {user.name?.slice(0, 2) || 'ST'}
                       </div>
                       <div>
                         <p className="text-sm font-bold text-slate-900">{user.name}</p>
@@ -262,14 +254,33 @@ export default function SettingsPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
+                      {isSuperAdmin && user.uid !== profile?.uid && (
+                        <>
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            className="text-[9px] uppercase font-black h-7"
+                            onClick={() => handleUpdateRole(user.uid, user.role === 'admin' ? 'counselor' : 'admin')}
+                            disabled={loading}
+                          >
+                            Change Role
+                          </Button>
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className={user.isActive ? "text-red-500" : "text-green-500"}
+                            onClick={() => handleToggleActive(user.uid, user.isActive)}
+                            disabled={loading}
+                          >
+                            {user.isActive ? <XCircle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
+                          </Button>
+                        </>
+                      )}
                       <Badge className={`border-none text-[9px] uppercase font-black ${
                         user.isActive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
                       }`}>
                         {user.isActive ? 'Authorized' : 'Deactivated'}
                       </Badge>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400">
-                        <ShieldAlert className="w-4 h-4" />
-                      </Button>
                     </div>
                   </div>
                 ))}
@@ -291,9 +302,9 @@ export default function SettingsPage() {
                 <div className="p-6 border rounded-2xl bg-primary/5 border-primary/10">
                   <h4 className="text-sm font-black text-primary mb-2 uppercase tracking-wide">Full Agency Manifest Export</h4>
                   <p className="text-xs text-slate-600 mb-6 leading-relaxed">
-                    Generate a high-fidelity JSON manifest containing all student dossiers, interaction histories, and asset metadata for local custody.
+                    Generate a high-fidelity JSON manifest containing all student dossiers and interaction history.
                   </p>
-                  <Button className="bg-primary hover:bg-primary/90 font-black uppercase text-[10px] tracking-widest px-8" onClick={handleExportData}>
+                  <Button className="bg-primary font-black uppercase text-[10px] tracking-widest px-8" onClick={handleExportData}>
                     Initialize Export Sequence
                   </Button>
                 </div>
@@ -311,19 +322,13 @@ export default function SettingsPage() {
                 <div className="space-y-4">
                   {systemLogs.map((log) => (
                     <div key={log.id} className="flex gap-3 items-start p-3 rounded-xl bg-slate-50 border border-slate-100">
-                      <div className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${
-                        log.type === 'error' ? 'bg-red-500' : 
-                        log.type === 'warning' ? 'bg-amber-500' : 'bg-blue-500'
-                      }`} />
+                      <div className={`w-2 h-2 rounded-full mt-1.5 shrink-0 bg-primary`} />
                       <div className="flex-1">
                         <p className="text-[11px] font-bold text-slate-900 leading-tight">{log.action}</p>
                         <p className="text-[10px] text-muted-foreground mt-0.5">{log.performedBy} • {log.createdAt?.toDate ? format(log.createdAt.toDate(), 'MMM d, h:mm a') : 'Recently'}</p>
                       </div>
                     </div>
                   ))}
-                  {systemLogs.length === 0 && (
-                    <p className="text-xs text-center py-12 text-muted-foreground italic">No audit telemetry recorded.</p>
-                  )}
                 </div>
               </CardContent>
             </Card>
