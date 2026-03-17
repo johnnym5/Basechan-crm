@@ -1,74 +1,99 @@
 "use client";
 
-import { useState, useEffect, useCallback } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { dbOps } from '@/lib/db';
 import { Task } from '@/lib/types';
 
 export function useTasks(studentId?: string) {
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
 
-  const fetchTasks = useCallback(async () => {
-    setLoading(true);
-    try {
+  const { data: tasks = [], isLoading: loading, refetch: refresh } = useQuery({
+    queryKey: ['tasks', studentId],
+    queryFn: async () => {
       const allTasks = await dbOps.getAll<Task>('tasks');
       let filtered = allTasks;
       if (studentId) {
         filtered = allTasks.filter(t => t.studentId === studentId);
       }
-      setTasks(filtered.sort((a, b) => a.dueDate - b.dueDate));
-    } catch (error) {
-      console.error('Failed to fetch tasks:', error);
-    } finally {
-      setLoading(false);
-    }
-  }, [studentId]);
+      return filtered.sort((a, b) => a.dueDate - b.dueDate);
+    },
+  });
 
-  useEffect(() => {
-    fetchTasks();
-  }, [fetchTasks]);
+  const addTaskMutation = useMutation({
+    mutationFn: async (taskData: Omit<Task, 'id' | 'updatedAt' | 'status' | 'priority'> & { priority?: Task['priority'] }) => {
+      const now = Date.now();
+      const newTask: Task = {
+        priority: 'Medium',
+        ...taskData,
+        id: crypto.randomUUID(),
+        status: 'Pending',
+        updatedAt: now,
+      } as Task;
+      await dbOps.save('tasks', newTask);
+      return newTask;
+    },
+    onMutate: async (newTaskData) => {
+      await queryClient.cancelQueries({ queryKey: ['tasks'] });
+      // Optimistically update all relevant query keys
+      const now = Date.now();
+      const optimisticTask: Task = {
+        priority: 'Medium',
+        ...newTaskData,
+        id: crypto.randomUUID(),
+        status: 'Pending',
+        updatedAt: now,
+      } as Task;
 
-  const addTask = async (taskData: Omit<Task, 'id' | 'updatedAt' | 'status'>) => {
-    const newTask: Task = {
-      ...taskData,
-      id: crypto.randomUUID(),
-      status: 'Pending',
-      updatedAt: Date.now(),
-    };
+      queryClient.setQueryData<Task[]>(['tasks', undefined], (old) => 
+        [...(old || []), optimisticTask].sort((a, b) => a.dueDate - b.dueDate)
+      );
+      if (studentId === newTaskData.studentId) {
+        queryClient.setQueryData<Task[]>(['tasks', studentId], (old) => 
+          [...(old || []), optimisticTask].sort((a, b) => a.dueDate - b.dueDate)
+        );
+      }
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+    },
+  });
 
-    setTasks(prev => [...prev, newTask].sort((a, b) => a.dueDate - b.dueDate));
-    await dbOps.save('tasks', newTask);
-    return newTask;
-  };
+  const updateTaskMutation = useMutation({
+    mutationFn: async ({ id, updates }: { id: string; updates: Partial<Task> }) => {
+      const existing = await dbOps.getById<Task>('tasks', id);
+      if (!existing) throw new Error('Task not found');
+      const updated = { ...existing, ...updates, updatedAt: Date.now() };
+      await dbOps.save('tasks', updated);
+      return updated;
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+    },
+  });
 
-  const updateTask = async (id: string, updates: Partial<Task>) => {
-    const existing = await dbOps.getById<Task>('tasks', id);
-    if (!existing) return;
-
-    const updated = { ...existing, ...updates, updatedAt: Date.now() };
-    setTasks(prev => prev.map(t => t.id === id ? updated : t));
-    await dbOps.save('tasks', updated);
-  };
-
-  const deleteTask = async (id: string) => {
-    setTasks(prev => prev.filter(t => t.id !== id));
-    await dbOps.delete('tasks', id);
-  };
+  const deleteTaskMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await dbOps.delete('tasks', id);
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+    },
+  });
 
   const toggleTaskStatus = async (id: string) => {
     const existing = await dbOps.getById<Task>('tasks', id);
     if (!existing) return;
     const newStatus = existing.status === 'Pending' ? 'Completed' : 'Pending';
-    await updateTask(id, { status: newStatus });
+    return updateTaskMutation.mutateAsync({ id, updates: { status: newStatus } });
   };
 
   return {
     tasks,
     loading,
-    addTask,
-    updateTask,
-    deleteTask,
+    addTask: addTaskMutation.mutateAsync,
+    updateTask: (id: string, updates: Partial<Task>) => updateTaskMutation.mutateAsync({ id, updates }),
+    deleteTask: deleteTaskMutation.mutateAsync,
     toggleTaskStatus,
-    refresh: fetchTasks,
+    refresh,
   };
 }

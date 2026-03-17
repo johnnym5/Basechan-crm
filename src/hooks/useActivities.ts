@@ -1,50 +1,66 @@
 "use client";
 
-import { useState, useEffect, useCallback } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { dbOps } from '@/lib/db';
 import { Activity } from '@/lib/types';
 
 export function useActivities(studentId?: string) {
-  const [activities, setActivities] = useState<Activity[]>([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
 
-  const fetchActivities = useCallback(async () => {
-    setLoading(true);
-    try {
+  const { data: activities = [], isLoading: loading, refetch: refresh } = useQuery({
+    queryKey: ['activities', studentId],
+    queryFn: async () => {
       const all = await dbOps.getAll<Activity>('activities');
       let filtered = all;
       if (studentId) {
         filtered = all.filter(a => a.studentId === studentId);
       }
-      setActivities(filtered.sort((a, b) => b.timestamp - a.timestamp));
-    } catch (error) {
-      console.error('Failed to fetch activities:', error);
-    } finally {
-      setLoading(false);
-    }
-  }, [studentId]);
+      return filtered.sort((a, b) => b.timestamp - a.timestamp);
+    },
+  });
 
-  useEffect(() => {
-    fetchActivities();
-  }, [fetchActivities]);
+  const logActivityMutation = useMutation({
+    mutationFn: async (activityData: Omit<Activity, 'id' | 'updatedAt' | 'timestamp'>) => {
+      const newActivity: Activity = {
+        ...activityData,
+        id: crypto.randomUUID(),
+        timestamp: Date.now(),
+        updatedAt: Date.now(),
+      };
+      await dbOps.save('activities', newActivity);
+      return newActivity;
+    },
+    onMutate: async (newActivityData) => {
+      await queryClient.cancelQueries({ queryKey: ['activities'] });
+      
+      const optimisticActivity: Activity = {
+        ...newActivityData,
+        id: crypto.randomUUID(),
+        timestamp: Date.now(),
+        updatedAt: Date.now(),
+      };
 
-  const logActivity = async (activityData: Omit<Activity, 'id' | 'updatedAt' | 'timestamp'>) => {
-    const newActivity: Activity = {
-      ...activityData,
-      id: crypto.randomUUID(),
-      timestamp: Date.now(),
-      updatedAt: Date.now(),
-    };
+      queryClient.setQueryData<Activity[]>(['activities', undefined], (old) => 
+        [optimisticActivity, ...(old || [])].sort((a, b) => b.timestamp - a.timestamp)
+      );
 
-    setActivities(prev => [newActivity, ...prev]);
-    await dbOps.save('activities', newActivity);
-    return newActivity;
-  };
+      if (studentId === newActivityData.studentId) {
+        queryClient.setQueryData<Activity[]>(['activities', studentId], (old) => 
+          [optimisticActivity, ...(old || [])].sort((a, b) => b.timestamp - a.timestamp)
+        );
+      }
+      
+      return { optimisticActivity };
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['activities'] });
+    },
+  });
 
   return {
     activities,
     loading,
-    logActivity,
-    refresh: fetchActivities,
+    logActivity: logActivityMutation.mutateAsync,
+    refresh,
   };
 }

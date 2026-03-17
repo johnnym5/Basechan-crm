@@ -144,6 +144,29 @@ export const dbOps = {
     }
   },
 
+  async clearStaleData(storeName: string, olderThanMs: number) {
+    const db = await getDB();
+    if (!db) return;
+    const items = await db.getAll(storeName);
+    const threshold = Date.now() - olderThanMs;
+    
+    // Using a transaction to batch delete for performance
+    const tx = db.transaction(storeName, 'readwrite');
+    let deletedCount = 0;
+    
+    for (const item of items) {
+      // Evict items older than threshold, fallback to 0 if no timestamp
+      const itemTime = item.timestamp || item.updatedAt || 0;
+      if (itemTime > 0 && itemTime < threshold) {
+        tx.store.delete(item.id);
+        deletedCount++;
+      }
+    }
+    
+    await tx.done;
+    console.log(`[Eviction] Cleared ${deletedCount} stale items from ${storeName}`);
+  },
+
   async getSyncQueue() {
     const db = await getDB();
     if (!db) return [];

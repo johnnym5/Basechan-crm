@@ -1,25 +1,26 @@
 
-export type StudentStatus = 'Lead' | 'Contacted' | 'Applied' | 'Reviewing' | 'Accepted' | 'Enrolled';
+export type UserRole = 'superadmin' | 'admin' | 'staff' | 'counselor' | 'finance' | 'student';
+
+export type StudentStatus = 'Lead' | 'Contacted' | 'Applied' | 'Reviewing' | 'Accepted' | 'Enrolled' | 'Graduated';
 
 export interface Student {
   id: string;
   name: string;
   email: string;
   phone: string;
-  program: string;
-  intake: string;
-  country: string;
+  course?: string;
+  program?: string;
+  intake?: string;
   status: StudentStatus;
-  tags: string[];
+  notes?: string;
+  createdAt: number;
   updatedAt: number;
-  counselorId?: string;
-  branch?: string;
-  startYear?: string;
-  instituteId?: string;
-  // Financial Hub / POF Fields
+  country?: string;
+  tags?: string[];
   pofRequired?: number;
   pofCurrent?: number;
   pofStatus?: 'Pending' | 'Verified' | 'Rejected';
+  sortOrder?: number;
 }
 
 export interface Institute {

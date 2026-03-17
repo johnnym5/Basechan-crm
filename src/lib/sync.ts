@@ -51,6 +51,12 @@ export async function processSyncQueue() {
       console.error(`[Sync Engine] Failed to process operation ${op.id}:`, error);
     }
   }
+
+  // TTL Data Eviction: Clean up local activities/tasks older than 6 months (approx 15,552,000,000 ms)
+  const SIX_MONTHS_MS = 6 * 30 * 24 * 60 * 60 * 1000;
+  await dbOps.clearStaleData('activities', SIX_MONTHS_MS);
+  await dbOps.clearStaleData('tasks', SIX_MONTHS_MS);
+  await dbOps.clearStaleData('messages', SIX_MONTHS_MS);
 }
 
 export function setupRemoteListeners() {
@@ -65,7 +71,7 @@ export function setupRemoteListeners() {
     const unsub = onSnapshot(q, (snapshot) => {
       snapshot.docChanges().forEach(async (change) => {
         const data = change.doc.data();
-        const idbData = { ...data, id: change.doc.id };
+        const idbData: any = { ...data, id: change.doc.id };
 
         // Convert Firestore Timestamps back to numbers
         ['updatedAt', 'timestamp', 'uploadedAt'].forEach(field => {
@@ -75,9 +81,33 @@ export function setupRemoteListeners() {
         });
 
         if (change.type === 'added' || change.type === 'modified') {
-          const local = await dbOps.getById(storeName, idbData.id);
-          if (!local || (idbData.updatedAt > (local as any).updatedAt)) {
+          const local = await dbOps.getById(storeName, idbData.id) as any;
+          if (!local) {
             await dbOps.save(storeName, idbData, true);
+          } else {
+            // Field-level conflict resolution
+            const merged = { ...local };
+            let hasChanges = false;
+            
+            for (const key of Object.keys(idbData)) {
+              // If the field is a timestamp type, sync it. Otherwise, prefer the newer object's field if the overall object is newer
+              if (key === 'updatedAt' || key === 'timestamp' || key === 'uploadedAt') {
+                if (idbData[key] > (local[key] || 0)) {
+                  merged[key] = idbData[key];
+                  hasChanges = true;
+                }
+              } else {
+                // Simplistic field merge: if idbData is newer, accept its fields
+                if (idbData.updatedAt > local.updatedAt) {
+                  merged[key] = idbData[key];
+                  hasChanges = true;
+                }
+              }
+            }
+            
+            if (hasChanges) {
+              await dbOps.save(storeName, merged, true);
+            }
           }
         } else if (change.type === 'removed') {
           await dbOps.delete(storeName, idbData.id, true);

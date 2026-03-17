@@ -10,8 +10,11 @@ import { StudentStatus } from "@/lib/types";
 export default function PipelinePage() {
   const { students, loading, updateStudent } = useStudents();
 
-  const handleStatusChange = async (studentId: string, newStatus: StudentStatus) => {
-    await updateStudent(studentId, { status: newStatus });
+  const handleStatusChange = async (studentId: string, newStatus: StudentStatus, newSortOrder?: number) => {
+    await updateStudent(studentId, { 
+      status: newStatus, 
+      ...(newSortOrder !== undefined && { sortOrder: newSortOrder }) 
+    });
   };
 
   return (
