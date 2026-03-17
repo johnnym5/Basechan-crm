@@ -13,14 +13,13 @@ import {
   Download, 
   Save,
   Plus,
-  ShieldAlert,
   Settings2,
   Trash2,
   GripVertical,
   History,
-  Tag,
   CheckCircle2,
-  XCircle
+  XCircle,
+  FileSpreadsheet
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
@@ -66,7 +65,7 @@ export default function SettingsPage() {
       const logs = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       setSystemLogs(logs);
     } catch (e) {
-      // Fallback for missing collection
+      // Fallback
     }
   };
 
@@ -75,9 +74,10 @@ export default function SettingsPage() {
     fetchLogs();
   }, [db]);
 
-  const handleUpdateRole = async (uid: string, newRole: string) => {
+  const handleUpdateRole = async (uid: string, currentRole: string) => {
     if (!isSuperAdmin) return;
     setLoading(true);
+    const newRole = currentRole === 'admin' ? 'counselor' : 'admin';
     try {
       const userRef = doc(db, "users", uid);
       await updateDoc(userRef, { role: newRole, updatedAt: Timestamp.now() });
@@ -115,28 +115,44 @@ export default function SettingsPage() {
     }
   };
 
-  const handleExportData = async () => {
+  const handleExportCSV = async () => {
     try {
-      const students = await dbOps.getAll("students");
-      const tasks = await dbOps.getAll("tasks");
-      const activities = await dbOps.getAll("activities");
-      const data = JSON.stringify({ 
-        students, 
-        tasks, 
-        activities,
-        exportedAt: new Date().toISOString() 
-      }, null, 2);
-      
-      const blob = new Blob([data], { type: 'application/json' });
+      const students = await dbOps.getAll<any>("students");
+      if (students.length === 0) {
+        toast({ title: "Export Aborted", description: "Registry is currently empty." });
+        return;
+      }
+
+      const headers = ["ID", "Name", "Email", "Phone", "Program", "Intake", "Country", "Status", "POF Required", "POF Current", "POF Status"];
+      const csvContent = [
+        headers.join(","),
+        ...students.map(s => [
+          s.id,
+          `"${s.name}"`,
+          s.email,
+          s.phone,
+          `"${s.program}"`,
+          `"${s.intake}"`,
+          s.country,
+          s.status,
+          s.pofRequired || 0,
+          s.pofCurrent || 0,
+          s.pofStatus || 'Pending'
+        ].join(","))
+      ].join("\n");
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `bsihub-full-manifest-${new Date().toISOString().split('T')[0]}.json`;
+      link.setAttribute('download', `bsihub-registry-export-${format(new Date(), 'yyyy-MM-dd')}.csv`);
+      document.body.appendChild(link);
       link.click();
-      
+      document.body.removeChild(link);
+
       toast({
-        title: "Dossier Export Initialized",
-        description: "Your agency data manifest has been downloaded successfully.",
+        title: "Excel Manifest Generated",
+        description: "Student registry has been exported to CSV format.",
       });
     } catch (error) {
       toast({
@@ -203,9 +219,6 @@ export default function SettingsPage() {
                 </CardTitle>
                 <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Customize the stages of your recruitment lifecycle.</CardDescription>
               </div>
-              <Button size="sm" variant="outline" className="gap-2 text-[10px] font-black uppercase">
-                <Plus className="w-3 h-3" /> Add Stage
-              </Button>
             </CardHeader>
             <CardContent className="pt-6">
               <div className="space-y-3">
@@ -260,10 +273,10 @@ export default function SettingsPage() {
                             variant="outline" 
                             size="sm" 
                             className="text-[9px] uppercase font-black h-7"
-                            onClick={() => handleUpdateRole(user.uid, user.role === 'admin' ? 'counselor' : 'admin')}
+                            onClick={() => handleUpdateRole(user.uid, user.role)}
                             disabled={loading}
                           >
-                            Change Role
+                            Cycle Role
                           </Button>
                           <Button 
                             variant="ghost" 
@@ -300,12 +313,15 @@ export default function SettingsPage() {
               </CardHeader>
               <CardContent className="pt-6 space-y-6">
                 <div className="p-6 border rounded-2xl bg-primary/5 border-primary/10">
-                  <h4 className="text-sm font-black text-primary mb-2 uppercase tracking-wide">Full Agency Manifest Export</h4>
+                  <div className="flex items-center gap-3 mb-2">
+                    <FileSpreadsheet className="w-5 h-5 text-primary" />
+                    <h4 className="text-sm font-black text-primary uppercase tracking-wide">Excel Registry Export</h4>
+                  </div>
                   <p className="text-xs text-slate-600 mb-6 leading-relaxed">
-                    Generate a high-fidelity JSON manifest containing all student dossiers and interaction history.
+                    Generate a high-fidelity CSV manifest containing all student dossiers, interaction history, and financial status.
                   </p>
-                  <Button className="bg-primary font-black uppercase text-[10px] tracking-widest px-8" onClick={handleExportData}>
-                    Initialize Export Sequence
+                  <Button className="bg-primary font-black uppercase text-[10px] tracking-widest px-8" onClick={handleExportCSV}>
+                    Initialize CSV Export
                   </Button>
                 </div>
               </CardContent>

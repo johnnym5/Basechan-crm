@@ -14,6 +14,10 @@ export interface Student {
   counselorId?: string;
   branch?: string;
   startYear?: string;
+  // Financial Hub / POF Fields
+  pofRequired?: number;
+  pofCurrent?: number;
+  pofStatus?: 'Pending' | 'Verified' | 'Rejected';
 }
 
 export interface Task {
