@@ -11,9 +11,6 @@ import { GlobalErrorBoundary } from '@/components/GlobalErrorBoundary';
 export const metadata: Metadata = {
   title: 'BSIHub Student CRM',
   description: 'Manage student lifecycle from lead to enrollment.',
-  icons: {
-    icon: [], 
-  },
 };
 
 export default function RootLayout({
