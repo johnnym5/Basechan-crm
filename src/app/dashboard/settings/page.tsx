@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -12,16 +13,15 @@ import {
   Kanban, 
   Users, 
   Download, 
-  RefreshCcw,
   Save,
   Plus,
-  Mail,
   ShieldAlert,
   Settings2,
   Trash2,
   GripVertical,
   User,
-  History
+  History,
+  Tag
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
@@ -32,7 +32,6 @@ import { format } from "date-fns";
 
 export default function SettingsPage() {
   const { toast } = useToast();
-  const [isSyncing, setIsSyncing] = useState(false);
   const [staff, setStaff] = useState<any[]>([]);
   const [systemLogs, setSystemLogs] = useState<any[]>([]);
   
@@ -43,6 +42,12 @@ export default function SettingsPage() {
     { id: '4', name: 'Reviewing', color: 'bg-orange-500' },
     { id: '5', name: 'Accepted', color: 'bg-green-500' },
     { id: '6', name: 'Enrolled', color: 'bg-purple-500' },
+  ]);
+
+  const [customFields, setCustomFields] = useState([
+    { id: '1', name: 'Scholarship Type', type: 'Dropdown' },
+    { id: '2', name: 'Passport Number', type: 'Text' },
+    { id: '3', name: 'Funding Proof Received', type: 'Checkbox' },
   ]);
 
   useEffect(() => {
@@ -76,13 +81,19 @@ export default function SettingsPage() {
     try {
       const students = await dbOps.getAll("students");
       const tasks = await dbOps.getAll("tasks");
-      const data = JSON.stringify({ students, tasks, exportedAt: new Date().toISOString() }, null, 2);
+      const activities = await dbOps.getAll("activities");
+      const data = JSON.stringify({ 
+        students, 
+        tasks, 
+        activities,
+        exportedAt: new Date().toISOString() 
+      }, null, 2);
       
       const blob = new Blob([data], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `bsihub-backup-${new Date().toISOString().split('T')[0]}.json`;
+      link.download = `bsihub-full-manifest-${new Date().toISOString().split('T')[0]}.json`;
       link.click();
       
       toast({
@@ -135,7 +146,6 @@ export default function SettingsPage() {
                 <Building2 className="w-5 h-5 text-primary" />
                 Organization Dossier
               </CardTitle>
-              <CardDescription className="text-[10px] uppercase font-bold tracking-widest">General agency identification metadata.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6 pt-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -147,13 +157,31 @@ export default function SettingsPage() {
                   <Label className="text-[10px] uppercase font-black tracking-widest">Contact Email</Label>
                   <Input defaultValue="admin@bsihub.com" className="h-11" />
                 </div>
-                <div className="space-y-2">
-                  <Label className="text-[10px] uppercase font-black tracking-widest">Headquarters</Label>
-                  <Input defaultValue="Lagos, Nigeria" className="h-11" />
+              </div>
+
+              <div className="pt-6 border-t">
+                <div className="flex items-center justify-between mb-4">
+                  <div>
+                    <h4 className="text-sm font-bold text-slate-900 uppercase tracking-wider">Custom Fields</h4>
+                    <p className="text-[10px] text-muted-foreground font-medium uppercase">Extend the student dossier with agency-specific metadata.</p>
+                  </div>
+                  <Button size="sm" variant="outline" className="gap-2 text-[10px] font-bold uppercase">
+                    <Plus className="w-3 h-3" /> Add Field
+                  </Button>
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] uppercase font-black tracking-widest">Agency Website</Prefix>
-                  <Input defaultValue="https://basechan.com" className="h-11" />
+                  {customFields.map(field => (
+                    <div key={field.id} className="flex items-center justify-between p-3 border rounded-xl bg-white hover:border-primary/20 transition-all">
+                      <div className="flex items-center gap-3">
+                        <Tag className="w-3.5 h-3.5 text-slate-400" />
+                        <span className="text-sm font-bold text-slate-700">{field.name}</span>
+                        <Badge variant="secondary" className="text-[9px] uppercase font-black px-1.5">{field.type}</Badge>
+                      </div>
+                      <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-400">
+                        <Settings2 className="w-3.5 h-3.5" />
+                      </Button>
+                    </div>
+                  ))}
                 </div>
               </div>
             </CardContent>
@@ -171,14 +199,13 @@ export default function SettingsPage() {
                 <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Customize the stages of your recruitment lifecycle.</CardDescription>
               </div>
               <Button size="sm" variant="outline" className="gap-2 text-[10px] font-black uppercase">
-                <Plus className="w-3 h-3" />
-                Add Stage
+                <Plus className="w-3 h-3" /> Add Stage
               </Button>
             </CardHeader>
             <CardContent className="pt-6">
               <div className="space-y-3">
                 {pipelineStages.map((stage, idx) => (
-                  <div key={stage.id} className="flex items-center justify-between p-4 border rounded-2xl bg-white group hover:border-primary/30 transition-bsi">
+                  <div key={stage.id} className="flex items-center justify-between p-4 border rounded-2xl bg-white group hover:border-primary/30 transition-all">
                     <div className="flex items-center gap-4">
                       <GripVertical className="w-4 h-4 text-slate-300 cursor-grab" />
                       <div className={`w-3 h-3 rounded-full ${stage.color}`} />
@@ -187,7 +214,7 @@ export default function SettingsPage() {
                         <p className="text-[9px] uppercase font-black text-slate-400 tracking-tighter">Position: {idx + 1}</p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-bsi">
+                    <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-all">
                       <Button variant="ghost" size="icon" className="h-8 w-8">
                         <Settings2 className="w-4 h-4 text-slate-400" />
                       </Button>
@@ -213,14 +240,13 @@ export default function SettingsPage() {
                 <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Manage agency personnel and security tokens.</CardDescription>
               </div>
               <Button size="sm" className="gap-2 text-[10px] font-black uppercase">
-                <Plus className="w-3 h-3" />
-                Invite Staff
+                <Plus className="w-3 h-3" /> Invite Staff
               </Button>
             </CardHeader>
             <CardContent className="pt-6">
               <div className="space-y-3">
                 {staff.map((user) => (
-                  <div key={user.id} className="flex items-center justify-between p-4 border rounded-2xl hover:bg-slate-50 transition-bsi">
+                  <div key={user.id} className="flex items-center justify-between p-4 border rounded-2xl hover:bg-slate-50 transition-all">
                     <div className="flex items-center gap-4">
                       <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
                         <User className="w-5 h-5" />
@@ -261,7 +287,7 @@ export default function SettingsPage() {
                 <div className="p-6 border rounded-2xl bg-primary/5 border-primary/10">
                   <h4 className="text-sm font-black text-primary mb-2 uppercase tracking-wide">Full Agency Manifest Export</h4>
                   <p className="text-xs text-slate-600 mb-6 leading-relaxed">
-                    Generate a high-fidelity JSON manifest containing all student dossiers, task histories, and interaction logs. Suitable for authorized auditing and disaster recovery.
+                    Generate a high-fidelity JSON manifest containing all student dossiers, interaction histories, and asset metadata.
                   </p>
                   <Button className="bg-primary hover:bg-primary/90 font-black uppercase text-[10px] tracking-widest px-8" onClick={handleExportData}>
                     Initialize Export Sequence
@@ -291,9 +317,6 @@ export default function SettingsPage() {
                       </div>
                     </div>
                   ))}
-                  {systemLogs.length === 0 && (
-                    <p className="text-xs text-center text-muted-foreground italic py-8">No audit telemetry recorded.</p>
-                  )}
                 </div>
               </CardContent>
             </Card>

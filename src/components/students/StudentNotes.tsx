@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -6,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useActivities } from "@/hooks/useActivities";
 import { format } from "date-fns";
-import { StickyNote, Plus, Trash2 } from "lucide-react";
+import { StickyNote, Plus } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 
 export function StudentNotes({ studentId }: { studentId: string }) {
   const { activities, logActivity } = useActivities(studentId);
@@ -46,11 +48,11 @@ export function StudentNotes({ studentId }: { studentId: string }) {
         {notes.length === 0 ? (
           <div className="md:col-span-2 py-12 text-center text-muted-foreground bg-white border-2 border-dashed rounded-xl">
             <StickyNote className="w-8 h-8 mx-auto mb-3 opacity-20" />
-            <p className="text-sm font-bold opacity-60">No internal notes identified.</p>
+            <p className="text-sm font-bold opacity-60 uppercase tracking-widest">No internal notes identified.</p>
           </div>
         ) : (
           notes.map(note => (
-            <Card key={note.id} className="border-yellow-200 bg-yellow-50/30 group hover:shadow-md transition-shadow">
+            <Card key={note.id} className="border-yellow-200 bg-yellow-50/10 group hover:shadow-md transition-all">
               <CardContent className="p-4">
                 <div className="flex items-start justify-between mb-2">
                   <Badge variant="outline" className="text-[9px] uppercase border-yellow-200 text-yellow-700 bg-white">Internal Note</Badge>
@@ -67,5 +69,3 @@ export function StudentNotes({ studentId }: { studentId: string }) {
     </div>
   );
 }
-
-import { Badge } from "@/components/ui/badge";
