@@ -19,8 +19,6 @@ import {
   FileSpreadsheet,
   MapPin,
   Library,
-  RefreshCw,
-  Search,
   XCircle
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -45,7 +43,7 @@ export default function SettingsPage() {
   const { toast } = useToast();
   const db = useFirestore();
   const { isSuperAdmin, profile } = useAuth();
-  const { institutes, addInstitute, deleteInstitute, updateInstitute, refresh: refreshInstitutes } = useInstitutes();
+  const { institutes, addInstitute, deleteInstitute, updateInstitute } = useInstitutes();
   
   const [staff, setStaff] = useState<any[]>([]);
   const [systemLogs, setSystemLogs] = useState<any[]>([]);
@@ -257,7 +255,7 @@ export default function SettingsPage() {
                   <Library className="w-5 h-5 text-primary" />
                   School Registry
                 </CardTitle>
-                <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Pulling from authorized 'schools' database.</CardDescription>
+                <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Synchronized from authorized 'schools' database.</CardDescription>
               </div>
             </CardHeader>
             <CardContent className="pt-6 space-y-8">

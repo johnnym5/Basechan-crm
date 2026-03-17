@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -12,8 +13,7 @@ import {
   Mail, 
   Phone,
   ArrowUpDown,
-  Globe,
-  Tag
+  Globe
 } from "lucide-react";
 import {
   Table,
@@ -122,7 +122,7 @@ export default function StudentsPage() {
               filteredStudents.map((student) => (
                 <TableRow key={student.id} className="group hover:bg-slate-50/50 transition-colors cursor-pointer">
                   <TableCell>
-                    <Link href={`/dashboard/students/${student.id}`} className="block">
+                    <Link href={`/dashboard/students/profile/?id=${student.id}`} className="block">
                       <div className="font-bold text-slate-900 group-hover:text-primary transition-colors">{student.name}</div>
                       <div className="flex items-center gap-2 mt-1">
                         <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-tighter">ID: {student.id.slice(0, 8)}</span>
@@ -168,7 +168,7 @@ export default function StudentsPage() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem asChild>
-                          <Link href={`/dashboard/students/${student.id}`}>View Dossier</Link>
+                          <Link href={`/dashboard/students/profile/?id=${student.id}`}>View Dossier</Link>
                         </DropdownMenuItem>
                         <DropdownMenuItem>Update Metadata</DropdownMenuItem>
                         <DropdownMenuItem 

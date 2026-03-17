@@ -4,7 +4,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useStudents } from "@/hooks/useStudents";
 import { useTasks } from "@/hooks/useTasks";
 import { useActivities } from "@/hooks/useActivities";
-import { useMemo, useEffect, useState } from "react";
+import { useMemo } from "react";
 import { formatDateSafe } from "@/lib/utils";
 import { 
   Card, 
@@ -23,8 +23,7 @@ import {
   GraduationCap,
   Clock,
   ChevronRight,
-  ShieldCheck,
-  FileText
+  ShieldCheck
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -32,6 +31,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StudentChat } from "@/components/students/StudentChat";
 import { StudentDocuments } from "@/components/students/StudentDocuments";
 import { StudentTimeline } from "@/components/students/StudentTimeline";
+import { Button } from "@/components/ui/button";
 
 export default function DashboardPage() {
   const { isStudent, profile } = useAuth();
@@ -208,7 +208,7 @@ export default function DashboardPage() {
     );
   }
 
-  // Admin/Counselor View (Existing)
+  // Admin/Counselor View
   return (
     <div className="space-y-8">
       <div>
@@ -295,4 +295,3 @@ export default function DashboardPage() {
     </div>
   );
 }
-import { Button } from "@/components/ui/button";

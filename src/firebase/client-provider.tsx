@@ -15,17 +15,18 @@ export function FirebaseClientProvider({ children }: { children: React.ReactNode
   } | null>(null);
 
   useEffect(() => {
+    // Idempotent initialization on the client
     const { app, firestore, auth } = initializeFirebase();
     setInstances({ app, firestore, auth });
   }, []);
 
-  if (!instances) return null;
-
+  // During SSR or until initialized, we provide null instances but DON'T block rendering
+  // to prevent "Internal Server Error" or blank hydration mismatches.
   return (
     <FirebaseProvider
-      app={instances.app}
-      firestore={instances.firestore}
-      auth={instances.auth}
+      app={instances?.app as any}
+      firestore={instances?.firestore as any}
+      auth={instances?.auth as any}
     >
       {children}
     </FirebaseProvider>

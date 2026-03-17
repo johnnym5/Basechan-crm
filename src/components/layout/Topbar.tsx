@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { useStudents } from '@/hooks/useStudents';
 import { useAuth } from '@/context/AuthContext';
 import Link from 'next/link';
-import { cn, getInitials } from '@/lib/utils';
+import { getInitials } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { AddStudentDialog } from '@/components/students/AddStudentDialog';
 import { useToast } from '@/hooks/use-toast';
@@ -92,7 +92,7 @@ export function Topbar() {
                 {filteredStudents.map((student) => (
                   <Link 
                     key={student.id} 
-                    href={`/dashboard/students/${student.id}`}
+                    href={`/dashboard/students/profile/?id=${student.id}`}
                     className="flex items-center gap-3 p-3 hover:bg-slate-50 transition-colors border-b last:border-0"
                     onClick={() => setShowResults(false)}
                   >
