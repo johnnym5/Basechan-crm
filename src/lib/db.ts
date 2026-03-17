@@ -2,7 +2,7 @@ import { openDB, IDBPDatabase } from 'idb';
 import { Student, Task, Activity, User } from './types';
 
 const DB_NAME = 'BSIHub_Offline_DB';
-const DB_VERSION = 1;
+const DB_VERSION = 2; // Incremented for new stores
 
 export interface BSIHubDBSchema {
   students: {
@@ -23,6 +23,11 @@ export interface BSIHubDBSchema {
   users: {
     key: string;
     value: User;
+  };
+  messages: {
+    key: string;
+    value: any;
+    indexes: { 'by-student': string };
   };
 }
 
@@ -57,6 +62,12 @@ export const getDB = () => {
         // Users Store
         if (!db.objectStoreNames.contains('users')) {
           db.createObjectStore('users', { keyPath: 'id' });
+        }
+
+        // Messages Store
+        if (!db.objectStoreNames.contains('messages')) {
+          const messageStore = db.createObjectStore('messages', { keyPath: 'id' });
+          messageStore.createIndex('by-student', 'studentId');
         }
       },
     });

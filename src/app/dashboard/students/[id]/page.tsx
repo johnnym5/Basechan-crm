@@ -20,12 +20,14 @@ import {
   Tag,
   User,
   StickyNote,
-  Briefcase
+  Briefcase,
+  MessageSquare
 } from "lucide-react";
 import Link from "next/link";
 import { StudentTimeline } from "@/components/students/StudentTimeline";
 import { StudentNotes } from "@/components/students/StudentNotes";
 import { StudentDocuments } from "@/components/students/StudentDocuments";
+import { StudentChat } from "@/components/students/StudentChat";
 import { format } from "date-fns";
 
 export default function StudentDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -145,14 +147,6 @@ export default function StudentDetailPage({ params }: { params: Promise<{ id: st
                   <p className="text-sm font-bold text-slate-900">{student.intake}</p>
                 </div>
               </div>
-              <div className="pt-2">
-                <p className="text-[10px] font-bold text-muted-foreground uppercase mb-2">Metadata Tags</p>
-                <div className="flex flex-wrap gap-1">
-                  {student.tags?.length > 0 ? student.tags.map(tag => (
-                    <Badge key={tag} variant="outline" className="text-[9px] font-bold border-slate-200 text-slate-500 bg-slate-50">{tag}</Badge>
-                  )) : <span className="text-[10px] text-muted-foreground italic">No tags assigned.</span>}
-                </div>
-              </div>
             </CardContent>
           </Card>
         </div>
@@ -160,11 +154,12 @@ export default function StudentDetailPage({ params }: { params: Promise<{ id: st
         <div className="lg:col-span-2">
           <Tabs defaultValue="overview" className="w-full">
             <TabsList className="w-full justify-start bg-transparent border-b rounded-none h-12 p-0 gap-8 mb-6">
-              <TabsTrigger value="overview" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest transition-all">Overview</TabsTrigger>
-              <TabsTrigger value="timeline" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest transition-all">Timeline</TabsTrigger>
-              <TabsTrigger value="documents" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest transition-all">Documents</TabsTrigger>
-              <TabsTrigger value="notes" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest transition-all">Notes</TabsTrigger>
-              <TabsTrigger value="tasks" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest transition-all">Tasks ({tasks.length})</TabsTrigger>
+              <TabsTrigger value="overview" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Overview</TabsTrigger>
+              <TabsTrigger value="timeline" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Timeline</TabsTrigger>
+              <TabsTrigger value="messages" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Messages</TabsTrigger>
+              <TabsTrigger value="documents" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Documents</TabsTrigger>
+              <TabsTrigger value="notes" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Notes</TabsTrigger>
+              <TabsTrigger value="tasks" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Tasks ({tasks.length})</TabsTrigger>
             </TabsList>
             
             <TabsContent value="overview" className="space-y-6 mt-0">
@@ -194,7 +189,7 @@ export default function StudentDetailPage({ params }: { params: Promise<{ id: st
                       ))
                     ) : (
                       <div className="text-center py-6">
-                        <p className="text-[10px] text-muted-foreground font-bold uppercase">No active operational tasks.</p>
+                        <p className="text-[10px] text-muted-foreground font-bold uppercase">No active tasks.</p>
                       </div>
                     )}
                   </CardContent>
@@ -204,6 +199,10 @@ export default function StudentDetailPage({ params }: { params: Promise<{ id: st
 
             <TabsContent value="timeline" className="mt-0">
               <StudentTimeline activities={activities} onLogActivity={(type, content) => logActivity({ studentId: id, type, content })} />
+            </TabsContent>
+
+            <TabsContent value="messages" className="mt-0">
+              <StudentChat studentId={id} />
             </TabsContent>
 
             <TabsContent value="documents" className="mt-0">
@@ -218,9 +217,7 @@ export default function StudentDetailPage({ params }: { params: Promise<{ id: st
                <Card className="border-slate-200 shadow-sm">
                  <CardContent className="pt-6">
                    <div className="space-y-4">
-                     {tasks.length === 0 ? (
-                       <div className="text-center py-12 text-muted-foreground italic text-sm">No tasks identified for this dossier.</div>
-                     ) : tasks.map(task => (
+                     {tasks.map(task => (
                        <div key={task.id} className="flex items-center justify-between p-4 border rounded-xl hover:bg-slate-50 transition-colors">
                          <div className="flex items-center gap-4">
                             <Badge variant={task.status === 'Completed' ? 'secondary' : 'outline'} className="text-[10px] font-bold uppercase tracking-tighter px-2">
@@ -230,7 +227,6 @@ export default function StudentDetailPage({ params }: { params: Promise<{ id: st
                               <p className="text-sm font-bold text-slate-900">{task.title}</p>
                               <div className="flex items-center gap-3 mt-1">
                                 <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">Due: {format(task.dueDate, 'MMM d, yyyy')}</span>
-                                <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">Assignee: {task.assignedTo}</span>
                               </div>
                             </div>
                          </div>

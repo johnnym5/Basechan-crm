@@ -14,7 +14,9 @@ import {
   Download, 
   RefreshCcw,
   Save,
-  Bell
+  Plus,
+  Mail,
+  ShieldAlert
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
@@ -23,6 +25,11 @@ import { dbOps } from "@/lib/db";
 export default function SettingsPage() {
   const { toast } = useToast();
   const [isSyncing, setIsSyncing] = useState(false);
+  const [staff] = useState([
+    { id: '1', name: 'Authorized Admin', email: 'admin@bsihub.com', role: 'SuperAdmin', status: 'Active' },
+    { id: '2', name: 'Lagos Counselor', email: 'counselor1@bsihub.com', role: 'Counselor', status: 'Active' },
+    { id: '3', name: 'Abuja Admissions', email: 'staff@bsihub.com', role: 'Admin', status: 'Active' },
+  ]);
 
   const handleExportData = async () => {
     try {
@@ -50,17 +57,6 @@ export default function SettingsPage() {
     }
   };
 
-  const handleSync = () => {
-    setIsSyncing(true);
-    setTimeout(() => {
-      setIsSyncing(false);
-      toast({
-        title: "Synchronization Complete",
-        description: "Local IndexedDB is now balanced with cloud secondary nodes.",
-      });
-    }, 1500);
-  };
-
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between">
@@ -69,10 +65,6 @@ export default function SettingsPage() {
           <p className="text-muted-foreground">Manage organization profile, pipeline architecture, and security nodes.</p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" className="gap-2" onClick={handleSync} disabled={isSyncing}>
-            <RefreshCcw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
-            Sync Now
-          </Button>
           <Button className="gap-2 bg-primary">
             <Save className="w-4 h-4" />
             Global Save
@@ -84,123 +76,93 @@ export default function SettingsPage() {
         <TabsList className="bg-transparent border-b rounded-none h-12 p-0 gap-8 mb-8">
           <TabsTrigger value="profile" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Agency Profile</TabsTrigger>
           <TabsTrigger value="pipeline" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Pipeline Config</TabsTrigger>
-          <TabsTrigger value="security" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Security & Access</TabsTrigger>
+          <TabsTrigger value="security" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Personnel Command</TabsTrigger>
           <TabsTrigger value="data" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Data Transmission</TabsTrigger>
         </TabsList>
 
         <TabsContent value="profile" className="space-y-6 mt-0">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
+          <Card className="border-none shadow-sm">
+            <CardHeader className="bg-slate-50/50 rounded-t-lg">
+              <CardTitle className="flex items-center gap-2 text-md">
                 <Building2 className="w-5 h-5 text-primary" />
                 Organization Dossier
               </CardTitle>
-              <CardDescription>Primary identity details for Basechan International branches.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-6 pt-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <Label>Agency Name</Label>
-                  <Input defaultValue="Basechan International CRM" />
+                  <Label className="text-[10px] uppercase font-black tracking-widest">Agency Name</Label>
+                  <Input defaultValue="Basechan International CRM" className="h-11" />
                 </div>
                 <div className="space-y-2">
-                  <Label>Contact Email</Label>
-                  <Input defaultValue="admin@bsihub.com" />
+                  <Label className="text-[10px] uppercase font-black tracking-widest">Contact Email</Label>
+                  <Input defaultValue="admin@bsihub.com" className="h-11" />
                 </div>
-                <div className="space-y-2">
-                  <Label>Default Branch</Label>
-                  <Input defaultValue="Lagos Regional Hub" />
-                </div>
-                <div className="space-y-2">
-                  <Label>Timezone</Label>
-                  <Input defaultValue="West African Time (WAT)" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="pipeline" className="space-y-6 mt-0">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Kanban className="w-5 h-5 text-secondary" />
-                Admissions Pipeline Architecture
-              </CardTitle>
-              <CardDescription>Configure the stages of your recruitment funnel.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {["Lead", "Contacted", "Applied", "Accepted", "Enrolled", "Graduated"].map((stage, idx) => (
-                  <div key={stage} className="flex items-center justify-between p-3 border rounded-lg bg-slate-50/50">
-                    <div className="flex items-center gap-4">
-                      <span className="text-xs font-bold text-slate-400 w-4">0{idx + 1}</span>
-                      <span className="text-sm font-bold text-slate-900">{stage}</span>
-                    </div>
-                    <Badge variant="outline" className="text-[10px] font-bold uppercase bg-white">Standard Stage</Badge>
-                  </div>
-                ))}
-                <Button variant="ghost" size="sm" className="w-full border-2 border-dashed border-slate-200 text-slate-400 hover:text-primary hover:border-primary">
-                  Add Custom Lifecycle Stage
-                </Button>
               </div>
             </CardContent>
           </Card>
         </TabsContent>
 
         <TabsContent value="security" className="space-y-6 mt-0">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Shield className="w-5 h-5 text-red-500" />
-                Personnel Permissions
-              </CardTitle>
-              <CardDescription>Manage staff authorization levels and access tokens.</CardDescription>
+          <Card className="border-none shadow-sm">
+            <CardHeader className="bg-slate-50/50 rounded-t-lg flex flex-row items-center justify-between">
+              <div>
+                <CardTitle className="flex items-center gap-2 text-md">
+                  <Shield className="w-5 h-5 text-primary" />
+                  Staff Authorization Terminal
+                </CardTitle>
+                <CardDescription className="text-[10px] uppercase font-bold tracking-tight">Manage agency personnel and security tokens.</CardDescription>
+              </div>
+              <Button size="sm" className="gap-2 text-[10px] font-black uppercase">
+                <Plus className="w-3 h-3" />
+                Invite Staff
+              </Button>
             </CardHeader>
-            <CardContent className="space-y-6">
-               <div className="flex items-center justify-between p-4 border rounded-xl">
-                 <div className="flex items-center gap-3">
-                   <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center">
-                     <Users className="w-5 h-5 text-slate-400" />
-                   </div>
-                   <div>
-                     <p className="text-sm font-bold">Admin Roles</p>
-                     <p className="text-xs text-muted-foreground">Full access to telemetry and identity purges.</p>
-                   </div>
-                 </div>
-                 <Button variant="outline" size="sm">Manage Admins</Button>
-               </div>
+            <CardContent className="pt-6">
+              <div className="space-y-3">
+                {staff.map((user) => (
+                  <div key={user.id} className="flex items-center justify-between p-4 border rounded-2xl hover:bg-slate-50 transition-colors">
+                    <div className="flex items-center gap-4">
+                      <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+                        <User className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-bold text-slate-900">{user.name}</p>
+                        <div className="flex items-center gap-2 mt-1">
+                          <Badge variant="outline" className="text-[9px] font-black uppercase tracking-tighter bg-white">{user.role}</Badge>
+                          <span className="text-[10px] text-muted-foreground">{user.email}</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Badge className="bg-green-100 text-green-700 hover:bg-green-100 border-none text-[9px] uppercase font-black">Active</Badge>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400">
+                        <ShieldAlert className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
 
         <TabsContent value="data" className="space-y-6 mt-0">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Download className="w-5 h-5 text-blue-500" />
-                Data Custody & Portability
+          <Card className="border-none shadow-sm">
+            <CardHeader className="bg-slate-50/50 rounded-t-lg">
+              <CardTitle className="flex items-center gap-2 text-md">
+                <Download className="w-5 h-5 text-primary" />
+                Data Custody & Export
               </CardTitle>
-              <CardDescription>Securely transmit or backup agency dossiers.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="p-6 border rounded-xl bg-blue-50/30 border-blue-100">
-                <h4 className="text-sm font-bold text-blue-900 mb-2 uppercase tracking-wide">Full Agency Export</h4>
-                <p className="text-xs text-blue-700 mb-4 leading-relaxed">
-                  Generate a complete high-fidelity JSON manifest of all students, tasks, and activities. This file is encrypted and suitable for offline auditing.
+            <CardContent className="pt-6 space-y-6">
+              <div className="p-6 border rounded-2xl bg-primary/5 border-primary/10">
+                <h4 className="text-sm font-black text-primary mb-2 uppercase tracking-wide">Full Agency Manifest Export</h4>
+                <p className="text-xs text-slate-600 mb-6 leading-relaxed">
+                  Generate a high-fidelity JSON manifest containing all student dossiers, task histories, and interaction logs. Suitable for authorized auditing and disaster recovery.
                 </p>
-                <Button className="bg-blue-600 hover:bg-blue-700" onClick={handleExportData}>
-                  Initialize Dossier Transmission
-                </Button>
-              </div>
-
-              <div className="p-6 border rounded-xl bg-amber-50/30 border-amber-100">
-                <h4 className="text-sm font-bold text-amber-900 mb-2 uppercase tracking-wide">Emergency Reset Node</h4>
-                <p className="text-xs text-amber-700 mb-4 leading-relaxed">
-                  Purge all local IndexedDB cache. This action is irreversible and should only be performed during system re-calibration.
-                </p>
-                <Button variant="outline" className="text-amber-600 border-amber-200 hover:bg-amber-100">
-                  Wipe Terminal Cache
+                <Button className="bg-primary hover:bg-primary/90 font-black uppercase text-[10px] tracking-widest px-8" onClick={handleExportData}>
+                  Initialize Export Sequence
                 </Button>
               </div>
             </CardContent>
@@ -210,3 +172,5 @@ export default function SettingsPage() {
     </div>
   );
 }
+
+import { User } from "lucide-react";
