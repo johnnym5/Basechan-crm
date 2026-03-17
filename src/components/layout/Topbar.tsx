@@ -1,23 +1,34 @@
+
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
-import { Search, Bell, Plus, Settings2, HelpCircle, User } from 'lucide-react';
+import { Search, Bell, Plus, Settings2, HelpCircle, User, LogOut, ShieldCheck } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useStudents } from '@/hooks/useStudents';
 import { useAuth } from '@/context/AuthContext';
 import Link from 'next/link';
-import { cn } from '@/lib/utils';
+import { cn, getInitials } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { AddStudentDialog } from '@/components/students/AddStudentDialog';
 import { useToast } from '@/hooks/use-toast';
+import { auth } from '@/lib/firebase';
+import { signOut } from 'firebase/auth';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export function Topbar() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [showResults, setShowResults] = useState(false);
   const { students } = useStudents();
-  const { isStudent } = useAuth();
+  const { isStudent, profile, isSuperAdmin } = useAuth();
   const { toast } = useToast();
   const searchRef = useRef<HTMLDivElement>(null);
 
@@ -50,6 +61,10 @@ export function Topbar() {
       title: "Mission Updates",
       description: "No new high-priority transmissions detected in your operational sector.",
     });
+  };
+
+  const handleLogout = () => {
+    signOut(auth);
   };
 
   return (
@@ -135,15 +150,55 @@ export function Topbar() {
           </div>
         </div>
         
-        {!isStudent && (
-          <Button 
-            onClick={() => setIsAddDialogOpen(true)}
-            className="rounded-xl flex items-center gap-2.5 px-6 h-11 font-black uppercase text-[10px] tracking-widest shadow-lg shadow-primary/20 hover:shadow-primary/30 transition-bsi group"
-          >
-            <Plus className="w-4 h-4 group-hover:rotate-90 transition-transform" />
-            Quick Add
-          </Button>
-        )}
+        <div className="flex items-center gap-4">
+          {!isStudent && (
+            <Button 
+              onClick={() => setIsAddDialogOpen(true)}
+              className="rounded-xl flex items-center gap-2.5 px-6 h-11 font-black uppercase text-[10px] tracking-widest shadow-lg shadow-primary/20 hover:shadow-primary/30 transition-bsi group"
+            >
+              <Plus className="w-4 h-4 group-hover:rotate-90 transition-transform" />
+              Quick Add
+            </Button>
+          )}
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" className="relative h-11 w-11 rounded-xl p-0 overflow-hidden border border-slate-100 shadow-sm hover:border-primary/30 transition-bsi">
+                <div className="w-full h-full bg-primary flex items-center justify-center text-white font-black text-xs">
+                  {getInitials(profile?.name || 'User')}
+                </div>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="w-56 mt-2" align="end" forceMount>
+              <DropdownMenuLabel className="font-normal">
+                <div className="flex flex-col space-y-1">
+                  <p className="text-sm font-black uppercase leading-none">{profile?.name || 'Authorized User'}</p>
+                  <p className="text-xs leading-none text-muted-foreground uppercase font-bold tracking-tighter">
+                    {profile?.role} • {profile?.email}
+                  </p>
+                </div>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild>
+                <Link href="/dashboard/settings" className="w-full cursor-pointer flex items-center gap-2">
+                  <Settings2 className="w-4 h-4" />
+                  Terminal Settings
+                </Link>
+              </DropdownMenuItem>
+              {isSuperAdmin && (
+                <DropdownMenuItem className="flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-primary" />
+                  Security Console
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={handleLogout} className="text-destructive focus:text-destructive cursor-pointer flex items-center gap-2">
+                <LogOut className="w-4 h-4" />
+                Terminate Session
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </div>
 
       <AddStudentDialog 
