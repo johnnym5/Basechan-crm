@@ -1,8 +1,8 @@
 import { openDB, IDBPDatabase } from 'idb';
-import { Student, Task, Activity, UserProfile } from './types';
+import { Student, Task, Activity, UserProfile, DocumentAsset, Message } from './types';
 
 const DB_NAME = 'BSIHub_Offline_DB';
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 
 export interface BSIHubDBSchema {
   students: {
@@ -19,6 +19,16 @@ export interface BSIHubDBSchema {
     key: string;
     value: Activity;
     indexes: { 'by-student': string };
+  };
+  documents: {
+    key: string;
+    value: DocumentAsset;
+    indexes: { 'by-student': string };
+  };
+  messages: {
+    key: string;
+    value: Message;
+    indexes: { 'by-student': string; 'by-timestamp': number };
   };
   users: {
     key: string;
@@ -57,6 +67,15 @@ export const getDB = () => {
         if (!db.objectStoreNames.contains('activities')) {
           const activityStore = db.createObjectStore('activities', { keyPath: 'id' });
           activityStore.createIndex('by-student', 'studentId');
+        }
+        if (!db.objectStoreNames.contains('documents')) {
+          const docStore = db.createObjectStore('documents', { keyPath: 'id' });
+          docStore.createIndex('by-student', 'studentId');
+        }
+        if (!db.objectStoreNames.contains('messages')) {
+          const msgStore = db.createObjectStore('messages', { keyPath: 'id' });
+          msgStore.createIndex('by-student', 'studentId');
+          msgStore.createIndex('by-timestamp', 'timestamp');
         }
         if (!db.objectStoreNames.contains('users')) {
           db.createObjectStore('users', { keyPath: 'id' });

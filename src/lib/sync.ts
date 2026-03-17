@@ -6,8 +6,7 @@ import {
   onSnapshot, 
   query, 
   where,
-  Timestamp,
-  Firestore
+  Timestamp
 } from 'firebase/firestore';
 import { db as firestore } from './firebase';
 import { dbOps } from './db';
@@ -30,10 +29,16 @@ export async function processSyncQueue() {
       const docRef = doc(firestore, op.store, op.data.id);
       
       if (op.action === 'save') {
-        // Convert dates to timestamps for Firestore
         const firestoreData = { ...op.data };
+        // Convert local timestamps to Firestore Timestamps
         if (firestoreData.updatedAt) {
           firestoreData.updatedAt = Timestamp.fromMillis(firestoreData.updatedAt);
+        }
+        if (firestoreData.timestamp) {
+          firestoreData.timestamp = Timestamp.fromMillis(firestoreData.timestamp);
+        }
+        if (firestoreData.uploadedAt) {
+          firestoreData.uploadedAt = Timestamp.fromMillis(firestoreData.uploadedAt);
         }
         await setDoc(docRef, firestoreData, { merge: true });
       } else if (op.action === 'delete') {
@@ -43,7 +48,6 @@ export async function processSyncQueue() {
       await dbOps.removeFromSyncQueue(op.id);
     } catch (error) {
       console.error(`[Sync Engine] Failed to process operation ${op.id}:`, error);
-      // Keep in queue for retry
     }
   }
 }
@@ -51,7 +55,7 @@ export async function processSyncQueue() {
 export function setupRemoteListeners() {
   if (typeof window === 'undefined') return () => {};
 
-  const stores = ['students', 'tasks', 'activities'];
+  const stores = ['students', 'tasks', 'activities', 'documents', 'messages'];
   const unsubscribes: (() => void)[] = [];
 
   stores.forEach(storeName => {
@@ -60,14 +64,16 @@ export function setupRemoteListeners() {
     const unsub = onSnapshot(q, (snapshot) => {
       snapshot.docChanges().forEach(async (change) => {
         const data = change.doc.data();
-        // Convert Firestore Timestamps back to numbers for IndexedDB
         const idbData = { ...data, id: change.doc.id };
-        if (idbData.updatedAt instanceof Timestamp) {
-          idbData.updatedAt = idbData.updatedAt.toMillis();
-        }
+
+        // Convert Firestore Timestamps back to numbers
+        ['updatedAt', 'timestamp', 'uploadedAt'].forEach(field => {
+          if (idbData[field] instanceof Timestamp) {
+            idbData[field] = idbData[field].toMillis();
+          }
+        });
 
         if (change.type === 'added' || change.type === 'modified') {
-          // Check if local version is newer
           const local = await dbOps.getById(storeName, idbData.id);
           if (!local || (idbData.updatedAt > (local as any).updatedAt)) {
             await dbOps.save(storeName, idbData, true);

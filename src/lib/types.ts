@@ -36,6 +36,28 @@ export interface Activity {
   updatedAt: number;
 }
 
+export interface DocumentAsset {
+  id: string;
+  studentId: string;
+  name: string;
+  category: 'ID' | 'Certificate' | 'Application' | 'Financial' | 'Other';
+  size: string;
+  url?: string;
+  uploadedAt: number;
+  updatedAt: number;
+}
+
+export interface Message {
+  id: string;
+  studentId: string;
+  text: string;
+  senderId: string;
+  senderName: string;
+  senderType: 'Counselor' | 'Student';
+  timestamp: number;
+  updatedAt: number;
+}
+
 export interface UserProfile {
   id: string;
   uid: string;

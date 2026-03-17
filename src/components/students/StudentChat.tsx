@@ -1,38 +1,32 @@
 "use client";
 
 import { useState } from "react";
-import { Send, User, Building2 } from "lucide-react";
+import { Send, Building2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
-
-interface Message {
-  id: string;
-  text: string;
-  sender: 'Counselor' | 'Student';
-  timestamp: number;
-}
+import { useMessages } from "@/hooks/useMessages";
 
 export function StudentChat({ studentId }: { studentId: string }) {
-  const [messages, setMessages] = useState<Message[]>([
-    { id: '1', text: "Hello! Welcome to Basechan International. I'll be your counselor for your MSc application.", sender: 'Counselor', timestamp: Date.now() - 3600000 },
-    { id: '2', text: "Thank you! I've uploaded my passport copy to the vault.", sender: 'Student', timestamp: Date.now() - 1800000 },
-  ]);
+  const { messages, loading, sendMessage } = useMessages(studentId);
   const [inputText, setInputText] = useState("");
 
-  const handleSend = () => {
+  const handleSend = async () => {
     if (!inputText.trim()) return;
-    const newMessage: Message = {
-      id: Date.now().toString(),
-      text: inputText,
-      sender: 'Counselor',
-      timestamp: Date.now(),
-    };
-    setMessages([...messages, newMessage]);
+    await sendMessage(inputText);
     setInputText("");
   };
+
+  if (loading) {
+    return (
+      <div className="flex flex-col h-[500px] border rounded-2xl bg-white items-center justify-center">
+        <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin mb-2"></div>
+        <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Opening Channel...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col h-[500px] border rounded-2xl bg-white overflow-hidden shadow-sm">
@@ -51,7 +45,7 @@ export function StudentChat({ studentId }: { studentId: string }) {
       <ScrollArea className="flex-1 p-4">
         <div className="space-y-4">
           {messages.map((msg) => {
-            const isCounselor = msg.sender === 'Counselor';
+            const isCounselor = msg.senderType === 'Counselor';
             return (
               <div key={msg.id} className={cn(
                 "flex flex-col max-w-[80%]",
@@ -66,11 +60,17 @@ export function StudentChat({ studentId }: { studentId: string }) {
                   {msg.text}
                 </div>
                 <span className="text-[9px] text-slate-400 mt-1 font-bold uppercase tracking-tighter">
-                  {isCounselor ? 'You' : 'Student'} • {format(msg.timestamp, 'h:mm a')}
+                  {msg.senderName} • {format(msg.timestamp, 'h:mm a')}
                 </span>
               </div>
             );
           })}
+          {messages.length === 0 && (
+            <div className="h-full flex flex-col items-center justify-center text-muted-foreground py-20">
+              <p className="text-xs font-bold uppercase tracking-widest">No messages in channel.</p>
+              <p className="text-[9px] uppercase mt-1">Initiate transmission to begin.</p>
+            </div>
+          )}
         </div>
       </ScrollArea>
 
@@ -83,7 +83,7 @@ export function StudentChat({ studentId }: { studentId: string }) {
             onChange={(e) => setInputText(e.target.value)}
             onKeyPress={(e) => e.key === 'Enter' && handleSend()}
           />
-          <Button size="icon" className="shrink-0" onClick={handleSend}>
+          <Button size="icon" className="shrink-0" onClick={handleSend} disabled={!inputText.trim()}>
             <Send className="w-4 h-4" />
           </Button>
         </div>

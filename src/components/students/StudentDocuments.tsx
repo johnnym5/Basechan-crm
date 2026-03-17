@@ -1,13 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { 
   FileText, 
   Upload, 
-  MoreVertical, 
   Eye, 
   Download, 
   Trash2,
@@ -16,18 +14,14 @@ import {
   GraduationCap
 } from "lucide-react";
 import { format } from "date-fns";
+import { useDocuments } from "@/hooks/useDocuments";
 
 interface StudentDocumentsProps {
   studentId: string;
 }
 
 export function StudentDocuments({ studentId }: StudentDocumentsProps) {
-  // Mock data for documents - in a real app, this would come from a useDocuments hook
-  const [documents] = useState([
-    { id: '1', name: 'International Passport.pdf', category: 'ID', uploadedAt: Date.now() - 86400000 * 2, size: '1.2 MB' },
-    { id: '2', name: 'Degree Certificate.pdf', category: 'Certificate', uploadedAt: Date.now() - 86400000 * 5, size: '2.4 MB' },
-    { id: '3', name: 'SOP Final Version.docx', category: 'Application', uploadedAt: Date.now() - 3600000, size: '450 KB' },
-  ]);
+  const { documents, loading, addDocument, deleteDocument } = useDocuments(studentId);
 
   const getCategoryIcon = (category: string) => {
     switch (category) {
@@ -38,6 +32,26 @@ export function StudentDocuments({ studentId }: StudentDocumentsProps) {
     }
   };
 
+  const handleUpload = async () => {
+    // In a real app, this would trigger a file picker and upload to Firebase Storage
+    // For this prototype, we'll simulate adding a document record
+    await addDocument({
+      studentId,
+      name: `Document_${Date.now().toString().slice(-4)}.pdf`,
+      category: 'Application',
+      size: '1.2 MB',
+    });
+  };
+
+  if (loading) {
+    return (
+      <div className="py-20 text-center">
+        <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
+        <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Accessing Vault...</p>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -45,7 +59,7 @@ export function StudentDocuments({ studentId }: StudentDocumentsProps) {
           <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider">Document Vault</h3>
           <p className="text-[10px] text-muted-foreground font-medium uppercase mt-0.5">Secure storage for academic and identity assets.</p>
         </div>
-        <Button size="sm" className="gap-2 text-[10px] font-bold uppercase">
+        <Button size="sm" className="gap-2 text-[10px] font-bold uppercase" onClick={handleUpload}>
           <Upload className="w-3.5 h-3.5" />
           Upload Asset
         </Button>
@@ -84,7 +98,7 @@ export function StudentDocuments({ studentId }: StudentDocumentsProps) {
                 <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400">
                   <Download className="w-4 h-4" />
                 </Button>
-                <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-destructive">
+                <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-destructive" onClick={() => deleteDocument(doc.id)}>
                   <Trash2 className="w-4 h-4" />
                 </Button>
               </div>
@@ -96,7 +110,7 @@ export function StudentDocuments({ studentId }: StudentDocumentsProps) {
           <div className="py-20 text-center border-2 border-dashed rounded-2xl bg-slate-50/50">
             <FileText className="w-10 h-10 mx-auto text-slate-200 mb-3" />
             <p className="text-sm font-bold text-slate-400 uppercase">No assets identified in vault.</p>
-            <Button variant="link" className="mt-2 text-primary font-bold uppercase text-[10px]">
+            <Button variant="link" className="mt-2 text-primary font-bold uppercase text-[10px]" onClick={handleUpload}>
               Upload your first document
             </Button>
           </div>
