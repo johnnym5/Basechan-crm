@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -24,7 +23,8 @@ import {
   ChevronDown,
   UserCheck,
   UserX,
-  ShieldAlert
+  ShieldAlert,
+  FileUp
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
@@ -36,6 +36,7 @@ import { useAuth } from "@/context/AuthContext";
 import { logSystemAction } from "@/lib/logger";
 import { useInstitutes } from "@/hooks/useInstitutes";
 import { cn } from "@/lib/utils";
+import { CSVImportWizard } from "@/components/settings/CSVImportWizard";
 import {
   Select,
   SelectContent,
@@ -250,7 +251,7 @@ export default function SettingsPage() {
             Personnel Command
             {staff.some(u => !u.isActive) && <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />}
           </TabsTrigger>
-          <TabsTrigger value="data" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Data & Logs</TabsTrigger>
+          <TabsTrigger value="data" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Data & Migration</TabsTrigger>
         </TabsList>
 
         <TabsContent value="profile" className="space-y-6 mt-0">
@@ -529,14 +530,14 @@ export default function SettingsPage() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="data" className="space-y-6 mt-0">
+        <TabsContent value="data" className="space-y-8 mt-0">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <Card className="border-none shadow-sm">
-              <CardHeader className="bg-slate-50/50 rounded-t-lg">
-                <CardTitle className="flex items-center gap-2 text-md">
+              <CardHeader className="bg-slate-50/50 rounded-t-lg border-b">
+                <div className="flex items-center gap-3">
                   <Download className="w-5 h-5 text-primary" />
-                  Data Custody & Export
-                </CardTitle>
+                  <CardTitle className="text-md font-black uppercase tracking-widest">Data Custody & Export</CardTitle>
+                </div>
               </CardHeader>
               <CardContent className="pt-6 space-y-6">
                 <div className="p-6 border rounded-2xl bg-primary/5 border-primary/10 shadow-sm">
@@ -555,11 +556,11 @@ export default function SettingsPage() {
             </Card>
 
             <Card className="border-none shadow-sm">
-              <CardHeader className="bg-slate-50/50 rounded-t-lg">
-                <CardTitle className="flex items-center gap-2 text-md">
+              <CardHeader className="bg-slate-50/50 rounded-t-lg border-b">
+                <div className="flex items-center gap-3">
                   <History className="w-5 h-5 text-primary" />
-                  System Audit Log
-                </CardTitle>
+                  <CardTitle className="text-md font-black uppercase tracking-widest">System Audit Log</CardTitle>
+                </div>
               </CardHeader>
               <CardContent className="pt-6">
                 <div className="space-y-4">
@@ -568,7 +569,7 @@ export default function SettingsPage() {
                       <div className={`w-2 h-2 rounded-full mt-1.5 shrink-0 bg-primary`} />
                       <div className="flex-1">
                         <p className="text-[11px] font-bold text-slate-900 leading-tight">{log.action}</p>
-                        <p className="text-[10px] text-muted-foreground mt-0.5">{log.performedBy} • {log.createdAt?.toDate ? format(log.createdAt.toDate(), 'MMM d, h:mm a') : 'Recently'}</p>
+                        <p className="text-[10px] text-muted-foreground mt-0.5 font-medium uppercase">{log.performedBy} • {log.createdAt?.toDate ? format(log.createdAt.toDate(), 'MMM d, h:mm a') : 'Recently'}</p>
                       </div>
                     </div>
                   ))}
@@ -576,6 +577,8 @@ export default function SettingsPage() {
               </CardContent>
             </Card>
           </div>
+
+          <CSVImportWizard />
         </TabsContent>
       </Tabs>
     </div>
