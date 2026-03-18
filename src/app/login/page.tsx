@@ -14,6 +14,7 @@ import { Building2, ArrowRight, Loader2, ShieldCheck, GraduationCap, AlertTriang
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
+import { isRateLimited, sanitizeString } from "@/lib/utils";
 
 export default function LoginPage() {
   const [username, setUsername] = useState("");
@@ -34,10 +35,20 @@ export default function LoginPage() {
     e.preventDefault();
     if (loading) return;
 
+    // Rate Limit Login Attempts
+    if (isRateLimited('login_attempt', 5, 60000)) {
+      toast({
+        variant: "destructive",
+        title: "Access Throttled",
+        description: "Too many login attempts. Node locked for 60 seconds.",
+      });
+      return;
+    }
+
     setLoading(true);
     try {
       // 1. Resolve Username to Email via Registry
-      const usernameClean = username.trim().toLowerCase();
+      const usernameClean = sanitizeString(username).toLowerCase();
       const q = query(collection(db, "users"), where("username", "==", usernameClean));
       const snap = await getDocs(q);
 

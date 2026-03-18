@@ -5,11 +5,14 @@ import { useState, useEffect, useCallback } from 'react';
 import { dbOps } from '@/lib/db';
 import { Message } from '@/lib/types';
 import { useAuth } from '@/context/AuthContext';
+import { sanitizeString, isRateLimited } from '@/lib/utils';
+import { useToast } from '@/hooks/use-toast';
 
 export function useMessages(studentId?: string, type: 'student-staff' | 'staff-internal' = 'student-staff') {
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
   const { profile } = useAuth();
+  const { toast } = useToast();
 
   const fetchMessages = useCallback(async () => {
     setLoading(true);
@@ -37,9 +40,21 @@ export function useMessages(studentId?: string, type: 'student-staff' | 'staff-i
   const sendMessage = async (text: string) => {
     if (!text.trim() || !profile) return;
 
+    // Rate Limit Check
+    if (isRateLimited(`chat_${profile.uid}`, 10, 60000)) {
+      toast({
+        variant: "destructive",
+        title: "Transmission Throttled",
+        description: "Communication frequency limit reached. Pause before next transmission.",
+      });
+      return;
+    }
+
+    const cleanText = sanitizeString(text);
+
     const newMessage: Message = {
       id: crypto.randomUUID(),
-      text,
+      text: cleanText,
       senderId: profile.uid,
       senderName: profile.name,
       senderRole: profile.role,

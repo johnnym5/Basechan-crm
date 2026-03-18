@@ -1,8 +1,10 @@
+
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { dbOps } from '@/lib/db';
 import { Student } from '@/lib/types';
+import { sanitizeString } from '@/lib/utils';
 
 export function useStudents() {
   const queryClient = useQueryClient();
@@ -18,8 +20,14 @@ export function useStudents() {
   const addStudentMutation = useMutation({
     mutationFn: async (studentData: Omit<Student, 'id' | 'updatedAt' | 'createdAt'>) => {
       const now = Date.now();
+      const sanitized: any = {};
+      Object.keys(studentData).forEach(key => {
+        const val = (studentData as any)[key];
+        sanitized[key] = typeof val === 'string' ? sanitizeString(val) : val;
+      });
+
       const newStudent: Student = {
-        ...studentData,
+        ...sanitized,
         id: crypto.randomUUID(),
         createdAt: now,
         updatedAt: now,
@@ -56,7 +64,14 @@ export function useStudents() {
     mutationFn: async ({ id, updates }: { id: string; updates: Partial<Student> }) => {
       const existing = await dbOps.getById<Student>('students', id);
       if (!existing) throw new Error('Student not found');
-      const updated = { ...existing, ...updates, updatedAt: Date.now() };
+      
+      const sanitizedUpdates: any = {};
+      Object.keys(updates).forEach(key => {
+        const val = (updates as any)[key];
+        sanitizedUpdates[key] = typeof val === 'string' ? sanitizeString(val) : val;
+      });
+
+      const updated = { ...existing, ...sanitizedUpdates, updatedAt: Date.now() };
       await dbOps.save('students', updated);
       return updated;
     },

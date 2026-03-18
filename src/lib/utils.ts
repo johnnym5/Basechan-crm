@@ -13,6 +13,37 @@ export function getInitials(name: any) {
 }
 
 /**
+ * Purges HTML tags and trims whitespace from user-provided strings.
+ */
+export function sanitizeString(input: string): string {
+  if (!input) return "";
+  return input
+    .replace(/<[^>]*>?/gm, '') // Strip HTML tags
+    .trim();
+}
+
+/**
+ * Basic memory-based rate limiter for client-side actions.
+ */
+const rateLimitMap = new Map<string, number[]>();
+
+export function isRateLimited(key: string, limit: number = 5, windowMs: number = 10000): boolean {
+  const now = Date.now();
+  const timestamps = rateLimitMap.get(key) || [];
+  
+  // Filter for timestamps within the current window
+  const validTimestamps = timestamps.filter(ts => now - ts < windowMs);
+  
+  if (validTimestamps.length >= limit) {
+    return true;
+  }
+  
+  validTimestamps.push(now);
+  rateLimitMap.set(key, validTimestamps);
+  return false;
+}
+
+/**
  * Robust error safety wrapper.
  * Ensures critical functional logic can "bruteforce" its way through anomalies.
  */
