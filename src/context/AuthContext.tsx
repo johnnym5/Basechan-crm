@@ -48,23 +48,27 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const setTheme = (newTheme: 'light' | 'dark' | 'amoled') => {
     setThemeState(newTheme);
-    localStorage.setItem('bsihub-theme', newTheme);
-    const root = window.document.documentElement;
-    root.classList.remove('light', 'dark', 'amoled');
-    if (newTheme === 'dark' || newTheme === 'amoled') {
-      root.classList.add('dark');
-    }
-    if (newTheme === 'amoled') {
-      root.classList.add('amoled');
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('bsihub-theme', newTheme);
+      const root = window.document.documentElement;
+      root.classList.remove('light', 'dark', 'amoled');
+      if (newTheme === 'dark' || newTheme === 'amoled') {
+        root.classList.add('dark');
+      }
+      if (newTheme === 'amoled') {
+        root.classList.add('amoled');
+      }
     }
   };
 
   useEffect(() => {
-    const savedTheme = localStorage.getItem('bsihub-theme') as any;
-    if (savedTheme) {
-      setTheme(savedTheme);
-    } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-      setTheme('dark');
+    if (typeof window !== 'undefined') {
+      const savedTheme = localStorage.getItem('bsihub-theme') as any;
+      if (savedTheme) {
+        setTheme(savedTheme);
+      } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        setTheme('dark');
+      }
     }
 
     const unsubscribeAuth = onAuthStateChanged(auth, async (firebaseUser) => {

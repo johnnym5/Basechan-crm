@@ -1,0 +1,253 @@
+
+"use client";
+
+import { useState, useEffect } from "react";
+import { useAuth } from "@/context/AuthContext";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
+import { 
+  User, 
+  ShieldCheck, 
+  Moon, 
+  Sun, 
+  Smartphone, 
+  Key, 
+  Bell, 
+  Lock, 
+  ChevronRight,
+  Monitor,
+  Eye,
+  Activity,
+  LogOut
+} from "lucide-react";
+import { auth, db } from "@/lib/firebase";
+import { sendPasswordResetEmail } from "firebase/auth";
+import { doc, updateDoc } from "firebase/firestore";
+import { cn } from "@/lib/utils";
+
+/**
+ * Personal Authorized Profile Node
+ * Manages user identity, appearance preferences, and security protocols.
+ */
+export default function ProfilePage() {
+  const { profile, theme, setTheme } = useAuth();
+  const { toast } = useToast();
+  
+  const [name, setName] = useState(profile?.name || "");
+  const [username, setUsername] = useState(profile?.username || "");
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (profile) {
+      setName(profile.name);
+      setUsername(profile.username);
+    }
+  }, [profile]);
+
+  const handleUpdateProfile = async () => {
+    if (!profile?.uid) return;
+    setLoading(true);
+    try {
+      const userRef = doc(db, "users", profile.uid);
+      await updateDoc(userRef, {
+        name: name.trim(),
+        username: username.trim().toLowerCase(),
+        updatedAt: new Date().getTime()
+      });
+      toast({
+        title: "Dossier Updated",
+        description: "Your terminal identity has been synchronized.",
+      });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Update Failed",
+        description: "Could not synchronize identity changes.",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResetPassword = async () => {
+    if (!profile?.email) return;
+    try {
+      await sendPasswordResetEmail(auth, profile.email);
+      toast({
+        title: "Reset Protocol Initiated",
+        description: `Authorization link transmitted to ${profile.email}.`,
+      });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Transmission Error",
+        description: "Could not initiate password reset.",
+      });
+    }
+  };
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-8 pb-20">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-black tracking-tighter text-slate-900 dark:text-white">Authorized Profile</h1>
+          <p className="text-muted-foreground text-sm font-medium uppercase tracking-widest mt-1">Personnel Metadata & Environment Config</p>
+        </div>
+        <Badge variant="outline" className="px-4 py-1.5 gap-2 bg-white dark:bg-slate-900 border-primary/20 text-primary">
+          <ShieldCheck className="w-4 h-4" />
+          <span className="text-[10px] font-black uppercase tracking-widest">Security Level: {profile?.role}</span>
+        </Badge>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        {/* Left Column: Identity & Security */}
+        <div className="md:col-span-2 space-y-8">
+          <Card className="border-none shadow-xl overflow-hidden">
+            <div className="h-2 bg-primary"></div>
+            <CardHeader className="bg-slate-50/50 dark:bg-slate-900/50">
+              <CardTitle className="text-md font-black uppercase tracking-widest flex items-center gap-3">
+                <User className="w-5 h-5 text-primary" />
+                Terminal Identity
+              </CardTitle>
+              <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Update your visible name and terminal username.</CardDescription>
+            </CardHeader>
+            <CardContent className="pt-6 space-y-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Full Legal Name</Label>
+                  <Input 
+                    value={name} 
+                    onChange={(e) => setName(e.target.value)} 
+                    className="h-12 border-slate-200 dark:border-slate-800"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Terminal Username</Label>
+                  <Input 
+                    value={username} 
+                    onChange={(e) => setUsername(e.target.value.replace(/\s/g, ""))} 
+                    className="h-12 border-slate-200 dark:border-slate-800"
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Authorized Email (Read-Only)</Label>
+                <Input value={profile?.email} disabled className="h-12 bg-slate-50 dark:bg-slate-900 border-dashed opacity-60" />
+              </div>
+              <Button 
+                onClick={handleUpdateProfile} 
+                disabled={loading}
+                className="w-full h-12 font-black uppercase tracking-widest shadow-lg shadow-primary/20"
+              >
+                Commit Identity Changes
+              </Button>
+            </CardContent>
+          </Card>
+
+          <Card className="border-none shadow-xl">
+            <CardHeader className="bg-slate-50/50 dark:bg-slate-900/50">
+              <CardTitle className="text-md font-black uppercase tracking-widest flex items-center gap-3">
+                <Lock className="w-5 h-5 text-primary" />
+                Security Protocols
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="pt-6 space-y-4">
+              <div className="flex items-center justify-between p-4 border rounded-2xl bg-slate-50/30 dark:bg-slate-900/30">
+                <div className="flex items-center gap-4">
+                  <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+                    <Key className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold dark:text-white">Security Password</p>
+                    <p className="text-[10px] text-slate-500 uppercase font-medium">Last updated recently</p>
+                  </div>
+                </div>
+                <Button variant="outline" size="sm" className="font-black uppercase text-[10px] tracking-widest" onClick={handleResetPassword}>
+                  Reset Password
+                </Button>
+              </div>
+
+              <div className="p-6 border-2 border-dashed rounded-2xl text-center space-y-2 opacity-60">
+                <ShieldCheck className="w-8 h-8 mx-auto text-slate-300" />
+                <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Multi-Factor Authentication (Upcoming)</p>
+                <p className="text-[9px] text-slate-400 uppercase">Enhanced security node for high-level personnel.</p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Right Column: Appearance & Roadmap */}
+        <div className="space-y-8">
+          <Card className="border-none shadow-xl">
+            <CardHeader className="bg-slate-50/50 dark:bg-slate-900/50">
+              <CardTitle className="text-md font-black uppercase tracking-widest flex items-center gap-3">
+                <Eye className="w-5 h-5 text-primary" />
+                Interface config
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="pt-6 space-y-3">
+              {[
+                { id: 'light', name: 'Light Terminal', icon: Sun, color: 'text-amber-500' },
+                { id: 'dark', name: 'Dark Ops', icon: Moon, color: 'text-indigo-400' },
+                { id: 'amoled', name: 'AMOLED (High Contrast)', icon: Smartphone, color: 'text-slate-900 dark:text-white' },
+              ].map((t) => {
+                const Icon = t.icon;
+                const isActive = theme === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    onClick={() => setTheme(t.id as any)}
+                    className={cn(
+                      "w-full flex items-center justify-between p-4 rounded-2xl border transition-all duration-300 group",
+                      isActive 
+                        ? "bg-primary border-primary text-white shadow-lg" 
+                        : "bg-white dark:bg-slate-900 border-slate-100 dark:border-slate-800 hover:border-primary/30"
+                    )}
+                  >
+                    <div className="flex items-center gap-3">
+                      <Icon className={cn("w-5 h-5", isActive ? "text-white" : t.color)} />
+                      <span className={cn("text-xs font-black uppercase tracking-widest", isActive ? "text-white" : "text-slate-600 dark:text-slate-400")}>
+                        {t.name}
+                      </span>
+                    </div>
+                    {isActive && <div className="w-2 h-2 rounded-full bg-white animate-pulse" />}
+                  </button>
+                );
+              })}
+            </CardContent>
+          </Card>
+
+          <Card className="border-none shadow-xl bg-slate-900 text-white overflow-hidden relative">
+            <div className="absolute top-0 right-0 p-6 opacity-10">
+              <Activity className="w-24 h-24" />
+            </div>
+            <CardHeader>
+              <CardTitle className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Protocol Roadmap</CardTitle>
+              <CardDescription className="text-[9px] text-slate-400 uppercase font-bold">Planned Terminal Features</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4 pt-2">
+              {[
+                { name: 'Custom Email Signatures', desc: 'Counselor-specific branding.' },
+                { name: 'Browser Push Notifications', desc: 'Real-time task alerts.' },
+                { name: 'Authorized Device Log', desc: 'Audit active sessions.' },
+                { name: 'Regional Timezone Lock', desc: 'Automated intake tracking.' },
+              ].map((f, i) => (
+                <div key={i} className="flex gap-3 items-start group">
+                  <div className="w-1 h-8 bg-primary/40 rounded-full group-hover:bg-primary transition-colors" />
+                  <div>
+                    <p className="text-[10px] font-black uppercase tracking-tight">{f.name}</p>
+                    <p className="text-[9px] text-slate-500 uppercase">{f.desc}</p>
+                  </div>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}

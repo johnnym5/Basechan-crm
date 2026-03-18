@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
-import { Search, Bell, Plus, Settings2, HelpCircle, User, LogOut, ShieldCheck } from 'lucide-react';
+import { Search, Bell, Plus, Settings2, HelpCircle, User, LogOut, ShieldCheck, UserCircle } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useStudents } from '@/hooks/useStudents';
@@ -68,13 +68,13 @@ export function Topbar() {
   };
 
   return (
-    <header className="h-20 border-b bg-white/80 backdrop-blur-md flex items-center justify-between px-10 sticky top-0 z-30 transition-bsi">
+    <header className="h-20 border-b bg-white/80 dark:bg-slate-950/80 backdrop-blur-md flex items-center justify-between px-10 sticky top-0 z-30 transition-bsi">
       {!isStudent ? (
         <div className="relative w-[450px] group" ref={searchRef}>
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 transition-colors group-focus-within:text-primary" />
           <Input 
             placeholder="Global Command: Search students by name or email..." 
-            className="pl-12 h-11 bg-slate-50 border-none focus-visible:ring-primary/20 rounded-2xl text-sm font-medium transition-bsi"
+            className="pl-12 h-11 bg-slate-50 dark:bg-slate-900 border-none focus-visible:ring-primary/20 rounded-2xl text-sm font-medium transition-bsi"
             value={searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value);
@@ -84,8 +84,8 @@ export function Topbar() {
           />
           
           {showResults && filteredStudents.length > 0 && (
-            <div className="absolute top-full left-0 w-full mt-2 bg-white border rounded-2xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2">
-              <div className="p-2 border-b bg-slate-50/50">
+            <div className="absolute top-full left-0 w-full mt-2 bg-white dark:bg-slate-950 border dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2">
+              <div className="p-2 border-b dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
                 <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 px-3">Registry Matches</span>
               </div>
               <div className="max-h-[300px] overflow-y-auto">
@@ -93,17 +93,17 @@ export function Topbar() {
                   <Link 
                     key={student.id} 
                     href={`/dashboard/students/profile/?id=${student.id}`}
-                    className="flex items-center gap-3 p-3 hover:bg-slate-50 transition-colors border-b last:border-0"
+                    className="flex items-center gap-3 p-3 hover:bg-slate-50 dark:hover:bg-slate-900 transition-colors border-b dark:border-slate-800 last:border-0"
                     onClick={() => setShowResults(false)}
                   >
                     <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
                       <User className="w-4 h-4" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-bold text-slate-900 truncate">{student.name}</p>
+                      <p className="text-sm font-bold text-slate-900 dark:text-white truncate">{student.name}</p>
                       <p className="text-[10px] text-muted-foreground truncate font-medium uppercase">{student.program}</p>
                     </div>
-                    <Badge variant="outline" className="text-[9px] uppercase font-black border-slate-200">
+                    <Badge variant="outline" className="text-[9px] uppercase font-black border-slate-200 dark:border-slate-800">
                       {student.status}
                     </Badge>
                   </Link>
@@ -121,32 +121,26 @@ export function Topbar() {
       )}
       
       <div className="flex items-center gap-6">
-        <div className="flex items-center gap-1 pr-4 border-r">
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            className="text-slate-400 hover:text-primary transition-bsi rounded-xl"
+        <div className="flex items-center gap-1 pr-4 border-r dark:border-slate-800">
+          <button 
+            className="p-2 text-slate-400 hover:text-primary transition-bsi rounded-xl"
             onClick={handleHelpClick}
           >
             <HelpCircle className="w-5 h-5" />
-          </Button>
+          </button>
           {!isStudent && (
-            <Button variant="ghost" size="icon" className="text-slate-400 hover:text-primary transition-bsi rounded-xl" asChild>
-              <Link href="/dashboard/settings">
-                <Settings2 className="w-5 h-5" />
-              </Link>
-            </Button>
+            <Link href="/dashboard/settings" className="p-2 text-slate-400 hover:text-primary transition-bsi rounded-xl">
+              <Settings2 className="w-5 h-5" />
+            </Link>
           )}
           <div className="relative">
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              className="text-slate-400 hover:text-primary transition-bsi rounded-xl"
+            <button 
+              className="p-2 text-slate-400 hover:text-primary transition-bsi rounded-xl"
               onClick={handleNotificationsClick}
             >
               <Bell className="w-5 h-5" />
-            </Button>
-            <span className="absolute top-2.5 right-2.5 w-2 h-2 bg-red-500 rounded-full border-2 border-white" />
+            </button>
+            <span className="absolute top-2.5 right-2.5 w-2 h-2 bg-red-500 rounded-full border-2 border-white dark:border-slate-950" />
           </div>
         </div>
         
@@ -163,7 +157,7 @@ export function Topbar() {
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="relative h-11 w-11 rounded-xl p-0 overflow-hidden border border-slate-100 shadow-sm hover:border-primary/30 transition-bsi">
+              <Button variant="ghost" className="relative h-11 w-11 rounded-xl p-0 overflow-hidden border border-slate-100 dark:border-slate-800 shadow-sm hover:border-primary/30 transition-bsi">
                 <div className="w-full h-full bg-primary flex items-center justify-center text-white font-black text-xs">
                   {getInitials(profile?.name || 'User')}
                 </div>
@@ -179,6 +173,12 @@ export function Topbar() {
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
+              <DropdownMenuItem asChild>
+                <Link href="/dashboard/profile" className="w-full cursor-pointer flex items-center gap-2">
+                  <UserCircle className="w-4 h-4" />
+                  My Profile
+                </Link>
+              </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <Link href="/dashboard/settings" className="w-full cursor-pointer flex items-center gap-2">
                   <Settings2 className="w-4 h-4" />
