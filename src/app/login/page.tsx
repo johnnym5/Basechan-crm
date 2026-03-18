@@ -2,15 +2,15 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { signInWithEmailAndPassword } from "firebase/auth";
-import { collection, query, where, getDocs } from "firebase/firestore";
+import { signInWithEmailAndPassword, signOut } from "firebase/auth";
+import { collection, query, where, getDocs, doc, getDoc } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Building2, ArrowRight, Loader2, ShieldCheck, GraduationCap, Users } from "lucide-react";
+import { Building2, ArrowRight, Loader2, ShieldCheck, GraduationCap, AlertTriangle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
@@ -23,7 +23,7 @@ export default function LoginPage() {
   const { toast } = useToast();
   const { user, loading: authLoading } = useAuth();
 
-  // Redirect if already logged in
+  // Redirect if already logged in and active
   useEffect(() => {
     if (!authLoading && user) {
       router.push("/dashboard");
@@ -49,7 +49,16 @@ export default function LoginPage() {
       const email = userData.email;
 
       // 2. Authenticate via Firebase Auth
-      await signInWithEmailAndPassword(auth, email, password);
+      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      
+      // 3. SECONDARY SECURITY CHECK: Is account active?
+      const profileRef = doc(db, "users", userCredential.user.uid);
+      const profileSnap = await getDoc(profileRef);
+      
+      if (!profileSnap.exists() || !profileSnap.data().isActive) {
+        await signOut(auth); // Revoke session immediately
+        throw new Error("Account pending authorization. Please contact your administrator.");
+      }
       
       toast({
         title: "Access Authorized",

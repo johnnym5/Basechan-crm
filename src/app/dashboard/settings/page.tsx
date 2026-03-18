@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -20,7 +21,10 @@ import {
   Library,
   XCircle,
   RefreshCw,
-  ChevronDown
+  ChevronDown,
+  UserCheck,
+  UserX,
+  ShieldAlert
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
@@ -47,7 +51,7 @@ import {
 
 /**
  * Agency Control Center
- * 100% Focused on direct database management. AI research functionality is decommissioned.
+ * Manages personnel authorization, partner schools, and system logs.
  */
 export default function SettingsPage() {
   const { toast } = useToast();
@@ -65,7 +69,7 @@ export default function SettingsPage() {
 
   const fetchStaff = async () => {
     try {
-      const q = query(collection(db, "users"), limit(20));
+      const q = query(collection(db, "users"), limit(50));
       const snap = await getDocs(q);
       const users = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       setStaff(users);
@@ -242,7 +246,10 @@ export default function SettingsPage() {
           <TabsTrigger value="profile" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Agency Profile</TabsTrigger>
           <TabsTrigger value="institutes" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Partner Schools</TabsTrigger>
           <TabsTrigger value="pipeline" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Pipeline Config</TabsTrigger>
-          <TabsTrigger value="security" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Personnel Command</TabsTrigger>
+          <TabsTrigger value="security" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest flex items-center gap-2">
+            Personnel Command
+            {staff.some(u => !u.isActive) && <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />}
+          </TabsTrigger>
           <TabsTrigger value="data" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Data & Logs</TabsTrigger>
         </TabsList>
 
@@ -430,23 +437,40 @@ export default function SettingsPage() {
               <div>
                 <CardTitle className="flex items-center gap-2 text-md">
                   <Shield className="w-5 h-5 text-primary" />
-                  Staff Authorization Terminal
+                  Personnel Command & Authorization
                 </CardTitle>
-                <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Manage agency personnel and security tokens.</CardDescription>
+                <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Approve new signups, assign roles, and manage system access.</CardDescription>
               </div>
+              <Badge variant="outline" className="gap-2 px-3 py-1 bg-white border-slate-200">
+                <ShieldAlert className="w-3 h-3 text-amber-500" />
+                <span className="text-[9px] font-black uppercase">{staff.filter(u => !u.isActive).length} Pending Requests</span>
+              </Badge>
             </CardHeader>
             <CardContent className="pt-6">
               <div className="space-y-3">
                 {staff.map((user) => (
-                  <div key={user.id} className="flex items-center justify-between p-4 border rounded-2xl bg-white hover:bg-slate-50 transition-all shadow-sm">
+                  <div key={user.id} className={cn(
+                    "flex items-center justify-between p-4 border rounded-2xl transition-all shadow-sm",
+                    user.isActive ? "bg-white" : "bg-amber-50/30 border-amber-100"
+                  )}>
                     <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary font-bold text-xs uppercase">
+                      <div className={cn(
+                        "w-10 h-10 rounded-xl flex items-center justify-center font-bold text-xs uppercase shadow-sm border",
+                        user.isActive ? "bg-primary/10 text-primary border-primary/10" : "bg-amber-100 text-amber-700 border-amber-200"
+                      )}>
                         {user.name?.slice(0, 2) || 'ST'}
                       </div>
                       <div>
-                        <p className="text-sm font-bold text-slate-900">{user.name}</p>
+                        <div className="flex items-center gap-2">
+                          <p className="text-sm font-bold text-slate-900">{user.name}</p>
+                          {!user.isActive && (
+                            <Badge variant="secondary" className="bg-amber-500 text-white text-[7px] h-4 font-black uppercase animate-pulse border-none">Pending Approval</Badge>
+                          )}
+                        </div>
                         <div className="flex items-center gap-2 mt-1">
                           <span className="text-[10px] text-muted-foreground">{user.email}</span>
+                          <span className="text-slate-300">•</span>
+                          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">@{user.username}</span>
                         </div>
                       </div>
                     </div>
@@ -481,14 +505,17 @@ export default function SettingsPage() {
                               disabled={loading}
                             >
                               <SelectTrigger className={cn(
-                                "h-9 w-32 text-[10px] font-black uppercase border-none",
+                                "h-9 w-32 text-[10px] font-black uppercase border-none transition-all",
                                 user.isActive ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
                               )}>
-                                <SelectValue placeholder="Status" />
+                                <div className="flex items-center gap-2">
+                                  {user.isActive ? <UserCheck className="w-3 h-3" /> : <UserX className="w-3 h-3" />}
+                                  <SelectValue placeholder="Status" />
+                                </div>
                               </SelectTrigger>
                               <SelectContent>
-                                <SelectItem value="active">Authorized</SelectItem>
-                                <SelectItem value="inactive">Deactivated</SelectItem>
+                                <SelectItem value="active" className="text-green-600 font-bold">Authorized</SelectItem>
+                                <SelectItem value="inactive" className="text-red-600 font-bold">Deactivated</SelectItem>
                               </SelectContent>
                             </Select>
                           </div>

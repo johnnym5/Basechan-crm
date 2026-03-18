@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { createUserWithEmailAndPassword } from "firebase/auth";
+import { createUserWithEmailAndPassword, signOut } from "firebase/auth";
 import { doc, setDoc, Timestamp, collection, query, where, getDocs } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 import { useRouter } from "next/navigation";
@@ -10,8 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Building2, User, ShieldCheck, ArrowRight, Loader2, GraduationCap, Briefcase } from "lucide-react";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Building2, ArrowRight, Loader2, GraduationCap, Briefcase, Clock, CheckCircle2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
@@ -26,11 +26,12 @@ export default function SignupPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [role, setRole] = useState<"student" | "staff">("student");
   const [loading, setLoading] = useState(false);
+  const [isPendingApproval, setIsPendingApproval] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
   const { user, loading: authLoading } = useAuth();
 
-  // Redirect if already logged in
+  // Redirect if already logged in and active
   useEffect(() => {
     if (!authLoading && user) {
       router.push("/dashboard");
@@ -72,18 +73,18 @@ export default function SignupPage() {
 
       // 2. Create Firebase Auth Account
       const userCredential = await createUserWithEmailAndPassword(auth, email.trim(), password);
-      const user = userCredential.user;
+      const newUser = userCredential.user;
 
-      // 3. Provision Dossier in Firestore
-      await setDoc(doc(db, "users", user.uid), {
-        uid: user.uid,
-        id: user.uid,
+      // 3. Provision Dossier in Firestore (Inactive by Default)
+      await setDoc(doc(db, "users", newUser.uid), {
+        uid: newUser.uid,
+        id: newUser.uid,
         username: usernameClean,
         name: name.trim(),
         email: email.trim().toLowerCase(),
         phoneNumber: phoneNumber.trim(),
         role: role, 
-        isActive: true,
+        isActive: false, // MANDATORY: Awaiting Admin Approval
         createdAt: Timestamp.now(),
         permissions: {
           showCRM: role === 'staff',
@@ -96,12 +97,15 @@ export default function SignupPage() {
         }
       });
 
+      // 4. Force Sign Out (since they aren't active yet)
+      await signOut(auth);
+
+      setIsPendingApproval(true);
       toast({
-        title: "Access Node Created",
-        description: `Welcome to BSIhub! Your authorized ${role} portal is now active.`,
+        title: "Access Request Transmitted",
+        description: "Your dossier is now awaiting administrative verification.",
       });
       
-      router.push("/dashboard");
     } catch (error: any) {
       console.error("Signup Failure:", error);
       toast({
@@ -118,6 +122,36 @@ export default function SignupPage() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (isPendingApproval) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
+        <Card className="w-full max-w-md shadow-2xl border-none text-center">
+          <CardHeader className="space-y-4">
+            <div className="mx-auto w-20 h-20 bg-amber-100 rounded-full flex items-center justify-center mb-2">
+              <Clock className="w-10 h-10 text-amber-600 animate-pulse" />
+            </div>
+            <CardTitle className="text-2xl font-bold text-slate-900">Awaiting Authorization</CardTitle>
+            <CardDescription className="text-slate-500 font-medium uppercase text-[10px] tracking-widest">Your access request has been logged</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Welcome, <span className="font-bold text-slate-900">{name}</span>. Your {role} dossier has been transmitted to the BSIHub Security Terminal.
+            </p>
+            <div className="p-4 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+              <p className="text-[10px] font-black uppercase text-slate-400">Next Steps</p>
+              <p className="text-xs text-slate-500 mt-1">An administrator will review your credentials and activate your account. You will be able to sign in once authorized.</p>
+            </div>
+          </CardContent>
+          <CardFooter>
+            <Button asChild className="w-full h-12 font-black uppercase tracking-widest bg-primary">
+              <Link href="/login">Return to Login</Link>
+            </Button>
+          </CardFooter>
+        </Card>
       </div>
     );
   }

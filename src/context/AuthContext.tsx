@@ -2,10 +2,11 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { onAuthStateChanged, User } from "firebase/auth";
+import { onAuthStateChanged, User, signOut } from "firebase/auth";
 import { doc, getDoc, onSnapshot, updateDoc, Timestamp } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 import { UserProfile, UserRole } from "@/lib/types";
+import { useToast } from "@/hooks/use-toast";
 
 interface AuthContextType {
   user: User | null;
@@ -43,6 +44,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [loading, setLoading] = useState(true);
   const [theme, setThemeState] = useState<'light' | 'dark' | 'amoled'>('light');
   const [viewAs, setViewAs] = useState<UserRole | null>(null);
+  const { toast } = useToast();
 
   const setTheme = (newTheme: 'light' | 'dark' | 'amoled') => {
     setThemeState(newTheme);
@@ -69,8 +71,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       setUser(firebaseUser);
       if (firebaseUser) {
         const userRef = doc(db, "users", firebaseUser.uid);
-        updateDoc(userRef, { lastActive: Timestamp.now() }).catch(() => {});
-
+        
+        // Handle SuperAdmin Auto-Promotion for master email
         if (firebaseUser.email?.toLowerCase() === 'jegbase@gmail.com') {
           const snap = await getDoc(userRef);
           if (snap.exists() && snap.data().role !== 'superadmin') {
@@ -85,7 +87,23 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
         const unsubscribeProfile = onSnapshot(userRef, (docSnap) => {
           if (docSnap.exists()) {
-            setProfile({ id: docSnap.id, ...docSnap.data() } as UserProfile);
+            const data = docSnap.data() as UserProfile;
+            
+            // SECURITY AUDIT: If account becomes inactive while session exists
+            if (data.isActive === false) {
+              signOut(auth);
+              setProfile(null);
+              toast({
+                variant: "destructive",
+                title: "Session Terminated",
+                description: "Your security token has been revoked by an administrator.",
+              });
+            } else {
+              setProfile({ id: docSnap.id, ...data });
+              updateDoc(userRef, { lastActive: Timestamp.now() }).catch(() => {});
+            }
+          } else {
+            setProfile(null);
           }
           setLoading(false);
         });
@@ -97,7 +115,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     });
 
     return () => unsubscribeAuth();
-  }, []);
+  }, [toast]);
 
   const realRole = profile?.role || 'user';
   const effectiveRole = viewAs || realRole;
