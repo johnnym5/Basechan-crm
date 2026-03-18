@@ -19,7 +19,8 @@ import {
   MapPin,
   Library,
   XCircle,
-  RefreshCw
+  RefreshCw,
+  ChevronDown
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
@@ -38,6 +39,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 
 /**
  * Agency Control Center
@@ -312,7 +318,7 @@ export default function SettingsPage() {
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {institutes.map(inst => (
-                  <Card key={inst.id} className="border-slate-200 hover:border-primary/30 transition-colors shadow-sm overflow-hidden">
+                  <Card key={inst.id} className="border-slate-200 hover:border-primary/30 transition-colors shadow-sm overflow-hidden flex flex-col">
                     <CardHeader className="p-4 pb-2 border-b bg-slate-50/30">
                       <div className="flex justify-between items-start">
                         <div>
@@ -328,7 +334,7 @@ export default function SettingsPage() {
                         </Button>
                       </div>
                     </CardHeader>
-                    <CardContent className="p-4 space-y-4">
+                    <CardContent className="p-4 space-y-4 flex-1">
                       <div className="flex gap-2">
                         <Input 
                           placeholder="Programme name..." 
@@ -341,23 +347,38 @@ export default function SettingsPage() {
                           <Plus className="w-3.5 h-3.5" />
                         </Button>
                       </div>
-                      <div className="space-y-2">
-                        {(inst.programmes || []).map((prog, idx) => (
-                          <div key={`${prog.name}-${idx}`} className="p-3 bg-white rounded-lg border border-slate-100 flex flex-col gap-1 relative group hover:border-primary/20 transition-all shadow-sm">
-                            <div className="flex justify-between items-center">
-                              <span className="text-[10px] font-black uppercase text-slate-900">{prog.name}</span>
-                              <button onClick={() => handleRemoveCourse(inst.id, prog.name)} className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-red-50 rounded">
-                                <XCircle className="w-3 h-3 text-destructive" />
-                              </button>
+                      
+                      <Collapsible className="w-full">
+                        <CollapsibleTrigger asChild>
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            className="w-full justify-between h-8 text-[9px] font-black uppercase tracking-[0.2em] border-slate-100 hover:bg-slate-50 group"
+                          >
+                            <span>Dossier Programmes ({(inst.programmes || []).length})</span>
+                            <ChevronDown className="w-3 h-3 text-slate-400 group-data-[state=open]:rotate-180 transition-transform" />
+                          </Button>
+                        </CollapsibleTrigger>
+                        <CollapsibleContent className="space-y-2 mt-3 animate-in fade-in slide-in-from-top-1">
+                          {(inst.programmes || []).map((prog, idx) => (
+                            <div key={`${prog.name}-${idx}`} className="p-3 bg-white rounded-lg border border-slate-100 flex flex-col gap-1 relative group hover:border-primary/20 transition-all shadow-sm">
+                              <div className="flex justify-between items-center">
+                                <span className="text-[10px] font-black uppercase text-slate-900">{prog.name}</span>
+                                <button onClick={() => handleRemoveCourse(inst.id, prog.name)} className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-red-50 rounded">
+                                  <XCircle className="w-3 h-3 text-destructive" />
+                                </button>
+                              </div>
+                              <p className="text-[9px] font-bold text-slate-500 line-clamp-3 uppercase tracking-tight leading-relaxed">
+                                Entry: {prog.requirement}
+                              </p>
+                              <div className="flex justify-between items-center mt-1 pt-1 border-t border-slate-50">
+                                <span className="text-[9px] font-black text-primary uppercase">{prog.tuition}</span>
+                                <Badge className="text-[7px] h-4 font-black uppercase tracking-tighter px-1">{prog.status}</Badge>
+                              </div>
                             </div>
-                            <p className="text-[9px] font-bold text-slate-500 line-clamp-2 uppercase tracking-tight">Entry: {prog.requirement}</p>
-                            <div className="flex justify-between items-center mt-1">
-                              <span className="text-[9px] font-black text-primary uppercase">{prog.tuition}</span>
-                              <Badge className="text-[7px] h-4 font-black uppercase tracking-tighter px-1">{prog.status}</Badge>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
+                          ))}
+                        </CollapsibleContent>
+                      </Collapsible>
                     </CardContent>
                   </Card>
                 ))}
