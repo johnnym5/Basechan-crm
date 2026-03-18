@@ -31,12 +31,16 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import { AddStudentDialog } from "@/components/students/AddStudentDialog";
+import { EditStudentDialog } from "@/components/students/EditStudentDialog";
 import Link from "next/link";
+import { Student } from "@/lib/types";
 
 export default function StudentsPage() {
   const { students, loading, deleteStudent } = useStudents();
   const [searchQuery, setSearchQuery] = useState("");
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
 
   const filteredStudents = students.filter(student => 
     student.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -54,6 +58,11 @@ export default function StudentsPage() {
       case 'Enrolled': return 'bg-purple-100 text-purple-700';
       default: return 'bg-gray-100 text-gray-700';
     }
+  };
+
+  const handleEditClick = (student: Student) => {
+    setSelectedStudent(student);
+    setIsEditDialogOpen(true);
   };
 
   return (
@@ -170,7 +179,7 @@ export default function StudentsPage() {
                         <DropdownMenuItem asChild>
                           <Link href={`/dashboard/students/profile/?id=${student.id}`}>View Dossier</Link>
                         </DropdownMenuItem>
-                        <DropdownMenuItem>Update Metadata</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleEditClick(student)}>Update Metadata</DropdownMenuItem>
                         <DropdownMenuItem 
                           className="text-destructive focus:text-destructive"
                           onClick={() => deleteStudent(student.id)}
@@ -190,6 +199,12 @@ export default function StudentsPage() {
       <AddStudentDialog 
         open={isAddDialogOpen} 
         onOpenChange={setIsAddDialogOpen} 
+      />
+
+      <EditStudentDialog
+        student={selectedStudent}
+        open={isEditDialogOpen}
+        onOpenChange={setIsEditDialogOpen}
       />
     </div>
   );
