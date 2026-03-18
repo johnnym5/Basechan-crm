@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Building2, ArrowRight, Loader2 } from "lucide-react";
+import { Building2, ArrowRight, Loader2, ShieldCheck, GraduationCap, Users } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
@@ -53,7 +53,7 @@ export default function LoginPage() {
       
       toast({
         title: "Access Authorized",
-        description: `Welcome back to the terminal, ${userData.name || username}.`,
+        description: `Session initiated for ${userData.name}. Welcome to BSIhub.`,
       });
       
       router.push("/dashboard");
@@ -93,14 +93,25 @@ export default function LoginPage() {
             <Building2 className="text-primary-foreground w-10 h-10" />
           </div>
           <div>
-            <CardTitle className="text-3xl font-bold text-slate-900">BSIhub</CardTitle>
-            <CardDescription className="text-slate-500 font-medium uppercase text-[10px] tracking-widest">Basechan International Agency Terminal</CardDescription>
+            <CardTitle className="text-3xl font-bold text-slate-900">Initiate Session</CardTitle>
+            <CardDescription className="text-slate-500 font-medium uppercase text-[10px] tracking-widest">Authorized Student & Personnel Access Node</CardDescription>
           </div>
         </CardHeader>
         <CardContent>
+          <div className="grid grid-cols-2 gap-4 mb-8">
+            <div className="p-3 rounded-xl bg-slate-50 border flex flex-col items-center gap-1.5 opacity-60">
+              <GraduationCap className="w-5 h-5 text-primary" />
+              <span className="text-[8px] font-black uppercase tracking-widest">Student Portal</span>
+            </div>
+            <div className="p-3 rounded-xl bg-slate-50 border flex flex-col items-center gap-1.5 opacity-60">
+              <ShieldCheck className="w-5 h-5 text-slate-900" />
+              <span className="text-[8px] font-black uppercase tracking-widest">Staff Terminal</span>
+            </div>
+          </div>
+
           <form onSubmit={handleLogin} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="username">Terminal Username</Label>
+              <Label htmlFor="username" className="text-[10px] font-black uppercase tracking-widest">Terminal Username</Label>
               <Input 
                 id="username" 
                 type="text" 
@@ -109,13 +120,11 @@ export default function LoginPage() {
                 onChange={(e) => setUsername(e.target.value)}
                 required
                 disabled={loading}
-                className="h-12 border-slate-200 focus:ring-primary"
+                className="h-12 border-slate-200 focus:ring-primary font-medium"
               />
             </div>
             <div className="space-y-2">
-              <div className="flex justify-between items-center">
-                <Label htmlFor="password">Security Password</Label>
-              </div>
+              <Label htmlFor="password" className="text-[10px] font-black uppercase tracking-widest">Security Password</Label>
               <Input 
                 id="password" 
                 type="password" 
@@ -123,23 +132,23 @@ export default function LoginPage() {
                 onChange={(e) => setPassword(e.target.value)}
                 required
                 disabled={loading}
-                className="h-12 border-slate-200 focus:ring-primary"
+                className="h-12 border-slate-200 focus:ring-primary font-medium"
               />
             </div>
             <Button 
               type="submit" 
-              className="w-full h-12 text-sm font-black uppercase tracking-widest bg-primary hover:bg-primary/90 transition-all shadow-lg shadow-primary/20"
+              className="w-full h-14 text-sm font-black uppercase tracking-widest bg-primary hover:bg-primary/90 transition-all shadow-lg shadow-primary/20"
               disabled={loading}
             >
               {loading ? (
                 <>
-                  <Loader2 className="mr-2 w-4 h-4 animate-spin" />
+                  <Loader2 className="mr-2 w-5 h-5 animate-spin" />
                   Authenticating...
                 </>
               ) : (
                 <>
-                  Initiate Session
-                  <ArrowRight className="ml-2 w-4 h-4" />
+                  Enter BSIhub Node
+                  <ArrowRight className="ml-2 w-5 h-5" />
                 </>
               )}
             </Button>
@@ -147,14 +156,14 @@ export default function LoginPage() {
         </CardContent>
         <CardFooter className="flex flex-col gap-4 text-center">
           <p className="text-xs text-slate-500 font-medium">
-            New personnel?{" "}
+            New personnel or student?{" "}
             <Link href="/signup" className="text-primary font-bold hover:underline">
-              Request Access Node
+              Request Access
             </Link>
           </p>
           <div className="pt-4 border-t w-full">
             <p className="text-[9px] text-slate-400 font-black uppercase tracking-[0.3em]">
-              Authorized Agency Personnel Only
+              Authorized Agency Access Only • Terminal v1.0
             </p>
           </div>
         </CardFooter>
