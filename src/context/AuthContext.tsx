@@ -76,6 +76,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       if (firebaseUser) {
         const userRef = doc(db, "users", firebaseUser.uid);
         
+        // Update activity heartbeat once upon authentication
+        updateDoc(userRef, { lastActive: Timestamp.now() }).catch(() => {});
+
         // Handle SuperAdmin Auto-Promotion for master email
         if (firebaseUser.email?.toLowerCase() === 'jegbase@gmail.com') {
           const snap = await getDoc(userRef);
@@ -104,7 +107,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
               });
             } else {
               setProfile({ id: docSnap.id, ...data });
-              updateDoc(userRef, { lastActive: Timestamp.now() }).catch(() => {});
             }
           } else {
             setProfile(null);
