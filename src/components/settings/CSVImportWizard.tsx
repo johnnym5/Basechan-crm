@@ -1,11 +1,11 @@
+
 "use client";
 
 import { useState, useRef } from "react";
 import Papa from "papaparse";
+import * as XLSX from "xlsx";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
@@ -15,17 +15,18 @@ import {
 } from "@/components/ui/select";
 import { 
   FileUp, 
-  Settings2, 
   CheckCircle2, 
   AlertCircle, 
   Loader2,
   Table,
-  Columns
+  Columns,
+  FileSpreadsheet
 } from "lucide-react";
 import { useStudents } from "@/hooks/useStudents";
 import { useToast } from "@/hooks/use-toast";
 import { logSystemAction } from "@/lib/logger";
 import { useAuth } from "@/context/AuthContext";
+import { cn } from "@/lib/utils";
 
 type FieldMapping = {
   csvHeader: string;
@@ -44,7 +45,6 @@ const CRM_FIELDS = [
 export function CSVImportWizard() {
   const [file, setFile] = useState<File | null>(null);
   const [headers, setHeaders] = useState<string[]>([]);
-  const [previewData, setPreviewData] = useState<any[]>([]);
   const [mappings, setMappings] = useState<FieldMapping[]>([]);
   const [importing, setImporting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -57,85 +57,129 @@ export function CSVImportWizard() {
     if (!selectedFile) return;
 
     setFile(selectedFile);
-    Papa.parse(selectedFile, {
-      header: true,
-      skipEmptyLines: true,
-      preview: 5,
-      complete: (results) => {
-        if (results.meta.fields) {
-          setHeaders(results.meta.fields);
-          setPreviewData(results.data);
-          // Initialize auto-mappings
-          const initialMappings = results.meta.fields.map(header => {
-            const normalized = header.toLowerCase();
-            const match = CRM_FIELDS.find(f => normalized.includes(f.value) || normalized.includes(f.label.toLowerCase()));
-            return { csvHeader: header, crmField: match ? match.value : "skip" };
-          });
-          setMappings(initialMappings);
+    const isExcel = selectedFile.name.endsWith('.xlsx') || selectedFile.name.endsWith('.xls');
+
+    if (isExcel) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const data = new Uint8Array(e.target?.result as ArrayBuffer);
+        const workbook = XLSX.read(data, { type: 'array' });
+        const sheetName = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[sheetName];
+        const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 }) as any[][];
+        
+        if (jsonData.length > 0) {
+          const excelHeaders = jsonData[0].map(h => String(h));
+          setHeaders(excelHeaders);
+          initializeMappings(excelHeaders);
         }
-      },
+      };
+      reader.readAsArrayBuffer(selectedFile);
+    } else {
+      Papa.parse(selectedFile, {
+        header: true,
+        skipEmptyLines: true,
+        preview: 1,
+        complete: (results) => {
+          if (results.meta.fields) {
+            setHeaders(results.meta.fields);
+            initializeMappings(results.meta.fields);
+          }
+        },
+      });
+    }
+  };
+
+  const initializeMappings = (headersList: string[]) => {
+    const initialMappings = headersList.map(header => {
+      const normalized = header.toLowerCase();
+      const match = CRM_FIELDS.find(f => 
+        normalized.includes(f.value) || 
+        normalized.includes(f.label.toLowerCase()) ||
+        (f.value === 'name' && normalized === 'full name') ||
+        (f.value === 'email' && normalized === 'email address')
+      );
+      return { csvHeader: header, crmField: match ? match.value : "skip" };
     });
+    setMappings(initialMappings);
   };
 
   const handleMappingChange = (csvHeader: string, crmField: string) => {
     setMappings(prev => prev.map(m => m.csvHeader === csvHeader ? { ...m, crmField } : m));
   };
 
+  const processImportData = async (data: any[]) => {
+    let importedCount = 0;
+    let errorCount = 0;
+
+    for (const row of data) {
+      try {
+        const studentData: any = {
+          status: "Lead",
+          tags: ["Imported Registry"],
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+        };
+
+        mappings.forEach(m => {
+          if (m.crmField !== "skip" && row[m.csvHeader]) {
+            studentData[m.crmField] = String(row[m.csvHeader]).trim();
+          }
+        });
+
+        if (studentData.name && studentData.email) {
+          await addStudent(studentData);
+          importedCount++;
+        } else {
+          errorCount++;
+        }
+      } catch (e) {
+        errorCount++;
+      }
+    }
+
+    await logSystemAction(
+      "Data Ingestion Executed",
+      `Imported ${importedCount} dossiers from ${file?.name}. Errors: ${errorCount}`,
+      profile?.name || "Admin"
+    );
+
+    toast({
+      title: "Ingestion Complete",
+      description: `Successfully synchronized ${importedCount} dossiers. ${errorCount} entries were malformed and skipped.`,
+    });
+
+    setImporting(false);
+    setFile(null);
+    setHeaders([]);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
   const executeImport = async () => {
     if (!file) return;
     setImporting(true);
 
-    Papa.parse(file, {
-      header: true,
-      skipEmptyLines: true,
-      complete: async (results) => {
-        let importedCount = 0;
-        let errorCount = 0;
+    const isExcel = file.name.endsWith('.xlsx') || file.name.endsWith('.xls');
 
-        for (const row of results.data as any[]) {
-          try {
-            const studentData: any = {
-              status: "Lead",
-              tags: ["Imported CRM"],
-              createdAt: Date.now(),
-              updatedAt: Date.now(),
-            };
-
-            mappings.forEach(m => {
-              if (m.crmField !== "skip" && row[m.csvHeader]) {
-                studentData[m.crmField] = String(row[m.csvHeader]).trim();
-              }
-            });
-
-            // Basic validation
-            if (studentData.name && studentData.email) {
-              await addStudent(studentData);
-              importedCount++;
-            } else {
-              errorCount++;
-            }
-          } catch (e) {
-            errorCount++;
-          }
+    if (isExcel) {
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        const data = new Uint8Array(e.target?.result as ArrayBuffer);
+        const workbook = XLSX.read(data, { type: 'array' });
+        const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+        const jsonData = XLSX.utils.sheet_to_json(worksheet) as any[];
+        await processImportData(jsonData);
+      };
+      reader.readAsArrayBuffer(file);
+    } else {
+      Papa.parse(file, {
+        header: true,
+        skipEmptyLines: true,
+        complete: async (results) => {
+          await processImportData(results.data);
         }
-
-        await logSystemAction(
-          "Data Migration Executed",
-          `Imported ${importedCount} dossiers from file ${file.name}. Errors: ${errorCount}`,
-          profile?.name || "Admin"
-        );
-
-        toast({
-          title: "Migration Complete",
-          description: `Successfully ingested ${importedCount} dossiers. ${errorCount} records skipped due to validation faults.`,
-        });
-
-        setImporting(false);
-        setFile(null);
-        setHeaders([]);
-        if (fileInputRef.current) fileInputRef.current.value = "";
-      }
-    });
+      });
+    }
   };
 
   return (
@@ -147,7 +191,7 @@ export function CSVImportWizard() {
           </div>
           <div>
             <CardTitle className="text-md font-black uppercase tracking-widest">External CRM Ingestion Node</CardTitle>
-            <CardDescription className="text-[10px] font-bold uppercase tracking-widest">Migrate legacy dossiers via CSV terminal</CardDescription>
+            <CardDescription className="text-[10px] font-bold uppercase tracking-widest">Universal dossier migration terminal (CSV & Excel)</CardDescription>
           </div>
         </div>
       </CardHeader>
@@ -161,14 +205,14 @@ export function CSVImportWizard() {
               type="file" 
               ref={fileInputRef} 
               onChange={handleFileSelect} 
-              accept=".csv" 
+              accept=".csv, .xlsx, .xls" 
               className="hidden" 
             />
             <div className="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
-              <FileUp className="w-8 h-8 text-slate-400 group-hover:text-primary" />
+              <FileSpreadsheet className="w-8 h-8 text-slate-400 group-hover:text-primary" />
             </div>
             <h4 className="text-sm font-black uppercase tracking-widest text-slate-900">Select Source Manifest</h4>
-            <p className="text-[10px] text-slate-500 uppercase font-bold mt-1">Accepts high-fidelity .csv transmissions only</p>
+            <p className="text-[10px] text-slate-500 uppercase font-bold mt-1">Accepts .xlsx, .xls, and .csv transmissions</p>
           </div>
         ) : (
           <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2">
@@ -177,7 +221,7 @@ export function CSVImportWizard() {
                 <Table className="w-5 h-5 text-primary" />
                 <div>
                   <p className="text-xs font-black uppercase text-slate-900">{file.name}</p>
-                  <p className="text-[9px] font-bold text-slate-500 uppercase">Payload: {(file.size / 1024).toFixed(1)} KB • {headers.length} Headers Identified</p>
+                  <p className="text-[9px] font-bold text-slate-500 uppercase">Payload Size: {(file.size / 1024).toFixed(1)} KB • {headers.length} Headers Scanned</p>
                 </div>
               </div>
               <Button variant="ghost" size="sm" className="h-8 text-[9px] font-black uppercase" onClick={() => { setFile(null); setHeaders([]); }}>Discard</Button>
@@ -226,9 +270,9 @@ export function CSVImportWizard() {
             <div className="p-4 rounded-xl bg-amber-50 border border-amber-100 flex gap-3">
               <AlertCircle className="w-5 h-5 text-amber-600 shrink-0" />
               <div>
-                <p className="text-[10px] font-black uppercase text-amber-900">Pre-Migration Audit</p>
+                <p className="text-[10px] font-black uppercase text-amber-900">Pre-Ingestion Audit</p>
                 <p className="text-[9px] font-bold text-amber-700 uppercase mt-0.5">
-                  Dossiers will be provisioned at 'Lead' stage. Ensure Name and Email headers are correctly mapped to prevent transmission failure.
+                  Ensure Name and Email are mapped to prevent transmission failure. All new dossiers will be initialized at the 'Lead' stage.
                 </p>
               </div>
             </div>
@@ -241,7 +285,7 @@ export function CSVImportWizard() {
               {importing ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Processing Migration Stream...
+                  Processing Transmission...
                 </>
               ) : (
                 <>
@@ -255,8 +299,4 @@ export function CSVImportWizard() {
       </CardContent>
     </Card>
   );
-}
-
-function cn(...inputs: any[]) {
-  return inputs.filter(Boolean).join(" ");
 }
