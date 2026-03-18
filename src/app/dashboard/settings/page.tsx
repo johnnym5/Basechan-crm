@@ -342,8 +342,8 @@ export default function SettingsPage() {
                         </Button>
                       </div>
                       <div className="space-y-2">
-                        {(inst.programmes || []).map(prog => (
-                          <div key={prog.name} className="p-3 bg-white rounded-lg border border-slate-100 flex flex-col gap-1 relative group hover:border-primary/20 transition-all shadow-sm">
+                        {(inst.programmes || []).map((prog, idx) => (
+                          <div key={`${prog.name}-${idx}`} className="p-3 bg-white rounded-lg border border-slate-100 flex flex-col gap-1 relative group hover:border-primary/20 transition-all shadow-sm">
                             <div className="flex justify-between items-center">
                               <span className="text-[10px] font-black uppercase text-slate-900">{prog.name}</span>
                               <button onClick={() => handleRemoveCourse(inst.id, prog.name)} className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-red-50 rounded">
