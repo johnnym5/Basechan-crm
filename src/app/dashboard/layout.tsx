@@ -1,11 +1,14 @@
+
 "use client";
 
 import { AppShell } from "@/components/layout/AppShell";
 import { useSync } from "@/hooks/useSync";
 import { Badge } from "@/components/ui/badge";
-import { Cloud, CloudOff, RefreshCcw, Activity, AlertTriangle } from "lucide-react";
+import { Cloud, CloudOff, RefreshCcw, Activity, AlertTriangle, Loader2 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { safeExecute } from "@/lib/utils";
+import { useAuth } from "@/context/AuthContext";
+import { useRouter } from "next/navigation";
 
 export default function DashboardLayout({
   children,
@@ -13,8 +16,17 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const { isOnline, isSyncing } = useSync();
+  const { user, loading: authLoading } = useAuth();
+  const router = useRouter();
   const [lastSync, setLastSync] = useState<string>("Just now");
   const [syncError, setSyncError] = useState(false);
+
+  // Auth Guard
+  useEffect(() => {
+    if (!authLoading && !user) {
+      router.push("/login");
+    }
+  }, [user, authLoading, router]);
 
   useEffect(() => {
     if (isSyncing) {
@@ -27,6 +39,17 @@ export default function DashboardLayout({
       return () => clearTimeout(timer);
     }
   }, [isSyncing]);
+
+  if (authLoading || !user) {
+    return (
+      <div className="h-screen w-screen flex flex-col items-center justify-center bg-slate-900">
+        <Loader2 className="w-10 h-10 animate-spin text-primary mb-4" />
+        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-500 animate-pulse">
+          Authenticating Terminal Node...
+        </p>
+      </div>
+    );
+  }
 
   return (
     <AppShell>

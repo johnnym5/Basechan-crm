@@ -1,18 +1,19 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { createUserWithEmailAndPassword } from "firebase/auth";
-import { doc, setDoc, Timestamp, collection, query, where, getDocs, addDoc } from "firebase/firestore";
+import { doc, setDoc, Timestamp, collection, query, where, getDocs } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Building2, ArrowRight } from "lucide-react";
+import { Building2, ArrowRight, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
+import { useAuth } from "@/context/AuthContext";
 
 export default function SignupPage() {
   const [name, setName] = useState("");
@@ -24,46 +25,61 @@ export default function SignupPage() {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
+  const { user, loading: authLoading } = useAuth();
+
+  // Redirect if already logged in
+  useEffect(() => {
+    if (!authLoading && user) {
+      router.push("/dashboard");
+    }
+  }, [user, authLoading, router]);
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading) return;
     
     if (password !== confirmPassword) {
       toast({
         variant: "destructive",
-        title: "Passwords do not match",
-        description: "Please ensure your passwords match exactly.",
+        title: "Sync Error",
+        description: "Security passwords do not match.",
+      });
+      return;
+    }
+
+    if (password.length < 6) {
+      toast({
+        variant: "destructive",
+        title: "Complexity Error",
+        description: "Password must be at least 6 characters.",
       });
       return;
     }
 
     setLoading(true);
     try {
-      const usernameQuery = query(collection(db, "users"), where("username", "==", username.toLowerCase()));
+      // 1. Check Username Uniqueness
+      const usernameClean = username.trim().toLowerCase();
+      const usernameQuery = query(collection(db, "users"), where("username", "==", usernameClean));
       const usernameSnap = await getDocs(usernameQuery);
       
       if (!usernameSnap.empty) {
-        toast({
-          variant: "destructive",
-          title: "Username taken",
-          description: "This username is already in use. Please choose another.",
-        });
-        setLoading(false);
-        return;
+        throw new Error("Username already registered in terminal registry.");
       }
 
-      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      // 2. Create Firebase Auth Account
+      const userCredential = await createUserWithEmailAndPassword(auth, email.trim(), password);
       const user = userCredential.user;
 
-      // Save user to database with student role as default for normal signup
+      // 3. Provision Dossier in Firestore
       await setDoc(doc(db, "users", user.uid), {
         uid: user.uid,
-        username: username.toLowerCase(),
-        name,
-        email,
-        phoneNumber,
-        password, 
-        role: "student", // Normal signup is always a student
+        id: user.uid,
+        username: usernameClean,
+        name: name.trim(),
+        email: email.trim().toLowerCase(),
+        phoneNumber: phoneNumber.trim(),
+        role: "student", // Default role for portal signup
         isActive: true,
         createdAt: Timestamp.now(),
         permissions: {
@@ -77,55 +93,56 @@ export default function SignupPage() {
         }
       });
 
-      // Create admin notification
-      await addDoc(collection(db, "notifications"), {
-        type: "new_user",
-        userId: user.uid,
-        userName: name,
-        status: "unread",
-        createdAt: Timestamp.now()
-      });
-
       toast({
-        title: "Account created",
-        description: "Welcome to BSIhub! Your authorized student portal is ready.",
+        title: "Access Node Created",
+        description: "Welcome to BSIhub! Your authorized portal is now active.",
       });
       
       router.push("/dashboard");
     } catch (error: any) {
+      console.error("Signup Failure:", error);
       toast({
         variant: "destructive",
-        title: "Signup failed",
-        description: error.message || "Could not create your account. Please try again.",
+        title: "Provisioning Failed",
+        description: error.message || "Could not establish access node.",
       });
     } finally {
       setLoading(false);
     }
   };
 
+  if (authLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-black p-4">
-      <Card className="w-full max-w-md shadow-2xl border-none dark:bg-slate-900">
+    <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
+      <Card className="w-full max-w-md shadow-2xl border-none">
         <CardHeader className="space-y-4 text-center">
           <div className="mx-auto w-16 h-16 bg-primary rounded-2xl flex items-center justify-center shadow-lg transform -rotate-6">
             <Building2 className="text-primary-foreground w-10 h-10" />
           </div>
           <div>
-            <CardTitle className="text-3xl font-bold text-slate-900 dark:text-white">Join BSIhub</CardTitle>
-            <CardDescription className="text-slate-500 font-medium">Create your authorized student account</CardDescription>
+            <CardTitle className="text-3xl font-bold text-slate-900">Join BSIhub</CardTitle>
+            <CardDescription className="text-slate-500 font-medium uppercase text-[10px] tracking-widest">Provision Authorized Personnel Dossier</CardDescription>
           </div>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSignup} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="name">Full Name</Label>
+              <Label htmlFor="name">Full Legal Name</Label>
               <Input 
                 id="name" 
                 placeholder="John Doe" 
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
-                className="h-12"
+                disabled={loading}
+                className="h-11 border-slate-200"
               />
             </div>
             <div className="grid grid-cols-2 gap-4">
@@ -137,18 +154,20 @@ export default function SignupPage() {
                   value={username}
                   onChange={(e) => setUsername(e.target.value.replace(/\s/g, ""))}
                   required
-                  className="h-12"
+                  disabled={loading}
+                  className="h-11 border-slate-200"
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="phone">Phone Number</Label>
+                <Label htmlFor="phone">Phone</Label>
                 <Input 
                   id="phone" 
                   placeholder="+234..." 
                   value={phoneNumber}
                   onChange={(e) => setPhoneNumber(e.target.value)}
                   required
-                  className="h-12"
+                  disabled={loading}
+                  className="h-11 border-slate-200"
                 />
               </div>
             </div>
@@ -161,7 +180,8 @@ export default function SignupPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="h-12"
+                disabled={loading}
+                className="h-11 border-slate-200"
               />
             </div>
             <div className="grid grid-cols-2 gap-4">
@@ -173,7 +193,8 @@ export default function SignupPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  className="h-12"
+                  disabled={loading}
+                  className="h-11 border-slate-200"
                 />
               </div>
               <div className="space-y-2">
@@ -184,25 +205,35 @@ export default function SignupPage() {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   required
-                  className="h-12"
+                  disabled={loading}
+                  className="h-11 border-slate-200"
                 />
               </div>
             </div>
             <Button 
               type="submit" 
-              className="w-full h-12 text-lg font-semibold bg-primary hover:bg-primary/90 transition-bsi shadow-lg shadow-primary/25"
+              className="w-full h-12 text-sm font-black uppercase tracking-widest bg-primary hover:bg-primary/90 transition-all shadow-lg"
               disabled={loading}
             >
-              {loading ? "Authorizing..." : "Sign Up"}
-              {!loading && <ArrowRight className="ml-2 w-5 h-5" />}
+              {loading ? (
+                <>
+                  <Loader2 className="mr-2 w-4 h-4 animate-spin" />
+                  Provisioning...
+                </>
+              ) : (
+                <>
+                  Create Access Node
+                  <ArrowRight className="ml-2 w-4 h-4" />
+                </>
+              )}
             </Button>
           </form>
         </CardContent>
         <CardFooter className="flex flex-col gap-4 text-center">
-          <p className="text-sm text-slate-500">
-            Already have an account?{" "}
-            <Link href="/login" className="text-primary font-semibold hover:underline">
-              Sign In
+          <p className="text-xs text-slate-500 font-medium">
+            Already registered?{" "}
+            <Link href="/login" className="text-primary font-bold hover:underline">
+              Initiate Session
             </Link>
           </p>
         </CardFooter>
