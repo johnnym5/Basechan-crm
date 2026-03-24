@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useAuth } from "@/context/AuthContext";
@@ -90,7 +91,7 @@ export default function DashboardPage() {
     const progress = Math.round(((currentIdx + 1) / stages.length) * 100);
 
     return (
-      <div className="space-y-6">
+      <div className="w-full space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-black tracking-tighter text-slate-900">Welcome, {studentRecord.name}</h1>
@@ -138,10 +139,10 @@ export default function DashboardPage() {
             </Card>
 
             <Tabs defaultValue="timeline" className="w-full">
-              <TabsList className="w-full flex md:inline-flex bg-transparent border-b rounded-none h-12 p-0 md:gap-8 overflow-x-auto overflow-y-hidden scrollbar-hide">
-                <TabsTrigger value="timeline" className="flex-1 md:flex-none border-b-2 border-transparent data-[state=active]:border-primary rounded-none px-4 h-full font-bold uppercase text-[9px] tracking-widest">Timeline</TabsTrigger>
-                <TabsTrigger value="documents" className="flex-1 md:flex-none border-b-2 border-transparent data-[state=active]:border-primary rounded-none px-4 h-full font-bold uppercase text-[9px] tracking-widest">Documents</TabsTrigger>
-                <TabsTrigger value="messages" className="flex-1 md:flex-none border-b-2 border-transparent data-[state=active]:border-primary rounded-none px-4 h-full font-bold uppercase text-[9px] tracking-widest">Chat</TabsTrigger>
+              <TabsList className="w-full flex bg-transparent border-b rounded-none h-12 p-0 md:gap-8 overflow-x-auto scrollbar-hide">
+                <TabsTrigger value="timeline" className="flex-1 md:flex-none border-b-2 border-transparent data-[state=active]:border-primary rounded-none px-4 h-full font-bold uppercase text-[9px] tracking-widest whitespace-nowrap">Timeline</TabsTrigger>
+                <TabsTrigger value="documents" className="flex-1 md:flex-none border-b-2 border-transparent data-[state=active]:border-primary rounded-none px-4 h-full font-bold uppercase text-[9px] tracking-widest whitespace-nowrap">Documents</TabsTrigger>
+                <TabsTrigger value="messages" className="flex-1 md:flex-none border-b-2 border-transparent data-[state=active]:border-primary rounded-none px-4 h-full font-bold uppercase text-[9px] tracking-widest whitespace-nowrap">Chat</TabsTrigger>
               </TabsList>
               <TabsContent value="timeline" className="mt-6"><StudentTimeline activities={activities.filter(a => a.studentId === studentRecord.id)} compact /></TabsContent>
               <TabsContent value="documents" className="mt-6"><StudentDocuments studentId={studentRecord.id} /></TabsContent>
@@ -176,29 +177,29 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="space-y-6 md:space-y-8">
+    <div className="w-full space-y-6 md:space-y-8">
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-bold text-slate-900 tracking-tight">BSIHub Command Center</h1>
         <p className="text-muted-foreground text-xs md:text-sm font-medium">Real-time recruitment telemetry and agency status.</p>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
         {stats.map((stat) => (
-          <Card key={stat.title} className="border-slate-200 shadow-sm">
-            <CardHeader className="flex flex-row items-center justify-between pb-1 md:pb-2 space-y-0 px-3 md:px-6">
-              <CardTitle className="text-[8px] md:text-[10px] font-bold uppercase tracking-[0.1em] text-muted-foreground">{stat.title}</CardTitle>
-              <stat.icon className={`w-3 h-3 md:w-4 md:h-4 ${stat.color}`} />
+          <Card key={stat.title} className="border-slate-200 shadow-sm w-full">
+            <CardHeader className="flex flex-row items-center justify-between pb-1 md:pb-2 space-y-0 px-4 md:px-6">
+              <CardTitle className="text-[10px] font-bold uppercase tracking-[0.1em] text-muted-foreground">{stat.title}</CardTitle>
+              <stat.icon className={`w-4 h-4 ${stat.color}`} />
             </CardHeader>
-            <CardContent className="px-3 md:px-6">
-              <div className="text-lg md:text-2xl font-bold text-slate-900">{stat.value}</div>
-              <p className="text-[8px] md:text-[10px] text-muted-foreground mt-0.5 md:mt-1 font-medium truncate">{stat.description}</p>
+            <CardContent className="px-4 md:px-6">
+              <div className="text-2xl md:text-3xl font-bold text-slate-900">{stat.value}</div>
+              <p className="text-[10px] text-muted-foreground mt-1 font-medium truncate">{stat.description}</p>
             </CardContent>
           </Card>
         ))}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">
-        <Card className="lg:col-span-2 border-slate-200 shadow-sm">
+        <Card className="lg:col-span-2 border-slate-200 shadow-sm w-full">
           <CardHeader className="border-b bg-slate-50/50 py-3 md:py-4 px-4 md:px-6 flex flex-row items-center justify-between">
             <CardTitle className="text-[10px] md:text-xs font-bold uppercase tracking-widest">Interaction Stream</CardTitle>
             <Badge variant="outline" className="text-[8px] font-bold uppercase tracking-tighter bg-white">Live Telemetry</Badge>
@@ -235,7 +236,7 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
 
-        <Card className="border-slate-200 shadow-sm h-fit">
+        <Card className="border-slate-200 shadow-sm h-fit w-full">
           <CardHeader className="border-b bg-slate-50/50 py-3 md:py-4 px-4 md:px-6">
             <CardTitle className="text-[10px] md:text-xs font-bold uppercase tracking-widest">Critical Tasks</CardTitle>
           </CardHeader>

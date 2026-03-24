@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Sidebar } from './Sidebar';
@@ -5,12 +6,12 @@ import { Topbar } from './Topbar';
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-background">
+    <div className="relative min-h-screen w-full flex bg-background">
       <Sidebar />
-      <div className="flex flex-col min-h-screen transition-all duration-300 md:pl-20">
+      <div className="flex flex-col flex-1 min-w-0 transition-all duration-300 md:pl-20">
         <Topbar />
-        <main className="flex-1 p-4 md:p-8">
-          <div className="max-w-7xl mx-auto">
+        <main className="flex-1 w-full overflow-y-auto px-4 py-6 md:px-8 md:py-8">
+          <div className="mx-auto w-full max-w-[1600px]">
             {children}
           </div>
         </main>
