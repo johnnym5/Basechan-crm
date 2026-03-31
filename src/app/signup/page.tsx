@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Building2, ArrowRight, Loader2, GraduationCap, Briefcase, Clock, CheckCircle2 } from "lucide-react";
+import { Building2, ArrowRight, Loader2, GraduationCap, Briefcase, Clock, ShieldCheck } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
@@ -22,8 +22,8 @@ export default function SignupPage() {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passphrase, setPassphrase] = useState("");
+  const [confirmPassphrase, setConfirmPassphrase] = useState("");
   const [role, setRole] = useState<"student" | "staff">("student");
   const [loading, setLoading] = useState(false);
   const [isPendingApproval, setIsPendingApproval] = useState(false);
@@ -42,20 +42,20 @@ export default function SignupPage() {
     e.preventDefault();
     if (loading) return;
     
-    if (password !== confirmPassword) {
+    if (passphrase !== confirmPassphrase) {
       toast({
         variant: "destructive",
         title: "Sync Error",
-        description: "Security passwords do not match.",
+        description: "Security passphrases do not match.",
       });
       return;
     }
 
-    if (password.length < 6) {
+    if (passphrase.length < 6) {
       toast({
         variant: "destructive",
         title: "Complexity Error",
-        description: "Password must be at least 6 characters.",
+        description: "Passphrase must be at least 6 characters.",
       });
       return;
     }
@@ -71,8 +71,8 @@ export default function SignupPage() {
         throw new Error("Username already registered in terminal registry.");
       }
 
-      // 2. Create Firebase Auth Account
-      const userCredential = await createUserWithEmailAndPassword(auth, email.trim(), password);
+      // 2. Create Firebase Auth Account (using passphrase as password)
+      const userCredential = await createUserWithEmailAndPassword(auth, email.trim(), passphrase);
       const newUser = userCredential.user;
 
       // 3. Provision Dossier in Firestore (Inactive by Default)
@@ -83,6 +83,7 @@ export default function SignupPage() {
         name: name.trim(),
         email: email.trim().toLowerCase(),
         phoneNumber: phoneNumber.trim(),
+        passphrase: passphrase, // SAVED TO DATABASE
         role: role, 
         isActive: false, // MANDATORY: Awaiting Admin Approval
         createdAt: Timestamp.now(),
@@ -245,24 +246,24 @@ export default function SignupPage() {
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="password" className="text-[10px] font-black uppercase tracking-widest">Security Password</Label>
+                <Label htmlFor="passphrase" className="text-[10px] font-black uppercase tracking-widest">Security Passphrase</Label>
                 <Input 
-                  id="password" 
+                  id="passphrase" 
                   type="password" 
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  value={passphrase}
+                  onChange={(e) => setPassphrase(e.target.value)}
                   required
                   disabled={loading}
                   className="h-12 border-slate-200"
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="confirmPassword" className="text-[10px] font-black uppercase tracking-widest">Confirm Pass</Label>
+                <Label htmlFor="confirmPassphrase" className="text-[10px] font-black uppercase tracking-widest">Confirm Passphrase</Label>
                 <Input 
-                  id="confirmPassword" 
+                  id="confirmPassphrase" 
                   type="password" 
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  value={confirmPassphrase}
+                  onChange={(e) => setConfirmPassphrase(e.target.value)}
                   required
                   disabled={loading}
                   className="h-12 border-slate-200"

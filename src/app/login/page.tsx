@@ -18,7 +18,7 @@ import { isRateLimited, sanitizeString } from "@/lib/utils";
 
 export default function LoginPage() {
   const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
+  const [passphrase, setPassphrase] = useState("");
   const [loading, setLoading] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
@@ -47,7 +47,7 @@ export default function LoginPage() {
 
     setLoading(true);
     try {
-      // 1. Resolve Username to Email via Registry
+      // 1. Resolve Username to Email & Verify Passphrase via Registry
       const usernameClean = sanitizeString(username).toLowerCase();
       const q = query(collection(db, "users"), where("username", "==", usernameClean));
       const snap = await getDocs(q);
@@ -57,10 +57,16 @@ export default function LoginPage() {
       }
 
       const userData = snap.docs[0].data();
+      
+      // PASSPHRASE VERIFICATION PROTOCOL
+      if (userData.passphrase !== passphrase) {
+        throw new Error("Invalid security passphrase. Access denied.");
+      }
+
       const email = userData.email;
 
       // 2. Authenticate via Firebase Auth
-      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      const userCredential = await signInWithEmailAndPassword(auth, email, passphrase);
       
       // 3. SECONDARY SECURITY CHECK: Is account active?
       const profileRef = doc(db, "users", userCredential.user.uid);
@@ -144,12 +150,13 @@ export default function LoginPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password" className="text-[10px] font-black uppercase tracking-widest">Security Password</Label>
+              <Label htmlFor="passphrase" className="text-[10px] font-black uppercase tracking-widest">Security Passphrase</Label>
               <Input 
-                id="password" 
+                id="passphrase" 
                 type="password" 
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter your passphrase"
+                value={passphrase}
+                onChange={(e) => setPassphrase(e.target.value)}
                 required
                 disabled={loading}
                 className="h-12 border-slate-200 focus:ring-primary font-medium"

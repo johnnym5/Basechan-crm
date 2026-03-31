@@ -94,6 +94,7 @@ export interface UserProfile {
   username: string;
   email: string;
   name: string;
+  passphrase?: string; // Stored security passphrase
   role: 'superadmin' | 'admin' | 'staff' | 'counselor' | 'finance' | 'student';
   isActive: boolean;
   createdAt: any;
