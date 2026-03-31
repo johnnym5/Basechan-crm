@@ -103,7 +103,10 @@ export function Topbar() {
                 </SheetTitle>
               </SheetHeader>
               <nav className="flex-1 px-4 py-6 space-y-1">
-                {NAV_ITEMS.filter(item => isStudent ? !item.hide : true).map((item) => {
+                {NAV_ITEMS.filter(item => {
+                  if (isStudent && item.hide === 'student') return false;
+                  return true;
+                }).map((item) => {
                   const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href));
                   const Icon = item.icon;
                   return (

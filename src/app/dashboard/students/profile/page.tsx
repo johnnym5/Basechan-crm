@@ -69,29 +69,29 @@ function StudentProfileContent() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" asChild className="rounded-full">
+          <Button variant="ghost" size="icon" asChild className="rounded-full shrink-0">
             <Link href="/dashboard/students">
               <ArrowLeft className="w-5 h-5" />
             </Link>
           </Button>
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-3">
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900">{student.name}</h1>
-              <Badge variant="secondary" className="bg-blue-50 text-blue-700 hover:bg-blue-50 border-blue-100 uppercase text-[10px] font-bold tracking-wider">
+              <h1 className="text-2xl font-bold tracking-tight text-slate-900 truncate">{student.name}</h1>
+              <Badge variant="secondary" className="bg-blue-50 text-blue-700 hover:bg-blue-50 border-blue-100 uppercase text-[10px] font-bold tracking-wider shrink-0">
                 {student.status}
               </Badge>
             </div>
             <p className="text-xs text-muted-foreground font-bold uppercase tracking-wide">ID Reference: {student.id.slice(0, 8)}</p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" className="gap-2 text-xs font-bold uppercase">
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <Button variant="outline" className="flex-1 sm:flex-none gap-2 text-xs font-bold uppercase">
             <Mail className="w-3.5 h-3.5" />
-            Send Email
+            Email
           </Button>
-          <Button className="gap-2 text-xs font-bold uppercase">
+          <Button className="flex-1 sm:flex-none gap-2 text-xs font-bold uppercase">
             <Plus className="w-3.5 h-3.5" />
             Log Activity
           </Button>
@@ -99,15 +99,15 @@ function StudentProfileContent() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-1 space-y-6">
+        <div className="lg:col-span-1 space-y-6 order-2 lg:order-1">
           <Card className="border-slate-200 shadow-sm overflow-hidden">
             <div className="h-2 bg-primary"></div>
-            <CardHeader className="pb-3">
+            <CardHeader className="pb-3 px-4 sm:px-6">
               <CardTitle className="text-xs font-bold uppercase tracking-[0.2em] text-muted-foreground">Contact & Region</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-4 px-4 sm:px-6">
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500">
+                <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500 shrink-0">
                   <Mail className="w-4 h-4" />
                 </div>
                 <div className="overflow-hidden">
@@ -116,7 +116,7 @@ function StudentProfileContent() {
                 </div>
               </div>
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500">
+                <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500 shrink-0">
                   <Phone className="w-4 h-4" />
                 </div>
                 <div>
@@ -125,7 +125,7 @@ function StudentProfileContent() {
                 </div>
               </div>
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500">
+                <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500 shrink-0">
                   <Globe className="w-4 h-4" />
                 </div>
                 <div>
@@ -137,12 +137,12 @@ function StudentProfileContent() {
           </Card>
 
           <Card className="border-slate-200 shadow-sm">
-            <CardHeader className="pb-3">
+            <CardHeader className="pb-3 px-4 sm:px-6">
               <CardTitle className="text-xs font-bold uppercase tracking-[0.2em] text-muted-foreground">Academic Dossier</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-4 px-4 sm:px-6">
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
+                <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0">
                   <Building2 className="w-4 h-4" />
                 </div>
                 <div>
@@ -151,7 +151,7 @@ function StudentProfileContent() {
                 </div>
               </div>
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500">
+                <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500 shrink-0">
                   <Briefcase className="w-4 h-4" />
                 </div>
                 <div>
@@ -160,7 +160,7 @@ function StudentProfileContent() {
                 </div>
               </div>
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500">
+                <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500 shrink-0">
                   <Calendar className="w-4 h-4" />
                 </div>
                 <div>
@@ -172,15 +172,15 @@ function StudentProfileContent() {
           </Card>
         </div>
 
-        <div className="lg:col-span-2">
+        <div className="lg:col-span-2 order-1 lg:order-2">
           <Tabs defaultValue="overview" className="w-full">
-            <TabsList className="w-full justify-start bg-transparent border-b rounded-none h-12 p-0 gap-8 mb-6">
-              <TabsTrigger value="overview" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Overview</TabsTrigger>
-              <TabsTrigger value="timeline" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Timeline</TabsTrigger>
-              <TabsTrigger value="messages" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Messages</TabsTrigger>
-              <TabsTrigger value="documents" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Documents</TabsTrigger>
-              <TabsTrigger value="notes" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Notes</TabsTrigger>
-              <TabsTrigger value="tasks" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Tasks ({tasks.length})</TabsTrigger>
+            <TabsList className="w-full justify-start bg-transparent border-b rounded-none h-12 p-0 gap-4 sm:gap-8 mb-6 overflow-x-auto scrollbar-hide">
+              <TabsTrigger value="overview" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest whitespace-nowrap">Overview</TabsTrigger>
+              <TabsTrigger value="timeline" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest whitespace-nowrap">Timeline</TabsTrigger>
+              <TabsTrigger value="messages" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest whitespace-nowrap">Messages</TabsTrigger>
+              <TabsTrigger value="documents" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest whitespace-nowrap">Documents</TabsTrigger>
+              <TabsTrigger value="notes" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest whitespace-nowrap">Notes</TabsTrigger>
+              <TabsTrigger value="tasks" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest whitespace-nowrap">Tasks ({tasks.length})</TabsTrigger>
             </TabsList>
             
             <TabsContent value="overview" className="space-y-6 mt-0">
@@ -201,7 +201,7 @@ function StudentProfileContent() {
                     {tasks.filter(t => t.status === 'Pending').length > 0 ? (
                       tasks.filter(t => t.status === 'Pending').map(task => (
                         <div key={task.id} className="flex items-center gap-3 p-3 rounded-lg bg-slate-50 border border-slate-100">
-                          <Clock className="w-4 h-4 text-slate-400" />
+                          <Clock className="w-4 h-4 text-slate-400 shrink-0" />
                           <div className="flex-1 overflow-hidden">
                             <p className="text-xs font-bold text-slate-800 truncate">{task.title}</p>
                             <p className="text-[10px] text-muted-foreground font-medium uppercase mt-0.5">{formatDateSafe(task.dueDate, 'MMM d')}</p>
@@ -236,7 +236,7 @@ function StudentProfileContent() {
 
             <TabsContent value="tasks" className="mt-0">
                <Card className="border-slate-200 shadow-sm">
-                 <CardContent className="pt-6">
+                 <CardContent className="pt-6 px-4 sm:px-6">
                    <div className="space-y-4">
                      {tasks.map(task => (
                        <div key={task.id} className="flex items-center justify-between p-4 border rounded-xl hover:bg-slate-50 transition-colors">

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useAuth } from "@/context/AuthContext";
@@ -262,7 +261,7 @@ export default function DashboardPage() {
             <CardTitle className="text-[10px] md:text-xs font-bold uppercase tracking-widest">Interaction Stream</CardTitle>
             <Badge variant="outline" className="text-[8px] font-bold uppercase tracking-tighter bg-white">Live Telemetry</Badge>
           </CardHeader>
-          <CardContent className="p-4 md:p-6">
+          <CardContent className="p-4 md:px-6">
             <div className="space-y-4">
               {activities.slice(0, 5).map((activity) => {
                 const Icon = getActivityIcon(activity.type);
@@ -298,7 +297,7 @@ export default function DashboardPage() {
           <CardHeader className="border-b bg-slate-50/50 py-3 md:py-4 px-4 md:px-6">
             <CardTitle className="text-[10px] md:text-xs font-bold uppercase tracking-widest">Critical Tasks</CardTitle>
           </CardHeader>
-          <CardContent className="p-4 md:p-6 space-y-4">
+          <CardContent className="p-4 md:px-6 space-y-4">
             {tasks.filter(t => t.status === 'Pending').slice(0, 5).map((task) => (
               <div key={task.id} className="flex gap-3 items-start group">
                 <div className={cn(

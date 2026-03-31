@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -400,13 +399,13 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-8">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">Agency Control Center</h1>
           <p className="text-muted-foreground text-sm font-medium">Manage organization profile, partner schools, and security nodes.</p>
         </div>
         {isSuperAdmin && (
-          <div className="flex items-center gap-3 p-1 bg-slate-100 rounded-xl border">
+          <div className="flex items-center gap-3 p-1 bg-slate-100 rounded-xl border w-fit">
             <div className="flex items-center gap-2 px-3">
               <Eye className="w-3.5 h-3.5 text-slate-400" />
               <span className="text-[10px] font-black uppercase text-slate-500">Simulate Role</span>
@@ -431,7 +430,7 @@ export default function SettingsPage() {
       </div>
 
       <Tabs defaultValue="profile" className="w-full">
-        <TabsList className="bg-transparent border-b rounded-none h-12 p-0 gap-8 mb-8 overflow-x-auto scrollbar-hide">
+        <TabsList className="bg-transparent border-b rounded-none h-12 p-0 gap-4 sm:gap-8 mb-8 overflow-x-auto scrollbar-hide">
           <TabsTrigger value="profile" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest whitespace-nowrap">Agency Profile</TabsTrigger>
           <TabsTrigger value="institutes" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest whitespace-nowrap">Partner Schools</TabsTrigger>
           <TabsTrigger value="branches" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest whitespace-nowrap">Branch Governance</TabsTrigger>
@@ -604,7 +603,7 @@ export default function SettingsPage() {
 
         <TabsContent value="institutes" className="space-y-6 mt-0">
           <Card className="border-none shadow-sm">
-            <CardHeader className="bg-slate-50/50 rounded-t-lg flex flex-row items-center justify-between">
+            <CardHeader className="bg-slate-50/50 rounded-t-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <CardTitle className="flex items-center gap-2 text-md">
                   <Library className="w-5 h-5 text-primary" />
@@ -612,18 +611,16 @@ export default function SettingsPage() {
                 </CardTitle>
                 <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Direct pull from authorized Firestore 'schools' collection.</CardDescription>
               </div>
-              <div className="flex items-center gap-3">
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  className="gap-2 text-[10px] font-black uppercase tracking-widest h-10 px-4 border-primary/20 text-primary hover:bg-primary/5 shadow-sm"
-                  onClick={handleSyncDatabase}
-                  disabled={loading}
-                >
-                  <RefreshCw className={cn("w-3.5 h-3.5", loading && "animate-spin")} />
-                  Sync Registry
-                </Button>
-              </div>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="gap-2 text-[10px] font-black uppercase tracking-widest h-10 px-4 border-primary/20 text-primary hover:bg-primary/5 shadow-sm w-full sm:w-auto"
+                onClick={handleSyncDatabase}
+                disabled={loading}
+              >
+                <RefreshCw className={cn("w-3.5 h-3.5", loading && "animate-spin")} />
+                Sync Registry
+              </Button>
             </CardHeader>
             <CardContent className="pt-6 space-y-8">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 border rounded-2xl bg-slate-50/50">
@@ -659,7 +656,7 @@ export default function SettingsPage() {
                         <div>
                           <CardTitle className="text-sm font-black text-slate-900">{inst.name}</CardTitle>
                           <div className="flex items-center gap-1.5 mt-1 text-slate-500">
-                            <MapPin className="w-3 h-3" />
+                            <MapPin className="w-3 h-3 shrink-0" />
                             <span className="text-[10px] font-bold uppercase tracking-tight">{inst.country}</span>
                             <Badge variant="outline" className="text-[8px] ml-2 font-black uppercase tracking-tighter border-slate-200">{inst.intakeStatus}</Badge>
                           </div>
@@ -724,7 +721,7 @@ export default function SettingsPage() {
 
         <TabsContent value="security" className="space-y-6 mt-0">
           <Card className="border-none shadow-sm">
-            <CardHeader className="bg-slate-50/50 rounded-t-lg flex flex-row items-center justify-between">
+            <CardHeader className="bg-slate-50/50 rounded-t-lg flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div>
                 <CardTitle className="flex items-center gap-2 text-md">
                   <Shield className="w-5 h-5 text-primary" />
@@ -732,19 +729,19 @@ export default function SettingsPage() {
                 </CardTitle>
                 <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Approve signups, assign roles, and manage system bypasses.</CardDescription>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-col sm:flex-row items-center gap-3">
                 <Button 
                   size="sm" 
-                  className="gap-2 text-[10px] font-black uppercase tracking-widest h-9 px-4 shadow-md bg-primary hover:bg-primary/90"
+                  className="gap-2 text-[10px] font-black uppercase tracking-widest h-9 px-4 shadow-md bg-primary hover:bg-primary/90 w-full sm:w-auto"
                   onClick={() => setIsAddStaffOpen(true)}
                 >
                   <UserPlus className="w-3.5 h-3.5" />
                   Register Personnel
                 </Button>
-                <Badge variant="outline" className="gap-2 px-3 py-1 bg-white border-slate-200">
+                <Badge variant="outline" className="gap-2 px-3 py-1 bg-white border-slate-200 w-full sm:w-auto justify-center">
                   <ShieldAlert className="w-3 h-3 text-amber-500" />
                   <span className="text-[9px] font-black uppercase">
-                    {staff.filter(u => !u.isActive || u.emergencyAccessRequested).length} Active Alerts
+                    {staff.filter(u => !u.isActive || u.emergencyAccessRequested).length} Alerts
                   </span>
                 </Badge>
               </div>
@@ -753,19 +750,19 @@ export default function SettingsPage() {
               <div className="space-y-3">
                 {staff.map((user) => (
                   <div key={user.id} className={cn(
-                    "flex items-center justify-between p-4 border rounded-2xl transition-all shadow-sm group/row",
+                    "flex flex-col sm:flex-row sm:items-center justify-between p-4 border rounded-2xl transition-all shadow-sm group/row gap-4",
                     user.isActive ? "bg-white" : "bg-amber-50/30 border-amber-100"
                   )}>
                     <div className="flex items-center gap-4">
                       <div className={cn(
-                        "w-10 h-10 rounded-xl flex items-center justify-center font-bold text-xs uppercase shadow-sm border",
+                        "w-10 h-10 rounded-xl flex items-center justify-center font-bold text-xs uppercase shadow-sm border shrink-0",
                         user.isActive ? "bg-primary/10 text-primary border-primary/10" : "bg-amber-100 text-amber-700 border-amber-200"
                       )}>
                         {user.name?.slice(0, 2) || 'ST'}
                       </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <p className="text-sm font-bold text-slate-900">{user.name}</p>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-sm font-bold text-slate-900 truncate">{user.name}</p>
                           {!user.isActive && (
                             <Badge variant="secondary" className="bg-amber-500 text-white text-[7px] h-4 font-black uppercase animate-pulse border-none">Pending Approval</Badge>
                           )}
@@ -777,18 +774,18 @@ export default function SettingsPage() {
                           )}
                         </div>
                         <div className="flex items-center gap-2 mt-1">
-                          <span className="text-[10px] text-muted-foreground">{user.email}</span>
+                          <span className="text-[10px] text-muted-foreground truncate">{user.email}</span>
                           <span className="text-slate-300">•</span>
                           <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">@{user.username}</span>
                         </div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-4">
+                    <div className="flex flex-wrap items-center gap-4">
                       {user.emergencyAccessRequested && (
                         <Button 
                           size="sm" 
                           variant="secondary" 
-                          className="h-9 gap-2 text-[9px] font-black uppercase bg-amber-500 text-white hover:bg-amber-600"
+                          className="h-9 gap-2 text-[9px] font-black uppercase bg-amber-500 text-white hover:bg-amber-600 w-full sm:w-auto"
                           onClick={() => handleGrantEmergencyAccess(user.uid)}
                         >
                           <Key className="w-3 h-3" />
@@ -797,7 +794,7 @@ export default function SettingsPage() {
                       )}
                       
                       {isSuperAdmin && (
-                        <div className="flex items-center gap-1 opacity-0 group-hover/row:opacity-100 transition-opacity">
+                        <div className="flex items-center gap-1 opacity-100 sm:opacity-0 group-hover/row:opacity-100 transition-opacity">
                           <Button 
                             variant="ghost" 
                             size="icon" 
@@ -819,15 +816,15 @@ export default function SettingsPage() {
                       )}
                       
                       {isSuperAdmin && user.uid !== profile?.uid && (
-                        <>
-                          <div className="flex flex-col gap-1">
-                            <Label className="text-[8px] font-black uppercase tracking-widest text-slate-400">Security Role</Label>
+                        <div className="flex gap-4 w-full sm:w-auto">
+                          <div className="flex flex-col gap-1 flex-1 sm:flex-none">
+                            <Label className="text-[8px] font-black uppercase tracking-widest text-slate-400">Role</Label>
                             <Select 
                               onValueChange={(val) => handleUpdateRole(user.uid, val)} 
                               value={user.role}
                               disabled={loading}
                             >
-                              <SelectTrigger className="h-9 w-28 text-[10px] font-black uppercase bg-slate-50 border-slate-200">
+                              <SelectTrigger className="h-9 w-full sm:w-28 text-[10px] font-black uppercase bg-slate-50 border-slate-200">
                                 <SelectValue placeholder="Role" />
                               </SelectTrigger>
                               <SelectContent>
@@ -840,15 +837,15 @@ export default function SettingsPage() {
                             </Select>
                           </div>
                           
-                          <div className="flex flex-col gap-1">
-                            <Label className="text-[8px] font-black uppercase tracking-widest text-slate-400">Access Status</Label>
+                          <div className="flex flex-col gap-1 flex-1 sm:flex-none">
+                            <Label className="text-[8px] font-black uppercase tracking-widest text-slate-400">Status</Label>
                             <Select 
                               onValueChange={(val) => handleUpdateStatus(user.uid, val)} 
                               value={user.isActive ? 'active' : 'inactive'}
                               disabled={loading}
                             >
                               <SelectTrigger className={cn(
-                                "h-9 w-32 text-[10px] font-black uppercase border-none transition-all",
+                                "h-9 w-full sm:w-32 text-[10px] font-black uppercase border-none transition-all",
                                 user.isActive ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
                               )}>
                                 <div className="flex items-center gap-2">
@@ -862,7 +859,7 @@ export default function SettingsPage() {
                               </SelectContent>
                             </Select>
                           </div>
-                        </>
+                        </div>
                       )}
                     </div>
                   </div>
@@ -890,7 +887,7 @@ export default function SettingsPage() {
                   <p className="text-xs text-slate-600 mb-6 leading-relaxed">
                     Generate a high-fidelity CSV manifest containing all student dossiers, interaction history, and financial status.
                   </p>
-                  <Button className="bg-primary font-black uppercase text-[10px] tracking-widest px-8 shadow-lg" onClick={handleExportCSV}>
+                  <Button className="bg-primary font-black uppercase text-[10px] tracking-widest px-8 shadow-lg w-full sm:w-auto" onClick={handleExportCSV}>
                     Initialize CSV Export
                   </Button>
                 </div>

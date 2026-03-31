@@ -41,25 +41,25 @@ export default function TasksPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">Task Center</h1>
           <p className="text-muted-foreground text-sm">Manage operational deadlines and staff assignments.</p>
         </div>
-        <Button onClick={() => setIsAddDialogOpen(true)} className="gap-2">
+        <Button onClick={() => setIsAddDialogOpen(true)} className="gap-2 w-full sm:w-auto justify-center">
           <Plus className="w-4 h-4" />
           New Task
         </Button>
       </div>
 
-      <div className="flex items-center gap-2 border-b pb-4">
+      <div className="flex items-center gap-2 border-b pb-4 overflow-x-auto scrollbar-hide">
         {(['All', 'Pending', 'Completed'] as const).map((f) => (
           <Button
             key={f}
             variant={filter === f ? "default" : "ghost"}
             size="sm"
             onClick={() => setFilter(f)}
-            className="rounded-full px-4"
+            className="rounded-full px-4 shrink-0"
           >
             {f}
           </Button>
@@ -99,7 +99,7 @@ export default function TasksPage() {
                 </button>
                 
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
+                  <div className="flex items-center gap-2 mb-1 flex-wrap">
                     <h3 className={cn(
                       "font-semibold text-slate-900 truncate",
                       task.status === 'Completed' && "line-through text-slate-400"
@@ -113,16 +113,16 @@ export default function TasksPage() {
                   
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                     <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <User className="w-3 h-3" />
-                      <span className="font-medium text-slate-600">{getStudentName(task.studentId)}</span>
+                      <User className="w-3 h-3 shrink-0" />
+                      <span className="font-medium text-slate-600 truncate max-w-[120px]">{getStudentName(task.studentId)}</span>
                     </div>
                     <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <Calendar className="w-3 h-3" />
+                      <Calendar className="w-3 h-3 shrink-0" />
                       {formatDateSafe(task.dueDate, 'MMM d, yyyy')}
                     </div>
                     <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <Clock className="w-3 h-3" />
-                      Assigned to: {task.assignedTo}
+                      <Clock className="w-3 h-3 shrink-0" />
+                      <span className="truncate max-w-[150px]">Assigned to: {task.assignedTo}</span>
                     </div>
                   </div>
                 </div>
@@ -131,7 +131,7 @@ export default function TasksPage() {
                   <Button 
                     variant="ghost" 
                     size="icon" 
-                    className="h-8 w-8 text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity"
+                    className="h-8 w-8 text-slate-400 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity"
                     onClick={() => deleteTask(task.id)}
                   >
                     <MoreVertical className="w-4 h-4" />
