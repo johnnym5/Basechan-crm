@@ -36,7 +36,7 @@ const formSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
   email: z.string().email("Invalid email address"),
   phone: z.string().min(5, "Invalid phone number"),
-  schoolId: z.string().min(1, "Please select a school"),
+  schoolId: z.string().min(1, "Please select a university"),
   program: z.string().min(1, "Please select a programme"),
   intake: z.string().min(2, "Intake (e.g. Sept 2024) is required"),
   country: z.string().min(2, "Country is required"),
@@ -70,11 +70,16 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
   const selectedSchool = schools.find(s => s.id === selectedSchoolId);
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    const universityName = schools.find(s => s.id === values.schoolId)?.name || "";
+    
     await addStudent({
       name: values.name,
       email: values.email,
       phone: values.phone,
+      schoolId: values.schoolId,
+      university: universityName,
       program: values.program,
+      course: values.program, // Map program to course for redundancy
       intake: values.intake,
       country: values.country,
       status: values.status,
@@ -141,7 +146,7 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                 name="schoolId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest">Select School</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest">Select University</FormLabel>
                     <Select 
                       onValueChange={(val) => {
                         field.onChange(val);

@@ -4,7 +4,7 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -37,6 +37,7 @@ const formSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
   email: z.string().email("Invalid email address"),
   phone: z.string().min(5, "Invalid phone number"),
+  schoolId: z.string().min(1, "University is required"),
   program: z.string().min(1, "Program is required"),
   intake: z.string().min(2, "Intake is required"),
   country: z.string().min(2, "Country is required"),
@@ -52,6 +53,7 @@ interface EditStudentDialogProps {
 export function EditStudentDialog({ student, open, onOpenChange }: EditStudentDialogProps) {
   const { updateStudent } = useStudents();
   const { institutes: schools } = useInstitutes();
+  const [selectedSchoolId, setSelectedSchoolId] = useState<string>("");
   
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -59,6 +61,7 @@ export function EditStudentDialog({ student, open, onOpenChange }: EditStudentDi
       name: "",
       email: "",
       phone: "",
+      schoolId: "",
       program: "",
       intake: "",
       country: "",
@@ -72,17 +75,27 @@ export function EditStudentDialog({ student, open, onOpenChange }: EditStudentDi
         name: student.name,
         email: student.email,
         phone: student.phone,
-        program: student.program || "",
+        schoolId: student.schoolId || "",
+        program: student.program || student.course || "",
         intake: student.intake || "",
         country: student.country || "",
         status: student.status,
       });
+      setSelectedSchoolId(student.schoolId || "");
     }
   }, [student, form]);
 
+  const selectedSchool = schools.find(s => s.id === selectedSchoolId);
+
   async function onSubmit(values: z.infer<typeof formSchema>) {
     if (!student) return;
-    await updateStudent(student.id, values);
+    const universityName = schools.find(s => s.id === values.schoolId)?.name || "";
+    
+    await updateStudent(student.id, {
+      ...values,
+      university: universityName,
+      course: values.program
+    });
     onOpenChange(false);
   }
 
@@ -139,17 +152,58 @@ export function EditStudentDialog({ student, open, onOpenChange }: EditStudentDi
             <div className="grid grid-cols-2 gap-4">
               <FormField
                 control={form.control}
-                name="program"
+                name="schoolId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest">Program</FormLabel>
-                    <FormControl>
-                      <Input placeholder="MSc Data Science" {...field} />
-                    </FormControl>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest">University</FormLabel>
+                    <Select 
+                      onValueChange={(val) => {
+                        field.onChange(val);
+                        setSelectedSchoolId(val);
+                        form.setValue('program', ''); 
+                      }} 
+                      value={field.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select University" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {schools.map(school => (
+                          <SelectItem key={school.id} value={school.id}>{school.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                     <FormMessage />
                   </FormItem>
                 )}
               />
+              <FormField
+                control={form.control}
+                name="program"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest">Programme</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value} disabled={!selectedSchoolId}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select Programme" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {selectedSchool?.programmes.map(prog => (
+                          <SelectItem key={prog.name} value={prog.name}>{prog.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
               <FormField
                 control={form.control}
                 name="intake"
@@ -163,9 +217,6 @@ export function EditStudentDialog({ student, open, onOpenChange }: EditStudentDi
                   </FormItem>
                 )}
               />
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
               <FormField
                 control={form.control}
                 name="country"
@@ -179,33 +230,33 @@ export function EditStudentDialog({ student, open, onOpenChange }: EditStudentDi
                   </FormItem>
                 )}
               />
-              <FormField
-                control={form.control}
-                name="status"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest">Pipeline Stage</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select a status" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="Lead">Lead</SelectItem>
-                        <SelectItem value="Contacted">Contacted</SelectItem>
-                        <SelectItem value="Applied">Applied</SelectItem>
-                        <SelectItem value="Reviewing">Reviewing</SelectItem>
-                        <SelectItem value="Accepted">Accepted</SelectItem>
-                        <SelectItem value="Enrolled">Enrolled</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
             </div>
             
+            <FormField
+              control={form.control}
+              name="status"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-[10px] font-black uppercase tracking-widest">Pipeline Stage</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a status" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="Lead">Lead</SelectItem>
+                      <SelectItem value="Contacted">Contacted</SelectItem>
+                      <SelectItem value="Applied">Applied</SelectItem>
+                      <SelectItem value="Reviewing">Reviewing</SelectItem>
+                      <SelectItem value="Accepted">Accepted</SelectItem>
+                      <SelectItem value="Enrolled">Enrolled</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <DialogFooter className="pt-4">
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)} className="text-[10px] font-black uppercase tracking-widest">
                 Cancel

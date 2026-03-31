@@ -19,7 +19,8 @@ import {
   Plus,
   Globe,
   Briefcase,
-  ShieldCheck
+  ShieldCheck,
+  Building2
 } from "lucide-react";
 import Link from "next/link";
 import { StudentTimeline } from "@/components/students/StudentTimeline";
@@ -143,11 +144,20 @@ function StudentProfileContent() {
             <CardContent className="space-y-4">
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
+                  <Building2 className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold text-muted-foreground uppercase">University</p>
+                  <p className="text-sm font-bold text-slate-900">{student.university || "TBD"}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500">
                   <Briefcase className="w-4 h-4" />
                 </div>
                 <div>
-                  <p className="text-[10px] font-bold text-muted-foreground uppercase">Program</p>
-                  <p className="text-sm font-bold text-slate-900">{student.program}</p>
+                  <p className="text-[10px] font-bold text-muted-foreground uppercase">Program / Course</p>
+                  <p className="text-sm font-bold text-slate-900">{student.program || student.course}</p>
                 </div>
               </div>
               <div className="flex items-center gap-3">

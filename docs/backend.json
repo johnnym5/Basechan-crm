@@ -12,7 +12,7 @@
         "name": { "type": "string" },
         "role": { "type": "string", "enum": ["superadmin", "admin", "counselor", "finance", "student"] },
         "isActive": { "type": "boolean" },
-        "passphrase": { "type": "string", "description": "Security passphrase saved to registry." },
+        "passphrase": { "type": "string", "description": "Security password saved to registry." },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["uid", "username", "email", "name", "role", "passphrase"]
@@ -29,10 +29,13 @@
         "counselorId": { "type": "string" },
         "branch": { "type": "string" },
         "startYear": { "type": "string" },
-        "instituteId": { "type": "string" },
-        "program": { "type": "string" }
+        "schoolId": { "type": "string" },
+        "university": { "type": "string" },
+        "program": { "type": "string" },
+        "course": { "type": "string" },
+        "intake": { "type": "string" }
       },
-      "required": ["name", "email", "status", "country", "counselorId"]
+      "required": ["name", "email", "status", "country"]
     },
     "School": {
       "title": "Partner School",

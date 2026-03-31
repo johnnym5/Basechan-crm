@@ -13,7 +13,8 @@ import {
   Mail, 
   Phone,
   ArrowUpDown,
-  Globe
+  Globe,
+  Building2
 } from "lucide-react";
 import {
   Table,
@@ -46,6 +47,7 @@ export default function StudentsPage() {
     student.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     student.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
     (student.program || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (student.university || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
     (student.country || "").toLowerCase().includes(searchQuery.toLowerCase())
   );
 
@@ -82,7 +84,7 @@ export default function StudentsPage() {
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input 
-            placeholder="Search by name, email, country or program..." 
+            placeholder="Search by name, university, email or program..." 
             className="pl-10"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -105,7 +107,7 @@ export default function StudentsPage() {
                 </div>
               </TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>Program & Intake</TableHead>
+              <TableHead>Academic Path</TableHead>
               <TableHead>Region</TableHead>
               <TableHead>Contact</TableHead>
               <TableHead className="text-right">Actions</TableHead>
@@ -147,8 +149,12 @@ export default function StudentsPage() {
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    <div className="text-sm font-medium text-slate-800">{student.program}</div>
-                    <div className="text-[10px] font-bold text-muted-foreground uppercase mt-0.5">{student.intake}</div>
+                    <div className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                      <Building2 className="w-3 h-3 text-primary" />
+                      {student.university || "TBD"}
+                    </div>
+                    <div className="text-[11px] font-medium text-slate-600 truncate max-w-[200px]">{student.program || student.course}</div>
+                    <div className="text-[9px] font-black text-slate-400 uppercase mt-0.5">{student.intake}</div>
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-1.5 text-xs text-slate-600">
