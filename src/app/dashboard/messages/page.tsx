@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -20,7 +19,7 @@ export default function StaffChatPage() {
   const handleSend = async () => {
     if (!inputText.trim()) return;
     await sendMessage(inputText);
-    setInputText("");
+    inputText("");
   };
 
   const getRoleBadgeColor = (role: string) => {
