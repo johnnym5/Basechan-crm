@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { 
   Building2, 
   Shield, 
@@ -30,7 +31,9 @@ import {
   UserPlus,
   Eye,
   Settings2,
-  Map
+  Map,
+  Megaphone,
+  Bell
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
@@ -41,6 +44,7 @@ import { format } from "date-fns";
 import { useAuth } from "@/context/AuthContext";
 import { logSystemAction } from "@/lib/logger";
 import { useInstitutes } from "@/hooks/useInstitutes";
+import { useNotices } from "@/hooks/useNotices";
 import { cn } from "@/lib/utils";
 import { CSVImportWizard } from "@/components/settings/CSVImportWizard";
 import { EditStaffDialog } from "@/components/settings/EditStaffDialog";
@@ -64,6 +68,7 @@ export default function SettingsPage() {
   const db = useFirestore();
   const { isSuperAdmin, isAdmin, profile, viewAs, setViewAs } = useAuth();
   const { institutes, addInstitute, deleteInstitute, updateInstitute, refresh } = useInstitutes();
+  const { notices, addNotice, deleteNotice } = useNotices();
   
   const [staff, setStaff] = useState<any[]>([]);
   const [branches, setBranches] = useState<any[]>([]);
@@ -76,6 +81,12 @@ export default function SettingsPage() {
 
   const [newBranchName, setNewBranchName] = useState("");
   const [newBranchLoc, setNewBranchLoc] = useState("");
+
+  // Broadcast State
+  const [noticeTitle, setNoticeTitle] = useState("");
+  const [noticeContent, setNoticeContent] = useState("");
+  const [noticeType, setNoticeType] = useState<'info' | 'warning' | 'critical'>("info");
+  const [noticeTarget, setNoticeTarget] = useState<'all' | 'staff' | 'student'>("all");
 
   const [isEditStaffOpen, setIsEditStaffOpen] = useState(false);
   const [isAddStaffOpen, setIsAddStaffOpen] = useState(false);
@@ -156,6 +167,26 @@ export default function SettingsPage() {
       fetchBranches();
     } catch (e) {
       toast({ variant: "destructive", title: "Authorization Failed", description: "Could not create branch node." });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAddNotice = async () => {
+    if (!noticeTitle.trim() || !noticeContent.trim()) return;
+    setLoading(true);
+    try {
+      await addNotice({
+        title: noticeTitle.trim(),
+        content: noticeContent.trim(),
+        type: noticeType,
+        target: noticeTarget
+      });
+      toast({ title: "Broadcast Transmitted", description: "Notice is now visible to authorized targets." });
+      setNoticeTitle("");
+      setNoticeContent("");
+    } catch (e) {
+      toast({ variant: "destructive", title: "Broadcast Failed", description: "Terminal error during transmission." });
     } finally {
       setLoading(false);
     }
@@ -404,7 +435,7 @@ export default function SettingsPage() {
           <TabsTrigger value="profile" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest whitespace-nowrap">Agency Profile</TabsTrigger>
           <TabsTrigger value="institutes" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest whitespace-nowrap">Partner Schools</TabsTrigger>
           <TabsTrigger value="branches" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest whitespace-nowrap">Branch Governance</TabsTrigger>
-          <TabsTrigger value="pipeline" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest whitespace-nowrap">Pipeline Config</TabsTrigger>
+          <TabsTrigger value="broadcast" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest whitespace-nowrap">Agency Broadcast</TabsTrigger>
           <TabsTrigger value="security" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest flex items-center gap-2 whitespace-nowrap">
             Personnel Command
             {(staff.some(u => !u.isActive) || staff.some(u => u.emergencyAccessRequested)) && <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />}
@@ -433,6 +464,94 @@ export default function SettingsPage() {
               </div>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="broadcast" className="space-y-6 mt-0">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <Card className="lg:col-span-1 border-none shadow-sm h-fit">
+              <CardHeader className="bg-slate-50/50 rounded-t-lg border-b">
+                <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
+                  <Megaphone className="w-4 h-4 text-primary" />
+                  Issue Notice
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-6 space-y-4">
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase">Headline</Label>
+                  <Input placeholder="System Maintenance..." value={noticeTitle} onChange={(e) => setNoticeTitle(e.target.value)} />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase">Notice Content</Label>
+                  <Textarea placeholder="Details of the transmission..." className="h-32" value={noticeContent} onChange={(e) => setNoticeContent(e.target.value)} />
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase">Tier</Label>
+                    <Select value={noticeType} onValueChange={(val: any) => setNoticeType(val)}>
+                      <SelectTrigger className="text-[10px] font-bold uppercase"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="info" className="text-[10px] font-bold uppercase">Info</SelectItem>
+                        <SelectItem value="warning" className="text-[10px] font-bold uppercase">Warning</SelectItem>
+                        <SelectItem value="critical" className="text-[10px] font-bold uppercase text-red-600">Critical</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase">Target</Label>
+                    <Select value={noticeTarget} onValueChange={(val: any) => setNoticeTarget(val)}>
+                      <SelectTrigger className="text-[10px] font-bold uppercase"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all" className="text-[10px] font-bold uppercase">Everyone</SelectItem>
+                        <SelectItem value="staff" className="text-[10px] font-bold uppercase">Staff Only</SelectItem>
+                        <SelectItem value="student" className="text-[10px] font-bold uppercase">Students Only</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <Button className="w-full h-12 font-black uppercase text-[10px] tracking-widest mt-4" onClick={handleAddNotice} disabled={loading}>
+                  {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : "Authorize Broadcast"}
+                </Button>
+              </CardContent>
+            </Card>
+
+            <Card className="lg:col-span-2 border-none shadow-sm">
+              <CardHeader className="bg-slate-50/50 rounded-t-lg border-b">
+                <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
+                  <Bell className="w-4 h-4 text-primary" />
+                  Active Transmissions
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-6">
+                <div className="space-y-3">
+                  {notices.map(notice => (
+                    <div key={notice.id} className="p-4 border rounded-xl bg-white flex items-center justify-between group hover:border-primary/30 transition-all">
+                      <div className="flex items-center gap-4">
+                        <div className={cn(
+                          "w-2 h-8 rounded-full",
+                          notice.type === 'critical' ? 'bg-red-500' : notice.type === 'warning' ? 'bg-amber-500' : 'bg-blue-500'
+                        )} />
+                        <div>
+                          <p className="text-sm font-black text-slate-900">{notice.title}</p>
+                          <div className="flex items-center gap-2 mt-1">
+                            <Badge variant="outline" className="text-[7px] uppercase font-black border-slate-200">{notice.target}</Badge>
+                            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-tighter">{format(notice.createdAt, 'MMM d, h:mm a')}</span>
+                          </div>
+                        </div>
+                      </div>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive opacity-0 group-hover:opacity-100" onClick={() => deleteNotice(notice.id)}>
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  ))}
+                  {notices.length === 0 && (
+                    <div className="py-20 text-center border-2 border-dashed rounded-2xl">
+                      <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">No active broadcasts in history.</p>
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         </TabsContent>
 
         <TabsContent value="branches" className="space-y-6 mt-0">
@@ -597,43 +716,6 @@ export default function SettingsPage() {
                       </Collapsible>
                     </CardContent>
                   </Card>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="pipeline" className="space-y-6 mt-0">
-          <Card className="border-none shadow-sm">
-            <CardHeader className="bg-slate-50/50 rounded-t-lg flex flex-row items-center justify-between">
-              <div>
-                <CardTitle className="flex items-center gap-2 text-md">
-                  <Kanban className="w-5 h-5 text-primary" />
-                  Admissions Funnel Architecture
-                </CardTitle>
-                <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Customize the stages of your recruitment lifecycle.</CardDescription>
-              </div>
-            </CardHeader>
-            <CardContent className="pt-6">
-              <div className="space-y-3">
-                {[
-                  { id: '1', name: 'Lead', color: 'bg-slate-400' },
-                  { id: '2', name: 'Contacted', color: 'bg-blue-500' },
-                  { id: '3', name: 'Applied', color: 'bg-amber-500' },
-                  { id: '4', name: 'Reviewing', color: 'bg-orange-500' },
-                  { id: '5', name: 'Accepted', color: 'bg-green-500' },
-                  { id: '6', name: 'Enrolled', color: 'bg-purple-500' },
-                ].map((stage, idx) => (
-                  <div key={stage.id} className="flex items-center justify-between p-4 border rounded-2xl bg-white group hover:border-primary/30 transition-all shadow-sm">
-                    <div className="flex items-center gap-4">
-                      <GripVertical className="w-4 h-4 text-slate-300 cursor-grab" />
-                      <div className={`w-3 h-3 rounded-full ${stage.color}`} />
-                      <div>
-                        <p className="text-sm font-bold text-slate-900">{stage.name}</p>
-                        <p className="text-[9px] uppercase font-black text-slate-400 tracking-tighter">Position: {idx + 1}</p>
-                      </div>
-                    </div>
-                  </div>
                 ))}
               </div>
             </CardContent>

@@ -69,6 +69,17 @@ export interface Task {
   updatedAt: number;
 }
 
+export interface Notice {
+  id: string;
+  title: string;
+  content: string;
+  type: 'info' | 'warning' | 'critical';
+  target: 'all' | 'staff' | 'student';
+  author: string;
+  createdAt: number;
+  expiresAt?: number;
+}
+
 export interface Invoice {
   id: string;
   studentId: string;

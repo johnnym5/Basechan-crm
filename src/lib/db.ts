@@ -1,9 +1,9 @@
 
 import { openDB, IDBPDatabase } from 'idb';
-import { Student, Task, Activity, UserProfile, DocumentAsset, Message, School, Invoice } from './types';
+import { Student, Task, Activity, UserProfile, DocumentAsset, Message, School, Invoice, Notice } from './types';
 
 const DB_NAME = 'BSIHub_Offline_DB';
-const DB_VERSION = 7;
+const DB_VERSION = 8; // Incremented for notices store
 
 export interface BSIHubDBSchema {
   students: {
@@ -25,6 +25,11 @@ export interface BSIHubDBSchema {
     key: string;
     value: Invoice;
     indexes: { 'by-student': string; 'by-status': string };
+  };
+  notices: {
+    key: string;
+    value: Notice;
+    indexes: { 'by-created': number };
   };
   activities: {
     key: string;
@@ -70,6 +75,7 @@ export const getDB = () => {
           { name: 'schools', indexes: [['by-updated', 'updatedAt']] },
           { name: 'tasks', indexes: [['by-student', 'studentId'], ['by-status', 'status']] },
           { name: 'invoices', indexes: [['by-student', 'studentId'], ['by-status', 'status']] },
+          { name: 'notices', indexes: [['by-created', 'createdAt']] },
           { name: 'activities', indexes: [['by-student', 'studentId']] },
           { name: 'documents', indexes: [['by-student', 'studentId']] },
           { name: 'messages', indexes: [['by-student', 'studentId'], ['by-timestamp', 'timestamp']] },
@@ -153,7 +159,7 @@ export const dbOps = {
     const threshold = Date.now() - olderThanMs;
     const tx = db.transaction(storeName, 'readwrite');
     for (const item of items) {
-      const itemTime = item.timestamp || item.updatedAt || item.lastUpdated || 0;
+      const itemTime = item.timestamp || item.updatedAt || item.lastUpdated || item.createdAt || 0;
       if (itemTime > 0 && itemTime < threshold) tx.store.delete(item.id);
     }
     await tx.done;

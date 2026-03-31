@@ -56,7 +56,7 @@ export async function processSyncQueue() {
 export function setupRemoteListeners() {
   if (typeof window === 'undefined') return () => {};
 
-  const stores = ['students', 'schools', 'tasks', 'activities', 'documents', 'messages', 'invoices'];
+  const stores = ['students', 'schools', 'tasks', 'activities', 'documents', 'messages', 'invoices', 'notices'];
   const unsubscribes: (() => void)[] = [];
 
   stores.forEach(storeName => {
@@ -82,8 +82,8 @@ export function setupRemoteListeners() {
             const merged = { ...local };
             let hasChanges = false;
             
-            const remoteTime = idbData.updatedAt || idbData.lastUpdated || 0;
-            const localTime = local.updatedAt || local.lastUpdated || 0;
+            const remoteTime = idbData.updatedAt || idbData.lastUpdated || idbData.createdAt || 0;
+            const localTime = local.updatedAt || local.lastUpdated || local.createdAt || 0;
 
             if (remoteTime > localTime) {
               Object.assign(merged, idbData);

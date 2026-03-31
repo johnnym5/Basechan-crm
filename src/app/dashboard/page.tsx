@@ -5,6 +5,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useStudents } from "@/hooks/useStudents";
 import { useTasks } from "@/hooks/useTasks";
 import { useActivities } from "@/hooks/useActivities";
+import { useNotices } from "@/hooks/useNotices";
 import { useMemo } from "react";
 import { formatDateSafe } from "@/lib/utils";
 import { 
@@ -24,7 +25,10 @@ import {
   GraduationCap,
   Clock,
   ChevronRight,
-  ShieldCheck
+  ShieldCheck,
+  AlertTriangle,
+  Info,
+  Megaphone
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -33,12 +37,14 @@ import { StudentChat } from "@/components/students/StudentChat";
 import { StudentDocuments } from "@/components/students/StudentDocuments";
 import { StudentTimeline } from "@/components/students/StudentTimeline";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 export default function DashboardPage() {
   const { isStudent, profile } = useAuth();
   const { students } = useStudents();
   const { tasks } = useTasks();
   const { activities } = useActivities();
+  const { notices } = useNotices();
 
   const studentRecord = useMemo(() => {
     if (!isStudent || !profile) return null;
@@ -73,6 +79,22 @@ export default function DashboardPage() {
     return students.find(s => s.id === id)?.name || "Unknown Student";
   };
 
+  const getNoticeIcon = (type: string) => {
+    switch (type) {
+      case 'critical': return AlertTriangle;
+      case 'warning': return Info;
+      default: return Megaphone;
+    }
+  };
+
+  const getNoticeColor = (type: string) => {
+    switch (type) {
+      case 'critical': return 'bg-red-50 border-red-100 text-red-700';
+      case 'warning': return 'bg-amber-50 border-amber-100 text-amber-700';
+      default: return 'bg-blue-50 border-blue-100 text-blue-700';
+    }
+  };
+
   if (isStudent) {
     if (!studentRecord) {
       return (
@@ -101,6 +123,24 @@ export default function DashboardPage() {
             <ShieldCheck className="w-3 h-3" /> Verified Dossier
           </Badge>
         </div>
+
+        {/* Student Notice Board */}
+        {notices.length > 0 && (
+          <div className="grid gap-4">
+            {notices.map(notice => {
+              const Icon = getNoticeIcon(notice.type);
+              return (
+                <div key={notice.id} className={cn("p-4 border rounded-2xl flex gap-4 animate-in fade-in slide-in-from-top-2", getNoticeColor(notice.type))}>
+                  <Icon className="w-5 h-5 shrink-0" />
+                  <div>
+                    <p className="text-sm font-black uppercase tracking-tight">{notice.title}</p>
+                    <p className="text-xs mt-1 font-medium leading-relaxed">{notice.content}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-6">
@@ -183,6 +223,24 @@ export default function DashboardPage() {
         <p className="text-muted-foreground text-xs md:text-sm font-medium">Real-time recruitment telemetry and agency status.</p>
       </div>
 
+      {/* Staff Notice Board */}
+      {notices.length > 0 && (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {notices.slice(0, 3).map(notice => {
+            const Icon = getNoticeIcon(notice.type);
+            return (
+              <div key={notice.id} className={cn("p-4 border rounded-2xl flex gap-3 shadow-sm", getNoticeColor(notice.type))}>
+                <Icon className="w-4 h-4 shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-[10px] font-black uppercase tracking-widest">{notice.title}</p>
+                  <p className="text-[11px] mt-1 font-bold leading-tight line-clamp-2">{notice.content}</p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
         {stats.map((stat) => (
           <Card key={stat.title} className="border-slate-200 shadow-sm w-full">
@@ -243,15 +301,21 @@ export default function DashboardPage() {
           <CardContent className="p-4 md:p-6 space-y-4">
             {tasks.filter(t => t.status === 'Pending').slice(0, 5).map((task) => (
               <div key={task.id} className="flex gap-3 items-start group">
-                <div className="w-1 h-8 md:h-10 bg-[#D4AF37] rounded-full opacity-40 group-hover:opacity-100" />
+                <div className={cn(
+                  "w-1 h-8 md:h-10 rounded-full opacity-40 group-hover:opacity-100",
+                  task.priority === 'High' ? 'bg-red-500 opacity-100' : task.priority === 'Medium' ? 'bg-[#D4AF37]' : 'bg-slate-300'
+                )} />
                 <div className="flex-1 min-w-0">
                   <p className="text-[11px] md:text-xs font-bold text-slate-800 truncate leading-tight">{task.title}</p>
                   <p className="text-[8px] md:text-[10px] text-muted-foreground font-medium uppercase mt-0.5 truncate">
                     {getStudentName(task.studentId)}
                   </p>
                 </div>
-                <div className="text-[8px] md:text-[9px] font-bold text-slate-400 uppercase shrink-0">
-                  {formatDateSafe(task.dueDate, 'MMM d')}
+                <div className="text-right">
+                  <div className="text-[8px] md:text-[9px] font-bold text-slate-400 uppercase">
+                    {formatDateSafe(task.dueDate, 'MMM d')}
+                  </div>
+                  {task.priority === 'High' && <span className="text-[7px] font-black text-red-600 uppercase">Urgent</span>}
                 </div>
               </div>
             ))}
