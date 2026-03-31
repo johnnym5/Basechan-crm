@@ -118,7 +118,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const isCounselor = effectiveRole === 'counselor' || effectiveRole === 'admin' || effectiveRole === 'superadmin';
   const isStudent = effectiveRole === 'student';
 
-  // Mock user object for compatibility
   const user = profile ? { uid: profile.uid, email: profile.email } : null;
 
   return (

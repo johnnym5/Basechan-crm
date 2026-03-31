@@ -10,11 +10,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { 
   Building2, 
   Shield, 
-  Kanban, 
-  Download, 
   Plus,
   Trash2,
-  GripVertical,
   History,
   FileSpreadsheet,
   MapPin,
@@ -29,8 +26,6 @@ import {
   Key,
   UserPlus,
   Eye,
-  Settings2,
-  Map,
   Megaphone,
   Bell
 } from "lucide-react";
@@ -81,7 +76,6 @@ export default function SettingsPage() {
   const [newBranchName, setNewBranchName] = useState("");
   const [newBranchLoc, setNewBranchLoc] = useState("");
 
-  // Broadcast State
   const [noticeTitle, setNoticeTitle] = useState("");
   const [noticeContent, setNoticeContent] = useState("");
   const [noticeType, setNoticeType] = useState<'info' | 'warning' | 'critical'>("info");
@@ -93,7 +87,7 @@ export default function SettingsPage() {
 
   const fetchStaff = async () => {
     try {
-      const q = query(collection(db, "users"), limit(50));
+      const q = query(collection(db, "users"), limit(100));
       const snap = await getDocs(q);
       const users = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       setStaff(users);
@@ -114,12 +108,11 @@ export default function SettingsPage() {
 
   const fetchLogs = async () => {
     try {
-      const q = query(collection(db, "system_logs"), orderBy("createdAt", "desc"), limit(10));
+      const q = query(collection(db, "system_logs"), orderBy("createdAt", "desc"), limit(20));
       const snap = await getDocs(q);
-      const logs = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-      setSystemLogs(logs);
+      setSystemLogs(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
     } catch (e) {
-      // Fallback silently
+      // Fallback
     }
   };
 
@@ -202,76 +195,53 @@ export default function SettingsPage() {
     setIsEditStaffOpen(true);
   };
 
-  const handleDeleteStaff = async (uid: string) => {
-    if (!isSuperAdmin || uid === profile?.uid) {
+  const handleDeleteStaff = async (staffMember: any) => {
+    if (staffMember.uid === profile?.uid) {
       toast({
         variant: "destructive",
         title: "Action Restricted",
-        description: "Self-deletion or unauthorized purging is blocked by terminal safety protocols."
+        description: "Self-deletion is blocked by terminal safety protocols."
+      });
+      return;
+    }
+
+    if (!isSuperAdmin && staffMember.role === 'superadmin') {
+      toast({
+        variant: "destructive",
+        title: "Security Violation",
+        description: "Standard administrators cannot purge superadmin records."
       });
       return;
     }
     
-    if (!confirm("Are you sure you want to permanently purge this personnel record? This action cannot be undone.")) return;
+    if (!confirm(`Are you sure you want to permanently purge the record for ${staffMember.name}?`)) return;
 
     setLoading(true);
     try {
-      const userRef = doc(db, "users", uid);
+      const userRef = doc(db, "users", staffMember.uid);
       await deleteDoc(userRef);
       await logSystemAction(
         "Personnel Record Purged", 
-        `User ${uid} was removed from the agency registry`, 
-        profile?.name || "SuperAdmin",
+        `User ${staffMember.name} (${staffMember.uid}) was removed from the registry`, 
+        profile?.name || "Admin",
         'critical'
       );
       toast({ title: "Dossier Purged", description: "The personnel record has been permanently removed." });
       fetchStaff();
     } catch (error) {
-      toast({ variant: "destructive", title: "Purge Failed", description: "Security constraints blocked the record deletion." });
+      toast({ variant: "destructive", title: "Purge Failed", description: "Security constraints blocked the operation." });
     } finally {
       setLoading(false);
     }
   };
 
-  const handleAddInstitute = async () => {
-    if (!newInstName.trim()) return;
-    await addInstitute({
-      name: newInstName,
-      country: newInstLoc,
-      intakeStatus: "Open",
-      programmes: []
-    });
-    setNewInstName("");
-    setNewInstLoc("");
-    toast({ title: "School Registered", description: `${newInstName} added to registry.` });
-  };
-
-  const handleAddCourse = async (instId: string) => {
-    if (!newCourse.trim()) return;
-    const inst = institutes.find(i => i.id === instId);
-    if (!inst) return;
-    
-    const updatedProgrammes = [...(inst.programmes || []), {
-      name: newCourse.trim(),
-      requirement: "Standard Entry",
-      status: "Available",
-      tuition: "TBD"
-    }];
-    await updateInstitute(instId, { programmes: updatedProgrammes });
-    setNewCourse("");
-    toast({ title: "Programme Added", description: "Standardized programme added to school profile." });
-  };
-
-  const handleRemoveCourse = async (instId: string, courseName: string) => {
-    const inst = institutes.find(i => i.id === instId);
-    if (!inst) return;
-    
-    const updatedProgrammes = (inst.programmes || []).filter(c => c.name !== courseName);
-    await updateInstitute(instId, { programmes: updatedProgrammes });
-  };
-
   const handleUpdateRole = async (uid: string, newRole: string) => {
-    if (!isSuperAdmin) return;
+    const targetUser = staff.find(u => u.uid === uid);
+    if (!isSuperAdmin && targetUser?.role === 'superadmin') {
+      toast({ variant: "destructive", title: "Permission Denied", description: "You cannot modify SuperAdmin roles." });
+      return;
+    }
+
     setLoading(true);
     try {
       const userRef = doc(db, "users", uid);
@@ -279,19 +249,24 @@ export default function SettingsPage() {
       await logSystemAction(
         "Security Token Update", 
         `Role for user ${uid} changed to ${newRole}`, 
-        profile?.name || "SuperAdmin"
+        profile?.name || "Admin"
       );
       toast({ title: "Authorization Updated", description: `Personnel role changed to ${newRole}.` });
       fetchStaff();
     } catch (error) {
-      toast({ variant: "destructive", title: "Update Failed", description: "Security constraints blocked the operation." });
+      toast({ variant: "destructive", title: "Update Failed", description: "Operational sync unsuccessful." });
     } finally {
       setLoading(false);
     }
   };
 
   const handleUpdateStatus = async (uid: string, statusStr: string) => {
-    if (!isSuperAdmin) return;
+    const targetUser = staff.find(u => u.uid === uid);
+    if (!isSuperAdmin && targetUser?.role === 'superadmin') {
+      toast({ variant: "destructive", title: "Permission Denied", description: "You cannot deactivate a SuperAdmin." });
+      return;
+    }
+
     const newStatus = statusStr === 'active';
     setLoading(true);
     try {
@@ -299,20 +274,19 @@ export default function SettingsPage() {
       await updateDoc(userRef, { isActive: newStatus, updatedAt: Timestamp.now() });
       await logSystemAction(
         "Access Protocol Update", 
-        `User ${uid} status changed to ${newStatus ? 'Authorized' : 'Deactivated'}`, 
-        profile?.name || "SuperAdmin"
+        `User ${uid} status set to ${newStatus ? 'Authorized' : 'Deactivated'}`, 
+        profile?.name || "Admin"
       );
       toast({ title: "Status Synchronized", description: "Personnel access has been updated." });
       fetchStaff();
     } catch (error) {
-      toast({ variant: "destructive", title: "Update Failed", description: "Operational bypass unsuccessful." });
+      toast({ variant: "destructive", title: "Update Failed", description: "System bypass failed." });
     } finally {
       setLoading(false);
     }
   };
 
   const handleGrantEmergencyAccess = async (uid: string) => {
-    if (!isSuperAdmin) return;
     setLoading(true);
     try {
       const userRef = doc(db, "users", uid);
@@ -324,7 +298,7 @@ export default function SettingsPage() {
       await logSystemAction(
         "Emergency Bypass Authorized", 
         `Emergency access granted to user ${uid}`, 
-        profile?.name || "SuperAdmin",
+        profile?.name || "Admin",
         'warning'
       );
       toast({ title: "Bypass Authorized", description: "User can now enter terminal via recovery node." });
@@ -340,9 +314,9 @@ export default function SettingsPage() {
     setLoading(true);
     try {
       await refresh();
-      toast({ title: "Registry Synchronized", description: "School profiles pulled from authorized Firestore collection." });
+      toast({ title: "Registry Synchronized", description: "School profiles pulled from Firestore." });
     } catch (error) {
-      toast({ variant: "destructive", title: "Sync Failed", description: "Could not connect to remote schools registry." });
+      toast({ variant: "destructive", title: "Sync Failed", description: "Could not connect to remote registry." });
     } finally {
       setLoading(false);
     }
@@ -384,16 +358,9 @@ export default function SettingsPage() {
       link.click();
       document.body.removeChild(link);
 
-      toast({
-        title: "Excel Manifest Generated",
-        description: "Student registry has been exported to CSV format.",
-      });
+      toast({ title: "Excel Manifest Generated", description: "Student registry has been exported." });
     } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Export Failure",
-        description: "The data transmission was interrupted.",
-      });
+      toast({ variant: "destructive", title: "Export Failure", description: "The data transmission was interrupted." });
     }
   };
 
@@ -557,7 +524,7 @@ export default function SettingsPage() {
           <Card className="border-none shadow-sm">
             <CardHeader className="bg-slate-50/50 rounded-t-lg">
               <CardTitle className="flex items-center gap-2 text-md">
-                <Map className="w-5 h-5 text-primary" />
+                <MapPin className="w-5 h-5 text-primary" />
                 Regional Hub Registry
               </CardTitle>
               <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Define authorized agency branch locations.</CardDescription>
@@ -609,7 +576,7 @@ export default function SettingsPage() {
                   <Library className="w-5 h-5 text-primary" />
                   Authorized School Registry
                 </CardTitle>
-                <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Direct pull from authorized Firestore 'schools' collection.</CardDescription>
+                <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Manage partner universities and academic programs.</CardDescription>
               </div>
               <Button 
                 variant="outline" 
@@ -626,19 +593,11 @@ export default function SettingsPage() {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 border rounded-2xl bg-slate-50/50">
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest">School Name</Label>
-                  <Input 
-                    placeholder="University of York" 
-                    value={newInstName}
-                    onChange={(e) => setNewInstName(e.target.value)}
-                  />
+                  <Input placeholder="University of York" value={newInstName} onChange={(e) => setNewInstName(e.target.value)} />
                 </div>
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest">Location / Country</Label>
-                  <Input 
-                    placeholder="UK" 
-                    value={newInstLoc}
-                    onChange={(e) => setNewInstLoc(e.target.value)}
-                  />
+                  <Input placeholder="UK" value={newInstLoc} onChange={(e) => setNewInstLoc(e.target.value)} />
                 </div>
                 <div className="flex items-end">
                   <Button className="w-full gap-2 font-black uppercase text-[10px] tracking-widest h-10 shadow-md" onClick={handleAddInstitute}>
@@ -682,12 +641,8 @@ export default function SettingsPage() {
                       
                       <Collapsible className="w-full">
                         <CollapsibleTrigger asChild>
-                          <Button 
-                            variant="outline" 
-                            size="sm" 
-                            className="w-full justify-between h-8 text-[9px] font-black uppercase tracking-[0.2em] border-slate-100 hover:bg-slate-50 group"
-                          >
-                            <span>Dossier Programmes ({(inst.programmes || []).length})</span>
+                          <Button variant="outline" size="sm" className="w-full justify-between h-8 text-[9px] font-black uppercase tracking-[0.2em] border-slate-100 hover:bg-slate-50 group">
+                            <span>Programmes ({(inst.programmes || []).length})</span>
                             <ChevronDown className="w-3 h-3 text-slate-400 group-data-[state=open]:rotate-180 transition-transform" />
                           </Button>
                         </CollapsibleTrigger>
@@ -700,9 +655,6 @@ export default function SettingsPage() {
                                   <XCircle className="w-3 h-3 text-destructive" />
                                 </button>
                               </div>
-                              <p className="text-[9px] font-bold text-slate-500 line-clamp-3 uppercase tracking-tight leading-relaxed">
-                                Entry: {prog.requirement}
-                              </p>
                               <div className="flex justify-between items-center mt-1 pt-1 border-t border-slate-50">
                                 <span className="text-[9px] font-black text-primary uppercase">{prog.tuition}</span>
                                 <Badge className="text-[7px] h-4 font-black uppercase tracking-tighter px-1">{prog.status}</Badge>
@@ -727,7 +679,7 @@ export default function SettingsPage() {
                   <Shield className="w-5 h-5 text-primary" />
                   Personnel Command & Authorization
                 </CardTitle>
-                <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Approve signups, assign roles, and manage system bypasses.</CardDescription>
+                <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Manage staff identities, access levels, and security bypasses.</CardDescription>
               </div>
               <div className="flex flex-col sm:flex-row items-center gap-3">
                 <Button 
@@ -738,18 +690,12 @@ export default function SettingsPage() {
                   <UserPlus className="w-3.5 h-3.5" />
                   Register Personnel
                 </Button>
-                <Badge variant="outline" className="gap-2 px-3 py-1 bg-white border-slate-200 w-full sm:w-auto justify-center">
-                  <ShieldAlert className="w-3 h-3 text-amber-500" />
-                  <span className="text-[9px] font-black uppercase">
-                    {staff.filter(u => !u.isActive || u.emergencyAccessRequested).length} Alerts
-                  </span>
-                </Badge>
               </div>
             </CardHeader>
             <CardContent className="pt-6">
               <div className="space-y-3">
                 {staff.map((user) => (
-                  <div key={user.id} className={cn(
+                  <div key={user.uid} className={cn(
                     "flex flex-col sm:flex-row sm:items-center justify-between p-4 border rounded-2xl transition-all shadow-sm group/row gap-4",
                     user.isActive ? "bg-white" : "bg-amber-50/30 border-amber-100"
                   )}>
@@ -769,9 +715,6 @@ export default function SettingsPage() {
                           {user.emergencyAccessRequested && (
                             <Badge variant="destructive" className="text-[7px] h-4 font-black uppercase border-none">Access Request</Badge>
                           )}
-                          {user.emergencyAccessGranted && (
-                            <Badge variant="outline" className="bg-green-100 text-green-700 border-none text-[7px] h-4 font-black uppercase">Bypass Active</Badge>
-                          )}
                         </div>
                         <div className="flex items-center gap-2 mt-1">
                           <span className="text-[10px] text-muted-foreground truncate">{user.email}</span>
@@ -782,85 +725,57 @@ export default function SettingsPage() {
                     </div>
                     <div className="flex flex-wrap items-center gap-4">
                       {user.emergencyAccessRequested && (
-                        <Button 
-                          size="sm" 
-                          variant="secondary" 
-                          className="h-9 gap-2 text-[9px] font-black uppercase bg-amber-500 text-white hover:bg-amber-600 w-full sm:w-auto"
-                          onClick={() => handleGrantEmergencyAccess(user.uid)}
-                        >
-                          <Key className="w-3 h-3" />
-                          Authorize Bypass
+                        <Button size="sm" variant="secondary" className="h-9 gap-2 text-[9px] font-black uppercase bg-amber-500 text-white" onClick={() => handleGrantEmergencyAccess(user.uid)}>
+                          <Key className="w-3 h-3" /> Authorize Bypass
                         </Button>
                       )}
                       
-                      {isSuperAdmin && (
-                        <div className="flex items-center gap-1 opacity-100 sm:opacity-0 group-hover/row:opacity-100 transition-opacity">
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            className="h-9 w-9 text-slate-400 hover:text-primary transition-colors"
-                            onClick={() => handleEditStaff(user)}
-                          >
-                            <UserCog className="w-4 h-4" />
-                          </Button>
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            className="h-9 w-9 text-slate-400 hover:text-destructive transition-colors"
-                            onClick={() => handleDeleteStaff(user.uid)}
-                            disabled={user.uid === profile?.uid}
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      )}
+                      <div className="flex items-center gap-1 opacity-100 sm:opacity-0 group-hover/row:opacity-100 transition-opacity">
+                        <Button variant="ghost" size="icon" className="h-9 w-9 text-slate-400 hover:text-primary" onClick={() => handleEditStaff(user)}>
+                          <UserCog className="w-4 h-4" />
+                        </Button>
+                        <Button variant="ghost" size="icon" className="h-9 w-9 text-slate-400 hover:text-destructive" onClick={() => handleDeleteStaff(user)} disabled={user.uid === profile?.uid}>
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
                       
-                      {isSuperAdmin && user.uid !== profile?.uid && (
-                        <div className="flex gap-4 w-full sm:w-auto">
-                          <div className="flex flex-col gap-1 flex-1 sm:flex-none">
-                            <Label className="text-[8px] font-black uppercase tracking-widest text-slate-400">Role</Label>
-                            <Select 
-                              onValueChange={(val) => handleUpdateRole(user.uid, val)} 
-                              value={user.role}
-                              disabled={loading}
-                            >
-                              <SelectTrigger className="h-9 w-full sm:w-28 text-[10px] font-black uppercase bg-slate-50 border-slate-200">
-                                <SelectValue placeholder="Role" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="admin">Admin</SelectItem>
-                                <SelectItem value="counselor">Counselor</SelectItem>
-                                <SelectItem value="finance">Finance</SelectItem>
-                                <SelectItem value="staff">Staff</SelectItem>
-                                <SelectItem value="student">Student</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </div>
-                          
-                          <div className="flex flex-col gap-1 flex-1 sm:flex-none">
-                            <Label className="text-[8px] font-black uppercase tracking-widest text-slate-400">Status</Label>
-                            <Select 
-                              onValueChange={(val) => handleUpdateStatus(user.uid, val)} 
-                              value={user.isActive ? 'active' : 'inactive'}
-                              disabled={loading}
-                            >
-                              <SelectTrigger className={cn(
-                                "h-9 w-full sm:w-32 text-[10px] font-black uppercase border-none transition-all",
-                                user.isActive ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
-                              )}>
-                                <div className="flex items-center gap-2">
-                                  {user.isActive ? <UserCheck className="w-3 h-3" /> : <UserX className="w-3 h-3" />}
-                                  <SelectValue placeholder="Status" />
-                                </div>
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="active" className="text-green-600 font-bold">Authorized</SelectItem>
-                                <SelectItem value="inactive" className="text-red-600 font-bold">Deactivated</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </div>
+                      <div className="flex gap-4 w-full sm:w-auto">
+                        <div className="flex flex-col gap-1 flex-1 sm:flex-none">
+                          <Label className="text-[8px] font-black uppercase tracking-widest text-slate-400">Role</Label>
+                          <Select onValueChange={(val) => handleUpdateRole(user.uid, val)} value={user.role} disabled={loading}>
+                            <SelectTrigger className="h-9 w-full sm:w-28 text-[10px] font-black uppercase bg-slate-50 border-slate-200">
+                              <SelectValue placeholder="Role" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="superadmin">SuperAdmin</SelectItem>
+                              <SelectItem value="admin">Admin</SelectItem>
+                              <SelectItem value="counselor">Counselor</SelectItem>
+                              <SelectItem value="finance">Finance</SelectItem>
+                              <SelectItem value="staff">Staff</SelectItem>
+                              <SelectItem value="student">Student</SelectItem>
+                            </SelectContent>
+                          </Select>
                         </div>
-                      )}
+                        
+                        <div className="flex flex-col gap-1 flex-1 sm:flex-none">
+                          <Label className="text-[8px] font-black uppercase tracking-widest text-slate-400">Status</Label>
+                          <Select onValueChange={(val) => handleUpdateStatus(user.uid, val)} value={user.isActive ? 'active' : 'inactive'} disabled={loading}>
+                            <SelectTrigger className={cn(
+                              "h-9 w-full sm:w-32 text-[10px] font-black uppercase border-none transition-all",
+                              user.isActive ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
+                            )}>
+                              <div className="flex items-center gap-2">
+                                {user.isActive ? <UserCheck className="w-3 h-3" /> : <UserX className="w-3 h-3" />}
+                                <SelectValue placeholder="Status" />
+                              </div>
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="active" className="text-green-600 font-bold">Authorized</SelectItem>
+                              <SelectItem value="inactive" className="text-red-600 font-bold">Deactivated</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -874,16 +789,12 @@ export default function SettingsPage() {
             <Card className="border-none shadow-sm">
               <CardHeader className="bg-slate-50/50 rounded-t-lg border-b">
                 <div className="flex items-center gap-3">
-                  <Download className="w-5 h-5 text-primary" />
+                  <FileSpreadsheet className="w-5 h-5 text-primary" />
                   <CardTitle className="text-md font-black uppercase tracking-widest">Data Custody & Export</CardTitle>
                 </div>
               </CardHeader>
               <CardContent className="pt-6 space-y-6">
                 <div className="p-6 border rounded-2xl bg-primary/5 border-primary/10 shadow-sm">
-                  <div className="flex items-center gap-3 mb-2">
-                    <FileSpreadsheet className="w-5 h-5 text-primary" />
-                    <h4 className="text-sm font-black text-primary uppercase tracking-wide">Excel Registry Export</h4>
-                  </div>
                   <p className="text-xs text-slate-600 mb-6 leading-relaxed">
                     Generate a high-fidelity CSV manifest containing all student dossiers, interaction history, and financial status.
                   </p>
@@ -921,18 +832,8 @@ export default function SettingsPage() {
         </TabsContent>
       </Tabs>
 
-      <EditStaffDialog 
-        user={selectedStaff} 
-        open={isEditStaffOpen} 
-        onOpenChange={setIsEditStaffOpen} 
-        onRefresh={fetchStaff}
-      />
-
-      <AddStaffDialog
-        open={isAddStaffOpen}
-        onOpenChange={setIsAddStaffOpen}
-        onRefresh={fetchStaff}
-      />
+      <EditStaffDialog user={selectedStaff} open={isEditStaffOpen} onOpenChange={setIsEditStaffOpen} onRefresh={fetchStaff} />
+      <AddStaffDialog open={isAddStaffOpen} onOpenChange={setIsAddStaffOpen} onRefresh={fetchStaff} />
     </div>
   );
 }
