@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -27,12 +26,13 @@ import {
   ShieldAlert,
   FileUp,
   UserCog,
-  Key
+  Key,
+  UserPlus
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { dbOps } from "@/lib/db";
-import { collection, query, getDocs, orderBy, limit, doc, updateDoc, Timestamp } from "firebase/firestore";
+import { collection, query, getDocs, orderBy, limit, doc, updateDoc, Timestamp, deleteDoc } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
 import { format } from "date-fns";
 import { useAuth } from "@/context/AuthContext";
@@ -41,6 +41,7 @@ import { useInstitutes } from "@/hooks/useInstitutes";
 import { cn } from "@/lib/utils";
 import { CSVImportWizard } from "@/components/settings/CSVImportWizard";
 import { EditStaffDialog } from "@/components/settings/EditStaffDialog";
+import { AddStaffDialog } from "@/components/settings/AddStaffDialog";
 import {
   Select,
   SelectContent,
@@ -73,6 +74,7 @@ export default function SettingsPage() {
   const [newCourse, setNewCourse] = useState("");
 
   const [isEditStaffOpen, setIsEditStaffOpen] = useState(false);
+  const [isAddStaffOpen, setIsAddStaffOpen] = useState(false);
   const [selectedStaff, setSelectedStaff] = useState<any>(null);
 
   const fetchStaff = async () => {
@@ -105,6 +107,38 @@ export default function SettingsPage() {
   const handleEditStaff = (user: any) => {
     setSelectedStaff(user);
     setIsEditStaffOpen(true);
+  };
+
+  const handleDeleteStaff = async (uid: string) => {
+    if (!isSuperAdmin || uid === profile?.uid) {
+      toast({
+        variant: "destructive",
+        title: "Action Restricted",
+        description: "Self-deletion or unauthorized purging is blocked by terminal safety protocols."
+      });
+      return;
+    }
+    
+    // In a prototype, we use a simple confirm. In production, we'd use AlertDialog.
+    if (!confirm("Are you sure you want to permanently purge this personnel record? This action cannot be undone.")) return;
+
+    setLoading(true);
+    try {
+      const userRef = doc(db, "users", uid);
+      await deleteDoc(userRef);
+      await logSystemAction(
+        "Personnel Record Purged", 
+        `User ${uid} was removed from the agency registry`, 
+        profile?.name || "SuperAdmin",
+        'critical'
+      );
+      toast({ title: "Dossier Purged", description: "The personnel record has been permanently removed." });
+      fetchStaff();
+    } catch (error) {
+      toast({ variant: "destructive", title: "Purge Failed", description: "Security constraints blocked the record deletion." });
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleAddInstitute = async () => {
@@ -479,18 +513,28 @@ export default function SettingsPage() {
                 </CardTitle>
                 <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Approve signups, assign roles, and manage system bypasses.</CardDescription>
               </div>
-              <Badge variant="outline" className="gap-2 px-3 py-1 bg-white border-slate-200">
-                <ShieldAlert className="w-3 h-3 text-amber-500" />
-                <span className="text-[9px] font-black uppercase">
-                  {staff.filter(u => !u.isActive || u.emergencyAccessRequested).length} Active Alerts
-                </span>
-              </Badge>
+              <div className="flex items-center gap-3">
+                <Button 
+                  size="sm" 
+                  className="gap-2 text-[10px] font-black uppercase tracking-widest h-9 px-4 shadow-md bg-primary hover:bg-primary/90"
+                  onClick={() => setIsAddStaffOpen(true)}
+                >
+                  <UserPlus className="w-3.5 h-3.5" />
+                  Register Personnel
+                </Button>
+                <Badge variant="outline" className="gap-2 px-3 py-1 bg-white border-slate-200">
+                  <ShieldAlert className="w-3 h-3 text-amber-500" />
+                  <span className="text-[9px] font-black uppercase">
+                    {staff.filter(u => !u.isActive || u.emergencyAccessRequested).length} Active Alerts
+                  </span>
+                </Badge>
+              </div>
             </CardHeader>
             <CardContent className="pt-6">
               <div className="space-y-3">
                 {staff.map((user) => (
                   <div key={user.id} className={cn(
-                    "flex items-center justify-between p-4 border rounded-2xl transition-all shadow-sm",
+                    "flex items-center justify-between p-4 border rounded-2xl transition-all shadow-sm group/row",
                     user.isActive ? "bg-white" : "bg-amber-50/30 border-amber-100"
                   )}>
                     <div className="flex items-center gap-4">
@@ -534,14 +578,25 @@ export default function SettingsPage() {
                       )}
                       
                       {isSuperAdmin && (
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          className="h-9 w-9 text-slate-400 hover:text-primary transition-colors"
-                          onClick={() => handleEditStaff(user)}
-                        >
-                          <UserCog className="w-4 h-4" />
-                        </Button>
+                        <div className="flex items-center gap-1 opacity-0 group-hover/row:opacity-100 transition-opacity">
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-9 w-9 text-slate-400 hover:text-primary transition-colors"
+                            onClick={() => handleEditStaff(user)}
+                          >
+                            <UserCog className="w-4 h-4" />
+                          </Button>
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-9 w-9 text-slate-400 hover:text-destructive transition-colors"
+                            onClick={() => handleDeleteStaff(user.uid)}
+                            disabled={user.uid === profile?.uid}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
                       )}
                       
                       {isSuperAdmin && user.uid !== profile?.uid && (
@@ -654,6 +709,12 @@ export default function SettingsPage() {
         user={selectedStaff} 
         open={isEditStaffOpen} 
         onOpenChange={setIsEditStaffOpen} 
+        onRefresh={fetchStaff}
+      />
+
+      <AddStaffDialog
+        open={isAddStaffOpen}
+        onOpenChange={setIsAddStaffOpen}
         onRefresh={fetchStaff}
       />
     </div>
