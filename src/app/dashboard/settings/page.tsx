@@ -42,6 +42,7 @@ import { cn } from "@/lib/utils";
 import { CSVImportWizard } from "@/components/settings/CSVImportWizard";
 import { EditStaffDialog } from "@/components/settings/EditStaffDialog";
 import { AddStaffDialog } from "@/components/settings/AddStaffDialog";
+import Link from "next/link";
 import {
   Select,
   SelectContent,
@@ -62,7 +63,7 @@ import {
 export default function SettingsPage() {
   const { toast } = useToast();
   const db = useFirestore();
-  const { isSuperAdmin, profile } = useAuth();
+  const { isSuperAdmin, isAdmin, profile } = useAuth();
   const { institutes, addInstitute, deleteInstitute, updateInstitute, refresh } = useInstitutes();
   
   const [staff, setStaff] = useState<any[]>([]);
@@ -100,9 +101,28 @@ export default function SettingsPage() {
   };
 
   useEffect(() => {
-    fetchStaff();
-    fetchLogs();
-  }, [db]);
+    if (isAdmin) {
+      fetchStaff();
+      fetchLogs();
+    }
+  }, [db, isAdmin]);
+
+  if (!isAdmin) {
+    return (
+      <div className="h-[70vh] flex flex-col items-center justify-center gap-4 text-center p-6">
+        <div className="w-20 h-20 bg-destructive/10 rounded-full flex items-center justify-center mb-2">
+          <ShieldAlert className="w-10 h-10 text-destructive" />
+        </div>
+        <h2 className="text-2xl font-black tracking-tighter text-slate-900 uppercase">Unauthorized Node</h2>
+        <p className="text-slate-500 max-w-sm font-medium uppercase text-[10px] tracking-widest leading-relaxed">
+          Your security token does not grant access to Agency Control. Access attempts are recorded in the system audit log.
+        </p>
+        <Button asChild className="mt-4 font-black uppercase tracking-widest h-12 px-8">
+          <Link href="/dashboard">Return to Authorized Hub</Link>
+        </Button>
+      </div>
+    );
+  }
 
   const handleEditStaff = (user: any) => {
     setSelectedStaff(user);
@@ -119,7 +139,6 @@ export default function SettingsPage() {
       return;
     }
     
-    // In a prototype, we use a simple confirm. In production, we'd use AlertDialog.
     if (!confirm("Are you sure you want to permanently purge this personnel record? This action cannot be undone.")) return;
 
     setLoading(true);

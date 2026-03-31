@@ -28,10 +28,9 @@ const navItems = [
   { id: "overview", name: "Overview", icon: LayoutDashboard },
   { id: "students", name: "Student Hub", icon: Users }, 
   { id: "tasks", name: "Task Center", icon: CheckSquare },
-  { id: "finance", name: "Financial Hub", icon: WalletCards }, // Merged POF & Finance
+  { id: "finance", name: "Financial Hub", icon: WalletCards }, 
   { id: "visa", name: "Visa Command", icon: Plane },
   { id: "reports", name: "Intelligence", icon: BarChart3 },
-  { id: "counselors", name: "Admissions Oversight", icon: UserCheck, adminOnly: true },
   { id: "admin", name: "Agency Control", icon: ShieldCheck, adminOnly: true },
 ];
 
@@ -53,8 +52,7 @@ export function NavContent({ onClose }: NavContentProps) {
   };
 
   const filteredNavItems = navItems.filter(item => {
-    if (isSuperAdmin) return true;
-    if (isStudent) return ['overview'].includes(item.id);
+    if (isStudent && item.id !== 'overview') return false;
     if (item.adminOnly && !isAdmin) return false;
     return true;
   });

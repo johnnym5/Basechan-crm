@@ -33,12 +33,12 @@ export const NAV_ITEMS = [
   { name: 'Staff Chat', href: '/dashboard/messages', icon: MessageSquare, hide: 'student' },
   { name: 'Reports', href: '/dashboard/reports', icon: BarChart3, hide: 'student' },
   { name: 'My Profile', href: '/dashboard/profile', icon: UserCircle },
-  { name: 'Settings', href: '/dashboard/settings', icon: Settings, hide: 'student' },
+  { name: 'Settings', href: '/dashboard/settings', icon: Settings, hide: 'student', adminOnly: true },
 ];
 
 export function Sidebar() {
   const pathname = usePathname();
-  const { isStudent, profile } = useAuth();
+  const { isStudent, isAdmin, profile } = useAuth();
 
   return (
     <aside className="hidden md:flex w-20 hover:w-64 sidebar-dark h-screen flex-col fixed left-0 top-0 z-50 border-r border-slate-800 dark:border-slate-900 shadow-2xl transition-all duration-300 group overflow-x-hidden">
@@ -60,7 +60,11 @@ export function Sidebar() {
         <div className="px-4 mb-4 text-[9px] font-black uppercase tracking-[0.4em] text-slate-500/60 opacity-0 group-hover:opacity-100 transition-opacity duration-300 whitespace-nowrap">
           {isStudent ? 'Your Dashboard' : 'Authorized Command'}
         </div>
-        {NAV_ITEMS.filter(item => isStudent ? !item.hide : true).map((item) => {
+        {NAV_ITEMS.filter(item => {
+          if (isStudent && item.hide === 'student') return false;
+          if (item.adminOnly && !isAdmin) return false;
+          return true;
+        }).map((item) => {
           const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href));
           const Icon = item.icon;
           const displayName = isStudent && item.studentName ? item.studentName : item.name;
