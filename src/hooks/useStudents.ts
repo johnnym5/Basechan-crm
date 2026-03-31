@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { dbOps } from '@/lib/db';
 import { Student } from '@/lib/types';
 import { sanitizeString } from '@/lib/utils';
+import { logSystemAction } from '@/lib/logger';
 
 export function useStudents() {
   const queryClient = useQueryClient();
@@ -33,6 +34,13 @@ export function useStudents() {
         updatedAt: now,
       };
       await dbOps.save('students', newStudent);
+      
+      await logSystemAction(
+        "New Dossier Initialized",
+        `Student ${newStudent.name} added to registry at stage: ${newStudent.status}`,
+        "Personnel Terminal"
+      );
+
       return newStudent;
     },
     onMutate: async (newStudentData) => {
@@ -73,6 +81,16 @@ export function useStudents() {
 
       const updated = { ...existing, ...sanitizedUpdates, updatedAt: Date.now() };
       await dbOps.save('students', updated);
+
+      // Audit Log for critical status/milestone changes
+      if (updates.status && updates.status !== existing.status) {
+        await logSystemAction(
+          "Dossier Transition",
+          `Student ${existing.name} moved from ${existing.status} to ${updates.status}`,
+          "Agency Terminal"
+        );
+      }
+
       return updated;
     },
     onMutate: async ({ id, updates }) => {
@@ -94,7 +112,17 @@ export function useStudents() {
 
   const deleteStudentMutation = useMutation({
     mutationFn: async (id: string) => {
+      const existing = await dbOps.getById<Student>('students', id);
       await dbOps.delete('students', id);
+      
+      if (existing) {
+        await logSystemAction(
+          "Dossier Purged",
+          `Student record for ${existing.name} was permanently removed`,
+          "Personnel Terminal",
+          'critical'
+        );
+      }
     },
     onMutate: async (id) => {
       await queryClient.cancelQueries({ queryKey: ['students'] });

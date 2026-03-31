@@ -149,12 +149,12 @@ export default function ReportsPage() {
                   dataKey="name" 
                   axisLine={false} 
                   tickLine={false} 
-                  tick={{ fontSize: 10, fontWeight: 900, fill: '#64748b' }}
+                  tick={{ fontSize: 10, fontWeights: 900, fill: '#64748b' }}
                 />
                 <YAxis 
                   axisLine={false} 
                   tickLine={false} 
-                  tick={{ fontSize: 10, fontWeight: 900, fill: '#64748b' }}
+                  tick={{ fontSize: 10, fontWeights: 900, fill: '#64748b' }}
                 />
                 <ChartTooltip 
                   cursor={{ fill: '#f8fafc' }}
@@ -187,7 +187,7 @@ export default function ReportsPage() {
                   type="category" 
                   axisLine={false} 
                   tickLine={false}
-                  tick={{ fontSize: 9, fontWeight: 900, fill: '#64748b' }}
+                  tick={{ fontSize: 9, fontWeights: 900, fill: '#64748b' }}
                   width={100}
                 />
                 <ChartTooltip />

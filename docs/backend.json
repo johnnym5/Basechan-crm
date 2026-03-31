@@ -36,9 +36,26 @@
         "intake": { "type": "string" },
         "pofRequired": { "type": "number" },
         "pofCurrent": { "type": "number" },
-        "pofStatus": { "type": "string" }
+        "pofStatus": { "type": "string" },
+        "casStatus": { "type": "string", "enum": ["Pending", "Issued", "N/A"] },
+        "ihsStatus": { "type": "string", "enum": ["Pending", "Paid", "N/A"] },
+        "visaDecision": { "type": "string", "enum": ["Pending", "Approved", "Refused", "N/A"] },
+        "biometricsDate": { "type": "number" }
       },
       "required": ["name", "email", "status", "country"]
+    },
+    "Notice": {
+      "title": "Agency Notice",
+      "description": "Agency-wide broadcast message.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "type": { "type": "string", "enum": ["info", "warning", "critical"] },
+        "target": { "type": "string", "enum": ["all", "staff", "student"] },
+        "author": { "type": "string" },
+        "createdAt": { "type": "number" }
+      }
     },
     "School": {
       "title": "Partner School",
@@ -100,20 +117,6 @@
         "performedBy": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" }
       }
-    },
-    "Message": {
-      "title": "Chat Message",
-      "description": "Communication logs for staff and students.",
-      "type": "object",
-      "properties": {
-        "text": { "type": "string" },
-        "senderId": { "type": "string" },
-        "senderName": { "type": "string" },
-        "senderRole": { "type": "string" },
-        "type": { "type": "string", "enum": ["student-staff", "staff-internal"] },
-        "studentId": { "type": "string" },
-        "createdAt": { "type": "string", "format": "date-time" }
-      }
     }
   },
   "auth": {
@@ -126,6 +129,7 @@
     "/tasks/{taskId}": { "schema": "#/backend/entities/Task", "description": "Agency operational tasks." },
     "/invoices/{invoiceId}": { "schema": "#/backend/entities/Invoice", "description": "Agency financial vouchers." },
     "/system_logs/{logId}": { "schema": "#/backend/entities/SystemLog", "description": "Audit trail." },
-    "/messages/{messageId}": { "schema": "#/backend/entities/Message", "description": "Communication logs." }
+    "/notices/{noticeId}": { "schema": "#/backend/entities/Notice", "description": "Agency broadcasts." },
+    "/messages/{messageId}": { "schema": { "type": "object", "properties": {} }, "description": "Communication logs." }
   }
 }
