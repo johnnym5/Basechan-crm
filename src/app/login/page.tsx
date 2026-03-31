@@ -150,6 +150,15 @@ export default function LoginPage() {
         throw new Error("Account pending authorization.");
       }
 
+      // DISABLERS FOR BYPASS - Disable the authorisation once user login
+      if (bypass) {
+        await updateDoc(doc(db, "users", userData.uid), {
+          emergencyAccessGranted: false,
+          emergencyAccessRequested: false,
+          updatedAt: Date.now()
+        });
+      }
+
       // Establish Custom Session
       login(userData);
       
