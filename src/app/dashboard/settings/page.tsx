@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -24,11 +25,9 @@ import {
   UserCheck,
   UserX,
   ShieldAlert,
-  FileUp,
   UserCog,
   Key,
   UserPlus,
-  Sparkles,
   Eye,
   Settings2
 } from "lucide-react";
@@ -45,7 +44,6 @@ import { cn } from "@/lib/utils";
 import { CSVImportWizard } from "@/components/settings/CSVImportWizard";
 import { EditStaffDialog } from "@/components/settings/EditStaffDialog";
 import { AddStaffDialog } from "@/components/settings/AddStaffDialog";
-import { scanInstitutes } from "@/ai/flows/scan-institutes-flow";
 import Link from "next/link";
 import {
   Select,
@@ -60,10 +58,6 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 
-/**
- * Agency Control Center
- * Manages personnel authorization, partner schools, and system logs.
- */
 export default function SettingsPage() {
   const { toast } = useToast();
   const db = useFirestore();
@@ -73,7 +67,6 @@ export default function SettingsPage() {
   const [staff, setStaff] = useState<any[]>([]);
   const [systemLogs, setSystemLogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
-  const [aiScanning, setAiScanning] = useState(false);
   
   const [newInstName, setNewInstName] = useState("");
   const [newInstLoc, setNewInstLoc] = useState("");
@@ -176,39 +169,6 @@ export default function SettingsPage() {
     setNewInstName("");
     setNewInstLoc("");
     toast({ title: "School Registered", description: `${newInstName} added to registry.` });
-  };
-
-  const handleAiScan = async () => {
-    setAiScanning(true);
-    try {
-      const result = await scanInstitutes({});
-      for (const inst of result.institutes) {
-        await addInstitute({
-          name: inst.name,
-          country: inst.location,
-          intakeStatus: "AI Identified",
-          programmes: inst.courses.map(c => ({
-            name: c,
-            requirement: inst.requirements,
-            status: "Available",
-            tuition: inst.priceRange
-          }))
-        });
-      }
-      toast({
-        title: "Intelligence Discovery Complete",
-        description: `Successfully identified and ingested ${result.institutes.length} international institutions.`,
-      });
-      await logSystemAction("AI Institutional Scan", "Batch ingestion of 10 institutions completed via GenAI", profile?.name || "Admin");
-    } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Discovery Error",
-        description: "AI nodes are currently unresponsive. Try again later.",
-      });
-    } finally {
-      setAiScanning(false);
-    }
   };
 
   const handleAddCourse = async (instId: string) => {
@@ -439,16 +399,6 @@ export default function SettingsPage() {
                 <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Direct pull from authorized Firestore 'schools' collection.</CardDescription>
               </div>
               <div className="flex items-center gap-3">
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  className="gap-2 text-[10px] font-black uppercase tracking-widest h-10 px-4 border-amber-200 text-amber-700 hover:bg-amber-50 bg-white"
-                  onClick={handleAiScan}
-                  disabled={aiScanning}
-                >
-                  <Sparkles className={cn("w-3.5 h-3.5", aiScanning && "animate-pulse")} />
-                  {aiScanning ? 'Analyzing Global Markets...' : 'Discover via Intelligence'}
-                </Button>
                 <Button 
                   variant="outline" 
                   size="sm" 

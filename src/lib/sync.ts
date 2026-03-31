@@ -31,8 +31,8 @@ export async function processSyncQueue() {
       if (op.action === 'save') {
         const firestoreData = { ...op.data };
         // Convert local timestamps to Firestore Timestamps
-        ['updatedAt', 'timestamp', 'uploadedAt', 'dueDate', 'lastUpdated'].forEach(field => {
-          if (firestoreData[field]) {
+        ['updatedAt', 'timestamp', 'uploadedAt', 'dueDate', 'lastUpdated', 'createdAt'].forEach(field => {
+          if (firestoreData[field] && typeof firestoreData[field] === 'number') {
             firestoreData[field] = Timestamp.fromMillis(firestoreData[field]);
           }
         });
@@ -56,7 +56,7 @@ export async function processSyncQueue() {
 export function setupRemoteListeners() {
   if (typeof window === 'undefined') return () => {};
 
-  const stores = ['students', 'schools', 'tasks', 'activities', 'documents', 'messages'];
+  const stores = ['students', 'schools', 'tasks', 'activities', 'documents', 'messages', 'invoices'];
   const unsubscribes: (() => void)[] = [];
 
   stores.forEach(storeName => {
@@ -68,7 +68,7 @@ export function setupRemoteListeners() {
         const idbData: any = { ...data, id: change.doc.id };
 
         // Convert Firestore Timestamps back to numbers
-        ['updatedAt', 'timestamp', 'uploadedAt', 'dueDate', 'lastUpdated'].forEach(field => {
+        ['updatedAt', 'timestamp', 'uploadedAt', 'dueDate', 'lastUpdated', 'createdAt'].forEach(field => {
           if (idbData[field] instanceof Timestamp) {
             idbData[field] = idbData[field].toMillis();
           }

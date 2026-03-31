@@ -33,7 +33,10 @@
         "university": { "type": "string" },
         "program": { "type": "string" },
         "course": { "type": "string" },
-        "intake": { "type": "string" }
+        "intake": { "type": "string" },
+        "pofRequired": { "type": "number" },
+        "pofCurrent": { "type": "number" },
+        "pofStatus": { "type": "string" }
       },
       "required": ["name", "email", "status", "country"]
     },
@@ -72,6 +75,22 @@
         "priority": { "type": "string", "enum": ["low", "medium", "high"] }
       }
     },
+    "Invoice": {
+      "title": "Agency Invoice",
+      "description": "Financial voucher for service fees or tuition.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string" },
+        "amount": { "type": "number" },
+        "currency": { "type": "string" },
+        "type": { "type": "string", "enum": ["Service Fee", "Tuition Deposit", "Visa Fee", "Other"] },
+        "status": { "type": "string", "enum": ["Unpaid", "Paid", "Cancelled"] },
+        "description": { "type": "string" },
+        "dueDate": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentId", "amount", "currency", "status"]
+    },
     "SystemLog": {
       "title": "System Audit Log",
       "description": "Traceability for agency actions.",
@@ -105,6 +124,7 @@
     "/students/{studentId}": { "schema": "#/backend/entities/Student", "description": "Student records." },
     "/schools/{schoolId}": { "schema": "#/backend/entities/School", "description": "Partner schools." },
     "/tasks/{taskId}": { "schema": "#/backend/entities/Task", "description": "Agency operational tasks." },
+    "/invoices/{invoiceId}": { "schema": "#/backend/entities/Invoice", "description": "Agency financial vouchers." },
     "/system_logs/{logId}": { "schema": "#/backend/entities/SystemLog", "description": "Audit trail." },
     "/messages/{messageId}": { "schema": "#/backend/entities/Message", "description": "Communication logs." }
   }

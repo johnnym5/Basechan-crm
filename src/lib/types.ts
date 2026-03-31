@@ -44,7 +44,7 @@ export interface School {
   intakeStatus: string;
   programmes: Programme[];
   lastUpdated: number;
-  updatedAt?: number; // Internal sync tracker
+  updatedAt?: number;
 }
 
 export interface Task {
@@ -55,6 +55,19 @@ export interface Task {
   assignedTo: string;
   status: 'Pending' | 'Completed';
   priority: 'Low' | 'Medium' | 'High';
+  updatedAt: number;
+}
+
+export interface Invoice {
+  id: string;
+  studentId: string;
+  amount: number;
+  currency: string;
+  type: 'Service Fee' | 'Tuition Deposit' | 'Visa Fee' | 'Other';
+  status: 'Unpaid' | 'Paid' | 'Cancelled';
+  description?: string;
+  dueDate: number;
+  createdAt: number;
   updatedAt: number;
 }
 
@@ -85,7 +98,7 @@ export interface Message {
   senderName: string;
   senderRole: string;
   type: 'student-staff' | 'staff-internal';
-  studentId?: string; // Only for student-staff chat
+  studentId?: string;
   timestamp: number;
   updatedAt: number;
 }
@@ -96,7 +109,7 @@ export interface UserProfile {
   username: string;
   email: string;
   name: string;
-  passphrase?: string; // Stored security passphrase (Password)
+  passphrase?: string;
   role: 'superadmin' | 'admin' | 'staff' | 'counselor' | 'finance' | 'student';
   isActive: boolean;
   emergencyAccessRequested?: boolean;
