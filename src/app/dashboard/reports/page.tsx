@@ -31,9 +31,10 @@ export default function ReportsPage() {
     const conversionRate = total > 0 ? ((enrolled / total) * 100).toFixed(1) : "0.0";
 
     const stages = ['Lead', 'Contacted', 'Applied', 'Reviewing', 'Accepted', 'Enrolled'];
-    const distribution = stages.map(stage => ({
+    const distribution = stages.map((stage, idx) => ({
       name: stage,
-      value: students.filter(s => s.status === stage).length
+      value: students.filter(s => s.status === stage).length,
+      fill: COLORS[idx % COLORS.length]
     }));
 
     // Regional Data based on student countries
@@ -152,7 +153,7 @@ export default function ReportsPage() {
                 />
                 <Bar dataKey="value" radius={[4, 4, 0, 0]} barSize={50}>
                   {analytics.distribution.map((entry, index) => (
-                    <Cell key={`dist-cell-${index}`} fill={entry.name === 'Enrolled' ? '#D4AF37' : '#2563EB'} />
+                    <Cell key={`dist-cell-${index}`} fill={entry.fill} />
                   ))}
                 </Bar>
               </BarChart>

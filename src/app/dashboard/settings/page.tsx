@@ -27,7 +27,10 @@ import {
   FileUp,
   UserCog,
   Key,
-  UserPlus
+  UserPlus,
+  Sparkles,
+  Eye,
+  Settings2
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
@@ -42,6 +45,7 @@ import { cn } from "@/lib/utils";
 import { CSVImportWizard } from "@/components/settings/CSVImportWizard";
 import { EditStaffDialog } from "@/components/settings/EditStaffDialog";
 import { AddStaffDialog } from "@/components/settings/AddStaffDialog";
+import { scanInstitutes } from "@/ai/flows/scan-institutes-flow";
 import Link from "next/link";
 import {
   Select,
@@ -63,12 +67,13 @@ import {
 export default function SettingsPage() {
   const { toast } = useToast();
   const db = useFirestore();
-  const { isSuperAdmin, isAdmin, profile } = useAuth();
+  const { isSuperAdmin, isAdmin, profile, viewAs, setViewAs } = useAuth();
   const { institutes, addInstitute, deleteInstitute, updateInstitute, refresh } = useInstitutes();
   
   const [staff, setStaff] = useState<any[]>([]);
   const [systemLogs, setSystemLogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const [aiScanning, setAiScanning] = useState(false);
   
   const [newInstName, setNewInstName] = useState("");
   const [newInstLoc, setNewInstLoc] = useState("");
@@ -171,6 +176,39 @@ export default function SettingsPage() {
     setNewInstName("");
     setNewInstLoc("");
     toast({ title: "School Registered", description: `${newInstName} added to registry.` });
+  };
+
+  const handleAiScan = async () => {
+    setAiScanning(true);
+    try {
+      const result = await scanInstitutes({});
+      for (const inst of result.institutes) {
+        await addInstitute({
+          name: inst.name,
+          country: inst.location,
+          intakeStatus: "AI Identified",
+          programmes: inst.courses.map(c => ({
+            name: c,
+            requirement: inst.requirements,
+            status: "Available",
+            tuition: inst.priceRange
+          }))
+        });
+      }
+      toast({
+        title: "Intelligence Discovery Complete",
+        description: `Successfully identified and ingested ${result.institutes.length} international institutions.`,
+      });
+      await logSystemAction("AI Institutional Scan", "Batch ingestion of 10 institutions completed via GenAI", profile?.name || "Admin");
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Discovery Error",
+        description: "AI nodes are currently unresponsive. Try again later.",
+      });
+    } finally {
+      setAiScanning(false);
+    }
   };
 
   const handleAddCourse = async (instId: string) => {
@@ -330,6 +368,29 @@ export default function SettingsPage() {
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">Agency Control Center</h1>
           <p className="text-muted-foreground text-sm font-medium">Manage organization profile, partner schools, and security nodes.</p>
         </div>
+        {isSuperAdmin && (
+          <div className="flex items-center gap-3 p-1 bg-slate-100 rounded-xl border">
+            <div className="flex items-center gap-2 px-3">
+              <Eye className="w-3.5 h-3.5 text-slate-400" />
+              <span className="text-[10px] font-black uppercase text-slate-500">Simulate Role</span>
+            </div>
+            <Select 
+              value={viewAs || profile?.role} 
+              onValueChange={(val) => setViewAs(val === profile?.role ? null : val as any)}
+            >
+              <SelectTrigger className="h-8 w-32 text-[10px] font-black uppercase border-none bg-white shadow-sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="superadmin">SuperAdmin</SelectItem>
+                <SelectItem value="admin">Admin</SelectItem>
+                <SelectItem value="counselor">Counselor</SelectItem>
+                <SelectItem value="finance">Finance</SelectItem>
+                <SelectItem value="student">Student</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        )}
       </div>
 
       <Tabs defaultValue="profile" className="w-full">
@@ -377,16 +438,28 @@ export default function SettingsPage() {
                 </CardTitle>
                 <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Direct pull from authorized Firestore 'schools' collection.</CardDescription>
               </div>
-              <Button 
-                variant="outline" 
-                size="sm" 
-                className="gap-2 text-[10px] font-black uppercase tracking-widest h-10 px-4 border-primary/20 text-primary hover:bg-primary/5 shadow-sm"
-                onClick={handleSyncDatabase}
-                disabled={loading}
-              >
-                <RefreshCw className={cn("w-3.5 h-3.5", loading && "animate-spin")} />
-                Sync Registry
-              </Button>
+              <div className="flex items-center gap-3">
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="gap-2 text-[10px] font-black uppercase tracking-widest h-10 px-4 border-amber-200 text-amber-700 hover:bg-amber-50 bg-white"
+                  onClick={handleAiScan}
+                  disabled={aiScanning}
+                >
+                  <Sparkles className={cn("w-3.5 h-3.5", aiScanning && "animate-pulse")} />
+                  {aiScanning ? 'Analyzing Global Markets...' : 'Discover via Intelligence'}
+                </Button>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="gap-2 text-[10px] font-black uppercase tracking-widest h-10 px-4 border-primary/20 text-primary hover:bg-primary/5 shadow-sm"
+                  onClick={handleSyncDatabase}
+                  disabled={loading}
+                >
+                  <RefreshCw className={cn("w-3.5 h-3.5", loading && "animate-spin")} />
+                  Sync Registry
+                </Button>
+              </div>
             </CardHeader>
             <CardContent className="pt-6 space-y-8">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 border rounded-2xl bg-slate-50/50">
