@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -22,8 +21,8 @@ export default function SignupPage() {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
-  const [passphrase, setPassphrase] = useState("");
-  const [confirmPassphrase, setConfirmPassphrase] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [role, setRole] = useState<"student" | "staff">("student");
   const [loading, setLoading] = useState(false);
   const [isPendingApproval, setIsPendingApproval] = useState(false);
@@ -42,20 +41,20 @@ export default function SignupPage() {
     e.preventDefault();
     if (loading) return;
     
-    if (passphrase !== confirmPassphrase) {
+    if (password !== confirmPassword) {
       toast({
         variant: "destructive",
         title: "Sync Error",
-        description: "Security passphrases do not match.",
+        description: "Security passwords do not match.",
       });
       return;
     }
 
-    if (passphrase.length < 6) {
+    if (password.length < 6) {
       toast({
         variant: "destructive",
         title: "Complexity Error",
-        description: "Passphrase must be at least 6 characters.",
+        description: "Password must be at least 6 characters.",
       });
       return;
     }
@@ -71,8 +70,8 @@ export default function SignupPage() {
         throw new Error("Username already registered in terminal registry.");
       }
 
-      // 2. Create Firebase Auth Account (using passphrase as password)
-      const userCredential = await createUserWithEmailAndPassword(auth, email.trim(), passphrase);
+      // 2. Create Firebase Auth Account (using password as passphrase)
+      const userCredential = await createUserWithEmailAndPassword(auth, email.trim(), password);
       const newUser = userCredential.user;
 
       // 3. Provision Dossier in Firestore (Inactive by Default)
@@ -83,7 +82,7 @@ export default function SignupPage() {
         name: name.trim(),
         email: email.trim().toLowerCase(),
         phoneNumber: phoneNumber.trim(),
-        passphrase: passphrase, // SAVED TO DATABASE
+        passphrase: password, // SAVED TO DATABASE AS 'passphrase'
         role: role, 
         isActive: false, // MANDATORY: Awaiting Admin Approval
         createdAt: Timestamp.now(),
@@ -246,24 +245,24 @@ export default function SignupPage() {
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="passphrase" className="text-[10px] font-black uppercase tracking-widest">Security Passphrase</Label>
+                <Label htmlFor="password" className="text-[10px] font-black uppercase tracking-widest">Security Password</Label>
                 <Input 
-                  id="passphrase" 
+                  id="password" 
                   type="password" 
-                  value={passphrase}
-                  onChange={(e) => setPassphrase(e.target.value)}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
                   required
                   disabled={loading}
                   className="h-12 border-slate-200"
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="confirmPassphrase" className="text-[10px] font-black uppercase tracking-widest">Confirm Passphrase</Label>
+                <Label htmlFor="confirmPassword" className="text-[10px] font-black uppercase tracking-widest">Confirm Password</Label>
                 <Input 
-                  id="confirmPassphrase" 
+                  id="confirmPassword" 
                   type="password" 
-                  value={confirmPassphrase}
-                  onChange={(e) => setConfirmPassphrase(e.target.value)}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
                   required
                   disabled={loading}
                   className="h-12 border-slate-200"

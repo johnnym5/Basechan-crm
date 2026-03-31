@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -73,7 +72,7 @@ export default function ProfilePage() {
     }
   };
 
-  const handleResetPassphrase = async () => {
+  const handleResetPassword = async () => {
     if (!profile?.email) return;
     try {
       await sendPasswordResetEmail(auth, profile.email);
@@ -85,7 +84,7 @@ export default function ProfilePage() {
       toast({
         variant: "destructive",
         title: "Transmission Error",
-        description: "Could not initiate passphrase reset.",
+        description: "Could not initiate password reset.",
       });
     }
   };
@@ -162,12 +161,12 @@ export default function ProfilePage() {
                     <Key className="w-5 h-5" />
                   </div>
                   <div>
-                    <p className="text-sm font-bold dark:text-white">Security Passphrase</p>
+                    <p className="text-sm font-bold dark:text-white">Security Password</p>
                     <p className="text-[10px] text-slate-500 uppercase font-medium">Registry sync active</p>
                   </div>
                 </div>
-                <Button variant="outline" size="sm" className="font-black uppercase text-[10px] tracking-widest" onClick={handleResetPassphrase}>
-                  Reset Passphrase
+                <Button variant="outline" size="sm" className="font-black uppercase text-[10px] tracking-widest" onClick={handleResetPassword}>
+                  Reset Password
                 </Button>
               </div>
 
