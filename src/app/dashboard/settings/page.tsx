@@ -24,7 +24,8 @@ import {
   UserCheck,
   UserX,
   ShieldAlert,
-  FileUp
+  FileUp,
+  UserCog
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
@@ -37,6 +38,7 @@ import { logSystemAction } from "@/lib/logger";
 import { useInstitutes } from "@/hooks/useInstitutes";
 import { cn } from "@/lib/utils";
 import { CSVImportWizard } from "@/components/settings/CSVImportWizard";
+import { EditStaffDialog } from "@/components/settings/EditStaffDialog";
 import {
   Select,
   SelectContent,
@@ -68,6 +70,9 @@ export default function SettingsPage() {
   const [newInstLoc, setNewInstLoc] = useState("");
   const [newCourse, setNewCourse] = useState("");
 
+  const [isEditStaffOpen, setIsEditStaffOpen] = useState(false);
+  const [selectedStaff, setSelectedStaff] = useState<any>(null);
+
   const fetchStaff = async () => {
     try {
       const q = query(collection(db, "users"), limit(50));
@@ -94,6 +99,11 @@ export default function SettingsPage() {
     fetchStaff();
     fetchLogs();
   }, [db]);
+
+  const handleEditStaff = (user: any) => {
+    setSelectedStaff(user);
+    setIsEditStaffOpen(true);
+  };
 
   const handleAddInstitute = async () => {
     if (!newInstName.trim()) return;
@@ -476,6 +486,16 @@ export default function SettingsPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-4">
+                      {isSuperAdmin && (
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          className="h-9 w-9 text-slate-400 hover:text-primary transition-colors"
+                          onClick={() => handleEditStaff(user)}
+                        >
+                          <UserCog className="w-4 h-4" />
+                        </Button>
+                      )}
                       {isSuperAdmin && user.uid !== profile?.uid && (
                         <>
                           <div className="flex flex-col gap-1">
@@ -581,6 +601,13 @@ export default function SettingsPage() {
           <CSVImportWizard />
         </TabsContent>
       </Tabs>
+
+      <EditStaffDialog 
+        user={selectedStaff} 
+        open={isEditStaffOpen} 
+        onOpenChange={setIsEditStaffOpen} 
+        onRefresh={fetchStaff}
+      />
     </div>
   );
 }
