@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -55,7 +56,10 @@ export default function ProfilePage() {
       await updateDoc(userRef, {
         name: name.trim(),
         username: username.trim().toLowerCase(),
-        updatedAt: new Date().getTime()
+        updatedAt: new Date().getTime(),
+        // Clear emergency bypass flags when profile is manually updated
+        emergencyAccessGranted: false,
+        emergencyAccessRequested: false
       });
       toast({
         title: "Dossier Updated",

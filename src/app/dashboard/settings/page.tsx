@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -25,7 +26,8 @@ import {
   UserX,
   ShieldAlert,
   FileUp,
-  UserCog
+  UserCog,
+  Key
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
@@ -183,6 +185,31 @@ export default function SettingsPage() {
     }
   };
 
+  const handleGrantEmergencyAccess = async (uid: string) => {
+    if (!isSuperAdmin) return;
+    setLoading(true);
+    try {
+      const userRef = doc(db, "users", uid);
+      await updateDoc(userRef, { 
+        emergencyAccessGranted: true, 
+        emergencyAccessRequested: false,
+        updatedAt: Timestamp.now() 
+      });
+      await logSystemAction(
+        "Emergency Bypass Authorized", 
+        `Emergency access granted to user ${uid}`, 
+        profile?.name || "SuperAdmin",
+        'warning'
+      );
+      toast({ title: "Bypass Authorized", description: "User can now enter terminal via recovery node." });
+      fetchStaff();
+    } catch (error) {
+      toast({ variant: "destructive", title: "Protocol Failed", description: "Access grant interrupted." });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleSyncDatabase = async () => {
     setLoading(true);
     try {
@@ -259,7 +286,7 @@ export default function SettingsPage() {
           <TabsTrigger value="pipeline" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Pipeline Config</TabsTrigger>
           <TabsTrigger value="security" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest flex items-center gap-2">
             Personnel Command
-            {staff.some(u => !u.isActive) && <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />}
+            {(staff.some(u => !u.isActive) || staff.some(u => u.emergencyAccessRequested)) && <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />}
           </TabsTrigger>
           <TabsTrigger value="data" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Data & Migration</TabsTrigger>
         </TabsList>
@@ -450,11 +477,13 @@ export default function SettingsPage() {
                   <Shield className="w-5 h-5 text-primary" />
                   Personnel Command & Authorization
                 </CardTitle>
-                <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Approve new signups, assign roles, and manage system access.</CardDescription>
+                <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Approve signups, assign roles, and manage system bypasses.</CardDescription>
               </div>
               <Badge variant="outline" className="gap-2 px-3 py-1 bg-white border-slate-200">
                 <ShieldAlert className="w-3 h-3 text-amber-500" />
-                <span className="text-[9px] font-black uppercase">{staff.filter(u => !u.isActive).length} Pending Requests</span>
+                <span className="text-[9px] font-black uppercase">
+                  {staff.filter(u => !u.isActive || u.emergencyAccessRequested).length} Active Alerts
+                </span>
               </Badge>
             </CardHeader>
             <CardContent className="pt-6">
@@ -477,6 +506,12 @@ export default function SettingsPage() {
                           {!user.isActive && (
                             <Badge variant="secondary" className="bg-amber-500 text-white text-[7px] h-4 font-black uppercase animate-pulse border-none">Pending Approval</Badge>
                           )}
+                          {user.emergencyAccessRequested && (
+                            <Badge variant="destructive" className="text-[7px] h-4 font-black uppercase border-none">Access Request</Badge>
+                          )}
+                          {user.emergencyAccessGranted && (
+                            <Badge variant="outline" className="bg-green-100 text-green-700 border-none text-[7px] h-4 font-black uppercase">Bypass Active</Badge>
+                          )}
                         </div>
                         <div className="flex items-center gap-2 mt-1">
                           <span className="text-[10px] text-muted-foreground">{user.email}</span>
@@ -486,6 +521,18 @@ export default function SettingsPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-4">
+                      {user.emergencyAccessRequested && (
+                        <Button 
+                          size="sm" 
+                          variant="secondary" 
+                          className="h-9 gap-2 text-[9px] font-black uppercase bg-amber-500 text-white hover:bg-amber-600"
+                          onClick={() => handleGrantEmergencyAccess(user.uid)}
+                        >
+                          <Key className="w-3 h-3" />
+                          Authorize Bypass
+                        </Button>
+                      )}
+                      
                       {isSuperAdmin && (
                         <Button 
                           variant="ghost" 
@@ -496,6 +543,7 @@ export default function SettingsPage() {
                           <UserCog className="w-4 h-4" />
                         </Button>
                       )}
+                      
                       {isSuperAdmin && user.uid !== profile?.uid && (
                         <>
                           <div className="flex flex-col gap-1">

@@ -94,9 +94,11 @@ export interface UserProfile {
   username: string;
   email: string;
   name: string;
-  passphrase?: string; // Stored security passphrase
+  passphrase?: string; // Stored security passphrase (Password)
   role: 'superadmin' | 'admin' | 'staff' | 'counselor' | 'finance' | 'student';
   isActive: boolean;
+  emergencyAccessRequested?: boolean;
+  emergencyAccessGranted?: boolean;
   createdAt: any;
   lastActive?: any;
   permissions?: {
