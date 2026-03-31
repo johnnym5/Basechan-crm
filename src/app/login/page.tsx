@@ -1,9 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { signInWithEmailAndPassword, signOut } from "firebase/auth";
 import { collection, query, where, getDocs, doc, getDoc, updateDoc, onSnapshot } from "firebase/firestore";
-import { auth, db } from "@/lib/firebase";
+import { db } from "@/lib/firebase";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,11 +14,11 @@ import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { isRateLimited, sanitizeString } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import { UserProfile } from "@/lib/types";
 
 /**
  * BSIHub Login Terminal
- * Features high-fidelity identity verification and an active recovery listener for emergency bypass.
- * Hardened for Registry-to-Auth synchronization.
+ * custom manual auth system using registry lookups.
  */
 export default function LoginPage() {
   const [username, setUsername] = useState("");
@@ -27,39 +26,36 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [accessRequested, setAccessRequested] = useState(false);
   const [grantDetected, setGrantDetected] = useState(false);
-  const [targetUser, setTargetUser] = useState<any>(null);
+  const [targetUser, setTargetUser] = useState<UserProfile | null>(null);
   
   const router = useRouter();
   const { toast } = useToast();
-  const { user, loading: authLoading } = useAuth();
+  const { profile, loading: authLoading, login } = useAuth();
 
   // Redirect if already logged in and active
   useEffect(() => {
-    if (!authLoading && user) {
+    if (!authLoading && profile) {
       router.push("/dashboard");
     }
-  }, [user, authLoading, router]);
+  }, [profile, authLoading, router]);
 
   /**
    * Active Recovery Listener
-   * Monitors the user's dossier in real-time for administrative bypass authorization.
    */
   useEffect(() => {
-    if (!targetUser?.id) return;
+    if (!targetUser?.uid) return;
 
-    const unsub = onSnapshot(doc(db, "users", targetUser.id), (snap) => {
+    const unsub = onSnapshot(doc(db, "users", targetUser.uid), (snap) => {
       if (snap.exists()) {
-        const data = snap.data();
+        const data = snap.data() as UserProfile;
         const wasGranted = data.emergencyAccessGranted || false;
         
-        // Auto-Login Protocol
         if (wasGranted && !grantDetected && !loading) {
           setGrantDetected(true);
           toast({
             title: "Recovery Node Active",
             description: "Bypass authorization detected. Initiating auto-login...",
           });
-          // Trigger automatic login using registry password
           handleLogin(undefined, true);
         }
         
@@ -68,7 +64,7 @@ export default function LoginPage() {
     });
 
     return () => unsub();
-  }, [targetUser?.id, grantDetected, loading]);
+  }, [targetUser?.uid, grantDetected, loading]);
 
   const checkAccessStatus = async () => {
     if (!username.trim()) return;
@@ -77,8 +73,8 @@ export default function LoginPage() {
     const snap = await getDocs(q);
     
     if (!snap.empty) {
-      const data = snap.docs[0].data();
-      setTargetUser({ id: snap.docs[0].id, ...data });
+      const data = snap.docs[0].data() as UserProfile;
+      setTargetUser(data);
       setAccessRequested(data.emergencyAccessRequested || false);
       setGrantDetected(data.emergencyAccessGranted || false);
     } else {
@@ -143,40 +139,26 @@ export default function LoginPage() {
 
       if (snap.empty) throw new Error("Terminal identity not found.");
 
-      const userData = snap.docs[0].data();
-      const effectivePassword = bypass ? userData.passphrase : password;
+      const userData = snap.docs[0].data() as UserProfile;
 
-      // 1. Registry Passphrase Check (Authority)
+      // Manual Password Verification
       if (!bypass && userData.passphrase !== password) {
         throw new Error("Registry Password mismatch. Unauthorized access.");
       }
 
-      // 2. Auth Node Verification
-      try {
-        const userCredential = await signInWithEmailAndPassword(auth, userData.email, effectivePassword);
-        
-        const profileSnap = await getDoc(doc(db, "users", userCredential.user.uid));
-        if (!profileSnap.exists() || !profileSnap.data().isActive) {
-          await signOut(auth);
-          throw new Error("Account pending authorization.");
-        }
-        
-        toast({
-          title: bypass ? "Recovery Login Successful" : "Access Authorized",
-          description: `Welcome back, ${userData.name}.`,
-        });
-        
-        router.push("/dashboard");
-      } catch (authError: any) {
-        // Handle Sync Issues (Firestore matches but Auth doesn't)
-        if (authError.code === 'auth/invalid-credential' || authError.code === 'auth/wrong-password') {
-          throw new Error("Auth Node Out-of-Sync. Your password was changed in the registry but not in the security terminal. Use 'Forgot Password' to resync.");
-        } else if (authError.code === 'auth/user-not-found') {
-          throw new Error("Auth Node Not Established. Registry entry exists but security node is missing. Please use Request Access to link your identity.");
-        } else {
-          throw authError;
-        }
+      if (!userData.isActive) {
+        throw new Error("Account pending authorization.");
       }
+
+      // Establish Custom Session
+      login(userData);
+      
+      toast({
+        title: bypass ? "Recovery Login Successful" : "Access Authorized",
+        description: `Welcome back, ${userData.name}.`,
+      });
+      
+      router.push("/dashboard");
     } catch (error: any) {
       setLoading(false);
       toast({

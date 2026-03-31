@@ -1,16 +1,15 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { createUserWithEmailAndPassword, signOut } from "firebase/auth";
 import { doc, setDoc, Timestamp, collection, query, where, getDocs } from "firebase/firestore";
-import { auth, db } from "@/lib/firebase";
+import { db } from "@/lib/firebase";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Building2, ArrowRight, Loader2, GraduationCap, Briefcase, Clock, ShieldCheck } from "lucide-react";
+import { Building2, ArrowRight, Loader2, GraduationCap, Briefcase, Clock } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
@@ -28,14 +27,14 @@ export default function SignupPage() {
   const [isPendingApproval, setIsPendingApproval] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
-  const { user, loading: authLoading } = useAuth();
+  const { profile, loading: authLoading } = useAuth();
 
   // Redirect if already logged in and active
   useEffect(() => {
-    if (!authLoading && user) {
+    if (!authLoading && profile) {
       router.push("/dashboard");
     }
-  }, [user, authLoading, router]);
+  }, [profile, authLoading, router]);
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -50,11 +49,11 @@ export default function SignupPage() {
       return;
     }
 
-    if (password.length < 6) {
+    if (password.length < 4) {
       toast({
         variant: "destructive",
         title: "Complexity Error",
-        description: "Password must be at least 6 characters.",
+        description: "Password must be at least 4 characters.",
       });
       return;
     }
@@ -70,21 +69,19 @@ export default function SignupPage() {
         throw new Error("Username already registered in terminal registry.");
       }
 
-      // 2. Create Firebase Auth Account (using password as passphrase)
-      const userCredential = await createUserWithEmailAndPassword(auth, email.trim(), password);
-      const newUser = userCredential.user;
+      const uid = crypto.randomUUID();
 
       // 3. Provision Dossier in Firestore (Inactive by Default)
-      await setDoc(doc(db, "users", newUser.uid), {
-        uid: newUser.uid,
-        id: newUser.uid,
+      await setDoc(doc(db, "users", uid), {
+        uid: uid,
+        id: uid,
         username: usernameClean,
         name: name.trim(),
         email: email.trim().toLowerCase(),
         phoneNumber: phoneNumber.trim(),
-        passphrase: password, // SAVED TO DATABASE AS 'passphrase'
+        passphrase: password, 
         role: role, 
-        isActive: false, // MANDATORY: Awaiting Admin Approval
+        isActive: false, 
         createdAt: Timestamp.now(),
         permissions: {
           showCRM: role === 'staff',
@@ -96,9 +93,6 @@ export default function SignupPage() {
           canViewAllData: role === 'staff'
         }
       });
-
-      // 4. Force Sign Out (since they aren't active yet)
-      await signOut(auth);
 
       setIsPendingApproval(true);
       toast({

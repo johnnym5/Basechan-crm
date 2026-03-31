@@ -24,8 +24,6 @@ import { getInitials, cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { AddStudentDialog } from '@/components/students/AddStudentDialog';
 import { useToast } from '@/hooks/use-toast';
-import { auth } from '@/lib/firebase';
-import { signOut } from 'firebase/auth';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -49,7 +47,7 @@ export function Topbar() {
   const [showResults, setShowResults] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const { students } = useStudents();
-  const { isStudent, profile, isSuperAdmin } = useAuth();
+  const { isStudent, profile, isSuperAdmin, logout } = useAuth();
   const { toast } = useToast();
   const pathname = usePathname();
   const searchRef = useRef<HTMLDivElement>(null);
@@ -76,10 +74,6 @@ export function Topbar() {
       title: "Assistance Protocol Initiated",
       description: "BSIHub terminal documentation is loading.",
     });
-  };
-
-  const handleLogout = () => {
-    signOut(auth);
   };
 
   return (
@@ -126,7 +120,7 @@ export function Topbar() {
                 })}
               </nav>
               <div className="p-6 border-t border-slate-800 bg-black/20">
-                <Button variant="ghost" onClick={handleLogout} className="w-full justify-start gap-4 text-slate-400 hover:text-destructive hover:bg-destructive/10 font-black text-[9px] uppercase tracking-widest h-12">
+                <Button variant="ghost" onClick={logout} className="w-full justify-start gap-4 text-slate-400 hover:text-destructive hover:bg-destructive/10 font-black text-[9px] uppercase tracking-widest h-12">
                   <LogOut className="w-5 h-5" />
                   Terminate Session
                 </Button>
@@ -226,7 +220,7 @@ export function Topbar() {
                 </DropdownMenuItem>
               )}
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={handleLogout} className="text-destructive focus:text-destructive flex items-center gap-2">
+              <DropdownMenuItem onClick={logout} className="text-destructive focus:text-destructive flex items-center gap-2">
                 <LogOut className="w-4 h-4" /> Terminate Session
               </DropdownMenuItem>
             </DropdownMenuContent>

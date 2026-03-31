@@ -17,10 +17,10 @@ import {
   Key, 
   Lock, 
   Eye,
-  Activity
+  Activity,
+  EyeOff
 } from "lucide-react";
-import { auth, db } from "@/lib/firebase";
-import { sendPasswordResetEmail, updatePassword } from "firebase/auth";
+import { db } from "@/lib/firebase";
 import { doc, updateDoc } from "firebase/firestore";
 import { cn } from "@/lib/utils";
 
@@ -29,17 +29,20 @@ import { cn } from "@/lib/utils";
  * Manages user identity, appearance preferences, and security protocols.
  */
 export default function ProfilePage() {
-  const { profile, theme, setTheme, user } = useAuth();
+  const { profile, theme, setTheme } = useAuth();
   const { toast } = useToast();
   
   const [name, setName] = useState(profile?.name || "");
   const [username, setUsername] = useState(profile?.username || "");
+  const [passphrase, setPassphrase] = useState(profile?.passphrase || "");
+  const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (profile) {
       setName(profile.name);
       setUsername(profile.username);
+      setPassphrase(profile.passphrase || "");
     }
   }, [profile]);
 
@@ -53,6 +56,7 @@ export default function ProfilePage() {
       await updateDoc(userRef, {
         name: name.trim(),
         username: username.trim().toLowerCase(),
+        passphrase: passphrase.trim(),
         updatedAt: new Date().getTime(),
         emergencyAccessGranted: false,
         emergencyAccessRequested: false
@@ -70,23 +74,6 @@ export default function ProfilePage() {
       });
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleResetPassword = async () => {
-    if (!profile?.email) return;
-    try {
-      await sendPasswordResetEmail(auth, profile.email);
-      toast({
-        title: "Reset Protocol Initiated",
-        description: `Authorization link transmitted to ${profile.email}. Check your inbox to resync Auth credentials.`,
-      });
-    } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Transmission Error",
-        description: "Could not initiate password reset.",
-      });
     }
   };
 
@@ -113,7 +100,7 @@ export default function ProfilePage() {
                 <User className="w-5 h-5 text-primary" />
                 Terminal Identity
               </CardTitle>
-              <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Update your visible name and terminal username.</CardDescription>
+              <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Update your visible name and terminal credentials.</CardDescription>
             </CardHeader>
             <CardContent className="pt-6 space-y-6">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
@@ -135,6 +122,24 @@ export default function ProfilePage() {
                 </div>
               </div>
               <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Security Passphrase</Label>
+                <div className="relative">
+                  <Input 
+                    type={showPass ? "text" : "password"}
+                    value={passphrase} 
+                    onChange={(e) => setPassphrase(e.target.value)} 
+                    className="h-12 border-slate-200 dark:border-slate-800 pr-12 font-mono"
+                  />
+                  <button 
+                    type="button"
+                    onClick={() => setShowPass(!showPass)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-primary transition-colors p-2"
+                  >
+                    {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+              <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Authorized Email (Read-Only)</Label>
                 <Input value={profile?.email} disabled className="h-12 bg-slate-50 dark:bg-slate-900 border-dashed opacity-60" />
               </div>
@@ -143,7 +148,7 @@ export default function ProfilePage() {
                 disabled={loading}
                 className="w-full h-12 font-black uppercase tracking-widest shadow-lg shadow-primary/20"
               >
-                Commit Identity Changes
+                Commit Changes
               </Button>
             </CardContent>
           </Card>
@@ -162,19 +167,16 @@ export default function ProfilePage() {
                     <Key className="w-5 h-5" />
                   </div>
                   <div>
-                    <p className="text-sm font-bold dark:text-white">Security Password</p>
-                    <p className="text-[10px] text-slate-500 uppercase font-medium">Auth Node Synchronized: {user?.emailVerified ? 'Verified' : 'Active'}</p>
+                    <p className="text-sm font-bold dark:text-white">Active Session</p>
+                    <p className="text-[10px] text-slate-500 uppercase font-medium">Terminal Node Synchronized</p>
                   </div>
                 </div>
-                <Button variant="outline" size="sm" className="font-black uppercase text-[10px] tracking-widest" onClick={handleResetPassword}>
-                  Sync via Email
-                </Button>
               </div>
 
               <div className="p-4 bg-amber-50 border border-amber-100 rounded-xl">
-                <p className="text-[10px] font-black uppercase text-amber-800">Registry Sync Warning</p>
+                <p className="text-[10px] font-black uppercase text-amber-800">Custom Auth Logic</p>
                 <p className="text-[9px] text-amber-700 font-medium uppercase mt-1 leading-relaxed">
-                  If an Admin has updated your password in the registry, your Auth node may be out-of-sync. Use 'Sync via Email' to authoritativey update your credentials.
+                  Your identity is protected by the Agency Registry. Always use a strong, unique passphrase to secure your counselor terminal.
                 </p>
               </div>
             </CardContent>
