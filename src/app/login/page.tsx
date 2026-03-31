@@ -1,9 +1,8 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
 import { signInWithEmailAndPassword, signOut } from "firebase/auth";
-import { collection, query, where, getDocs, doc, getDoc, updateDoc } from "firebase/firestore";
+import { collection, query, where, getDocs, doc, getDoc, updateDoc, onSnapshot } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -17,6 +16,10 @@ import { useAuth } from "@/context/AuthContext";
 import { isRateLimited, sanitizeString } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 
+/**
+ * BSIHub Login Terminal
+ * Features high-fidelity identity verification and an active recovery listener for emergency bypass.
+ */
 export default function LoginPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -35,6 +38,36 @@ export default function LoginPage() {
       router.push("/dashboard");
     }
   }, [user, authLoading, router]);
+
+  /**
+   * Active Recovery Listener
+   * Monitors the user's dossier in real-time for administrative bypass authorization.
+   */
+  useEffect(() => {
+    if (!targetUser?.id) return;
+
+    const unsub = onSnapshot(doc(db, "users", targetUser.id), (snap) => {
+      if (snap.exists()) {
+        const data = snap.data();
+        const wasGranted = data.emergencyAccessGranted || false;
+        
+        // Auto-Login Protocol
+        if (wasGranted && !grantDetected && !loading) {
+          setGrantDetected(true);
+          toast({
+            title: "Recovery Node Active",
+            description: "Bypass authorization detected. Initiating auto-login...",
+          });
+          // Trigger automatic login using registry passphrase
+          handleLogin(undefined, true);
+        }
+        
+        setAccessRequested(data.emergencyAccessRequested || false);
+      }
+    });
+
+    return () => unsub();
+  }, [targetUser?.id, grantDetected, loading]);
 
   const checkAccessStatus = async () => {
     if (!username.trim()) return;
@@ -75,7 +108,7 @@ export default function LoginPage() {
       setAccessRequested(true);
       toast({
         title: "Access Request Transmitted",
-        description: "An administrator has been notified. Check back for bypass authorization.",
+        description: "An administrator has been notified. Terminal is now listening for bypass authorization.",
       });
     } catch (error: any) {
       toast({
@@ -125,19 +158,18 @@ export default function LoginPage() {
       }
       
       toast({
-        title: bypass ? "Emergency Bypass Authorized" : "Access Authorized",
+        title: bypass ? "Recovery Login Successful" : "Access Authorized",
         description: `Welcome back, ${userData.name}.`,
       });
       
       router.push("/dashboard");
     } catch (error: any) {
+      setLoading(false); // Reset loading on error to allow manual retry if auto-login fails
       toast({
         variant: "destructive",
         title: "Authorization Denied",
         description: error.message,
       });
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -167,7 +199,7 @@ export default function LoginPage() {
               <Label htmlFor="username" className="text-[10px] font-black uppercase tracking-widest flex justify-between">
                 Username
                 {grantDetected && (
-                  <Badge className="bg-green-500 text-white animate-pulse border-none text-[8px]">Recovery Node Active</Badge>
+                  <Badge className="bg-green-500 text-white animate-pulse border-none text-[8px]">Recovery Active</Badge>
                 )}
               </Label>
               <Input 
@@ -192,7 +224,7 @@ export default function LoginPage() {
                     disabled={accessRequested || !username}
                     className="text-[9px] font-black text-primary uppercase hover:underline disabled:opacity-50 disabled:no-underline"
                   >
-                    {accessRequested ? "Request Pending" : "Forgot Password?"}
+                    {accessRequested ? "Listening for Approval..." : "Forgot Password?"}
                   </button>
                 </div>
                 <Input 
@@ -207,33 +239,33 @@ export default function LoginPage() {
                 />
               </div>
             ) : (
-              <div className="p-4 bg-green-50 rounded-xl border border-green-100 flex gap-3">
+              <div className="p-4 bg-green-50 rounded-xl border border-green-100 flex gap-3 animate-in fade-in zoom-in-95">
                 <Key className="w-5 h-5 text-green-600 shrink-0" />
                 <div>
-                  <p className="text-[10px] font-black uppercase text-green-900">Recovery Bypass Active</p>
-                  <p className="text-[9px] font-bold text-green-700 uppercase mt-0.5">Admin has authorized bypass. You can enter the terminal without a manual password entry.</p>
+                  <p className="text-[10px] font-black uppercase text-green-900">Emergency Bypass Authorized</p>
+                  <p className="text-[9px] font-bold text-green-700 uppercase mt-0.5">Admin has authorized bypass. Re-establishing connection...</p>
                 </div>
               </div>
             )}
 
-            {grantDetected ? (
-              <Button 
-                type="button" 
-                onClick={() => handleLogin(undefined, true)}
-                className="w-full h-14 bg-green-600 hover:bg-green-700 font-black uppercase tracking-widest"
-                disabled={loading}
-              >
-                {loading ? <Loader2 className="animate-spin w-5 h-5" /> : "Initiate Recovery Entry"}
-              </Button>
-            ) : (
-              <Button 
-                type="submit" 
-                className="w-full h-14 bg-primary hover:bg-primary/90 font-black uppercase tracking-widest shadow-lg shadow-primary/20"
-                disabled={loading}
-              >
-                {loading ? <Loader2 className="animate-spin w-5 h-5" /> : "Enter Node"}
-              </Button>
-            )}
+            <Button 
+              type="submit" 
+              className={`w-full h-14 font-black uppercase tracking-widest shadow-lg shadow-primary/20 ${
+                grantDetected ? "bg-green-600 hover:bg-green-700" : "bg-primary hover:bg-primary/90"
+              }`}
+              disabled={loading}
+            >
+              {loading ? (
+                <div className="flex items-center gap-2">
+                  <Loader2 className="animate-spin w-5 h-5" />
+                  <span>Synchronizing...</span>
+                </div>
+              ) : grantDetected ? (
+                "Initiating Recovery Entry"
+              ) : (
+                "Enter Node"
+              )}
+            </Button>
           </form>
         </CardContent>
         <CardFooter className="flex flex-col gap-4 text-center">
