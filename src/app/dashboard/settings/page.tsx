@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -28,12 +29,13 @@ import {
   Key,
   UserPlus,
   Eye,
-  Settings2
+  Settings2,
+  Map
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { dbOps } from "@/lib/db";
-import { collection, query, getDocs, orderBy, limit, doc, updateDoc, Timestamp, deleteDoc } from "firebase/firestore";
+import { collection, query, getDocs, orderBy, limit, doc, updateDoc, Timestamp, deleteDoc, setDoc } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
 import { format } from "date-fns";
 import { useAuth } from "@/context/AuthContext";
@@ -64,12 +66,16 @@ export default function SettingsPage() {
   const { institutes, addInstitute, deleteInstitute, updateInstitute, refresh } = useInstitutes();
   
   const [staff, setStaff] = useState<any[]>([]);
+  const [branches, setBranches] = useState<any[]>([]);
   const [systemLogs, setSystemLogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   
   const [newInstName, setNewInstName] = useState("");
   const [newInstLoc, setNewInstLoc] = useState("");
   const [newCourse, setNewCourse] = useState("");
+
+  const [newBranchName, setNewBranchName] = useState("");
+  const [newBranchLoc, setNewBranchLoc] = useState("");
 
   const [isEditStaffOpen, setIsEditStaffOpen] = useState(false);
   const [isAddStaffOpen, setIsAddStaffOpen] = useState(false);
@@ -83,6 +89,16 @@ export default function SettingsPage() {
       setStaff(users);
     } catch (e) {
       console.error("Failed to fetch staff:", e);
+    }
+  };
+
+  const fetchBranches = async () => {
+    try {
+      const q = query(collection(db, "branches"), limit(20));
+      const snap = await getDocs(q);
+      setBranches(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+    } catch (e) {
+      // Fallback
     }
   };
 
@@ -101,6 +117,7 @@ export default function SettingsPage() {
     if (isAdmin) {
       fetchStaff();
       fetchLogs();
+      fetchBranches();
     }
   }, [db, isAdmin]);
 
@@ -120,6 +137,35 @@ export default function SettingsPage() {
       </div>
     );
   }
+
+  const handleAddBranch = async () => {
+    if (!newBranchName.trim()) return;
+    setLoading(true);
+    try {
+      const id = crypto.randomUUID();
+      await setDoc(doc(db, "branches", id), {
+        id,
+        name: newBranchName.trim(),
+        location: newBranchLoc.trim(),
+        isActive: true,
+        createdAt: Timestamp.now()
+      });
+      toast({ title: "Branch Authorized", description: `${newBranchName} added to agency nodes.` });
+      setNewBranchName("");
+      setNewBranchLoc("");
+      fetchBranches();
+    } catch (e) {
+      toast({ variant: "destructive", title: "Authorization Failed", description: "Could not create branch node." });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDeleteBranch = async (id: string) => {
+    if (!confirm("Permanently decommission this branch node?")) return;
+    await deleteDoc(doc(db, "branches", id));
+    fetchBranches();
+  };
 
   const handleEditStaff = (user: any) => {
     setSelectedStaff(user);
@@ -280,7 +326,7 @@ export default function SettingsPage() {
         return;
       }
 
-      const headers = ["ID", "Name", "Email", "Phone", "Program", "Intake", "Country", "Status", "POF Required", "POF Current", "POF Status"];
+      const headers = ["ID", "Name", "Email", "Phone", "Program", "Intake", "Country", "Branch", "Status", "POF Required", "POF Current", "POF Status"];
       const csvContent = [
         headers.join(","),
         ...students.map(s => [
@@ -291,6 +337,7 @@ export default function SettingsPage() {
           `"${s.program}"`,
           `"${s.intake}"`,
           s.country,
+          s.branch || "Head Office",
           s.status,
           s.pofRequired || 0,
           s.pofCurrent || 0,
@@ -353,15 +400,16 @@ export default function SettingsPage() {
       </div>
 
       <Tabs defaultValue="profile" className="w-full">
-        <TabsList className="bg-transparent border-b rounded-none h-12 p-0 gap-8 mb-8">
-          <TabsTrigger value="profile" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Agency Profile</TabsTrigger>
-          <TabsTrigger value="institutes" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Partner Schools</TabsTrigger>
-          <TabsTrigger value="pipeline" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Pipeline Config</TabsTrigger>
-          <TabsTrigger value="security" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest flex items-center gap-2">
+        <TabsList className="bg-transparent border-b rounded-none h-12 p-0 gap-8 mb-8 overflow-x-auto scrollbar-hide">
+          <TabsTrigger value="profile" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest whitespace-nowrap">Agency Profile</TabsTrigger>
+          <TabsTrigger value="institutes" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest whitespace-nowrap">Partner Schools</TabsTrigger>
+          <TabsTrigger value="branches" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest whitespace-nowrap">Branch Governance</TabsTrigger>
+          <TabsTrigger value="pipeline" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest whitespace-nowrap">Pipeline Config</TabsTrigger>
+          <TabsTrigger value="security" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest flex items-center gap-2 whitespace-nowrap">
             Personnel Command
             {(staff.some(u => !u.isActive) || staff.some(u => u.emergencyAccessRequested)) && <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />}
           </TabsTrigger>
-          <TabsTrigger value="data" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest">Data & Migration</TabsTrigger>
+          <TabsTrigger value="data" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-bold uppercase text-[10px] tracking-widest whitespace-nowrap">Data & Migration</TabsTrigger>
         </TabsList>
 
         <TabsContent value="profile" className="space-y-6 mt-0">
@@ -382,6 +430,54 @@ export default function SettingsPage() {
                   <Label className="text-[10px] uppercase font-black tracking-widest">Contact Email</Label>
                   <Input defaultValue="admin@bsihub.com" className="h-11" />
                 </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="branches" className="space-y-6 mt-0">
+          <Card className="border-none shadow-sm">
+            <CardHeader className="bg-slate-50/50 rounded-t-lg">
+              <CardTitle className="flex items-center gap-2 text-md">
+                <Map className="w-5 h-5 text-primary" />
+                Regional Hub Registry
+              </CardTitle>
+              <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Define authorized agency branch locations.</CardDescription>
+            </CardHeader>
+            <CardContent className="pt-6 space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 border rounded-2xl bg-slate-50/50">
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase tracking-widest">Branch Name</Label>
+                  <Input placeholder="Lagos Mainland" value={newBranchName} onChange={(e) => setNewBranchName(e.target.value)} />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase tracking-widest">Region / City</Label>
+                  <Input placeholder="Nigeria" value={newBranchLoc} onChange={(e) => setNewBranchLoc(e.target.value)} />
+                </div>
+                <div className="flex items-end">
+                  <Button className="w-full gap-2 font-black uppercase text-[10px] tracking-widest h-10 shadow-md" onClick={handleAddBranch} disabled={loading}>
+                    <Plus className="w-4 h-4" /> Initialize Node
+                  </Button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {branches.map(branch => (
+                  <div key={branch.id} className="p-4 border rounded-xl bg-white flex items-center justify-between group hover:border-primary/30 transition-all">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-lg bg-primary/5 flex items-center justify-center text-primary">
+                        <MapPin className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-black text-slate-900">{branch.name}</p>
+                        <p className="text-[10px] font-bold text-slate-400 uppercase">{branch.location}</p>
+                      </div>
+                    </div>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive opacity-0 group-hover:opacity-100" onClick={() => handleDeleteBranch(branch.id)}>
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                ))}
               </div>
             </CardContent>
           </Card>

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useStudents } from "@/hooks/useStudents";
@@ -16,7 +17,7 @@ import {
   PieChart,
   Pie
 } from "recharts";
-import { Users, TrendingUp, BarChart3, Globe, Zap } from "lucide-react";
+import { Users, TrendingUp, BarChart3, Globe, Zap, Briefcase } from "lucide-react";
 import { useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
 
@@ -44,6 +45,13 @@ export default function ReportsPage() {
       value: students.filter(s => (s.country || "Unknown") === country).length
     })).sort((a, b) => b.value - a.value).slice(0, 5);
 
+    // Counselor performance
+    const counselors = Array.from(new Set(students.map(s => s.counselorName || "Unassigned")));
+    const counselorPerformance = counselors.map(name => ({
+      name,
+      value: students.filter(s => (s.counselorName || "Unassigned") === name).length
+    })).sort((a, b) => b.value - a.value);
+
     // Mock Enrollment Trend
     const trendData = [
       { name: 'Jan', count: 4 },
@@ -59,6 +67,7 @@ export default function ReportsPage() {
       conversionRate,
       distribution,
       regionalData,
+      counselorPerformance,
       trendData
     };
   }, [students]);
@@ -164,6 +173,35 @@ export default function ReportsPage() {
         <Card className="border-slate-200 shadow-sm">
           <CardHeader className="border-b bg-slate-50/50">
             <CardTitle className="text-xs font-black uppercase tracking-[0.2em] flex items-center gap-2">
+              <Briefcase className="w-4 h-4 text-primary" />
+              Personnel Yield Metrics
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="pt-8 h-[400px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={analytics.counselorPerformance} layout="vertical">
+                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f1f5f9" />
+                <XAxis type="number" hide />
+                <YAxis 
+                  dataKey="name" 
+                  type="category" 
+                  axisLine={false} 
+                  tickLine={false}
+                  tick={{ fontSize: 9, fontWeight: 900, fill: '#64748b' }}
+                  width={100}
+                />
+                <ChartTooltip />
+                <Bar dataKey="value" radius={[0, 4, 4, 0]} fill="#2563EB" barSize={20} />
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <Card className="border-slate-200 shadow-sm">
+          <CardHeader className="border-b bg-slate-50/50">
+            <CardTitle className="text-xs font-black uppercase tracking-[0.2em] flex items-center gap-2">
               <Globe className="w-4 h-4 text-primary" />
               Regional Yield Distribution
             </CardTitle>
@@ -199,37 +237,37 @@ export default function ReportsPage() {
             </div>
           </CardContent>
         </Card>
-      </div>
 
-      <Card className="border-slate-200 shadow-sm">
-        <CardHeader className="border-b bg-slate-50/50">
-          <CardTitle className="text-xs font-black uppercase tracking-[0.2em]">Enrollment Growth Trend</CardTitle>
-        </CardHeader>
-        <CardContent className="pt-8 h-[300px]">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={analytics.trendData}>
-              <defs>
-                <linearGradient id="colorCount" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#2563EB" stopOpacity={0.1}/>
-                  <stop offset="95%" stopColor="#2563EB" stopOpacity={0}/>
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-              <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 900 }} />
-              <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 900 }} />
-              <ChartTooltip />
-              <Area 
-                type="monotone" 
-                dataKey="count" 
-                stroke="#2563EB" 
-                fillOpacity={1} 
-                fill="url(#colorCount)" 
-                strokeWidth={3}
-              />
-            </AreaChart>
-          </ResponsiveContainer>
-        </CardContent>
-      </Card>
+        <Card className="border-slate-200 shadow-sm">
+          <CardHeader className="border-b bg-slate-50/50">
+            <CardTitle className="text-xs font-black uppercase tracking-[0.2em]">Enrollment Growth Trend</CardTitle>
+          </CardHeader>
+          <CardContent className="pt-8 h-[400px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={analytics.trendData}>
+                <defs>
+                  <linearGradient id="colorCount" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#2563EB" stopOpacity={0.1}/>
+                    <stop offset="95%" stopColor="#2563EB" stopOpacity={0}/>
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 900 }} />
+                <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 900 }} />
+                <ChartTooltip />
+                <Area 
+                  type="monotone" 
+                  dataKey="count" 
+                  stroke="#2563EB" 
+                  fillOpacity={1} 
+                  fill="url(#colorCount)" 
+                  strokeWidth={3}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

@@ -18,6 +18,9 @@ export interface Student {
   createdAt: number;
   updatedAt: number;
   country?: string;
+  branch?: string;
+  counselorId?: string;
+  counselorName?: string;
   tags?: string[];
   pofRequired?: number;
   pofCurrent?: number;
@@ -28,6 +31,14 @@ export interface Student {
   ihsStatus?: 'Pending' | 'Paid' | 'N/A';
   visaDecision?: 'Pending' | 'Approved' | 'Refused' | 'N/A';
   biometricsDate?: number;
+}
+
+export interface Branch {
+  id: string;
+  name: string;
+  location: string;
+  code: string;
+  isActive: boolean;
 }
 
 export interface Programme {
