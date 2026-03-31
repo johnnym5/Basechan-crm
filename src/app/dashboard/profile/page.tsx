@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -16,16 +15,12 @@ import {
   Sun, 
   Smartphone, 
   Key, 
-  Bell, 
   Lock, 
-  ChevronRight,
-  Monitor,
   Eye,
-  Activity,
-  LogOut
+  Activity
 } from "lucide-react";
 import { auth, db } from "@/lib/firebase";
-import { sendPasswordResetEmail } from "firebase/auth";
+import { sendPasswordResetEmail, updatePassword } from "firebase/auth";
 import { doc, updateDoc } from "firebase/firestore";
 import { cn } from "@/lib/utils";
 
@@ -34,7 +29,7 @@ import { cn } from "@/lib/utils";
  * Manages user identity, appearance preferences, and security protocols.
  */
 export default function ProfilePage() {
-  const { profile, theme, setTheme } = useAuth();
+  const { profile, theme, setTheme, user } = useAuth();
   const { toast } = useToast();
   
   const [name, setName] = useState(profile?.name || "");
@@ -53,14 +48,16 @@ export default function ProfilePage() {
     setLoading(true);
     try {
       const userRef = doc(db, "users", profile.uid);
+      
+      // Update Firestore registry
       await updateDoc(userRef, {
         name: name.trim(),
         username: username.trim().toLowerCase(),
         updatedAt: new Date().getTime(),
-        // Clear emergency bypass flags when profile is manually updated
         emergencyAccessGranted: false,
         emergencyAccessRequested: false
       });
+
       toast({
         title: "Dossier Updated",
         description: "Your terminal identity has been synchronized.",
@@ -82,7 +79,7 @@ export default function ProfilePage() {
       await sendPasswordResetEmail(auth, profile.email);
       toast({
         title: "Reset Protocol Initiated",
-        description: `Authorization link transmitted to ${profile.email}.`,
+        description: `Authorization link transmitted to ${profile.email}. Check your inbox to resync Auth credentials.`,
       });
     } catch (error) {
       toast({
@@ -166,18 +163,19 @@ export default function ProfilePage() {
                   </div>
                   <div>
                     <p className="text-sm font-bold dark:text-white">Security Password</p>
-                    <p className="text-[10px] text-slate-500 uppercase font-medium">Registry sync active</p>
+                    <p className="text-[10px] text-slate-500 uppercase font-medium">Auth Node Synchronized: {user?.emailVerified ? 'Verified' : 'Active'}</p>
                   </div>
                 </div>
                 <Button variant="outline" size="sm" className="font-black uppercase text-[10px] tracking-widest" onClick={handleResetPassword}>
-                  Reset Password
+                  Sync via Email
                 </Button>
               </div>
 
-              <div className="p-6 border-2 border-dashed rounded-2xl text-center space-y-2 opacity-60">
-                <ShieldCheck className="w-8 h-8 mx-auto text-slate-300" />
-                <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Multi-Factor Authentication (Upcoming)</p>
-                <p className="text-[9px] text-slate-400 uppercase">Enhanced security node for high-level personnel.</p>
+              <div className="p-4 bg-amber-50 border border-amber-100 rounded-xl">
+                <p className="text-[10px] font-black uppercase text-amber-800">Registry Sync Warning</p>
+                <p className="text-[9px] text-amber-700 font-medium uppercase mt-1 leading-relaxed">
+                  If an Admin has updated your password in the registry, your Auth node may be out-of-sync. Use 'Sync via Email' to authoritativey update your credentials.
+                </p>
               </div>
             </CardContent>
           </Card>

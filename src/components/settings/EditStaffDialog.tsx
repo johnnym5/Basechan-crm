@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Eye, EyeOff, ShieldCheck, Save, Loader2 } from "lucide-react";
+import { Eye, EyeOff, ShieldCheck, Save, Loader2, AlertTriangle } from "lucide-react";
 import { doc, updateDoc, Timestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useToast } from "@/hooks/use-toast";
@@ -77,7 +77,7 @@ export function EditStaffDialog({ user, open, onOpenChange, onRefresh }: EditSta
       
       toast({
         title: "Dossier Synchronized",
-        description: `Personnel profile for ${values.name} has been updated in the registry.`,
+        description: `Personnel profile for ${values.name} updated. User must use recovery resync if password changed.`,
       });
       
       onRefresh();
@@ -166,6 +166,13 @@ export function EditStaffDialog({ user, open, onOpenChange, onRefresh }: EditSta
                 </FormItem>
               )}
             />
+
+            <div className="p-4 bg-amber-50 rounded-xl border border-amber-100 flex gap-3">
+              <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0" />
+              <p className="text-[9px] text-amber-700 font-bold uppercase leading-relaxed">
+                Warning: Changing the password here only updates the registry. The user will need to use 'Forgot Password' to sync their terminal auth node.
+              </p>
+            </div>
 
             <DialogFooter className="pt-6">
               <Button 

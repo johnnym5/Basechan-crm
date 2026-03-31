@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Building2, ArrowRight, Loader2, ShieldCheck, GraduationCap, Key, AlertCircle } from "lucide-react";
+import { Building2, Loader2, Key } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
@@ -19,6 +19,7 @@ import { Badge } from "@/components/ui/badge";
 /**
  * BSIHub Login Terminal
  * Features high-fidelity identity verification and an active recovery listener for emergency bypass.
+ * Hardened for Registry-to-Auth synchronization.
  */
 export default function LoginPage() {
   const [username, setUsername] = useState("");
@@ -58,7 +59,7 @@ export default function LoginPage() {
             title: "Recovery Node Active",
             description: "Bypass authorization detected. Initiating auto-login...",
           });
-          // Trigger automatic login using registry passphrase
+          // Trigger automatic login using registry password
           handleLogin(undefined, true);
         }
         
@@ -145,26 +146,39 @@ export default function LoginPage() {
       const userData = snap.docs[0].data();
       const effectivePassword = bypass ? userData.passphrase : password;
 
+      // 1. Registry Passphrase Check (Authority)
       if (!bypass && userData.passphrase !== password) {
-        throw new Error("Invalid credentials.");
+        throw new Error("Registry Password mismatch. Unauthorized access.");
       }
 
-      const userCredential = await signInWithEmailAndPassword(auth, userData.email, effectivePassword);
-      
-      const profileSnap = await getDoc(doc(db, "users", userCredential.user.uid));
-      if (!profileSnap.exists() || !profileSnap.data().isActive) {
-        await signOut(auth);
-        throw new Error("Account pending authorization.");
+      // 2. Auth Node Verification
+      try {
+        const userCredential = await signInWithEmailAndPassword(auth, userData.email, effectivePassword);
+        
+        const profileSnap = await getDoc(doc(db, "users", userCredential.user.uid));
+        if (!profileSnap.exists() || !profileSnap.data().isActive) {
+          await signOut(auth);
+          throw new Error("Account pending authorization.");
+        }
+        
+        toast({
+          title: bypass ? "Recovery Login Successful" : "Access Authorized",
+          description: `Welcome back, ${userData.name}.`,
+        });
+        
+        router.push("/dashboard");
+      } catch (authError: any) {
+        // Handle Sync Issues (Firestore matches but Auth doesn't)
+        if (authError.code === 'auth/invalid-credential' || authError.code === 'auth/wrong-password') {
+          throw new Error("Auth Node Out-of-Sync. Your password was changed in the registry but not in the security terminal. Use 'Forgot Password' to resync.");
+        } else if (authError.code === 'auth/user-not-found') {
+          throw new Error("Auth Node Not Established. Registry entry exists but security node is missing. Please use Request Access to link your identity.");
+        } else {
+          throw authError;
+        }
       }
-      
-      toast({
-        title: bypass ? "Recovery Login Successful" : "Access Authorized",
-        description: `Welcome back, ${userData.name}.`,
-      });
-      
-      router.push("/dashboard");
     } catch (error: any) {
-      setLoading(false); // Reset loading on error to allow manual retry if auto-login fails
+      setLoading(false);
       toast({
         variant: "destructive",
         title: "Authorization Denied",
@@ -224,7 +238,7 @@ export default function LoginPage() {
                     disabled={accessRequested || !username}
                     className="text-[9px] font-black text-primary uppercase hover:underline disabled:opacity-50 disabled:no-underline"
                   >
-                    {accessRequested ? "Listening for Approval..." : "Forgot Password?"}
+                    {accessRequested ? "LISTENING FOR APPROVAL..." : "Forgot Password?"}
                   </button>
                 </div>
                 <Input 
