@@ -21,6 +21,11 @@ export interface Student {
   pofCurrent?: number;
   pofStatus?: 'Pending' | 'Verified' | 'Rejected';
   sortOrder?: number;
+  // Visa Milestones
+  casStatus?: 'Pending' | 'Issued' | 'N/A';
+  ihsStatus?: 'Pending' | 'Paid' | 'N/A';
+  visaDecision?: 'Pending' | 'Approved' | 'Refused' | 'N/A';
+  biometricsDate?: number;
 }
 
 export interface Programme {
