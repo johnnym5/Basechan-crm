@@ -41,7 +41,7 @@ export function useStudents() {
         type: 'status_change',
         title: 'Dossier Initialized',
         description: `Student record established by ${profile?.name || 'Authorized Personnel'}. Registry node active.`,
-        createdBy: profile?.uid || 'System',
+        createdBy: profile?.name || 'System',
         createdAt: now
       };
       await dbOps.save('activities', activity);
@@ -91,14 +91,16 @@ export function useStudents() {
         };
         await dbOps.save('activities', activity);
 
-        // Rule-Based Task Generation
+        // Rule-Based Task Generation (Intelligence Engine)
         let automatedTask: Partial<Task> | null = null;
         if (updates.status === 'Applied') {
-          automatedTask = { title: "Audit Academic Documents", priority: 'medium', dueDate: now + (2 * 24 * 60 * 60 * 1000) };
+          automatedTask = { title: "Audit Academic Documents", priority: 'Medium', dueDate: now + (2 * 24 * 60 * 60 * 1000) };
         } else if (updates.status === 'Accepted') {
-          automatedTask = { title: "Verify Proof of Funds Coverage", priority: 'high', dueDate: now + (3 * 24 * 60 * 60 * 1000) };
+          automatedTask = { title: "Verify Proof of Funds Coverage", priority: 'High', dueDate: now + (3 * 24 * 60 * 60 * 1000) };
         } else if (updates.status === 'Enrolled') {
-          automatedTask = { title: "Initiate CAS Issuance Protocol", priority: 'high', dueDate: now + (1 * 24 * 60 * 60 * 1000) };
+          automatedTask = { title: "Initiate CAS Issuance Protocol", priority: 'High', dueDate: now + (1 * 24 * 60 * 60 * 1000) };
+        } else if (updates.status === 'Reviewing') {
+          automatedTask = { title: "Follow up with University Admissions", priority: 'Low', dueDate: now + (5 * 24 * 60 * 60 * 1000) };
         }
 
         if (automatedTask) {
@@ -106,14 +108,16 @@ export function useStudents() {
             id: crypto.randomUUID(),
             studentId: id,
             title: automatedTask.title!,
+            description: `Automated directive triggered by ${updates.status} milestone.`,
             assignedTo: existing.counselorName || 'Unassigned',
-            priority: automatedTask.priority || 'medium',
+            priority: automatedTask.priority as any,
             status: 'pending',
             dueDate: automatedTask.dueDate!,
             createdAt: now,
             updatedAt: now,
           };
           await dbOps.save('tasks', newTask);
+          
           await dbOps.save('activities', {
             id: crypto.randomUUID(),
             studentId: id,

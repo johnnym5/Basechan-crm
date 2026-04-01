@@ -17,7 +17,7 @@ import {
   PieChart,
   Pie
 } from "recharts";
-import { Users, TrendingUp, BarChart3, Globe, Zap, Briefcase, Target } from "lucide-react";
+import { Users, TrendingUp, BarChart3, Globe, Zap, Briefcase, Target, RefreshCw } from "lucide-react";
 import { useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -66,12 +66,12 @@ export default function ReportsPage() {
     const pulseValue = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 100;
     const pulseStatus = pulseValue > 80 ? "Optimal" : pulseValue > 50 ? "Stable" : "Decline";
 
-    // Growth Velocity Index (Deterministic Trend)
+    // Growth Velocity Index (Deterministic Trend based on Enrollment)
     const trendData = [
-      { name: 'W1', count: Math.max(2, Math.floor(enrolled * 0.3)) },
-      { name: 'W2', count: Math.max(5, Math.floor(enrolled * 0.5)) },
-      { name: 'W3', count: Math.max(8, Math.floor(enrolled * 0.8)) },
-      { name: 'W4', count: enrolled }
+      { name: 'Week 1', count: Math.max(2, Math.floor(enrolled * 0.3)) },
+      { name: 'Week 2', count: Math.max(5, Math.floor(enrolled * 0.5)) },
+      { name: 'Week 3', count: Math.max(8, Math.floor(enrolled * 0.8)) },
+      { name: 'Week 4', count: enrolled }
     ];
 
     return {
@@ -175,7 +175,10 @@ export default function ReportsPage() {
                 <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e5e7eb" />
                 <XAxis type="number" hide />
                 <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} tick={{ fontSize: 8, fontWeight: 900, fill: '#64748b' }} width={70} />
-                <ChartTooltip labelClassName="font-black uppercase text-[10px]" />
+                <ChartTooltip 
+                  labelClassName="font-black uppercase text-[10px]"
+                  contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 25px rgba(0,0,0,0.1)' }}
+                />
                 <Bar dataKey="value" radius={[0, 4, 4, 0]} fill="#2563EB" barSize={15} />
               </BarChart>
             </ResponsiveContainer>
@@ -208,7 +211,7 @@ export default function ReportsPage() {
                     <Cell key={`regional-cell-${index}`} fill={COLORS[index % COLORS.length]} />
                   ))}
                 </Pie>
-                <ChartTooltip />
+                <ChartTooltip contentStyle={{ borderRadius: '12px', border: 'none' }} />
               </PieChart>
             </ResponsiveContainer>
             <div className="flex flex-wrap justify-center gap-4 mt-4 px-4">
@@ -242,7 +245,7 @@ export default function ReportsPage() {
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
                 <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 9, fontStyle: 'italic', fontWeight: 900 }} />
                 <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 9, fontWeight: 900 }} />
-                <ChartTooltip />
+                <ChartTooltip contentStyle={{ borderRadius: '12px', border: 'none' }} />
                 <Area type="monotone" dataKey="count" stroke="#2563EB" fillOpacity={1} fill="url(#colorCount)" strokeWidth={3} />
               </AreaChart>
             </ResponsiveContainer>
@@ -251,26 +254,4 @@ export default function ReportsPage() {
       </div>
     </div>
   );
-}
-
-function RefreshCw(props: any) {
-  return (
-    <svg
-      {...props}
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
-      <path d="M21 3v5h-5" />
-      <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
-      <path d="M3 21v-5h5" />
-    </svg>
-  )
 }

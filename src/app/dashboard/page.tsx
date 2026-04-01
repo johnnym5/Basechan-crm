@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useAuth } from "@/context/AuthContext";
@@ -37,7 +36,10 @@ import {
   ArrowRight,
   History,
   FileText,
-  Banknote
+  Banknote,
+  CheckCircle2,
+  Zap,
+  Activity as PulseIcon
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -47,6 +49,10 @@ import { StudentDocuments } from "@/components/students/StudentDocuments";
 import { StudentTimeline } from "@/components/students/StudentTimeline";
 import { cn } from "@/lib/utils";
 
+/**
+ * BSIhub Command Center
+ * Role-aware dashboard with clinical telemetry and interaction tracking.
+ */
 export default function DashboardPage() {
   const { isStudent, profile } = useAuth();
   const { students } = useStudents();
@@ -85,6 +91,7 @@ export default function DashboardPage() {
       case 'call': return Phone;
       case 'email': return Mail;
       case 'meeting': return Users;
+      case 'status_change': return RefreshCw;
       default: return MessageSquare;
     }
   };
@@ -114,9 +121,9 @@ export default function DashboardPage() {
       return (
         <div className="h-[70vh] flex items-center justify-center text-center p-4">
           <div className="max-w-md space-y-4">
-            <Clock className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+            <Clock className="w-12 h-12 text-muted-foreground mx-auto mb-4 animate-pulse" />
             <h2 className="text-xl font-bold text-foreground">Dossier Synchronization</h2>
-            <p className="text-sm text-muted-foreground">Your student profile is being synchronized. Check back shortly.</p>
+            <p className="text-sm text-muted-foreground font-medium">Your student profile is being synchronized with the agency registry. Check back shortly.</p>
           </div>
         </div>
       );
@@ -137,7 +144,7 @@ export default function DashboardPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-black tracking-tighter text-foreground">Welcome, {studentRecord.name}</h1>
-            <p className="text-muted-foreground text-xs font-medium uppercase tracking-widest">Authorized Student Hub • Basechan International</p>
+            <p className="text-muted-foreground text-xs font-medium uppercase tracking-widest mt-1">Authorized Student Hub • Basechan International</p>
           </div>
           <Badge variant="outline" className="w-fit gap-2 px-3 py-1 text-[9px] font-black uppercase tracking-widest bg-card text-primary border-primary/20">
             <ShieldCheck className="w-3 h-3" /> Verified Dossier
@@ -434,7 +441,10 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">
         <Card className="lg:col-span-2 border-border bg-card shadow-sm w-full">
           <CardHeader className="border-b bg-muted/30 py-3 md:py-4 px-4 md:px-6 flex flex-row items-center justify-between">
-            <CardTitle className="text-[10px] md:text-xs font-black uppercase tracking-widest">Interaction Stream</CardTitle>
+            <CardTitle className="text-[10px] md:text-xs font-black uppercase tracking-widest flex items-center gap-2">
+              <PulseIcon className="w-4 h-4 text-primary animate-pulse" />
+              Interaction Stream
+            </CardTitle>
             <Badge variant="outline" className="text-[8px] font-black uppercase tracking-tighter bg-card border-border">Live Telemetry</Badge>
           </CardHeader>
           <CardContent className="p-4 md:px-6">
@@ -470,15 +480,16 @@ export default function DashboardPage() {
         </Card>
 
         <Card className="border-border bg-card shadow-sm h-fit w-full">
-          <CardHeader className="border-b bg-muted/30 py-3 md:py-4 px-4 md:px-6">
+          <CardHeader className="border-b bg-muted/30 py-3 md:py-4 px-4 md:px-6 flex items-center justify-between">
             <CardTitle className="text-[10px] md:text-xs font-black uppercase tracking-widest">Critical Tasks</CardTitle>
+            <Zap className="w-3 h-3 text-amber-500" />
           </CardHeader>
           <CardContent className="p-4 md:px-6 space-y-4">
             {tasks.filter(t => t.status === 'pending').slice(0, 5).map((task) => (
               <div key={task.id} className="flex gap-3 items-start group">
                 <div className={cn(
                   "w-1.5 h-8 md:h-10 rounded-full shrink-0",
-                  task.priority === 'high' ? 'bg-destructive' : task.priority === 'medium' ? 'bg-amber-500' : 'bg-slate-300 dark:bg-slate-700'
+                  task.priority === 'High' ? 'bg-destructive' : task.priority === 'Medium' ? 'bg-amber-500' : 'bg-slate-300 dark:bg-slate-700'
                 )} />
                 <div className="flex-1 min-w-0">
                   <p className="text-[11px] md:text-xs font-black text-foreground truncate leading-tight">{task.title}</p>
@@ -490,7 +501,7 @@ export default function DashboardPage() {
                   <div className="text-[8px] md:text-[9px] font-black text-muted-foreground uppercase">
                     {formatDateSafe(task.dueDate, 'MMM d')}
                   </div>
-                  {task.priority === 'high' && <span className="text-[7px] font-black text-destructive uppercase animate-pulse">Urgent</span>}
+                  {task.priority === 'High' && <span className="text-[7px] font-black text-destructive uppercase animate-pulse">Urgent</span>}
                 </div>
               </div>
             ))}
