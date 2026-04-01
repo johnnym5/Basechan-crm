@@ -3,12 +3,12 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { dbOps } from '@/lib/db';
-import { Student, Task } from '@/lib/types';
-import { sanitizeString } from '@/lib/utils';
-import { logSystemAction } from '@/lib/logger';
+import { Student, Activity } from '@/lib/types';
+import { useAuth } from '@/context/AuthContext';
 
 export function useStudents() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   const { data: students = [], isLoading: loading, refetch: refresh } = useQuery({
     queryKey: ['students'],
@@ -19,32 +19,34 @@ export function useStudents() {
   });
 
   const addStudentMutation = useMutation({
-    mutationFn: async (studentData: Omit<Student, 'id' | 'updatedAt' | 'createdAt'>) => {
+    mutationFn: async (studentData: Omit<Student, 'id' | 'updatedAt' | 'createdAt' | 'stage'>) => {
       const now = Date.now();
-      const sanitized: any = {};
-      Object.keys(studentData).forEach(key => {
-        const val = (studentData as any)[key];
-        sanitized[key] = typeof val === 'string' ? sanitizeString(val) : val;
-      });
-
       const newStudent: Student = {
-        ...sanitized,
+        ...studentData,
         id: crypto.randomUUID(),
+        stage: studentData.status,
         createdAt: now,
         updatedAt: now,
       };
       await dbOps.save('students', newStudent);
       
-      await logSystemAction(
-        "New Dossier Initialized",
-        `Student ${newStudent.name} added to registry at stage: ${newStudent.status}`,
-        "Personnel Terminal"
-      );
+      // Auto-Activity: Student Created
+      const activity: Activity = {
+        id: crypto.randomUUID(),
+        studentId: newStudent.id,
+        type: 'note',
+        title: 'Dossier Initialized',
+        description: `Student record created by ${profile?.name || 'Authorized Personnel'}.`,
+        createdBy: profile?.name || 'System',
+        createdAt: now
+      };
+      await dbOps.save('activities', activity);
 
       return newStudent;
     },
-    onSettled: () => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['students'] });
+      queryClient.invalidateQueries({ queryKey: ['activities'] });
     },
   });
 
@@ -53,72 +55,37 @@ export function useStudents() {
       const existing = await dbOps.getById<Student>('students', id);
       if (!existing) throw new Error('Student not found');
       
-      const sanitizedUpdates: any = {};
-      Object.keys(updates).forEach(key => {
-        const val = (updates as any)[key];
-        sanitizedUpdates[key] = typeof val === 'string' ? sanitizeString(val) : val;
-      });
-
-      const updated = { ...existing, ...sanitizedUpdates, updatedAt: Date.now() };
+      const now = Date.now();
+      const updated = { ...existing, ...updates, updatedAt: now };
       await dbOps.save('students', updated);
 
-      // Workflow Automation: Trigger tasks based on status transitions
+      // Auto-Activity: Status Change
       if (updates.status && updates.status !== existing.status) {
-        await logSystemAction(
-          "Dossier Transition",
-          `Student ${existing.name} moved from ${existing.status} to ${updates.status}`,
-          "Agency Terminal"
-        );
-
-        // Rules-based Automated Tasks
-        let automatedTask: Partial<Task> | null = null;
-        if (updates.status === 'Applied') {
-          automatedTask = { title: 'Audit Academic Credentials', priority: 'Medium' };
-        } else if (updates.status === 'Accepted') {
-          automatedTask = { title: 'Initialize Visa Milestone Protocol', priority: 'High' };
-        } else if (updates.status === 'Enrolled') {
-          automatedTask = { title: 'Finalize Agency Service Voucher', priority: 'Medium' };
-        }
-
-        if (automatedTask) {
-          const newTask: Task = {
-            id: crypto.randomUUID(),
-            studentId: id,
-            title: `[AUTO] ${automatedTask.title}`,
-            dueDate: Date.now() + (3 * 24 * 60 * 60 * 1000), // 3 days lead time
-            assignedTo: "Automated System",
-            status: 'Pending',
-            priority: automatedTask.priority || 'Medium',
-            updatedAt: Date.now()
-          };
-          await dbOps.save('tasks', newTask);
-          await logSystemAction("Workflow Trigger", `Automated task created for ${existing.name}: ${newTask.title}`, "System");
-        }
+        const activity: Activity = {
+          id: crypto.randomUUID(),
+          studentId: id,
+          type: 'status_change',
+          title: 'Status Protocol Updated',
+          description: `Stage transitioned from ${existing.status} to ${updates.status}.`,
+          createdBy: profile?.name || 'System',
+          createdAt: now
+        };
+        await dbOps.save('activities', activity);
       }
 
       return updated;
     },
-    onSettled: () => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['students'] });
-      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['activities'] });
     }
   });
 
   const deleteStudentMutation = useMutation({
     mutationFn: async (id: string) => {
-      const existing = await dbOps.getById<Student>('students', id);
       await dbOps.delete('students', id);
-      
-      if (existing) {
-        await logSystemAction(
-          "Dossier Purged",
-          `Student record for ${existing.name} was permanently removed`,
-          "Personnel Terminal",
-          'critical'
-        );
-      }
     },
-    onSettled: () => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['students'] });
     },
   });

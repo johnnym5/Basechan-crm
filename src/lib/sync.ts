@@ -14,6 +14,7 @@ import { dbOps } from './db';
 /**
  * BSIHub Synchronization Protocol
  * Manages bi-directional data flow between IndexedDB and Firestore.
+ * Production Rule: Last-Write-Wins.
  */
 
 export async function processSyncQueue() {
@@ -22,15 +23,12 @@ export async function processSyncQueue() {
   const queue = await dbOps.getSyncQueue();
   if (queue.length === 0) return;
 
-  console.log(`[Sync Engine] Processing ${queue.length} pending operations...`);
-
   for (const op of queue) {
     try {
-      const docRef = doc(firestore, op.store, op.data.id);
+      const docRef = doc(firestore, op.store, op.data.id || op.data.uid);
       
       if (op.action === 'save') {
         const firestoreData = { ...op.data };
-        // Convert local timestamps to Firestore Timestamps
         ['updatedAt', 'timestamp', 'uploadedAt', 'dueDate', 'lastUpdated', 'createdAt'].forEach(field => {
           if (firestoreData[field] && typeof firestoreData[field] === 'number') {
             firestoreData[field] = Timestamp.fromMillis(firestoreData[field]);
@@ -43,20 +41,15 @@ export async function processSyncQueue() {
       
       await dbOps.removeFromSyncQueue(op.id);
     } catch (error) {
-      console.error(`[Sync Engine] Failed to process operation ${op.id}:`, error);
+      console.error(`[Sync Engine] Failed operation ${op.id}:`, error);
     }
   }
-
-  const SIX_MONTHS_MS = 6 * 30 * 24 * 60 * 60 * 1000;
-  await dbOps.clearStaleData('activities', SIX_MONTHS_MS);
-  await dbOps.clearStaleData('tasks', SIX_MONTHS_MS);
-  await dbOps.clearStaleData('messages', SIX_MONTHS_MS);
 }
 
 export function setupRemoteListeners() {
   if (typeof window === 'undefined') return () => {};
 
-  const stores = ['students', 'schools', 'tasks', 'activities', 'documents', 'messages', 'invoices', 'notices'];
+  const stores = ['users', 'students', 'tasks', 'activities', 'documents', 'settings', 'schools', 'invoices', 'notices'];
   const unsubscribes: (() => void)[] = [];
 
   stores.forEach(storeName => {
@@ -65,9 +58,9 @@ export function setupRemoteListeners() {
     const unsub = onSnapshot(q, (snapshot) => {
       snapshot.docChanges().forEach(async (change) => {
         const data = change.doc.data();
-        const idbData: any = { ...data, id: change.doc.id };
+        const idKey = storeName === 'users' ? 'uid' : 'id';
+        const idbData: any = { ...data, [idKey]: change.doc.id };
 
-        // Convert Firestore Timestamps back to numbers
         ['updatedAt', 'timestamp', 'uploadedAt', 'dueDate', 'lastUpdated', 'createdAt'].forEach(field => {
           if (idbData[field] instanceof Timestamp) {
             idbData[field] = idbData[field].toMillis();
@@ -75,27 +68,18 @@ export function setupRemoteListeners() {
         });
 
         if (change.type === 'added' || change.type === 'modified') {
-          const local = await dbOps.getById(storeName, idbData.id) as any;
+          const local = await dbOps.getById(storeName, idbData[idKey]) as any;
           if (!local) {
             await dbOps.save(storeName, idbData, true);
           } else {
-            const merged = { ...local };
-            let hasChanges = false;
-            
-            const remoteTime = idbData.updatedAt || idbData.lastUpdated || idbData.createdAt || 0;
-            const localTime = local.updatedAt || local.lastUpdated || local.createdAt || 0;
-
+            const remoteTime = idbData.updatedAt || idbData.createdAt || 0;
+            const localTime = local.updatedAt || local.createdAt || 0;
             if (remoteTime > localTime) {
-              Object.assign(merged, idbData);
-              hasChanges = true;
-            }
-            
-            if (hasChanges) {
-              await dbOps.save(storeName, merged, true);
+              await dbOps.save(storeName, idbData, true);
             }
           }
         } else if (change.type === 'removed') {
-          await dbOps.delete(storeName, idbData.id, true);
+          await dbOps.delete(storeName, idbData[idKey], true);
         }
       });
     });

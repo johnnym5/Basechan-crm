@@ -1,11 +1,14 @@
+
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { dbOps } from '@/lib/db';
-import { Activity } from '@/lib/types';
+import { Activity, ActivityType } from '@/lib/types';
+import { useAuth } from '@/context/AuthContext';
 
 export function useActivities(studentId?: string) {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   const { data: activities = [], isLoading: loading, refetch: refresh } = useQuery({
     queryKey: ['activities', studentId],
@@ -15,44 +18,25 @@ export function useActivities(studentId?: string) {
       if (studentId) {
         filtered = all.filter(a => a.studentId === studentId);
       }
-      return filtered.sort((a, b) => b.timestamp - a.timestamp);
+      return filtered.sort((a, b) => b.createdAt - a.createdAt);
     },
   });
 
   const logActivityMutation = useMutation({
-    mutationFn: async (activityData: Omit<Activity, 'id' | 'updatedAt' | 'timestamp'>) => {
+    mutationFn: async (activityData: { type: ActivityType; title: string; description: string; studentId: string }) => {
       const newActivity: Activity = {
-        ...activityData,
         id: crypto.randomUUID(),
-        timestamp: Date.now(),
-        updatedAt: Date.now(),
+        studentId: activityData.studentId,
+        type: activityData.type,
+        title: activityData.title,
+        description: activityData.description,
+        createdBy: profile?.name || 'System',
+        createdAt: Date.now(),
       };
       await dbOps.save('activities', newActivity);
       return newActivity;
     },
-    onMutate: async (newActivityData) => {
-      await queryClient.cancelQueries({ queryKey: ['activities'] });
-      
-      const optimisticActivity: Activity = {
-        ...newActivityData,
-        id: crypto.randomUUID(),
-        timestamp: Date.now(),
-        updatedAt: Date.now(),
-      };
-
-      queryClient.setQueryData<Activity[]>(['activities', undefined], (old) => 
-        [optimisticActivity, ...(old || [])].sort((a, b) => b.timestamp - a.timestamp)
-      );
-
-      if (studentId === newActivityData.studentId) {
-        queryClient.setQueryData<Activity[]>(['activities', studentId], (old) => 
-          [optimisticActivity, ...(old || [])].sort((a, b) => b.timestamp - a.timestamp)
-        );
-      }
-      
-      return { optimisticActivity };
-    },
-    onSettled: () => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['activities'] });
     },
   });

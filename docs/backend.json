@@ -1,21 +1,19 @@
 
 {
   "entities": {
-    "StaffProfile": {
-      "title": "Staff Profile",
-      "description": "Information about agency staff members.",
+    "User": {
+      "title": "User Profile",
+      "description": "Information about agency staff members and students.",
       "type": "object",
       "properties": {
         "uid": { "type": "string" },
-        "username": { "type": "string" },
-        "email": { "type": "string", "format": "email" },
         "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
         "role": { "type": "string", "enum": ["superadmin", "admin", "counselor", "finance", "student"] },
         "isActive": { "type": "boolean" },
-        "passphrase": { "type": "string", "description": "Security password saved to registry." },
         "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["uid", "username", "email", "name", "role", "passphrase"]
+      "required": ["uid", "name", "email", "role"]
     },
     "Student": {
       "title": "Student",
@@ -24,112 +22,66 @@
       "properties": {
         "name": { "type": "string" },
         "email": { "type": "string", "format": "email" },
-        "status": { "type": "string" },
-        "country": { "type": "string" },
-        "counselorId": { "type": "string" },
-        "branch": { "type": "string" },
-        "startYear": { "type": "string" },
-        "schoolId": { "type": "string" },
-        "university": { "type": "string" },
+        "phone": { "type": "string" },
         "program": { "type": "string" },
-        "course": { "type": "string" },
         "intake": { "type": "string" },
-        "pofRequired": { "type": "number" },
-        "pofCurrent": { "type": "number" },
-        "pofStatus": { "type": "string" },
-        "casStatus": { "type": "string", "enum": ["Pending", "Issued", "N/A"] },
-        "ihsStatus": { "type": "string", "enum": ["Pending", "Paid", "N/A"] },
-        "visaDecision": { "type": "string", "enum": ["Pending", "Approved", "Refused", "N/A"] },
-        "biometricsDate": { "type": "number" },
-        "applications": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "id": { "type": "string" },
-              "schoolId": { "type": "string" },
-              "university": { "type": "string" },
-              "program": { "type": "string" },
-              "status": { "type": "string", "enum": ["Pending", "Conditional", "Unconditional", "Rejected", "Withdrawn"] },
-              "updatedAt": { "type": "number" }
-            }
-          }
-        }
-      },
-      "required": ["name", "email", "status", "country"]
-    },
-    "Notice": {
-      "title": "Agency Notice",
-      "description": "Agency-wide broadcast message.",
-      "type": "object",
-      "properties": {
-        "title": { "type": "string" },
-        "content": { "type": "string" },
-        "type": { "type": "string", "enum": ["info", "warning", "critical"] },
-        "target": { "type": "string", "enum": ["all", "staff", "student"] },
-        "author": { "type": "string" },
-        "createdAt": { "type": "number" }
-      }
-    },
-    "School": {
-      "title": "Partner School",
-      "description": "Educational institution from the 'schools' collection.",
-      "type": "object",
-      "properties": {
-        "name": { "type": "string" },
         "country": { "type": "string" },
-        "intakeStatus": { "type": "string" },
-        "programmes": { 
-          "type": "array", 
-          "items": { 
-            "type": "object",
-            "properties": {
-              "name": { "type": "string" },
-              "requirement": { "type": "string" },
-              "status": { "type": "string" },
-              "tuition": { "type": "string" }
-            }
-          } 
-        },
-        "lastUpdated": { "type": "number" }
+        "status": { "type": "string" },
+        "stage": { "type": "string" },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "assignedTo": { "type": "string" },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
       },
-      "required": ["name"]
+      "required": ["name", "email", "status"]
     },
     "Task": {
-      "title": "Agency Task",
+      "title": "Task",
       "description": "Operational task for staff.",
       "type": "object",
       "properties": {
         "title": { "type": "string" },
+        "studentId": { "type": "string" },
         "assignedTo": { "type": "string" },
+        "dueDate": { "type": "number" },
         "status": { "type": "string", "enum": ["pending", "completed"] },
-        "priority": { "type": "string", "enum": ["low", "medium", "high"] }
+        "priority": { "type": "string", "enum": ["low", "medium", "high"] },
+        "createdAt": { "type": "number" }
       }
     },
-    "Invoice": {
-      "title": "Agency Invoice",
-      "description": "Financial voucher for service fees or tuition.",
+    "Activity": {
+      "title": "Activity",
+      "description": "A timeline event for a student.",
       "type": "object",
       "properties": {
         "studentId": { "type": "string" },
-        "amount": { "type": "number" },
-        "currency": { "type": "string" },
-        "type": { "type": "string", "enum": ["Service Fee", "Tuition Deposit", "Visa Fee", "Other"] },
-        "status": { "type": "string", "enum": ["Unpaid", "Paid", "Cancelled"] },
+        "type": { "type": "string", "enum": ["call", "email", "meeting", "note", "status_change", "task_created", "document_uploaded"] },
+        "title": { "type": "string" },
         "description": { "type": "string" },
-        "dueDate": { "type": "string", "format": "date-time" },
-        "createdAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["studentId", "amount", "currency", "status"]
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "number" }
+      }
     },
-    "SystemLog": {
-      "title": "System Audit Log",
-      "description": "Traceability for agency actions.",
+    "Document": {
+      "title": "Document",
+      "description": "Student asset metadata.",
       "type": "object",
       "properties": {
-        "action": { "type": "string" },
-        "performedBy": { "type": "string" },
-        "createdAt": { "type": "string", "format": "date-time" }
+        "studentId": { "type": "string" },
+        "name": { "type": "string" },
+        "url": { "type": "string" },
+        "category": { "type": "string" },
+        "uploadedBy": { "type": "string" },
+        "createdAt": { "type": "number" }
+      }
+    },
+    "Settings": {
+      "title": "Agency Settings",
+      "description": "Global configuration.",
+      "type": "object",
+      "properties": {
+        "pipelineStages": { "type": "array", "items": { "type": "string" } },
+        "customFields": { "type": "array", "items": { "type": "object" } }
       }
     }
   },
@@ -137,13 +89,11 @@
     "providers": ["password"]
   },
   "firestore": {
-    "/users/{uid}": { "schema": "#/backend/entities/StaffProfile", "description": "Staff profiles." },
-    "/students/{studentId}": { "schema": "#/backend/entities/Student", "description": "Student records." },
-    "/schools/{schoolId}": { "schema": "#/backend/entities/School", "description": "Partner schools." },
+    "/users/{uid}": { "schema": "#/backend/entities/User", "description": "Agency personnel profiles." },
+    "/students/{studentId}": { "schema": "#/backend/entities/Student", "description": "Student dossiers." },
     "/tasks/{taskId}": { "schema": "#/backend/entities/Task", "description": "Agency operational tasks." },
-    "/invoices/{invoiceId}": { "schema": "#/backend/entities/Invoice", "description": "Agency financial vouchers." },
-    "/system_logs/{logId}": { "schema": "#/backend/entities/SystemLog", "description": "Audit trail." },
-    "/notices/{noticeId}": { "schema": "#/backend/entities/Notice", "description": "Agency broadcasts." },
-    "/messages/{messageId}": { "schema": { "type": "object", "properties": {} }, "description": "Communication logs." }
+    "/activities/{activityId}": { "schema": "#/backend/entities/Activity", "description": "Dossier timeline events." },
+    "/documents/{docId}": { "schema": "#/backend/entities/Document", "description": "Student asset vault records." },
+    "/settings/{settingId}": { "schema": "#/backend/entities/Settings", "description": "Global agency configurations." }
   }
 }

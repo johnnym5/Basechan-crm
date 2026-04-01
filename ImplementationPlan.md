@@ -8,27 +8,33 @@ BSIHub is a high-performance, offline-first Student CRM designed as a determinis
 - **Explicit Automation**: Workflow triggers are defined by status-based conditions (e.g., IF [Status] THEN [Task]).
 - **Standard Telemetry**: Analytics are generated via data aggregation and standard queries only.
 
+## Database Structure (Production Structure)
+- **users**: Agency personnel registry (id, name, email, role, createdAt).
+- **students**: Primary recruitment dossiers (id, name, email, phone, program, intake, country, status, stage, tags, assignedTo, createdAt, updatedAt).
+- **tasks**: Operational deadlines (id, title, studentId, assignedTo, dueDate, status, priority, createdAt).
+- **activities**: The Timeline Engine. Records every action (id, studentId, type [call, email, meeting, note, status_change, task_created, document_uploaded], title, description, createdBy, createdAt).
+- **documents**: Student asset vault (id, studentId, name, url, category, uploadedBy, createdAt).
+- **settings**: Global agency config (pipelineStages, customFields).
+
 ## Milestones
 
-### 1. Architecture & Persistence Node
-- **Local Registry**: Implement IndexedDB adapter for primary storage of dossiers, tasks, and financials.
-- **Sync Protocol**: Setup Firestore synchronization with one-time-consumption security flags.
-- **Identity Registry**: Build custom Username/Passphrase auth system disconnected from third-party AI/Auth providers.
+### 1. Architecture & Persistence Node (CRM Engine)
+- **Local Registry**: IndexedDB adapter for primary storage of all production collections.
+- **Sync Protocol**: Bi-directional synchronization with Firestore using last-write-wins strategy.
+- **Timeline Engine**: Automated activity generation for every dossier modification.
 
 ### 2. Operational Shell (HubSpot Design)
-- **Fluid Layout**: Fixed hover-expand Sidebar (Dark) and Topbar (Light) with 8px grid system.
-- **Mobile Pulse**: 100% responsive architecture with autonomous navigation sheet for small devices.
-- **Navigation Node**: Dashboard, Students, Institutions, Pipeline, Tasks, Finance, Visa, Reports, Settings.
+- **Fluid Layout**: Hover-expand Sidebar (Dark) and Topbar (Light) with 8px grid system.
+- **Mobile Resilience**: Fully responsive architecture with autonomous navigation for mobile personnel.
 
 ### 3. Registry & Dossier Management
-- **High-Density Table**: Implement sortable/filterable registry for 1000+ records.
-- **Dossier Profile**: Multi-tab interface (Overview, Timeline, Docs, Notes, Messages).
+- **Timeline-First Profile**: Student profile defaulting to the Activity Timeline for 360-degree visibility.
+- **Multi-Application Tracking**: Track simultaneous university paths within a single student dossier.
 - **Institutional Directory**: Manual database of partner schools and programme requirements.
 
 ### 4. Rule-Based Pipeline Engine
 - **Kanban Terminal**: Manual transitions across recruitment stages (Lead → Contacted → Applied → Reviewing → Accepted → Enrolled).
-- **Workflow Automation**: IF student stage changes, THEN generate corresponding operational task (e.g., Accepted → "Initialize Visa Protocol").
-- **Card Telemetry**: Display program and intake metadata on funnel cards.
+- **Workflow Automation**: IF student stage changes, THEN generate corresponding operational activity and task.
 
 ### 5. Financial & Immigration Command
 - **Deficit Indexing**: Real-time calculation of Proof of Funds (POF) gaps.
@@ -37,11 +43,10 @@ BSIHub is a high-performance, offline-first Student CRM designed as a determinis
 
 ### 6. Analytics & Governance
 - **Aggregated Telemetry**: Conversion ratios and counselor yield charts using Recharts.
-- **Agency Control**: Branch governance and personnel registry management for Admins.
+- **Agency Control**: Branch governance, personnel registry management, and clinical audit log.
 - **XLSX Manifest**: Professional Excel export node for offline auditing.
-- **Audit Log**: Explicit clinical log of all governance and transition events.
 
 ## Verification Plan
-- **Deterministic Test**: Trigger status changes and verify corresponding task generation.
-- **Offline Stress Test**: Perform CRUD in Airplane Mode and verify IndexedDB persistence.
+- **Deterministic Test**: Trigger status changes and verify corresponding activity generation in the timeline.
+- **Offline Stress Test**: Perform CRUD in Airplane Mode and verify IndexedDB persistence and background sync.
 - **RBAC Audit**: Verify that Student and Counselor roles are strictly barred from restricted nodes.

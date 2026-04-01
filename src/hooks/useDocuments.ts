@@ -1,12 +1,15 @@
+
 "use client";
 
 import { useState, useEffect, useCallback } from 'react';
 import { dbOps } from '@/lib/db';
-import { DocumentAsset } from '@/lib/types';
+import { DocumentAsset, Activity } from '@/lib/types';
+import { useAuth } from '@/context/AuthContext';
 
 export function useDocuments(studentId?: string) {
   const [documents, setDocuments] = useState<DocumentAsset[]>([]);
   const [loading, setLoading] = useState(true);
+  const { profile } = useAuth();
 
   const fetchDocuments = useCallback(async () => {
     setLoading(true);
@@ -16,7 +19,7 @@ export function useDocuments(studentId?: string) {
       if (studentId) {
         filtered = all.filter(d => d.studentId === studentId);
       }
-      setDocuments(filtered.sort((a, b) => b.uploadedAt - a.uploadedAt));
+      setDocuments(filtered.sort((a, b) => b.createdAt - a.uploadedAt));
     } catch (error) {
       console.error('Failed to fetch documents:', error);
     } finally {
@@ -28,22 +31,37 @@ export function useDocuments(studentId?: string) {
     fetchDocuments();
   }, [fetchDocuments]);
 
-  const addDocument = async (docData: Omit<DocumentAsset, 'id' | 'uploadedAt' | 'updatedAt'>) => {
+  const addDocument = async (docData: Omit<DocumentAsset, 'id' | 'createdAt' | 'updatedAt' | 'uploadedBy'>) => {
+    const now = Date.now();
     const newDoc: DocumentAsset = {
       ...docData,
       id: crypto.randomUUID(),
-      uploadedAt: Date.now(),
-      updatedAt: Date.now(),
+      uploadedBy: profile?.name || 'System',
+      createdAt: now,
+      updatedAt: now,
     };
 
-    setDocuments(prev => [newDoc, ...prev]);
     await dbOps.save('documents', newDoc);
+    
+    // Auto-Activity: Document Uploaded
+    const activity: Activity = {
+      id: crypto.randomUUID(),
+      studentId: newDoc.studentId,
+      type: 'document_uploaded',
+      title: 'Asset Ingested',
+      description: `Document "${newDoc.name}" was added to the dossier vault.`,
+      createdBy: profile?.name || 'System',
+      createdAt: now
+    };
+    await dbOps.save('activities', activity);
+
+    fetchDocuments();
     return newDoc;
   };
 
   const deleteDocument = async (id: string) => {
-    setDocuments(prev => prev.filter(d => d.id !== id));
     await dbOps.delete('documents', id);
+    fetchDocuments();
   };
 
   return {
