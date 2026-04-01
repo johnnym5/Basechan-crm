@@ -101,7 +101,7 @@ export default function FinancePage() {
         {[
           { title: "Total Invoiced", value: stats.totalInvoiced, icon: Receipt, color: "text-blue-600", bg: "bg-blue-50 dark:bg-blue-900/20" },
           { title: "Revenue Collected", value: stats.revenueCollected, icon: ArrowUpCircle, color: "text-green-600", bg: "bg-green-50 dark:bg-green-900/20" },
-          { title: "Pending Vouchers", value: stats.pendingAmount, icon: Clock, color: "text-amber-500", bg: "bg-amber-50 dark:bg-amber-900/20" },
+          { title: "Pending Vouchers", value: stats.pendingAmount, icon: Clock, color: "text-amber-500", bg: "bg-amber-900/20" },
           { title: "Collection Rate", value: `${stats.collectionRate}%`, icon: ShieldCheck, color: "text-primary", bg: "bg-primary/5" },
         ].map((stat, i) => (
           <Card key={i} className="border-none shadow-sm overflow-hidden">

@@ -234,7 +234,7 @@ export default function ReportsPage() {
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={analytics.trendData}>
                 <defs>
-                  <linearGradient id="colorCount" x1="0" y1="0" x2="0" y2="1">
+                  <linearGradient id="colorCount" x1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#2563EB" stopOpacity={0.2}/>
                     <stop offset="95%" stopColor="#2563EB" stopOpacity={0}/>
                   </linearGradient>
