@@ -13,7 +13,8 @@ import {
   ChevronRight,
   WalletCards,
   MessageSquare,
-  UserCircle
+  UserCircle,
+  Building2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
@@ -22,11 +23,11 @@ import { useAuth } from '@/context/AuthContext';
  * BSIHub Hover-Expand Sidebar
  * - Collapses to 80px (icons-only) by default.
  * - Expands to 256px on hover.
- * - Hidden on mobile; replaced by mobile drawer in Topbar.
  */
 export const NAV_ITEMS = [
   { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, studentName: 'My Hub' },
   { name: 'Students', href: '/dashboard/students', icon: Users, hide: 'student' },
+  { name: 'Institutions', href: '/dashboard/institutions', icon: Building2, hide: 'student' },
   { name: 'Pipeline', href: '/dashboard/pipeline', icon: Kanban, hide: 'student' },
   { name: 'Tasks', href: '/dashboard/tasks', icon: CheckSquare, hide: 'student' },
   { name: 'Financial Hub', href: '/dashboard/finance', icon: WalletCards, hide: 'student' },
@@ -89,7 +90,7 @@ export function Sidebar() {
               {isActive && <ChevronRight className="w-3.5 h-3.5 z-10 animate-in slide-in-from-left-2 duration-300 opacity-0 group-hover:opacity-100" />}
             </Link>
           );
-        })}
+        }).filter(Boolean)}
       </nav>
       
       {/* Personnel Node */}
