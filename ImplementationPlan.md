@@ -18,12 +18,12 @@ BSIHub is a high-performance, offline-first Student CRM designed as a determinis
 ### 2. Operational Shell (HubSpot Design)
 - **Fluid Layout**: Fixed hover-expand Sidebar (Dark) and Topbar (Light) with 8px grid system.
 - **Mobile Pulse**: 100% responsive architecture with autonomous navigation sheet for small devices.
-- **Navigation Node**: Dashboard, Students, Pipeline, Tasks, Finance, Visa, Reports, Settings.
+- **Navigation Node**: Dashboard, Students, Institutions, Pipeline, Tasks, Finance, Visa, Reports, Settings.
 
 ### 3. Registry & Dossier Management
 - **High-Density Table**: Implement sortable/filterable registry for 1000+ records.
 - **Dossier Profile**: Multi-tab interface (Overview, Timeline, Docs, Notes, Messages).
-- **Asset Vault**: Document upload and categorization per student.
+- **Institutional Directory**: Manual database of partner schools and programme requirements.
 
 ### 4. Rule-Based Pipeline Engine
 - **Kanban Terminal**: Manual transitions across recruitment stages (Lead → Contacted → Applied → Reviewing → Accepted → Enrolled).

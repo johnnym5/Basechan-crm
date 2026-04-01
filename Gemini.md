@@ -31,6 +31,7 @@ A modern, offline-first Student CRM that manages student lifecycle from lead →
   - Conversion Rate (Calculation: Enrolled / Total)
   - Tasks Due Today (Date query)
 - Activity feed (manual interaction log)
+- Agency Broadcast Node (deterministic notice board)
 
 ---
 
@@ -84,7 +85,7 @@ A modern, offline-first Student CRM that manages student lifecycle from lead →
 ## Data Architecture
 
 ### Entities:
-- Students, Tasks, Activities, Invoices, Notices, Users, Branches
+- Students, Tasks, Activities, Invoices, Notices, Users, Branches, SystemLogs
 
 ### Storage:
 - IndexedDB (primary local store)
@@ -102,7 +103,7 @@ A modern, offline-first Student CRM that manages student lifecycle from lead →
 
 ## Navigation Structure
 Sidebar Navigation:
-- Dashboard, Students, Pipeline, Tasks, Financial Hub, Visa Command, Intelligence, Settings
+- Dashboard, Students, Institutions, Pipeline, Tasks, Financial Hub, Visa Command, Intelligence, Settings
 
 ---
 
