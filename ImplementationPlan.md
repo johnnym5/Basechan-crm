@@ -4,56 +4,95 @@
 BSIHub is a high-performance, offline-first Student CRM designed as a deterministic operational command center. It manages the recruitment lifecycle through explicit rule-based logic, prioritizing local persistence via IndexedDB and secure synchronization with Firestore.
 
 ## Core Constraint
-- **No AI Logic**: All system behaviors are deterministic and rule-based.
-- **Explicit Automation**: Workflow triggers are defined by status-based conditions.
+- **No AI Logic**: All system behaviors are 100% deterministic and rule-based.
 - **Production Backbone**: Every action generates an immutable timeline record.
+- **Offline-First**: IndexedDB is the primary source of truth; Firestore acts as the sync layer.
 
 ## Database Structure (Production Schema)
-- **users**: Agency personnel registry (id, name, email, role, createdAt).
-- **students**: Primary recruitment dossiers (id, name, email, phone, program, intake, country, status, stage, tags, assignedTo, createdAt, updatedAt).
-- **tasks**: Operational deadlines (id, title, studentId, assignedTo, dueDate, status, priority, createdAt).
-- **activities**: The Timeline Engine (id, studentId, type [call, email, meeting, note, status_change, task_created, document_uploaded], title, description, createdBy, createdAt).
-- **documents**: Student asset vault (id, studentId, name, url, category, uploadedBy, createdAt).
-- **settings**: Global agency config (pipelineStages, customFields).
+
+### users
+Personnel registry for agency staff and students.
+- `uid`: Unique identifier
+- `name`: Full legal name
+- `email`: Authorized email
+- `role`: [superadmin, admin, counselor, finance, student]
+- `isActive`: Boolean status
+- `createdAt`: ISO Timestamp
+
+### students
+Primary recruitment dossiers.
+- `name`, `email`, `phone`: Identity nodes
+- `program`, `intake`, `country`: Academic routing
+- `status`, `stage`: Pipeline indices
+- `tags`: Metadata arrays
+- `assignedTo`: Personnel ID (Primary link)
+- `createdAt`, `updatedAt`: Clinical timestamps
+
+### tasks
+Operational directives and deadlines.
+- `title`: Action description
+- `studentId`: Linked dossier
+- `assignedTo`: Staff ID
+- `dueDate`: ISO Timestamp
+- `status`: [pending, completed]
+- `priority`: [low, medium, high]
+- `createdAt`: ISO Timestamp
+
+### activities
+The Timeline Engine (The Backbone).
+- `studentId`: Link to dossier
+- `type`: [call, email, meeting, note, status_change, task_created, document_uploaded]
+- `title`: Event headline
+- `description`: Narrative content
+- `createdBy`: Personnel ID
+- `createdAt`: ISO Timestamp (Sorted DESC)
+
+### documents
+Student asset vault metadata.
+- `studentId`: Link to dossier
+- `name`, `url`, `category`: Asset metadata
+- `uploadedBy`: Personnel ID
+- `createdAt`: ISO Timestamp
+
+### settings
+Global agency configuration.
+- `pipelineStages`: Array of authorized stages
+- `customFields`: Schema for dossier extensions
 
 ## Activity Timeline System (Core CRM Engine)
-This is the backbone of the CRM. Every action = 1 activity record.
+This is the central nervous system of BSIHub. Every interaction = 1 activity record.
+
 - **Auto-Generated Activities**:
   - Student created → Activity: "Dossier Initialized"
   - Status/Stage change → Activity: "Status Protocol Updated"
   - Task created → Activity: "New Operational Task"
   - Document uploaded → Activity: "Asset Ingested"
 - **Manual Activities**:
-  - Call Logged
-  - Email Transmitted
-  - Meeting Logged
-  - Note Documented
-- **Ordering**: Sorted by `createdAt` DESC for real-time visibility.
+  - Call Logged, Email Transmitted, Meeting Logged, Note Documented.
+- **Ordering**: Strictly sorted by `createdAt` DESC for real-time visibility.
 
 ## Milestones
 
-### 1. Architecture & Persistence Node (CRM Engine)
-- **Local Registry**: IndexedDB adapter for primary storage of all production collections.
-- **Sync Protocol**: Bi-directional synchronization with Firestore using last-write-wins strategy.
-- **Timeline Engine**: Automated activity generation for every dossier modification.
+### 1. Registry & Dossier Command
+- **Timeline-First Profile**: Profiles default to the Interaction Stream for 360-degree visibility.
+- **Hierarchy**: Timeline (Default) → Overview → Documents → Notes → Tasks.
 
-### 2. Operational Shell (HubSpot Design)
-- **Fluid Layout**: Hover-expand Sidebar (Dark) and Topbar (Light) with 8px grid system.
-- **Mobile Resilience**: Fully responsive architecture with autonomous navigation.
+### 2. Synchronization & Persistence
+- **Local Registry**: IndexedDB adapter for primary storage.
+- **Conflict Strategy**: lastWriteWins = true.
+- **Sync Rules**: Online (Immediate) | Offline (Queue) | Reconnect (Batch Sync).
 
-### 3. Registry & Dossier Management
-- **Timeline-First Profile**: Student profile defaulting to the Activity Timeline for 360-degree visibility.
-- **Dossier Hierarchy**: Overview → Timeline → Documents → Notes → Tasks.
+### 3. Operational Command Hubs
+- **Pipeline Kanban**: Manual transitions across recruitment stages.
+- **Visa Command**: Milestone tracking for CAS, IHS, and Biometrics.
+- **Financial Hub**: Deficit Indexing and Agency Voucher management.
 
-### 4. Rule-Based Pipeline Engine
-- **Kanban Terminal**: Manual transitions across recruitment stages.
-- **Workflow Automation**: IF student stage changes, THEN generate corresponding operational activity and task.
+### 4. Agency Control & Governance
+- **Personnel Command**: Role reassignment and manual passphrase overrides.
+- **Clinical Audit Log**: Transparent trail of all system modifications.
+- **Global Settings**: Administrative control over pipeline and field schemas.
 
-### 5. Financial & Immigration Command
-- **Deficit Indexing**: Real-time calculation of Proof of Funds (POF) gaps.
-- **Visa Milestones**: Track CAS issuance, IHS payments, and biometrics dates.
-
-## Verification Plan
-- **Deterministic Test**: Trigger status changes and verify corresponding activity generation in the timeline.
-- **Offline Stress Test**: Perform CRUD in Airplane Mode and verify IndexedDB persistence and background sync.
-- **RBAC Audit**: Verify that roles are strictly barred from restricted nodes.
+## Verification
+- **Deterministic Test**: Trigger status changes and verify corresponding activity generation.
+- **Offline Stress Test**: Perform CRUD in Airplane Mode and verify IndexedDB persistence.
+- **Audit Test**: Verify that every administrative action is captured in the System Logs.

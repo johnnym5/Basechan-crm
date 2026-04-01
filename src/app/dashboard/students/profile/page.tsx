@@ -27,14 +27,15 @@ import {
   ListTodo,
   StickyNote,
   MessageSquare,
-  AlertCircle
+  AlertCircle,
+  Activity as PulseIcon,
+  UserCircle
 } from "lucide-react";
 import Link from "next/link";
 import { StudentTimeline } from "@/components/students/StudentTimeline";
 import { StudentNotes } from "@/components/students/StudentNotes";
 import { StudentDocuments } from "@/components/students/StudentDocuments";
 import { StudentChat } from "@/components/students/StudentChat";
-import { StudentApplications } from "@/components/students/StudentApplications";
 import { StudentTasks } from "@/components/students/StudentTasks";
 import { formatDateSafe } from "@/lib/utils";
 import {
@@ -122,7 +123,7 @@ function StudentProfileContent() {
             <p className="text-[9px] text-muted-foreground font-black uppercase tracking-widest mt-0.5">Dossier Index: {student.id.slice(0, 8)}</p>
           </div>
         </div>
-        <div className="flex items-center gap-2 w-full sm:auto">
+        <div className="flex items-center gap-2 w-full sm:w-auto">
           <Button variant="outline" className="flex-1 sm:flex-none gap-2 text-[9px] font-black uppercase tracking-widest h-10 border-slate-200" asChild>
             <a href={`mailto:${student.email}`}>
               <Mail className="w-3.5 h-3.5" />
@@ -137,35 +138,53 @@ function StudentProfileContent() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Left Sidebar: Dossier Metadata */}
+        {/* Left Sidebar: Active Status & Pulse */}
         <div className="lg:col-span-1 space-y-6 order-2 lg:order-1">
           <Card className="border-none shadow-sm overflow-hidden bg-card">
             <CardHeader className="pb-3 px-6 bg-muted/30 border-b">
               <CardTitle className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground flex items-center gap-2">
-                <ShieldCheck className="w-3.5 h-3.5" />
-                Dossier Metadata
+                <ShieldCheck className="w-3.5 h-3.5 text-primary" />
+                Dossier Integrity
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-5 p-6">
-              <div className="space-y-1">
-                <p className="text-[8px] font-black text-muted-foreground uppercase tracking-widest">Authorized Email</p>
-                <p className="text-sm font-bold truncate">{student.email}</p>
+            <CardContent className="p-6 space-y-6">
+              <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-green-100 flex items-center justify-center text-green-600">
+                    <PulseIcon className="w-4 h-4 animate-pulse" />
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-black uppercase text-slate-900">Active Dossier</p>
+                    <p className="text-[8px] font-bold text-slate-400 uppercase">Registry Synced</p>
+                  </div>
+                </div>
+                <Badge className="bg-green-600 text-white text-[7px] font-black uppercase px-1.5 h-4">Verified</Badge>
               </div>
-              <div className="space-y-1">
-                <p className="text-[8px] font-black text-muted-foreground uppercase tracking-widest">Phone Contact</p>
-                <p className="text-sm font-bold">{student.phone}</p>
+
+              <div className="space-y-4">
+                <div className="space-y-1">
+                  <p className="text-[8px] font-black text-muted-foreground uppercase tracking-widest">Primary Counselor</p>
+                  <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                    <UserCircle className="w-4 h-4 text-slate-400" />
+                    {student.counselorName || "Unassigned"}
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-[8px] font-black text-muted-foreground uppercase tracking-widest">Authorized Hub</p>
+                  <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                    <Globe className="w-4 h-4 text-slate-400" />
+                    {student.branch || "Head Office"}
+                  </div>
+                </div>
               </div>
-              <div className="space-y-1">
-                <p className="text-[8px] font-black text-muted-foreground uppercase tracking-widest">Origin Country</p>
-                <p className="text-sm font-bold">{student.country}</p>
-              </div>
+
               <div className="pt-4 border-t border-dashed">
                 <div className="flex items-center gap-2 text-primary">
                   <Building2 className="w-4 h-4" />
                   <span className="text-[10px] font-black uppercase tracking-widest">Primary Program</span>
                 </div>
                 <p className="text-sm font-black mt-1">{student.program || "TBD"}</p>
-                <p className="text-[10px] text-muted-foreground font-bold mt-0.5 uppercase">{student.intake}</p>
+                <p className="text-[10px] text-muted-foreground font-bold mt-0.5 uppercase">Intake: {student.intake}</p>
               </div>
             </CardContent>
           </Card>
@@ -180,11 +199,14 @@ function StudentProfileContent() {
             <CardContent className="p-6 space-y-3">
               {tasks.filter(t => t.status === 'Pending').length > 0 ? (
                 tasks.filter(t => t.status === 'Pending').map(task => (
-                  <div key={task.id} className="p-3 rounded-xl border bg-slate-50/50 flex gap-3 items-start">
+                  <div key={task.id} className="p-3 rounded-xl border bg-slate-50/50 flex gap-3 items-start group hover:border-primary/30 transition-colors">
                     <div className={cn("w-1 h-8 rounded-full mt-0.5", task.priority === 'High' ? 'bg-red-500' : 'bg-primary/40')} />
                     <div>
                       <p className="text-xs font-bold text-slate-900 leading-none">{task.title}</p>
-                      <p className="text-[9px] font-black uppercase text-slate-400 mt-1.5">Due: {formatDateSafe(task.dueDate, 'MMM d')}</p>
+                      <p className="text-[9px] font-black uppercase text-slate-400 mt-1.5 flex items-center gap-1.5">
+                        <Calendar className="w-2.5 h-2.5" />
+                        Due: {formatDateSafe(task.dueDate, 'MMM d')}
+                      </p>
                     </div>
                   </div>
                 ))
@@ -232,45 +254,91 @@ function StudentProfileContent() {
 
             <TabsContent value="overview" className="mt-0 space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <Card className="border-none shadow-sm">
+                <Card className="border-none shadow-sm bg-card overflow-hidden">
                   <CardHeader className="bg-muted/30 border-b py-3 px-6">
-                    <CardTitle className="text-[10px] font-black uppercase tracking-widest text-slate-400">Application Registry</CardTitle>
+                    <CardTitle className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Authorized Contact Node</CardTitle>
                   </CardHeader>
-                  <CardContent className="p-6">
-                    {(student.applications || []).length > 0 ? (
-                      <div className="space-y-4">
-                        {student.applications.map((app: any) => (
-                          <div key={app.id} className="flex items-center justify-between">
-                            <span className="text-xs font-bold truncate max-w-[150px]">{app.university}</span>
-                            <Badge variant="outline" className="text-[8px] font-black uppercase">{app.status}</Badge>
-                          </div>
-                        ))}
+                  <CardContent className="p-6 space-y-5">
+                    <div className="space-y-1">
+                      <p className="text-[8px] font-black text-slate-400 uppercase tracking-[0.2em]">Contact Email</p>
+                      <div className="flex items-center gap-3">
+                        <Mail className="w-4 h-4 text-primary" />
+                        <span className="text-sm font-bold text-slate-900">{student.email}</span>
                       </div>
-                    ) : (
-                      <p className="text-[10px] italic text-slate-400">No simultaneous paths synchronized.</p>
-                    )}
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-[8px] font-black text-slate-400 uppercase tracking-[0.2em]">Phone Identity</p>
+                      <div className="flex items-center gap-3">
+                        <Phone className="w-4 h-4 text-primary" />
+                        <span className="text-sm font-bold text-slate-900">{student.phone}</span>
+                      </div>
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-[8px] font-black text-slate-400 uppercase tracking-[0.2em]">Regional Origin</p>
+                      <div className="flex items-center gap-3">
+                        <Globe className="w-4 h-4 text-primary" />
+                        <span className="text-sm font-bold text-slate-900">{student.country}</span>
+                      </div>
+                    </div>
                   </CardContent>
                 </Card>
-                <Card className="border-none shadow-sm">
+
+                <Card className="border-none shadow-sm bg-card overflow-hidden">
                   <CardHeader className="bg-muted/30 border-b py-3 px-6">
-                    <CardTitle className="text-[10px] font-black uppercase tracking-widest text-slate-400">Governance Metadata</CardTitle>
+                    <CardTitle className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Governance Metadata</CardTitle>
                   </CardHeader>
                   <CardContent className="p-6 space-y-4">
-                    <div className="flex justify-between text-[10px] font-black uppercase">
-                      <span className="text-slate-400">Registry ID</span>
-                      <span className="text-slate-900">{student.id.slice(0, 8)}</span>
+                    <div className="flex justify-between items-center py-2 border-b border-dashed border-slate-100">
+                      <span className="text-[10px] font-black text-slate-400 uppercase">Registry UID</span>
+                      <span className="text-[10px] font-mono font-black text-slate-900 uppercase">{student.id.slice(0, 12)}</span>
                     </div>
-                    <div className="flex justify-between text-[10px] font-black uppercase">
-                      <span className="text-slate-400">Authorized Hub</span>
-                      <span className="text-slate-900">{student.branch || "Head Office"}</span>
+                    <div className="flex justify-between items-center py-2 border-b border-dashed border-slate-100">
+                      <span className="text-[10px] font-black text-slate-400 uppercase">Authorized Branch</span>
+                      <span className="text-[10px] font-black text-slate-900 uppercase">{student.branch || "Head Office"}</span>
                     </div>
-                    <div className="flex justify-between text-[10px] font-black uppercase">
-                      <span className="text-slate-400">Counselor</span>
-                      <span className="text-slate-900">{student.counselorName || "Unassigned"}</span>
+                    <div className="flex justify-between items-center py-2 border-b border-dashed border-slate-100">
+                      <span className="text-[10px] font-black text-slate-400 uppercase">Personnel Custody</span>
+                      <span className="text-[10px] font-black text-slate-900 uppercase">{student.counselorName || "Unassigned"}</span>
+                    </div>
+                    <div className="flex justify-between items-center py-2">
+                      <span className="text-[10px] font-black text-slate-400 uppercase">Last Registry Pulse</span>
+                      <span className="text-[10px] font-black text-slate-900 uppercase">{formatDateSafe(student.updatedAt, 'MMM d, HH:mm')}</span>
                     </div>
                   </CardContent>
                 </Card>
               </div>
+
+              <Card className="border-none shadow-sm bg-card overflow-hidden">
+                <CardHeader className="bg-muted/30 border-b py-3 px-6 flex flex-row items-center justify-between">
+                  <CardTitle className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Simultaneous Academic Paths</CardTitle>
+                  <Badge variant="outline" className="text-[8px] font-black uppercase border-slate-200">Admissions Funnel</Badge>
+                </CardHeader>
+                <CardContent className="p-0">
+                  <div className="divide-y divide-slate-50">
+                    {(student.applications || []).length > 0 ? (
+                      student.applications.map((app: any) => (
+                        <div key={app.id} className="flex items-center justify-between p-4 hover:bg-slate-50/50 transition-colors">
+                          <div className="flex items-center gap-4">
+                            <div className="w-8 h-8 rounded-lg bg-primary/5 flex items-center justify-center text-primary">
+                              <Building2 className="w-4 h-4" />
+                            </div>
+                            <div>
+                              <p className="text-xs font-black text-slate-900 uppercase">{app.university}</p>
+                              <p className="text-[10px] font-medium text-slate-500">{app.program}</p>
+                            </div>
+                          </div>
+                          <Badge variant="outline" className="text-[8px] font-black uppercase border-none bg-blue-50 text-blue-600">{app.status}</Badge>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="py-12 text-center text-slate-400">
+                        <PulseIcon className="w-8 h-8 mx-auto opacity-10 mb-2" />
+                        <p className="text-[10px] italic uppercase font-black">No simultaneous paths synchronized.</p>
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
             </TabsContent>
 
             <TabsContent value="documents" className="mt-0">
@@ -295,7 +363,10 @@ export default function StudentProfilePage() {
   return (
     <Suspense fallback={
       <div className="h-[80vh] flex items-center justify-center">
-        <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Synchronizing Dossier...</p>
+        </div>
       </div>
     }>
       <StudentProfileContent />
