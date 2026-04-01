@@ -16,6 +16,19 @@ BSIHub is a high-performance, offline-first Student CRM designed as a determinis
 - **documents**: Student asset vault (id, studentId, name, url, category, uploadedBy, createdAt).
 - **settings**: Global agency config (pipelineStages, customFields).
 
+## Activity Timeline Logic (Core Engine)
+- Every action = 1 activity record.
+- **Auto-Generated Activities**:
+  - Student created → Activity: "Dossier Initialized"
+  - Status/Stage change → Activity: "Status Protocol Updated"
+  - Task created → Activity: "New Operational Task"
+  - Document uploaded → Activity: "Asset Ingested"
+- **Manual Activities**:
+  - Call Logged
+  - Email Transmitted
+  - Meeting Logged
+  - Note Documented
+
 ## Milestones
 
 ### 1. Architecture & Persistence Node (CRM Engine)

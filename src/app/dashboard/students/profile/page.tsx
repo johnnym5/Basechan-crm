@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Suspense, useState, useEffect, useMemo } from "react";
@@ -25,7 +24,10 @@ import {
   CheckCircle2,
   History,
   FileText,
-  ListTodo
+  ListTodo,
+  StickyNote,
+  MessageSquare,
+  AlertCircle
 } from "lucide-react";
 import Link from "next/link";
 import { StudentTimeline } from "@/components/students/StudentTimeline";
@@ -33,6 +35,7 @@ import { StudentNotes } from "@/components/students/StudentNotes";
 import { StudentDocuments } from "@/components/students/StudentDocuments";
 import { StudentChat } from "@/components/students/StudentChat";
 import { StudentApplications } from "@/components/students/StudentApplications";
+import { StudentTasks } from "@/components/students/StudentTasks";
 import { formatDateSafe } from "@/lib/utils";
 import {
   Select,
@@ -192,26 +195,30 @@ function StudentProfileContent() {
         <div className="lg:col-span-2 order-1 lg:order-2">
           <Tabs defaultValue="timeline" className="w-full">
             <TabsList className="w-full justify-start bg-transparent border-b rounded-none h-12 p-0 gap-4 sm:gap-8 mb-8 overflow-x-auto scrollbar-hide">
+              <TabsTrigger value="overview" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Overview</TabsTrigger>
               <TabsTrigger value="timeline" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
                 <History className="w-3.5 h-3.5 mr-2" />
                 Timeline
               </TabsTrigger>
-              <TabsTrigger value="overview" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Overview</TabsTrigger>
-              <TabsTrigger value="applications" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Applications ({student.applications?.length || 0})</TabsTrigger>
               <TabsTrigger value="documents" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
                 <FileText className="w-3.5 h-3.5 mr-2" />
-                Vault
+                Documents
               </TabsTrigger>
-              <TabsTrigger value="messages" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Messages</TabsTrigger>
+              <TabsTrigger value="notes" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
+                <StickyNote className="w-3.5 h-3.5 mr-2" />
+                Notes
+              </TabsTrigger>
+              <TabsTrigger value="tasks" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
+                <ListTodo className="w-3.5 h-3.5 mr-2" />
+                Tasks
+              </TabsTrigger>
+              <TabsTrigger value="applications" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Apps ({student.applications?.length || 0})</TabsTrigger>
+              <TabsTrigger value="messages" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
+                <MessageSquare className="w-3.5 h-3.5 mr-2" />
+                Chat
+              </TabsTrigger>
             </TabsList>
             
-            <TabsContent value="timeline" className="mt-0 animate-in fade-in slide-in-from-bottom-2">
-              <StudentTimeline 
-                activities={activities} 
-                onLogActivity={(type, title, description) => logActivity({ studentId: id, type, title, description })} 
-              />
-            </TabsContent>
-
             <TabsContent value="overview" className="mt-0 space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <Card className="border-none shadow-sm">
@@ -236,12 +243,27 @@ function StudentProfileContent() {
               </div>
             </TabsContent>
 
-            <TabsContent value="applications" className="mt-0">
-              <StudentApplications studentId={id} applications={student.applications || []} />
+            <TabsContent value="timeline" className="mt-0 animate-in fade-in slide-in-from-bottom-2">
+              <StudentTimeline 
+                activities={activities} 
+                onLogActivity={(type, title, description) => logActivity({ studentId: id, type, title, description })} 
+              />
             </TabsContent>
 
             <TabsContent value="documents" className="mt-0">
               <StudentDocuments studentId={id} />
+            </TabsContent>
+
+            <TabsContent value="notes" className="mt-0">
+              <StudentNotes studentId={id} />
+            </TabsContent>
+
+            <TabsContent value="tasks" className="mt-0">
+              <StudentTasks studentId={id} />
+            </TabsContent>
+
+            <TabsContent value="applications" className="mt-0">
+              <StudentApplications studentId={id} applications={student.applications || []} />
             </TabsContent>
 
             <TabsContent value="messages" className="mt-0">
