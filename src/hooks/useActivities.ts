@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -6,6 +5,11 @@ import { dbOps } from '@/lib/db';
 import { Activity, ActivityType } from '@/lib/types';
 import { useAuth } from '@/context/AuthContext';
 
+/**
+ * Activity Timeline Engine
+ * Manages both manual interaction logs and automated system events.
+ * Strictly adheres to the Production Schema.
+ */
 export function useActivities(studentId?: string) {
   const queryClient = useQueryClient();
   const { profile } = useAuth();
@@ -18,12 +22,14 @@ export function useActivities(studentId?: string) {
       if (studentId) {
         filtered = all.filter(a => a.studentId === studentId);
       }
+      // Production Requirement: Sorted by createdAt DESC
       return filtered.sort((a, b) => b.createdAt - a.createdAt);
     },
   });
 
   const logActivityMutation = useMutation({
     mutationFn: async (activityData: { type: ActivityType; title: string; description: string; studentId: string }) => {
+      const now = Date.now();
       const newActivity: Activity = {
         id: crypto.randomUUID(),
         studentId: activityData.studentId,
@@ -31,7 +37,7 @@ export function useActivities(studentId?: string) {
         title: activityData.title,
         description: activityData.description,
         createdBy: profile?.name || 'System',
-        createdAt: Date.now(),
+        createdAt: now,
       };
       await dbOps.save('activities', newActivity);
       return newActivity;

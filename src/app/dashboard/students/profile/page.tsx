@@ -122,7 +122,7 @@ function StudentProfileContent() {
             <p className="text-[9px] text-muted-foreground font-black uppercase tracking-widest mt-0.5">Dossier Index: {student.id.slice(0, 8)}</p>
           </div>
         </div>
-        <div className="flex items-center gap-2 w-full sm:w-auto">
+        <div className="flex items-center gap-2 w-full sm:auto">
           <Button variant="outline" className="flex-1 sm:flex-none gap-2 text-[9px] font-black uppercase tracking-widest h-10 border-slate-200" asChild>
             <a href={`mailto:${student.email}`}>
               <Mail className="w-3.5 h-3.5" />
@@ -198,31 +198,28 @@ function StudentProfileContent() {
           </Card>
         </div>
 
-        {/* Main Content: Timeline-First Tabs */}
+        {/* Main Content: Reordered Production Tabs */}
         <div className="lg:col-span-2 order-1 lg:order-2">
           <Tabs defaultValue="timeline" className="w-full">
             <TabsList className="w-full justify-start bg-transparent border-b rounded-none h-12 p-0 gap-4 sm:gap-8 mb-8 overflow-x-auto scrollbar-hide">
               <TabsTrigger value="timeline" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
                 <History className="w-3.5 h-3.5 mr-2" />
-                Activity Timeline
+                Timeline
               </TabsTrigger>
-              <TabsTrigger value="overview" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Overview</TabsTrigger>
+              <TabsTrigger value="overview" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
+                Overview
+              </TabsTrigger>
               <TabsTrigger value="documents" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
                 <FileText className="w-3.5 h-3.5 mr-2" />
                 Documents
               </TabsTrigger>
               <TabsTrigger value="notes" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
                 <StickyNote className="w-3.5 h-3.5 mr-2" />
-                Observations
+                Notes
               </TabsTrigger>
               <TabsTrigger value="tasks" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
                 <ListTodo className="w-3.5 h-3.5 mr-2" />
-                Directives
-              </TabsTrigger>
-              <TabsTrigger value="applications" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Apps ({student.applications?.length || 0})</TabsTrigger>
-              <TabsTrigger value="messages" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
-                <MessageSquare className="w-3.5 h-3.5 mr-2" />
-                Chat
+                Tasks
               </TabsTrigger>
             </TabsList>
             
@@ -242,7 +239,7 @@ function StudentProfileContent() {
                   <CardContent className="p-6">
                     {(student.applications || []).length > 0 ? (
                       <div className="space-y-4">
-                        {student.applications.slice(0, 3).map((app: any) => (
+                        {student.applications.map((app: any) => (
                           <div key={app.id} className="flex items-center justify-between">
                             <span className="text-xs font-bold truncate max-w-[150px]">{app.university}</span>
                             <Badge variant="outline" className="text-[8px] font-black uppercase">{app.status}</Badge>
@@ -252,6 +249,25 @@ function StudentProfileContent() {
                     ) : (
                       <p className="text-[10px] italic text-slate-400">No simultaneous paths synchronized.</p>
                     )}
+                  </CardContent>
+                </Card>
+                <Card className="border-none shadow-sm">
+                  <CardHeader className="bg-muted/30 border-b py-3 px-6">
+                    <CardTitle className="text-[10px] font-black uppercase tracking-widest text-slate-400">Governance Metadata</CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-6 space-y-4">
+                    <div className="flex justify-between text-[10px] font-black uppercase">
+                      <span className="text-slate-400">Registry ID</span>
+                      <span className="text-slate-900">{student.id.slice(0, 8)}</span>
+                    </div>
+                    <div className="flex justify-between text-[10px] font-black uppercase">
+                      <span className="text-slate-400">Authorized Hub</span>
+                      <span className="text-slate-900">{student.branch || "Head Office"}</span>
+                    </div>
+                    <div className="flex justify-between text-[10px] font-black uppercase">
+                      <span className="text-slate-400">Counselor</span>
+                      <span className="text-slate-900">{student.counselorName || "Unassigned"}</span>
+                    </div>
                   </CardContent>
                 </Card>
               </div>
@@ -267,14 +283,6 @@ function StudentProfileContent() {
 
             <TabsContent value="tasks" className="mt-0">
               <StudentTasks studentId={id} />
-            </TabsContent>
-
-            <TabsContent value="applications" className="mt-0">
-              <StudentApplications studentId={id} applications={student.applications || []} />
-            </TabsContent>
-
-            <TabsContent value="messages" className="mt-0">
-              <StudentChat studentId={id} />
             </TabsContent>
           </Tabs>
         </div>
