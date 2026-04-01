@@ -1,98 +1,186 @@
 {
   "entities": {
-    "User": {
-      "title": "User Profile",
-      "description": "Information about agency staff members and students.",
+    "UserProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserProfile",
       "type": "object",
+      "description": "Represents a staff member within the Basechan International agency, storing their profile information and assigned role.",
       "properties": {
-        "uid": { "type": "string" },
-        "name": { "type": "string" },
-        "email": { "type": "string", "format": "email" },
-        "role": { "type": "string", "enum": ["superadmin", "admin", "counselor", "finance", "student"] },
-        "isActive": { "type": "boolean" },
-        "createdAt": { "type": "number" }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the UserProfile entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The full name of the staff member."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the staff member, used for authentication and contact.",
+          "format": "email"
+        },
+        "role": {
+          "type": "string",
+          "description": "The role assigned to the staff member (e.g., 'admin', 'counselor')."
+        }
       },
-      "required": ["uid", "name", "email", "role"]
+      "required": [
+        "id",
+        "name",
+        "email",
+        "role"
+      ]
     },
     "Student": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Student",
-      "description": "Student record with academic and identity details.",
       "type": "object",
+      "description": "Represents a student being counseled by Basechan International for scholarships and study abroad programs.",
       "properties": {
-        "name": { "type": "string" },
-        "email": { "type": "string", "format": "email" },
-        "phone": { "type": "string" },
-        "program": { "type": "string" },
-        "intake": { "type": "string" },
-        "country": { "type": "string" },
-        "status": { "type": "string" },
-        "stage": { "type": "string" },
-        "tags": { "type": "array", "items": { "type": "string" } },
-        "assignedTo": { "type": "string" },
-        "createdAt": { "type": "number" },
-        "updatedAt": { "type": "number" }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Student entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The full name of the student."
+        },
+        "email": {
+          "type": "string",
+          "description": "The unique email address of the student.",
+          "format": "email"
+        },
+        "status": {
+          "type": "string",
+          "description": "The current application status of the student (e.g., Prospect, Applied, Visa, Travelled)."
+        },
+        "lastContacted": {
+          "type": "string",
+          "description": "Timestamp of the last contact made with the student.",
+          "format": "date-time"
+        },
+        "country": {
+          "type": "string",
+          "description": "The target country for the student's study abroad program (e.g., Canada, UK)."
+        },
+        "counselorId": {
+          "type": "string",
+          "description": "Reference to the UserProfile (staff member) assigned as the student's counselor. (Relationship: UserProfile 1:N Student)"
+        }
       },
-      "required": ["name", "email", "status"]
+      "required": [
+        "id",
+        "name",
+        "email",
+        "status",
+        "lastContacted",
+        "country",
+        "counselorId"
+      ]
     },
-    "Task": {
-      "title": "Task",
-      "description": "Operational task for staff.",
+    "ProofOfFundRecord": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ProofOfFundRecord",
       "type": "object",
+      "description": "Records the financial proof of funds information for a specific student, tracking required amounts and current balances.",
       "properties": {
-        "title": { "type": "string" },
-        "studentId": { "type": "string" },
-        "assignedTo": { "type": "string" },
-        "dueDate": { "type": "number" },
-        "status": { "type": "string", "enum": ["pending", "completed"] },
-        "priority": { "type": "string", "enum": ["low", "medium", "high"] },
-        "createdAt": { "type": "number" }
-      }
-    },
-    "Activity": {
-      "title": "Activity",
-      "description": "A timeline event for a student.",
-      "type": "object",
-      "properties": {
-        "studentId": { "type": "string" },
-        "type": { "type": "string", "enum": ["call", "email", "meeting", "note", "status_change", "task_created", "document_uploaded"] },
-        "title": { "type": "string" },
-        "description": { "type": "string" },
-        "createdBy": { "type": "string" },
-        "createdAt": { "type": "number" }
-      }
-    },
-    "Document": {
-      "title": "Document",
-      "description": "Student asset metadata.",
-      "type": "object",
-      "properties": {
-        "studentId": { "type": "string" },
-        "name": { "type": "string" },
-        "url": { "type": "string" },
-        "category": { "type": "string", "enum": ["id", "certificate", "application", "financial"] },
-        "uploadedBy": { "type": "string" },
-        "createdAt": { "type": "number" }
-      }
-    },
-    "Settings": {
-      "title": "Agency Settings",
-      "description": "Global configuration.",
-      "type": "object",
-      "properties": {
-        "pipelineStages": { "type": "array", "items": { "type": "string" } },
-        "customFields": { "type": "array", "items": { "type": "object" } }
-      }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ProofOfFundRecord entity."
+        },
+        "studentId": {
+          "type": "string",
+          "description": "Reference to the Student entity this record belongs to. (Relationship: Student 1:N ProofOfFundRecord)"
+        },
+        "requiredAmount": {
+          "type": "number",
+          "description": "The total amount of funds required for the student's program."
+        },
+        "currentBalance": {
+          "type": "number",
+          "description": "The current balance of funds accumulated or verified by the student."
+        },
+        "status": {
+          "type": "string",
+          "description": "The verification status of the proof of funds (e.g., Pending, Verified)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp of the last update to this proof of funds record.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "studentId",
+        "requiredAmount",
+        "currentBalance",
+        "status",
+        "updatedAt"
+      ]
     }
   },
   "auth": {
-    "providers": ["password"]
+    "providers": [
+      "password",
+      "anonymous"
+    ]
   },
   "firestore": {
-    "/users/{uid}": { "schema": "#/backend/entities/User", "description": "Agency personnel profiles." },
-    "/students/{studentId}": { "schema": "#/backend/entities/Student", "description": "Student dossiers." },
-    "/tasks/{taskId}": { "schema": "#/backend/entities/Task", "description": "Agency operational tasks." },
-    "/activities/{activityId}": { "schema": "#/backend/entities/Activity", "description": "Dossier timeline events." },
-    "/documents/{docId}": { "schema": "#/backend/entities/Document", "description": "Student asset vault records." },
-    "/settings/{settingId}": { "schema": "#/backend/entities/Settings", "description": "Global agency configurations." }
+    "structure": [
+      {
+        "path": "/userProfiles/{userId}",
+        "definition": {
+          "entityName": "UserProfile",
+          "schema": {
+            "$ref": "#/backend/entities/UserProfile"
+          },
+          "description": "Stores staff member profiles and their assigned roles. The document ID `{userId}` corresponds to the Firebase Authentication UID. This collection is used for role-based access control checks; the requester's own role (e.g., 'admin', 'counselor') will be read from this document to grant permissions.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the staff member, matching their Firebase Authentication UID."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/students/{studentId}",
+        "definition": {
+          "entityName": "Student",
+          "schema": {
+            "$ref": "#/backend/entities/Student"
+          },
+          "description": "Contains records for students being counseled. Each document includes a `counselorId` field, which is the UID of the assigned staff member. This field is critical for Authorization Independence, allowing security rules to directly verify counselor-student ownership for read/write access without additional `get()` calls.",
+          "params": [
+            {
+              "name": "studentId",
+              "description": "The unique identifier for the student."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/students/{studentId}/pofRecords/{pofRecordId}",
+        "definition": {
+          "entityName": "ProofOfFundRecord",
+          "schema": {
+            "$ref": "#/backend/entities/ProofOfFundRecord"
+          },
+          "description": "Stores Proof of Fund records for a specific student. Each document in this subcollection includes a denormalized `counselorId` (copied from its parent Student) to ensure Authorization Independence. This allows security rules to evaluate access permissions directly on the POF record without needing to `get()` the parent student document.",
+          "params": [
+            {
+              "name": "studentId",
+              "description": "The unique identifier of the parent student."
+            },
+            {
+              "name": "pofRecordId",
+              "description": "The unique identifier for the Proof of Fund record."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The proposed Firestore data structure prioritizes Authorization Independence and Structural Segregation to ensure secure, scalable, and easily debuggable security rules. \n\n1.  **Authorization Independence & Denormalization:**\n    *   `UserProfile` documents are stored at `/userProfiles/{userId}`, where `userId` is the authenticated user's UID. The `role` field within this document enables direct checking of the requester's role without needing to `get()` any other document. This adheres to Authorization Independence for the user's *own* role.\n    *   `Student` documents are stored at `/students/{studentId}`. Each `Student` document explicitly includes a `counselorId` field. This denormalizes the ownership information directly into the `Student` document, allowing security rules to authorize access based on `request.auth.uid == resource.data.counselorId` without needing to `get()` any parent document or external authorization context. This is crucial for atomic operations and simplifying rules.\n    *   `ProofOfFundRecord` documents are stored as a subcollection under their respective `Student` documents at `/students/{studentId}/pofRecords/{pofRecordId}`. To achieve Authorization Independence for this subcollection, the `counselorId` of the parent `Student` document is **denormalized** and copied into *every* `ProofOfFundRecord` document. This eliminates the need for security rules to perform a `get()` call on the parent `/students/{studentId}` document to determine who can access the POF record. Rules can directly evaluate `request.auth.uid == resource.data.counselorId` (for create/update operations, `request.resource.data.counselorId`).\n\n2.  **Structural Segregation (Homogeneous Security Posture):**\n    *   Each collection (`userProfiles`, `students`) and subcollection (`pofRecords`) is designed such that all documents within it share a consistent set of security requirements. For instance, all `userProfiles` are tied to a specific `userId`, all `students` have a `counselorId` for access control, and all `pofRecords` are tied to a specific `studentId` and also denormalized `counselorId`.\n    *   This prevents mixing data with different access patterns in the same collection, which would otherwise complicate security rules.\n\n3.  **QAPs (Queries as Authorization Primitives):**\n    *   The structure directly supports secure `list` operations.\n    *   For `students`, counselors can query `students.where('counselorId', '==', request.auth.uid)`. Admins can list all. The `counselorId` field on each document makes this filtering efficient and secure via rules.\n    *   For `pofRecords`, while they are nested, a counselor can effectively list POF records for *their* students by iterating through their authorized students and then listing the subcollection, or by querying `pofRecords.where('counselorId', '==', request.auth.uid)` if a flat collection of POF records was desired (though the nested approach is preferred for stronger hierarchical ownership). The denormalized `counselorId` is key here for consistent access patterns across parent and child entities.\n\n4.  **Access Modeling & Consistency:**\n    *   **Private Data:** `userProfiles/{userId}` follows path-based ownership for individual staff profiles.\n    *   **Hierarchical Paths & User-Owned Data:** `/students/{studentId}` for student records, where `counselorId` establishes clear ownership. Nested `/students/{studentId}/pofRecords/{pofRecordId}` continues this hierarchy.\n    *   **Global Roles:** While the `role` is within the `UserProfile`, it's essentially a database-backed access control (DBAC) mechanism. Rules would typically `get()` the requester's own profile to check their role.\n\nThis design minimizes reliance on complex `get()` calls in security rules, makes authorization intent explicit through data placement and denormalization, and supports efficient, secure querying for various user roles."
   }
 }

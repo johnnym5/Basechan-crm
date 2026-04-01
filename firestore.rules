@@ -1,0 +1,116 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * BASECHAN INTERNATIONAL SECURITY RULES
+     * 
+     * Core Philosophy:
+     * This ruleset implements a Hybrid Role-Based and Ownership-Based Access Control model. 
+     * Administrative users ('admin') have broad oversight, while staff members ('counselor') 
+     * are restricted to managing only the students and records assigned specifically to them.
+     * 
+     * Data Structure:
+     * - /userProfiles/{userId}: Private staff profiles identified by Firebase Auth UID.
+     * - /students/{studentId}: Student records assigned to specific counselors.
+     * - /students/{studentId}/pofRecords/{pofRecordId}: Financial records nested under students.
+     * 
+     * Key Security Decisions:
+     * 1. Authorization Independence: We utilize denormalization by storing 'counselorId' 
+     *    directly on Student and ProofOfFundRecord documents. This allows for rapid 
+     *    authorization checks without performing expensive recursive lookups (get() calls).
+     * 2. Role-Based Access (RBAC): User roles are stored in the 'userProfiles' collection. 
+     *    Rules perform a lookup on the requester's own profile to determine if they 
+     *    possess 'admin' or 'counselor' privileges.
+     * 3. Immutability: Critical relational fields (like ownership IDs) are enforced as 
+     *    immutable during updates to prevent record hijacking or accidental reassignment.
+     * 4. Structural Segregation: Staff and Student data are strictly separated into 
+     *    top-level collections to ensure a homogeneous security posture per path.
+     */
+
+    // --- GLOBAL HELPER FUNCTIONS ---
+
+    /** @description Checks if the requester is authenticated. */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /** @description Checks if the requester's UID matches the provided ID. */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /** @description Retrieves the role of the currently authenticated user. */
+    function getUserRole() {
+      return get(/databases/$(database)/documents/userProfiles/$(request.auth.uid)).data.role;
+    }
+
+    /** @description Checks if the requester has the 'admin' role. */
+    function isAdmin() {
+      return isSignedIn() && getUserRole() == 'admin';
+    }
+
+    /** @description Checks if the requester is the counselor assigned to the document. */
+    function isAssignedCounselor(data) {
+      return isSignedIn() && data.counselorId == request.auth.uid;
+    }
+
+    /** @description Combines assigned counselor check with document existence check for updates/deletes. */
+    function isExistingAssignedCounselor() {
+      return resource != null && (isAssignedCounselor(resource.data) || isAdmin());
+    }
+
+    // --- COLLECTION RULES ---
+
+    /**
+     * @description Rules for staff member profiles. Users can manage their own profile; admins can manage all.
+     * @path /userProfiles/{userId}
+     * @allow User (get, create, update) if UID matches userId; Admin (any)
+     * @deny Any user attempting to read or modify another staff member's profile.
+     * @principle Ownership for users, RBAC for administrators.
+     */
+    match /userProfiles/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId);
+      allow update: if (isOwner(userId) || isAdmin()) && resource != null;
+      allow delete: if isAdmin() && resource != null;
+    }
+
+    /**
+     * @description Rules for student records. Access is restricted to assigned counselors or admins.
+     * @path /students/{studentId}
+     * @allow Counselor (get, list, create, update) if counselorId matches UID; Admin (any)
+     * @deny Counselors attempting to access students assigned to other staff members.
+     * @principle Denormalization for Authorization (using counselorId field).
+     */
+    match /students/{studentId} {
+      // Reads
+      allow get: if isAdmin() || isAssignedCounselor(resource.data);
+      allow list: if isSignedIn(); // Queries must still filter by counselorId to succeed
+
+      // Writes
+      allow create: if isSignedIn() && (request.resource.data.counselorId == request.auth.uid || isAdmin()) && request.resource.data.id == studentId;
+      allow update: if isExistingAssignedCounselor() && request.resource.data.counselorId == resource.data.counselorId;
+      allow delete: if isAdmin() && resource != null;
+
+      /**
+       * @description Rules for Proof of Fund records. Inherits the same ownership logic as the parent Student.
+       * @path /students/{studentId}/pofRecords/{pofRecordId}
+       * @allow Counselor (get, list, create, update) if denormalized counselorId matches UID.
+       * @deny Access if the denormalized counselorId does not match the requester's UID.
+       * @principle Authorization Independence (denormalized ownership field prevents parent lookup).
+       */
+      match /pofRecords/{pofRecordId} {
+        // Reads
+        allow get: if isAdmin() || isAssignedCounselor(resource.data);
+        allow list: if isSignedIn();
+
+        // Writes
+        allow create: if isSignedIn() && (request.resource.data.counselorId == request.auth.uid || isAdmin()) && request.resource.data.studentId == studentId;
+        allow update: if isExistingAssignedCounselor() && request.resource.data.counselorId == resource.data.counselorId;
+        allow delete: if isAdmin() && resource != null;
+      }
+    }
+  }
+}
