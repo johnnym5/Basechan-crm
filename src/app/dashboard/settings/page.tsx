@@ -100,6 +100,7 @@ export default function SettingsPage() {
   useEffect(() => {
     if (!isAdmin) return;
 
+    // Personnel Registry Listener
     const colRefUsers = collection(db, "users");
     const unsubStaff = onSnapshot(colRefUsers, (snap) => {
       const users = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
@@ -109,6 +110,7 @@ export default function SettingsPage() {
       errorEmitter.emit('permission-error', new FirestorePermissionError({ path: colRefUsers.path, operation: 'list' }));
     });
 
+    // Branch Node Listener
     const colRefBranches = collection(db, "branches");
     const unsubBranches = onSnapshot(colRefBranches, (snap) => {
       setBranches(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
@@ -116,6 +118,7 @@ export default function SettingsPage() {
       errorEmitter.emit('permission-error', new FirestorePermissionError({ path: colRefBranches.path, operation: 'list' }));
     });
 
+    // System Log Listener (Clinical Audit)
     const colRefLogs = collection(db, "system_logs");
     const qLogs = query(colRefLogs, orderBy("createdAt", "desc"), limit(100));
     const unsubLogs = onSnapshot(qLogs, (snap) => {
@@ -124,6 +127,7 @@ export default function SettingsPage() {
       errorEmitter.emit('permission-error', new FirestorePermissionError({ path: colRefLogs.path, operation: 'list' }));
     });
 
+    // Global Protocol Settings
     const docRefSettings = doc(db, "settings", "global_config");
     const unsubSettings = onSnapshot(docRefSettings, (snap) => {
       if (snap.exists()) {
@@ -179,14 +183,6 @@ export default function SettingsPage() {
     }
   };
 
-  const handleDenyAccess = async (staffId: string) => {
-    await updateDoc(doc(db, "users", staffId), {
-      emergencyAccessRequested: false,
-      updatedAt: Date.now()
-    });
-    toast({ title: "Request Dismissed", description: "Bypass request removed from queue." });
-  };
-
   const handleToggleStaffStatus = async (staffId: string, currentStatus: boolean) => {
     try {
       const staffRef = doc(db, "users", staffId);
@@ -198,12 +194,39 @@ export default function SettingsPage() {
     }
   };
 
-  const handleDeleteBranch = async (id: string) => {
+  const handleExportXLSX = async () => {
     try {
-      await deleteDoc(doc(db, "branches", id));
-      toast({ title: "Node Decommissioned", description: "Regional hub removed from registry." });
-    } catch (e) {
-      toast({ variant: "destructive", title: "Error", description: "Could not purge branch node." });
+      const students = await dbOps.getAll<any>("students");
+      if (students.length === 0) {
+        toast({ title: "Export Aborted", description: "Registry is unpopulated." });
+        return;
+      }
+
+      const data = students.map(s => ({
+        "Dossier ID": s.id,
+        "Full Name": s.name,
+        "Email": s.email,
+        "Phone": s.phone,
+        "University": s.university || "TBD",
+        "Program": s.program || s.course || "TBD",
+        "Intake": s.intake,
+        "Country": s.country,
+        "Branch": s.branch || "Head Office",
+        "Status": s.status,
+        "POF Required": s.pofRequired || 0,
+        "POF Current": s.pofCurrent || 0,
+        "Visa Status": s.visaDecision || 'Pending'
+      }));
+
+      const worksheet = XLSX.utils.json_to_sheet(data);
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, "Student Registry");
+      XLSX.writeFile(workbook, `BSIhub_Registry_Export_${format(new Date(), 'yyyyMMdd')}.xlsx`);
+      
+      toast({ title: "Manifest Generated", description: "Student registry exported to XLSX." });
+      await logSystemAction("Data Export", "Student registry exported to XLSX", profile?.fullName || profile?.name || "Admin");
+    } catch (error) {
+      toast({ variant: "destructive", title: "Export Failed", description: "Data transmission interrupted." });
     }
   };
 
@@ -223,97 +246,6 @@ export default function SettingsPage() {
       </div>
     );
   }
-
-  const handleAddBranch = async () => {
-    if (!newBranchName.trim()) return;
-    setLoading(true);
-    try {
-      const id = crypto.randomUUID();
-      await setDoc(doc(db, "branches", id), {
-        id,
-        name: newBranchName.trim(),
-        location: newBranchLoc.trim(),
-        isActive: true,
-        createdAt: Timestamp.now()
-      });
-      await logSystemAction("Branch Authorized", `Initialized regional node: ${newBranchName}`, profile?.fullName || profile?.name || "Admin");
-      toast({ title: "Branch Authorized", description: `${newBranchName} added to agency nodes.` });
-      setNewBranchName("");
-      setNewBranchLoc("");
-    } catch (e) {
-      toast({ variant: "destructive", title: "Authorization Failed", description: "Could not create branch node." });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleAddNotice = async () => {
-    if (!noticeTitle.trim() || !noticeContent.trim()) return;
-    setLoading(true);
-    try {
-      await addNotice({
-        title: noticeTitle.trim(),
-        content: noticeContent.trim(),
-        type: noticeType,
-        target: noticeTarget
-      });
-      await logSystemAction("Broadcast Deployed", `Priority transmission: ${noticeTitle}`, profile?.fullName || profile?.name || "Admin", noticeType === 'critical' ? 'critical' : 'info');
-      toast({ title: "Broadcast Transmitted", description: "Notice deployed to authorized targets." });
-      setNoticeTitle("");
-      setNoticeContent("");
-    } catch (e) {
-      toast({ variant: "destructive", title: "Broadcast Failed", description: "Terminal error during transmission." });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleExportXLSX = async () => {
-    try {
-      const students = await dbOps.getAll<any>("students");
-      if (students.length === 0) {
-        toast({ title: "Export Aborted", description: "Registry is empty." });
-        return;
-      }
-
-      const data = students.map(s => ({
-        "Dossier ID": s.id,
-        "Full Name": s.name,
-        "Email": s.email,
-        "Phone": s.phone,
-        "University": s.university || "TBD",
-        "Program": s.program || s.course || "TBD",
-        "Intake": s.intake,
-        "Country": s.country,
-        "Branch": s.branch || "Head Office",
-        "Funnel Status": s.status,
-        "POF Required": s.pofRequired || 0,
-        "POF Current": s.pofCurrent || 0,
-        "POF Status": s.pofStatus || 'Pending',
-        "CAS Status": s.casStatus || 'Pending',
-        "Visa Status": s.visaDecision || 'Pending'
-      }));
-
-      const worksheet = XLSX.utils.json_to_sheet(data);
-      const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, worksheet, "Student Registry");
-      XLSX.writeFile(workbook, `BSIhub_Registry_Export_${format(new Date(), 'yyyyMMdd')}.xlsx`);
-      
-      toast({ title: "XLSX Manifest Generated", description: "Student registry exported successfully." });
-      await logSystemAction("Data Export", "Student registry exported to XLSX", profile?.fullName || profile?.name || "Admin");
-    } catch (error) {
-      toast({ variant: "destructive", title: "Export Failed", description: "Data transmission interrupted." });
-    }
-  };
-
-  const getLogIcon = (type: string) => {
-    switch (type) {
-      case 'critical':
-      case 'error': return <AlertTriangle className="w-3.5 h-3.5 text-red-600" />;
-      case 'warning': return <ShieldAlert className="w-3.5 h-3.5 text-amber-600" />;
-      default: return <Info className="w-3.5 h-3.5 text-primary" />;
-    }
-  };
 
   return (
     <div className="space-y-6 md:space-y-8 pb-20 animate-in fade-in duration-500">
@@ -337,6 +269,7 @@ export default function SettingsPage() {
                 <SelectItem value="admin" className="text-[9px] font-black uppercase">Admin</SelectItem>
                 <SelectItem value="counselor" className="text-[9px] font-black uppercase">Counselor</SelectItem>
                 <SelectItem value="finance" className="text-[9px] font-black uppercase">Finance</SelectItem>
+                <SelectItem value="operations" className="text-[9px] font-black uppercase">Operations</SelectItem>
                 <SelectItem value="student" className="text-[9px] font-black uppercase">Student</SelectItem>
               </SelectContent>
             </Select>
@@ -346,15 +279,14 @@ export default function SettingsPage() {
 
       <Tabs defaultValue="profile" className="w-full">
         <TabsList className="bg-transparent border-b rounded-none h-12 p-0 gap-4 sm:gap-8 mb-6 md:mb-8 overflow-x-auto scrollbar-hide flex">
-          <TabsTrigger value="profile" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">Organization Dossier</TabsTrigger>
-          <TabsTrigger value="protocol" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">System Protocol</TabsTrigger>
-          <TabsTrigger value="branches" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">Regional Hubs</TabsTrigger>
-          <TabsTrigger value="broadcast" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">Agency Broadcast</TabsTrigger>
+          <TabsTrigger value="profile" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">Organization</TabsTrigger>
+          <TabsTrigger value="protocol" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">Protocol</TabsTrigger>
+          <TabsTrigger value="broadcast" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">Broadcast</TabsTrigger>
           <TabsTrigger value="security" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest flex items-center gap-2 whitespace-nowrap">
-            Personnel Command
+            Personnel
             {(staff.some(u => !u.isActive || u.emergencyAccessRequested)) && <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />}
           </TabsTrigger>
-          <TabsTrigger value="data" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">Clinical Audit Log</TabsTrigger>
+          <TabsTrigger value="data" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">Clinical Audit</TabsTrigger>
         </TabsList>
 
         <TabsContent value="profile" className="space-y-6 mt-0">
@@ -388,7 +320,6 @@ export default function SettingsPage() {
                   <Layers className="w-5 h-5 text-primary" />
                   Pipeline Funnel Protocol
                 </CardTitle>
-                <CardDescription className="text-[9px] font-bold uppercase">Define the stages of student recruitment velocity.</CardDescription>
               </CardHeader>
               <CardContent className="pt-6 space-y-4">
                 <div className="space-y-2">
@@ -404,7 +335,7 @@ export default function SettingsPage() {
                     <Badge key={s} variant="outline" className="bg-white text-[9px] font-black uppercase px-2">{s}</Badge>
                   ))}
                 </div>
-                <Button className="w-full h-11 font-black uppercase text-[10px] tracking-widest" onClick={handleUpdateSystemProtocol} disabled={loading}>
+                <Button className="w-full h-11 font-black uppercase text-[10px] tracking-widest shadow-lg" onClick={handleUpdateSystemProtocol} disabled={loading}>
                   Commit Funnel Schema
                 </Button>
               </CardContent>
@@ -416,7 +347,6 @@ export default function SettingsPage() {
                   <Settings2 className="w-5 h-5 text-primary" />
                   Custom Field Registry
                 </CardTitle>
-                <CardDescription className="text-[9px] font-bold uppercase">Authorized extensions for the student dossier.</CardDescription>
               </CardHeader>
               <CardContent className="pt-6 space-y-4">
                 <div className="space-y-3">
@@ -487,8 +417,13 @@ export default function SettingsPage() {
                     </Select>
                   </div>
                 </div>
-                <Button className="w-full h-12 font-black uppercase text-[10px] tracking-widest mt-4 shadow-lg shadow-primary/20" onClick={handleAddNotice} disabled={loading}>
-                  {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : "Deploy Broadcast"}
+                <Button className="w-full h-12 font-black uppercase text-[10px] tracking-widest mt-4 shadow-lg shadow-primary/20" onClick={() => {
+                  if (!noticeTitle.trim()) return;
+                  addNotice({ title: noticeTitle, content: noticeContent, type: noticeType, target: noticeTarget });
+                  setNoticeTitle(""); setNoticeContent("");
+                  toast({ title: "Broadcast Transmitted", description: "Notice deployed to authorized targets." });
+                }} disabled={loading}>
+                  Deploy Broadcast
                 </Button>
               </CardContent>
             </Card>
@@ -505,9 +440,9 @@ export default function SettingsPage() {
                   {notices.map(notice => (
                     <div key={notice.id} className="p-4 border rounded-xl bg-background flex items-center justify-between group hover:border-primary/30 transition-all">
                       <div className="flex items-center gap-4">
-                        <div className={cn("w-2 h-8 rounded-full", notice.type === 'critical' ? 'bg-red-600' : notice.type === 'warning' ? 'bg-amber-500' : 'bg-primary')} />
+                        <div className={cn("w-2 h-8 rounded-full", notice.type === 'critical' ? 'bg-red-600' : notice.type === 'warning' ? 'bg-amber-50' : 'bg-primary')} />
                         <div>
-                          <p className="text-sm font-black text-foreground">{notice.title}</p>
+                          <p className="text-sm font-black text-foreground uppercase">{notice.title}</p>
                           <div className="flex items-center gap-2 mt-1">
                             <Badge variant="outline" className="text-[7px] uppercase font-black border-border">{notice.target}</Badge>
                             <span className="text-[9px] font-black text-muted-foreground uppercase tracking-widest">{format(notice.createdAt, 'MMM d, h:mm a')}</span>
@@ -519,94 +454,14 @@ export default function SettingsPage() {
                       </Button>
                     </div>
                   ))}
-                  {notices.length === 0 && <p className="text-center py-12 text-[10px] font-black uppercase text-muted-foreground">No active transmissions.</p>}
+                  {notices.length === 0 && <p className="text-center py-12 text-[10px] font-black uppercase text-muted-foreground">No active transmissions identified.</p>}
                 </div>
               </CardContent>
             </Card>
           </div>
         </TabsContent>
 
-        <TabsContent value="branches" className="space-y-6 mt-0">
-          <Card className="border-none shadow-sm bg-card">
-            <CardHeader className="bg-muted/30">
-              <CardTitle className="flex items-center gap-2 text-sm md:text-md font-black uppercase tracking-widest text-foreground">
-                <MapPin className="w-5 h-5 text-primary" />
-                Regional Node Registry
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-6 space-y-6 text-foreground">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 border rounded-2xl bg-muted/20">
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Hub Name</Label>
-                  <Input placeholder="Lagos Head Office" className="font-black bg-background" value={newBranchName} onChange={(e) => setNewBranchName(e.target.value)} />
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Regional Code</Label>
-                  <Input placeholder="NG-LOS" className="font-black bg-background" value={newBranchLoc} onChange={(e) => setNewBranchLoc(e.target.value)} />
-                </div>
-                <div className="flex items-end">
-                  <Button className="w-full gap-2 font-black uppercase text-[10px] tracking-widest h-10 shadow-md" onClick={handleAddBranch} disabled={loading}>
-                    <Plus className="w-4 h-4" /> Initialize Node
-                  </Button>
-                </div>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-foreground">
-                {branches.map(branch => (
-                  <div key={branch.id} className="p-4 border rounded-xl bg-background flex items-center justify-between group hover:border-primary/30 transition-all">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-lg bg-primary/5 flex items-center justify-center text-primary border border-primary/10">
-                        <MapPin className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <p className="text-sm font-black">{branch.name}</p>
-                        <p className="text-[10px] font-black text-muted-foreground uppercase">{branch.location}</p>
-                      </div>
-                    </div>
-                    <Button variant="ghost" size="icon" className="text-destructive opacity-0 group-hover:opacity-100" onClick={() => handleDeleteBranch(branch.id)}>
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
         <TabsContent value="security" className="space-y-8 mt-0">
-          {/* Recovery Queue */}
-          {recoveryRequests.length > 0 && (
-            <Card className="border-none shadow-md bg-amber-50 dark:bg-amber-900/10 border-amber-200 animate-in fade-in zoom-in-95">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-[10px] md:text-xs font-black uppercase tracking-widest flex items-center gap-2 text-amber-800 dark:text-amber-400">
-                  <Key className="w-4 h-4" />
-                  Access Recovery Queue
-                </CardTitle>
-                <CardDescription className="text-[9px] md:text-[10px] text-amber-700 dark:text-amber-500 font-bold uppercase">Pending Bypass Requests</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {recoveryRequests.map((req) => (
-                  <div key={req.uid} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-white dark:bg-slate-900 rounded-xl border border-amber-200 shadow-sm gap-4">
-                    <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center text-amber-600 font-black uppercase text-xs">
-                        {(req.fullName || req.name || 'US').slice(0, 2)}
-                      </div>
-                      <div>
-                        <p className="text-sm font-black text-slate-900 dark:text-white">{req.fullName || req.name}</p>
-                        <p className="text-[10px] font-bold text-slate-500 uppercase">@{req.username} • {req.role}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2 w-full sm:w-auto">
-                      <Button size="sm" variant="ghost" className="flex-1 sm:flex-none h-9 px-4 text-[10px] font-black uppercase text-slate-400" onClick={() => handleDenyAccess(req.uid)}>Dismiss</Button>
-                      <Button size="sm" className="flex-1 sm:flex-none h-9 px-4 bg-amber-600 hover:bg-amber-700 text-white font-black uppercase text-[10px] gap-2" onClick={() => handleGrantAccess(req.uid, req.fullName || req.name)}>
-                        Authorize Bypass
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-          )}
-
           <Card className="border-none shadow-sm bg-card">
             <CardHeader className="bg-muted/30 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div>
@@ -639,7 +494,7 @@ export default function SettingsPage() {
                           {!user.isActive && <Badge className="bg-red-600 text-white text-[7px] h-4 font-black uppercase">Deactivated</Badge>}
                           {user.emergencyAccessRequested && <Badge className="bg-amber-500 text-white text-[7px] h-4 font-black uppercase animate-pulse">Bypass Requested</Badge>}
                         </div>
-                        <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">@{user.username} • {user.role}</p>
+                        <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">@{user.username || 'unassigned'} • {user.role}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2 ml-auto sm:ml-0">
@@ -697,7 +552,7 @@ export default function SettingsPage() {
                             "w-8 h-8 rounded-lg mx-auto flex items-center justify-center",
                             log.type === 'critical' ? 'bg-red-50' : log.type === 'warning' ? 'bg-amber-50' : 'bg-blue-50'
                           )}>
-                            {getLogIcon(log.type)}
+                            {log.type === 'critical' ? <AlertTriangle className="w-3.5 h-3.5 text-red-600" /> : log.type === 'warning' ? <ShieldAlert className="w-3.5 h-3.5 text-amber-600" /> : <Info className="w-3.5 h-3.5 text-primary" />}
                           </div>
                         </TableCell>
                         <TableCell className="p-3">
@@ -706,7 +561,7 @@ export default function SettingsPage() {
                         <TableCell className="p-3">
                           <div className="flex items-center gap-2">
                             <div className="w-6 h-6 rounded bg-slate-100 flex items-center justify-center text-[8px] font-black uppercase text-slate-500">
-                              {log.performedBy.slice(0, 2)}
+                              {(log.performedBy || 'SY').slice(0, 2)}
                             </div>
                             <span className="text-[10px] font-black uppercase text-muted-foreground">{log.performedBy}</span>
                           </div>

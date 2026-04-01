@@ -30,21 +30,21 @@ import { useAuth } from '@/context/AuthContext';
  */
 export const NAV_ITEMS = [
   { name: 'Overview', href: '/dashboard', icon: LayoutDashboard, studentName: 'My Hub', agentName: 'Agent Dashboard' },
-  { name: 'Leads', href: '/dashboard/leads', icon: Briefcase, agentName: 'Lead Pipeline', auth: 'staff' },
-  { name: 'Students', href: '/dashboard/students', icon: Users, agentName: 'My Students', auth: 'staff' },
-  { name: 'University Repo', href: '/dashboard/institutions', icon: Building2, auth: 'ops' },
-  { name: 'Pipelines', href: '/dashboard/pipeline', icon: Kanban, auth: 'ops' },
-  { name: 'Task Center', href: '/dashboard/tasks', icon: CheckSquare, auth: 'staff' },
-  { name: 'Finances', href: '/dashboard/finance', icon: WalletCards, auth: 'finance' },
-  { name: 'Intelligence', href: '/dashboard/reports', icon: BarChart3, auth: 'admin' },
-  { name: 'Control Center', href: '/dashboard/settings', icon: Settings, auth: 'admin' },
+  { name: 'Leads', href: '/dashboard/leads', icon: Briefcase, agentName: 'Lead Pipeline', auth: ['admin', 'superadmin', 'counselor', 'agent', 'operations'] },
+  { name: 'Students', href: '/dashboard/students', icon: Users, agentName: 'My Students', auth: ['admin', 'superadmin', 'counselor', 'agent', 'operations', 'finance'] },
+  { name: 'University Repo', href: '/dashboard/institutions', icon: Building2, auth: ['admin', 'superadmin', 'operations', 'counselor'] },
+  { name: 'Pipelines', href: '/dashboard/pipeline', icon: Kanban, auth: ['admin', 'superadmin', 'operations'] },
+  { name: 'Task Center', href: '/dashboard/tasks', icon: CheckSquare, auth: ['admin', 'superadmin', 'counselor', 'operations', 'finance'] },
+  { name: 'Finances', href: '/dashboard/finance', icon: WalletCards, auth: ['admin', 'superadmin', 'finance'] },
+  { name: 'Intelligence', href: '/dashboard/reports', icon: BarChart3, auth: ['admin', 'superadmin'] },
+  { name: 'Control Center', href: '/dashboard/settings', icon: Settings, auth: ['admin', 'superadmin'] },
   { name: 'Program Finder', href: '/dashboard/programs', icon: Search },
-  { name: 'My Applications', href: '/dashboard/applications', icon: FileText, auth: 'student' },
-  { name: 'Document Vault', href: '/dashboard/documents', icon: ShieldCheck, auth: 'student' },
-  { name: 'Student Services', href: '/dashboard/services', icon: Plane, auth: 'student' },
-  { name: 'Visa Command', href: '/dashboard/visa', icon: CreditCard, auth: 'ops' },
+  { name: 'My Applications', href: '/dashboard/applications', icon: FileText, auth: ['student'] },
+  { name: 'Document Vault', href: '/dashboard/documents', icon: ShieldCheck, auth: ['student'] },
+  { name: 'Student Services', href: '/dashboard/services', icon: Plane, auth: ['student'] },
+  { name: 'Visa Command', href: '/dashboard/visa', icon: CreditCard, auth: ['admin', 'superadmin', 'operations', 'counselor'] },
   { name: 'Chat', href: '/dashboard/messages', icon: MessageSquare, agentName: 'Staff Chat' },
-  { name: 'Commissions', href: '/dashboard/commissions', icon: CreditCard, auth: 'agent' },
+  { name: 'Commissions', href: '/dashboard/commissions', icon: CreditCard, auth: ['agent', 'sub-agent'] },
 ];
 
 /**
@@ -52,16 +52,12 @@ export const NAV_ITEMS = [
  */
 export function Sidebar() {
   const pathname = usePathname();
-  const { isStudent, isAgent, isAdmin, isFinance, isOperations, isCounselor, profile } = useAuth();
+  const { profile, isAdmin, isStudent, isAgent } = useAuth();
 
   const filteredNavItems = NAV_ITEMS.filter(item => {
-    if (item.auth === 'student') return isStudent;
-    if (item.auth === 'agent') return isAgent;
-    if (item.auth === 'finance') return isFinance || isAdmin;
-    if (item.auth === 'admin') return isAdmin;
-    if (item.auth === 'ops') return isOperations || isAdmin || isCounselor;
-    if (item.auth === 'staff') return isAgent || isCounselor || isAdmin || isOperations;
-    return true;
+    if (!item.auth) return true;
+    const userRole = profile?.role || 'student';
+    return item.auth.includes(userRole);
   });
 
   return (
@@ -70,7 +66,7 @@ export function Sidebar() {
         <div className="bg-primary p-2.5 rounded-2xl shadow-lg shrink-0">
           <GraduationCap className="w-7 h-7 text-white" />
         </div>
-        <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300 whitespace-nowrap overflow-hidden">
+        <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300 whitespace-nowrap overflow-hidden text-left">
           <h1 className="text-2xl font-black tracking-tighter text-white leading-none">BSIhub</h1>
           <p className="text-[9px] uppercase font-black tracking-[0.3em] text-[#D4AF37] mt-1 opacity-80">
             {isStudent ? 'Student Portal' : isAgent ? 'Agent Terminal' : 'Operational Hub'}
@@ -110,10 +106,10 @@ export function Sidebar() {
       <div className="p-4 group-hover:p-6 border-t border-slate-800 bg-slate-900/40 mt-auto transition-all duration-300">
         <Link href="/dashboard/profile" className="flex items-center gap-4 p-1.5 group-hover:p-2 rounded-2xl bg-white/5 border border-white/5 transition-all duration-300 overflow-hidden hover:bg-white/10">
           <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-xs font-black text-white border-2 border-white/10 shadow-xl shrink-0">
-            {profile?.fullName?.slice(0, 2).toUpperCase() || 'US'}
+            {(profile?.fullName || profile?.name || 'US').slice(0, 2).toUpperCase()}
           </div>
-          <div className="min-w-0 flex-1 opacity-0 group-hover:opacity-100 transition-opacity duration-300 whitespace-nowrap overflow-hidden">
-            <p className="text-[10px] font-black text-white uppercase tracking-wider truncate">{profile?.fullName || 'Authorized User'}</p>
+          <div className="min-w-0 flex-1 opacity-0 group-hover:opacity-100 transition-opacity duration-300 whitespace-nowrap overflow-hidden text-left">
+            <p className="text-[10px] font-black text-white uppercase tracking-wider truncate">{profile?.fullName || profile?.name || 'Authorized User'}</p>
             <div className="flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
               <p className="text-slate-500 text-[9px] truncate uppercase font-black tracking-tighter">

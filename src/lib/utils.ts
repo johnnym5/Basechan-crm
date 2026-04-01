@@ -8,8 +8,8 @@ export function cn(...inputs: ClassValue[]) {
 
 export function getInitials(name: any) {
   const nameStr = String(name || '');
-  if (!nameStr) return 'U';
-  return nameStr.split(' ').filter(Boolean).map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'U';
+  if (!nameStr || nameStr === 'undefined') return 'US';
+  return nameStr.split(' ').filter(Boolean).map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'US';
 }
 
 /**
@@ -64,7 +64,14 @@ export function formatDateSafe(date: any, formatStr: string, fallback: string = 
   
   try {
     const dateObj = new Date(date);
-    if (!isValid(dateObj)) return fallback;
+    if (!isValid(dateObj)) {
+      // If numeric but potentially formatted as timestamp seconds instead of ms
+      if (typeof date === 'number' && date < 10000000000) {
+        const fixedDate = new Date(date * 1000);
+        if (isValid(fixedDate)) return format(fixedDate, formatStr);
+      }
+      return fallback;
+    }
     return format(dateObj, formatStr);
   } catch (e) {
     console.warn("[Date Formatting Anomaly]", e);
