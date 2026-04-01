@@ -1,7 +1,7 @@
 "use client";
 
-import { Suspense, useState, useEffect, useMemo } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { Suspense, useState, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import { useStudents } from "@/hooks/useStudents";
 import { useActivities } from "@/hooks/useActivities";
 import { useTasks } from "@/hooks/useTasks";
@@ -14,10 +14,8 @@ import {
   Mail, 
   Phone, 
   Calendar, 
-  Clock,
   Plus,
   Globe,
-  Briefcase,
   ShieldCheck,
   Building2,
   Zap,
@@ -26,7 +24,6 @@ import {
   FileText,
   ListTodo,
   StickyNote,
-  MessageSquare,
   AlertCircle,
   Activity as PulseIcon,
   UserCircle
@@ -35,7 +32,6 @@ import Link from "next/link";
 import { StudentTimeline } from "@/components/students/StudentTimeline";
 import { StudentNotes } from "@/components/students/StudentNotes";
 import { StudentDocuments } from "@/components/students/StudentDocuments";
-import { StudentChat } from "@/components/students/StudentChat";
 import { StudentTasks } from "@/components/students/StudentTasks";
 import { formatDateSafe } from "@/lib/utils";
 import {

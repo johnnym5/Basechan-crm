@@ -1,22 +1,23 @@
 # Implementation Plan — BSIHub Student CRM (Production v1.0)
 
-## Summary
-BSIHub is a high-performance, offline-first Student CRM designed as a deterministic operational command center. It manages the recruitment lifecycle through explicit rule-based logic, prioritizing local persistence via IndexedDB and secure synchronization with Firestore.
-
-## Core Objective: The CRM Engine
-The system functions as a real-time interaction log where every action generates a deterministic record. Students represent the data, Activities represent the history, Tasks represent the execution, and the Pipeline represents the flow.
+## The CRM Engine Philosophy
+BSIHub is a high-performance, offline-first Student CRM designed as a deterministic operational command center.
+- **Students** = The Data (Dossier nodes)
+- **Activities** = The History (The Interaction Stream)
+- **Tasks** = The Execution (Operational Directives)
+- **Pipeline** = The Flow (Admissions Funnel)
 
 ## Database Structure (Production Schema)
 
 ### Root Collections
 - `users`: Personnel registry for agency staff and students.
-- `students`: Primary recruitment dossiers (The data).
-- `tasks`: Operational directives and deadlines (The execution).
-- `activities`: The Interaction Stream (The history/backbone).
+- `students`: Primary recruitment dossiers.
+- `tasks`: Operational directives and deadlines.
+- `activities`: The Interaction Stream (The clinical backbone).
 - `documents`: Student asset vault metadata.
 - `settings`: Global agency and system configuration.
 
-### Entity Schemas
+### Entity Schemas (Clinical Definition)
 
 #### users
 - `id`: Unique identifier
@@ -51,7 +52,7 @@ The system functions as a real-time interaction log where every action generates
 - `title`: Event headline
 - `description`: Narrative content
 - `createdBy`: Personnel ID
-- `createdAt`: Timestamp (Sorted DESC)
+- `createdAt`: Timestamp (Strictly Sorted DESC)
 
 #### documents
 - `id`: Unique identifier
@@ -62,10 +63,10 @@ The system functions as a real-time interaction log where every action generates
 - `uploadedBy`: Personnel ID
 - `createdAt`: Timestamp
 
-## Activity Timeline System (Core CRM Engine)
-This is the central nervous system of BSIHub. Every interaction = 1 activity record.
+## Activity Timeline System (Core Engine Logic)
+Every interaction = 1 activity record.
 
-### Auto-Generated Activities
+### Auto-Generated Activities (Deterministic)
 - **Student Created** → Activity: "Dossier Initialized"
 - **Status/Stage Change** → Activity: "Status Protocol Updated"
 - **Task Created** → Activity: "New Operational Task"
@@ -74,10 +75,6 @@ This is the central nervous system of BSIHub. Every interaction = 1 activity rec
 ### Manual Activities
 Users can log:
 - **Call**, **Email**, **Meeting**, **Note**
-
-### UI/UX Rules
-- **Timeline-First**: The Timeline is the default tab in the Student Profile.
-- **Ordering**: Strictly sorted by `createdAt` DESC for real-time visibility.
 
 ## Student Profile UI Structure
 The profile terminal follows a "History-First" approach:
@@ -89,9 +86,5 @@ The profile terminal follows a "History-First" approach:
 
 ## Offline-First Model
 - **Primary Storage**: IndexedDB (Local Registry).
-- **Sync Layer**: Firestore (Cloud Registry).
-- **Strategy**: user action → save to IndexedDB (UI updates instantly) → sync to Firestore in background.
+- **Sync Layer**: Firebase Firestore (Authorized Cloud Registry).
 - **Conflict Strategy**: lastWriteWins = true.
-
-## AI Restriction
-- **No AI Logic**: 100% deterministic, rule-based behavior. No generative nodes.

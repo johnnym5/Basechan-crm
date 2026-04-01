@@ -22,7 +22,7 @@ export function useActivities(studentId?: string) {
       if (studentId) {
         filtered = all.filter(a => a.studentId === studentId);
       }
-      // Production Requirement: Sorted by createdAt DESC
+      // Production Requirement: Strictly Sorted by createdAt DESC
       return filtered.sort((a, b) => b.createdAt - a.createdAt);
     },
   });
