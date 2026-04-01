@@ -1,53 +1,47 @@
 # Implementation Plan — BSIHub Student CRM
 
-## Generated on: 2024-05-20
-## schemaVersion: 2
-
 ## Summary
-BSIHub is a high-performance, offline-first Student CRM designed as an operational command center. It manages the entire student recruitment lifecycle from Lead to Enrollment, prioritizing local persistence via IndexedDB and synchronization with Firebase.
+BSIHub is a high-performance, offline-first Student CRM designed as a deterministic operational command center. It manages the recruitment lifecycle through explicit rule-based logic, prioritizing local persistence via IndexedDB and secure synchronization with Firestore.
+
+## Core Constraint
+- **No AI Logic**: All system behaviors are deterministic and rule-based.
+- **Explicit Automation**: Workflow triggers are defined by status-based conditions (e.g., IF [Status] THEN [Task]).
+- **Standard Telemetry**: Analytics are generated via data aggregation and standard queries only.
 
 ## Milestones
 
-### 1. Core Architecture & Offline-First Layer
-- **Local Persistence**: Implement IndexedDB adapter using `idb` for primary storage of all entities.
-- **Data Sync**: Setup Firebase Firestore synchronization service with last-write-wins conflict resolution.
-- **Type Safety**: Define modular TypeScript interfaces for Students, Tasks, Activities, and Documents.
+### 1. Architecture & Persistence Node
+- **Local Registry**: Implement IndexedDB adapter for primary storage of dossiers, tasks, and financials.
+- **Sync Protocol**: Setup Firestore synchronization with one-time-consumption security flags.
+- **Identity Registry**: Build custom Username/Passphrase auth system disconnected from third-party AI/Auth providers.
 
-### 2. Persistent Shell & Navigation
-- **HubSpot Layout**: Build fixed Sidebar (Dark) and Topbar (Light) with 8px grid system.
-- **Global Command**: Implement Topbar with global search and "Quick Add Student" triggers.
-- **Navigation Node**: Dashboard, Students, Pipeline, Tasks, Reports, Settings.
+### 2. Operational Shell (HubSpot Design)
+- **Fluid Layout**: Fixed hover-expand Sidebar (Dark) and Topbar (Light) with 8px grid system.
+- **Mobile Pulse**: 100% responsive architecture with autonomous navigation sheet for small devices.
+- **Navigation Node**: Dashboard, Students, Pipeline, Tasks, Finance, Visa, Reports, Settings.
 
-### 3. Student Hub (The Primary Object)
-- **High-Density Registry**: Implement virtualized table (TanStack Table) for 1000+ records.
-- **Modular Dossier (Profile)**: Create the profile page with Radix Tabs:
-  - **Overview**: Basic metadata & tags.
-  - **Activity Timeline**: Chronological log of interactions.
-  - **Documents**: Categorized file vault (ID, Certificates, Application).
-  - **Notes**: Internal observations.
-  - **Tasks**: Linked student deadlines.
+### 3. Registry & Dossier Management
+- **High-Density Table**: Implement sortable/filterable registry for 1000+ records.
+- **Dossier Profile**: Multi-tab interface (Overview, Timeline, Docs, Notes, Messages).
+- **Asset Vault**: Document upload and categorization per student.
 
-### 4. Admissions Pipeline (The Core Engine)
-- **Kanban Board**: Implement `@dnd-kit` for stages: Lead → Contacted → Applied → Reviewing → Accepted → Enrolled.
-- **Optimistic Transitions**: Stage updates persist instantly to IndexedDB before background sync.
-- **Card Telemetry**: High-fidelity student cards with program/status metadata.
+### 4. Rule-Based Pipeline Engine
+- **Kanban Terminal**: Manual transitions across recruitment stages (Lead → Contacted → Applied → Reviewing → Accepted → Enrolled).
+- **Workflow Automation**: IF student stage changes, THEN generate corresponding operational task (e.g., Accepted → "Initialize Visa Protocol").
+- **Card Telemetry**: Display program and intake metadata on funnel cards.
 
-### 5. Execution & Interaction Layer
-- **Task Center**: CRUD for tasks with assignee, due date, and direct link to student dossiers.
-- **Activity Logging**: Manual logging for Calls, Emails, and Meetings.
-- **Timeline Engine**: Automatic visualization of all logs on the student profile.
+### 5. Financial & Immigration Command
+- **Deficit Indexing**: Real-time calculation of Proof of Funds (POF) gaps.
+- **Voucher Terminal**: Generate and track Agency Invoices (Service Fees, Tuition).
+- **Visa Milestones**: Track CAS issuance, IHS payments, and biometrics dates.
 
-### 6. Intelligence & Governance
-- **Reports Dashboard**: Conversion rates, pipeline distribution, and total volume using Recharts.
-- **Document Management**: File upload and categorization per student dossier.
-- **Settings Hub**: Customize pipeline stages, manage custom fields, and staff roles (Admin/Staff).
-
-## Technical Constraints & Scalability
-- **Performance**: Use virtualized lists for tables and memoized selectors for queries.
-- **Offline Resilience**: All write operations must proceed without awaiting network response.
-- **Architecture**: Modular folder structure (`modules/`, `hooks/`, `lib/`) for loose coupling.
+### 6. Analytics & Governance
+- **Aggregated Telemetry**: Conversion ratios and counselor yield charts using Recharts.
+- **Agency Control**: Branch governance and personnel registry management for Admins.
+- **XLSX Manifest**: Professional Excel export node for offline auditing.
+- **Audit Log**: Explicit clinical log of all governance and transition events.
 
 ## Verification Plan
-- **Offline Stress Test**: Seed 1000 students -> Toggle Airplane Mode -> Perform CRUD -> Verify local persistence.
-- **Sync Integrity**: Verify IndexedDB mutations propagate correctly to Firestore upon reconnection.
-- **UI Fidelity**: Cross-reference against `BrandGuidelines.md` for consistent 8px spacing and palette.
+- **Deterministic Test**: Trigger status changes and verify corresponding task generation.
+- **Offline Stress Test**: Perform CRUD in Airplane Mode and verify IndexedDB persistence.
+- **RBAC Audit**: Verify that Student and Counselor roles are strictly barred from restricted nodes.

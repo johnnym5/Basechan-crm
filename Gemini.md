@@ -9,120 +9,104 @@ A modern, offline-first Student CRM that manages student lifecycle from lead →
 
 ---
 
+## AI RESTRICTIONS (CRITICAL)
+
+- Do NOT implement any AI, ML, or LLM features.
+- Do NOT use OpenAI APIs, Gemini APIs, or any AI SDKs.
+- Do NOT generate AI suggestions, AI-generated reports, or AI chat interfaces.
+- The system must be:
+  - Rule-based
+  - Deterministic
+  - Fully controlled by user input
+  - Explicitly defined in code logic only.
+
+---
+
 ## Core Modules
 
-### 1. Dashboard
-- Overview metrics:
-  - Total Students
-  - Active Leads
-  - Conversion Rate
-  - Tasks Due Today
-- Activity feed (recent actions)
+### 1. Dashboard (Telemetry Node)
+- Overview metrics via standard aggregations:
+  - Total Students (Count)
+  - Active Leads (Status filter)
+  - Conversion Rate (Calculation: Enrolled / Total)
+  - Tasks Due Today (Date query)
+- Activity feed (manual interaction log)
 
 ---
 
 ### 2. Student Management
 - Create, edit, delete student records
 - Fields:
-  - Full Name
-  - Email
-  - Phone
-  - Program
+  - Full Name, Email, Phone
+  - University, Program, Course, Intake
   - Status (Lead, Applied, Enrolled, Graduated)
-- Search + filter system
 - Student profile page with tabs:
-  - Overview
-  - Activity Timeline
-  - Documents
-  - Notes
+  - Overview, Activity Timeline, Documents, Notes, Messages
 
 ---
 
 ### 3. Pipeline (Admissions Funnel)
-- Kanban board:
-  - Lead
-  - Contacted
-  - Applied
-  - Accepted
-  - Enrolled
-- Drag-and-drop transitions
-- Each card represents a student
+- Kanban board with 100% manual transitions:
+  - Lead, Contacted, Applied, Accepted, Enrolled
+- Drag-and-drop state persistence
+- Each card represents a student dossier
 
 ---
 
 ### 4. Task & Activity System
-- Create tasks linked to students
-- Task fields:
-  - Title
-  - Due Date
-  - Assigned Staff
-  - Status
+- Rule-based task generation:
+  - Trigger: Status Change → Action: Create Task (e.g., Applied → "Audit Docs")
 - Activity logging:
-  - Calls
-  - Emails
-  - Meetings
+  - Calls, Emails, Meetings, Notes
 
 ---
 
 ### 5. Communication Tracking
-- Log interactions manually
-- Future-ready for email/SMS integration
+- Manual log interactions
+- Secure staff-to-staff and staff-to-student messaging nodes.
 
 ---
 
-### 6. Reports & Analytics
-- Conversion rates
-- Enrollment trends
-- Staff performance
+### 6. Reports & Analytics (Data Aggregation)
+- Conversion rates (Total vs Enrolled)
+- Enrollment trends (Volume over time)
+- Staff performance (Counselor dossier counts)
 
 ---
 
-### 7. User & Role Management
-- Roles:
-  - Admin
-  - Staff
-- Permissions:
-  - View / Edit / Delete control
+### 7. User & Role Management (RBAC)
+- Custom Identity Registry (Username/Passphrase)
+- Roles: SuperAdmin, Admin, Counselor, Finance, Student
+- Permissions: Gated access to Settings and Financial nodes.
 
 ---
 
 ## Data Architecture
 
 ### Entities:
-- Students
-- Tasks
-- Activities
-- Users
+- Students, Tasks, Activities, Invoices, Notices, Users, Branches
 
 ### Storage:
-- IndexedDB (primary)
-- Firebase Firestore (sync layer)
+- IndexedDB (primary local store)
+- Firebase Firestore (authorized sync layer)
 
 ---
 
 ## System Behavior
-
 - Optimistic UI updates
 - Auto-save forms
 - Real-time sync when online
-- Conflict resolution strategy (last-write-wins)
+- Conflict resolution: Last-write-wins
 
 ---
 
 ## Navigation Structure
-
 Sidebar Navigation:
-- Dashboard
-- Students
-- Pipeline
-- Tasks
-- Reports
-- Settings
+- Dashboard, Students, Pipeline, Tasks, Financial Hub, Visa Command, Intelligence, Settings
 
 ---
 
 ## Performance Requirements
-
 - Fast initial load (<2s)
 - Lazy load modules
 - Virtualized tables for large datasets (10k+ records)
