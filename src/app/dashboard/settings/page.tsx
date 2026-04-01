@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -28,8 +29,9 @@ import {
   Info,
   Power,
   Key,
-  CheckCircle2,
-  XCircle
+  Settings2,
+  ListTodo,
+  Layers
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
@@ -76,6 +78,9 @@ export default function SettingsPage() {
   const [systemLogs, setSystemLogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   
+  const [pipelineStages, setPipelineStages] = useState<string[]>(['Lead', 'Contacted', 'Applied', 'Reviewing', 'Accepted', 'Enrolled']);
+  const [customFields, setCustomFields] = useState<any[]>([]);
+
   const [newBranchName, setNewBranchName] = useState("");
   const [newBranchLoc, setNewBranchLoc] = useState("");
 
@@ -109,12 +114,39 @@ export default function SettingsPage() {
       setSystemLogs(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
     });
 
+    // Global Settings Listener
+    const unsubSettings = onSnapshot(doc(db, "settings", "global_config"), (snap) => {
+      if (snap.exists()) {
+        const data = snap.data();
+        if (data.pipelineStages) setPipelineStages(data.pipelineStages);
+        if (data.customFields) setCustomFields(data.customFields);
+      }
+    });
+
     return () => {
       unsubStaff();
       unsubBranches();
       unsubLogs();
+      unsubSettings();
     };
   }, [isAdmin]);
+
+  const handleUpdateSystemProtocol = async () => {
+    setLoading(true);
+    try {
+      await setDoc(doc(db, "settings", "global_config"), {
+        pipelineStages,
+        customFields,
+        updatedAt: Timestamp.now()
+      }, { merge: true });
+      await logSystemAction("System Protocol Updated", "Global pipeline and field schema synchronized.", profile?.name || "Admin");
+      toast({ title: "Protocol Synchronized", description: "Global agency configuration updated." });
+    } catch (e) {
+      toast({ variant: "destructive", title: "Sync Failed", description: "Protocol lock prevented changes." });
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleGrantAccess = async (staffId: string, name: string) => {
     try {
@@ -269,7 +301,7 @@ export default function SettingsPage() {
     <div className="space-y-8 pb-20">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black tracking-tighter text-foreground">Agency Control Center</h1>
+          <h1 className="text-2xl font-black tracking-tighter text-foreground uppercase">Agency Control Center</h1>
           <p className="text-muted-foreground text-xs font-black uppercase tracking-widest mt-1">Personnel Command & Operational Governance</p>
         </div>
         {isSuperAdmin && (
@@ -297,6 +329,7 @@ export default function SettingsPage() {
       <Tabs defaultValue="profile" className="w-full">
         <TabsList className="bg-transparent border-b rounded-none h-12 p-0 gap-4 sm:gap-8 mb-8 overflow-x-auto scrollbar-hide">
           <TabsTrigger value="profile" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Organization Dossier</TabsTrigger>
+          <TabsTrigger value="protocol" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">System Protocol</TabsTrigger>
           <TabsTrigger value="branches" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Regional Hubs</TabsTrigger>
           <TabsTrigger value="broadcast" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Agency Broadcast</TabsTrigger>
           <TabsTrigger value="security" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest flex items-center gap-2 whitespace-nowrap">
@@ -327,6 +360,71 @@ export default function SettingsPage() {
               </div>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="protocol" className="space-y-6 mt-0">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <Card className="border-none shadow-sm bg-card">
+              <CardHeader className="bg-muted/30 border-b">
+                <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-3">
+                  <Layers className="w-5 h-5 text-primary" />
+                  Pipeline Funnel Protocol
+                </CardTitle>
+                <CardDescription className="text-[9px] font-bold uppercase">Define the stages of student recruitment velocity.</CardDescription>
+              </CardHeader>
+              <CardContent className="pt-6 space-y-4">
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase text-slate-400">Comma-Separated Stages</Label>
+                  <Input 
+                    value={pipelineStages.join(', ')} 
+                    onChange={(e) => setPipelineStages(e.target.value.split(',').map(s => s.trim()))} 
+                    className="h-12 font-black"
+                  />
+                </div>
+                <div className="p-4 bg-slate-50 border rounded-xl flex flex-wrap gap-2">
+                  {pipelineStages.map(s => (
+                    <Badge key={s} variant="outline" className="bg-white text-[9px] font-black uppercase px-2">{s}</Badge>
+                  ))}
+                </div>
+                <Button className="w-full h-11 font-black uppercase text-[10px] tracking-widest" onClick={handleUpdateSystemProtocol} disabled={loading}>
+                  Commit Funnel Schema
+                </Button>
+              </CardContent>
+            </Card>
+
+            <Card className="border-none shadow-sm bg-card">
+              <CardHeader className="bg-muted/30 border-b">
+                <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-3">
+                  <Settings2 className="w-5 h-5 text-primary" />
+                  Custom Field Registry
+                </CardTitle>
+                <CardDescription className="text-[9px] font-bold uppercase">Authorized extensions for the student dossier.</CardDescription>
+              </CardHeader>
+              <CardContent className="pt-6 space-y-4">
+                <div className="space-y-3">
+                  {customFields.map((field, idx) => (
+                    <div key={idx} className="flex items-center justify-between p-3 border rounded-xl bg-slate-50/50">
+                      <span className="text-[10px] font-black uppercase">{field.name} ({field.type})</span>
+                      <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => setCustomFields(customFields.filter((_, i) => i !== idx))}><Trash2 className="w-3.5 h-3.5" /></Button>
+                    </div>
+                  ))}
+                  <div className="grid grid-cols-2 gap-3 pt-2">
+                    <Input placeholder="Field Name" id="new-field-name" className="h-9 text-[10px] font-bold" />
+                    <Button size="sm" variant="outline" className="h-9 text-[9px] font-black uppercase" onClick={() => {
+                      const nameInput = document.getElementById('new-field-name') as HTMLInputElement;
+                      if (nameInput.value) {
+                        setCustomFields([...customFields, { name: nameInput.value, type: 'text' }]);
+                        nameInput.value = '';
+                      }
+                    }}><Plus className="w-3 h-3 mr-1" /> Add Field</Button>
+                  </div>
+                </div>
+                <Button className="w-full h-11 font-black uppercase text-[10px] tracking-widest bg-slate-900 text-white" onClick={handleUpdateSystemProtocol} disabled={loading}>
+                  Commit Field Registry
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
         </TabsContent>
 
         <TabsContent value="broadcast" className="space-y-6 mt-0">
@@ -518,7 +616,7 @@ export default function SettingsPage() {
                         {user.name?.slice(0, 2) || 'ST'}
                       </div>
                       <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex wrap items-center gap-2">
                           <p className="text-sm font-black text-foreground">{user.name}</p>
                           {!user.isActive && <Badge className="bg-red-600 text-white text-[7px] h-4 font-black uppercase">Deactivated</Badge>}
                           {user.emergencyAccessRequested && <Badge className="bg-amber-500 text-white text-[7px] h-4 font-black uppercase animate-pulse">Bypass Requested</Badge>}

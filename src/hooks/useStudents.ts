@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -7,7 +8,7 @@ import { useAuth } from '@/context/AuthContext';
 
 /**
  * Hook to manage Student dossiers.
- * Implements Production Schema and Automated Activity Generation.
+ * Implements Production Schema and Automated Activity Generation for Milestones.
  */
 export function useStudents() {
   const queryClient = useQueryClient();
@@ -27,19 +28,19 @@ export function useStudents() {
       const newStudent: Student = {
         ...studentData,
         id: crypto.randomUUID(),
-        stage: studentData.status, // Ensure stage/status parity
+        stage: studentData.status,
+        assignedTo: studentData.assignedTo || studentData.counselorId,
         createdAt: now,
         updatedAt: now,
       };
       await dbOps.save('students', newStudent);
       
-      // AUTO-GENERATED ACTIVITY: Dossier Initialized
       const activity: Activity = {
         id: crypto.randomUUID(),
         studentId: newStudent.id,
         type: 'note',
         title: 'Dossier Initialized',
-        description: `Student record created by ${profile?.name || 'Authorized Personnel'}. Registry node active.`,
+        description: `Student record established by ${profile?.name || 'Authorized Personnel'}. Registry node active.`,
         createdBy: profile?.name || 'System',
         createdAt: now
       };
@@ -59,7 +60,6 @@ export function useStudents() {
       if (!existing) throw new Error('Student dossier not identified in registry.');
       
       const now = Date.now();
-      // Auto-sync stage if status is provided
       const stageUpdate = updates.status ? { stage: updates.status } : {};
       
       const updated = { 
@@ -70,9 +70,12 @@ export function useStudents() {
       };
       await dbOps.save('students', updated);
 
-      // AUTO-GENERATED ACTIVITY: Status Protocol Updated
+      // Workflow Automation: Milestone Activities
+      const activitiesToLog: Activity[] = [];
+
+      // 1. Pipeline Status Change
       if (updates.status && updates.status !== existing.status) {
-        const activity: Activity = {
+        activitiesToLog.push({
           id: crypto.randomUUID(),
           studentId: id,
           type: 'status_change',
@@ -80,8 +83,50 @@ export function useStudents() {
           description: `Recruitment stage transitioned from ${existing.status} to ${updates.status}.`,
           createdBy: profile?.name || 'System',
           createdAt: now
-        };
-        await dbOps.save('activities', activity);
+        });
+      }
+
+      // 2. POF Compliance Milestone
+      if (updates.pofStatus && updates.pofStatus !== existing.pofStatus) {
+        activitiesToLog.push({
+          id: crypto.randomUUID(),
+          studentId: id,
+          type: 'status_change',
+          title: 'Compliance Milestone',
+          description: `Proof of Funds (POF) dossier updated to: ${updates.pofStatus}.`,
+          createdBy: profile?.name || 'System',
+          createdAt: now
+        });
+      }
+
+      // 3. Visa Milestones (CAS / Decision)
+      if (updates.casStatus && updates.casStatus !== existing.casStatus) {
+        activitiesToLog.push({
+          id: crypto.randomUUID(),
+          studentId: id,
+          type: 'status_change',
+          title: 'Visa Protocol: CAS Update',
+          description: `Confirmation of Acceptance for Studies (CAS) status: ${updates.casStatus}.`,
+          createdBy: profile?.name || 'System',
+          createdAt: now
+        });
+      }
+
+      if (updates.visaDecision && updates.visaDecision !== existing.visaDecision) {
+        activitiesToLog.push({
+          id: crypto.randomUUID(),
+          studentId: id,
+          type: 'status_change',
+          title: 'Visa Protocol: Decision Logged',
+          description: `Final embassy decision recorded as: ${updates.visaDecision}.`,
+          createdBy: profile?.name || 'System',
+          createdAt: now
+        });
+      }
+
+      // Save all generated activities
+      for (const act of activitiesToLog) {
+        await dbOps.save('activities', act);
       }
 
       return updated;

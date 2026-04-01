@@ -25,8 +25,8 @@ export interface Student {
   status: StudentStatus;
   stage: string;
   tags: string[];
-  assignedTo?: string;
-  counselorId?: string;
+  assignedTo?: string; // Standardized to Personnel ID
+  counselorId?: string; // Alias for assignedTo
   counselorName?: string;
   branch?: string;
   schoolId?: string;
@@ -66,7 +66,7 @@ export interface Activity {
   description: string;
   createdBy: string;
   createdAt: number;
-  updatedAt?: number; // Added for sync compatibility if needed
+  updatedAt?: number;
 }
 
 export interface DocumentAsset {
