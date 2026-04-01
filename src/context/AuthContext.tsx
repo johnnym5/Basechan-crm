@@ -1,7 +1,8 @@
+
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { doc, getDoc, onSnapshot, updateDoc, Timestamp } from "firebase/firestore";
+import { doc, onSnapshot, updateDoc, Timestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { UserProfile, UserRole } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
@@ -16,6 +17,8 @@ interface AuthContextType {
   isFinance: boolean;
   isCounselor: boolean;
   isStudent: boolean;
+  isAgent: boolean;
+  isOperations: boolean;
   theme: 'light' | 'dark' | 'amoled';
   setTheme: (theme: 'light' | 'dark' | 'amoled') => void;
   viewAs: UserRole | null;
@@ -33,6 +36,8 @@ const AuthContext = createContext<AuthContextType>({
   isFinance: false,
   isCounselor: false,
   isStudent: false,
+  isAgent: false,
+  isOperations: false,
   theme: 'light',
   setTheme: () => {},
   viewAs: null,
@@ -86,15 +91,15 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         const userRef = doc(db, "users", sessionUid);
         
         // Activity Heartbeat
-        updateDoc(userRef, { lastActive: Timestamp.now() }).catch(() => {});
+        updateDoc(userRef, { lastLoginAt: Date.now() }).catch(() => {});
 
         const unsubscribeProfile = onSnapshot(userRef, (docSnap) => {
           if (docSnap.exists()) {
             const data = docSnap.data() as UserProfile;
-            if (data.isActive === false) {
+            if (data.status === 'Inactive' || data.status === 'Suspended') {
               logout();
             } else {
-              setProfile({ id: docSnap.id, ...data });
+              setProfile({ ...data, id: docSnap.id });
             }
           } else {
             logout();
@@ -108,14 +113,16 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   }, [router]);
 
-  const realRole = profile?.role || 'user';
+  const realRole = profile?.role || 'student';
   const effectiveRole = viewAs || realRole;
   
-  const isSuperAdmin = realRole === 'superadmin' || profile?.email?.toLowerCase() === 'jegbase@gmail.com';
-  const isAdmin = realRole === 'admin' || isSuperAdmin;
+  const isSuperAdmin = realRole === 'superadmin';
+  const isAdmin = ['admin', 'superadmin'].includes(realRole);
   
-  const isFinance = effectiveRole === 'finance' || effectiveRole === 'admin' || effectiveRole === 'superadmin';
-  const isCounselor = effectiveRole === 'counselor' || effectiveRole === 'admin' || effectiveRole === 'superadmin';
+  const isFinance = ['finance', 'admin', 'superadmin'].includes(effectiveRole);
+  const isCounselor = ['counselor', 'admin', 'superadmin'].includes(effectiveRole);
+  const isOperations = ['operations', 'admin', 'superadmin'].includes(effectiveRole);
+  const isAgent = ['agent', 'sub-agent'].includes(effectiveRole);
   const isStudent = effectiveRole === 'student';
 
   const user = profile ? { uid: profile.uid, email: profile.email } : null;
@@ -130,6 +137,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       isFinance, 
       isCounselor, 
       isStudent,
+      isAgent,
+      isOperations,
       theme,
       setTheme,
       viewAs,
@@ -139,8 +148,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }}>
       {loading ? (
         <div className="h-screen w-screen flex flex-col items-center justify-center bg-[#111621]">
-          <div className="w-16 h-16 border-4 border-[#FFD700] border-t-white rounded-full animate-spin"></div>
-          <p className="mt-4 text-slate-500 font-bold uppercase tracking-widest text-xs">Initializing BSIhub Terminal...</p>
+          <div className="w-16 h-16 border-4 border-[#2563EB] border-t-white rounded-full animate-spin"></div>
+          <p className="mt-4 text-slate-500 font-bold uppercase tracking-widest text-xs">Synchronizing BSIhub Terminal...</p>
         </div>
       ) : children}
     </AuthContext.Provider>
