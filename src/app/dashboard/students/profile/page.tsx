@@ -220,7 +220,7 @@ function StudentProfileContent() {
           </Card>
         </div>
 
-        {/* Main Content: Reordered Production Tabs */}
+        {/* Main Content: Production Tab Sequence */}
         <div className="lg:col-span-2 order-1 lg:order-2">
           <Tabs defaultValue="timeline" className="w-full">
             <TabsList className="w-full justify-start bg-transparent border-b rounded-none h-12 p-0 gap-4 sm:gap-8 mb-8 overflow-x-auto scrollbar-hide">

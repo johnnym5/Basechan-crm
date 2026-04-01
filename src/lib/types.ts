@@ -1,4 +1,3 @@
-
 export type UserRole = 'superadmin' | 'admin' | 'staff' | 'counselor' | 'finance' | 'student';
 
 export type StudentStatus = 'Lead' | 'Contacted' | 'Applied' | 'Reviewing' | 'Accepted' | 'Enrolled' | 'Graduated';
@@ -78,6 +77,7 @@ export interface DocumentAsset {
   uploadedBy: string;
   createdAt: number;
   updatedAt: number;
+  size?: string;
 }
 
 export interface UserProfile {
@@ -91,6 +91,8 @@ export interface UserProfile {
   isActive: boolean;
   createdAt: any;
   lastActive?: any;
+  emergencyAccessGranted?: boolean;
+  emergencyAccessRequested?: boolean;
 }
 
 export interface AgencySettings {
@@ -129,4 +131,12 @@ export interface School {
   programmes: Array<{ name: string; requirement: string; status: string; tuition: string }>;
   lastUpdated: number;
   updatedAt?: number;
+}
+
+export interface Branch {
+  id: string;
+  name: string;
+  location: string;
+  isActive: boolean;
+  createdAt: any;
 }

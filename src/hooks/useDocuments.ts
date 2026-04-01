@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useCallback } from 'react';
@@ -19,7 +18,7 @@ export function useDocuments(studentId?: string) {
       if (studentId) {
         filtered = all.filter(d => d.studentId === studentId);
       }
-      setDocuments(filtered.sort((a, b) => b.createdAt - a.uploadedAt));
+      setDocuments(filtered.sort((a, b) => b.createdAt - a.createdAt));
     } catch (error) {
       console.error('Failed to fetch documents:', error);
     } finally {
