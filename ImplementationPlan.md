@@ -1,4 +1,4 @@
-# Implementation Plan — BSIHub Student CRM
+# Implementation Plan — BSIHub Student CRM (Production v1.0)
 
 ## Summary
 BSIHub is a high-performance, offline-first Student CRM designed as a deterministic operational command center. It manages the recruitment lifecycle through explicit rule-based logic, prioritizing local persistence via IndexedDB and secure synchronization with Firestore.
@@ -22,8 +22,8 @@ The system functions as a real-time interaction log where every action generates
 - `id`: Unique identifier
 - `name`: Full legal name
 - `email`: Authorized email
-- `role`: [admin, counselor, staff, student]
-- `createdAt`: ISO Timestamp
+- `role`: [admin, counselor, staff, finance, student]
+- `createdAt`: Timestamp
 
 #### students
 - `id`: Unique identifier
@@ -39,10 +39,10 @@ The system functions as a real-time interaction log where every action generates
 - `title`: Action description
 - `studentId`: Linked dossier
 - `assignedTo`: Staff ID
-- `dueDate`: ISO Timestamp
+- `dueDate`: Timestamp
 - `status`: [pending, completed]
 - `priority`: [low, medium, high]
-- `createdAt`: ISO Timestamp
+- `createdAt`: Timestamp
 
 #### activities (The Backbone)
 - `id`: Unique identifier
@@ -51,7 +51,7 @@ The system functions as a real-time interaction log where every action generates
 - `title`: Event headline
 - `description`: Narrative content
 - `createdBy`: Personnel ID
-- `createdAt`: ISO Timestamp (Sorted DESC)
+- `createdAt`: Timestamp (Sorted DESC)
 
 #### documents
 - `id`: Unique identifier
@@ -60,18 +60,23 @@ The system functions as a real-time interaction log where every action generates
 - `url`: Storage reference
 - `category`: [id, certificate, application, financial]
 - `uploadedBy`: Personnel ID
-- `createdAt`: ISO Timestamp
+- `createdAt`: Timestamp
 
 ## Activity Timeline System (Core CRM Engine)
 This is the central nervous system of BSIHub. Every interaction = 1 activity record.
 
-- **Auto-Generated Activities**:
-  - Student created → Activity: "Dossier Initialized"
-  - Status/Stage change → Activity: "Status Protocol Updated"
-  - Task created → Activity: "New Operational Task"
-  - Document uploaded → Activity: "Asset Ingested"
-- **Manual Activities**:
-  - Call Logged, Email Transmitted, Meeting Logged, Note Documented.
+### Auto-Generated Activities
+- **Student Created** → Activity: "Dossier Initialized"
+- **Status/Stage Change** → Activity: "Status Protocol Updated"
+- **Task Created** → Activity: "New Operational Task"
+- **Document Uploaded** → Activity: "Asset Ingested"
+
+### Manual Activities
+Users can log:
+- **Call**, **Email**, **Meeting**, **Note**
+
+### UI/UX Rules
+- **Timeline-First**: The Timeline is the default tab in the Student Profile.
 - **Ordering**: Strictly sorted by `createdAt` DESC for real-time visibility.
 
 ## Student Profile UI Structure
@@ -88,6 +93,5 @@ The profile terminal follows a "History-First" approach:
 - **Strategy**: user action → save to IndexedDB (UI updates instantly) → sync to Firestore in background.
 - **Conflict Strategy**: lastWriteWins = true.
 
-## Constraints
-- **No AI Logic**: 100% deterministic, rule-based behavior.
-- **Role-Based Access**: Strict gating for administrative and financial nodes.
+## AI Restriction
+- **No AI Logic**: 100% deterministic, rule-based behavior. No generative nodes.

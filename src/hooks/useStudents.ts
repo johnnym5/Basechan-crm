@@ -28,16 +28,16 @@ export function useStudents() {
         ...studentData,
         id: crypto.randomUUID(),
         stage: studentData.status,
-        assignedTo: studentData.assignedTo || studentData.counselorId,
         createdAt: now,
         updatedAt: now,
       };
       await dbOps.save('students', newStudent);
       
+      // Auto-Activity: Student Created
       const activity: Activity = {
         id: crypto.randomUUID(),
         studentId: newStudent.id,
-        type: 'note',
+        type: 'note', // "Student created" is initially logged as a system note
         title: 'Dossier Initialized',
         description: `Student record established by ${profile?.name || 'Authorized Personnel'}. Registry node active.`,
         createdBy: profile?.name || 'System',
@@ -70,11 +70,8 @@ export function useStudents() {
       await dbOps.save('students', updated);
 
       // Workflow Automation: Milestone Activities
-      const activitiesToLog: Activity[] = [];
-
-      // 1. Pipeline Status Change
       if (updates.status && updates.status !== existing.status) {
-        activitiesToLog.push({
+        const activity: Activity = {
           id: crypto.randomUUID(),
           studentId: id,
           type: 'status_change',
@@ -82,12 +79,13 @@ export function useStudents() {
           description: `Recruitment stage transitioned from ${existing.status} to ${updates.status}.`,
           createdBy: profile?.name || 'System',
           createdAt: now
-        });
+        };
+        await dbOps.save('activities', activity);
       }
 
-      // 2. POF Compliance Milestone
+      // POF Compliance Milestone
       if (updates.pofStatus && updates.pofStatus !== existing.pofStatus) {
-        activitiesToLog.push({
+        const activity: Activity = {
           id: crypto.randomUUID(),
           studentId: id,
           type: 'status_change',
@@ -95,37 +93,8 @@ export function useStudents() {
           description: `Proof of Funds (POF) dossier updated to: ${updates.pofStatus}.`,
           createdBy: profile?.name || 'System',
           createdAt: now
-        });
-      }
-
-      // 3. Visa Milestones (CAS / Decision)
-      if (updates.casStatus && updates.casStatus !== existing.casStatus) {
-        activitiesToLog.push({
-          id: crypto.randomUUID(),
-          studentId: id,
-          type: 'status_change',
-          title: 'Visa Protocol: CAS Update',
-          description: `Confirmation of Acceptance for Studies (CAS) status: ${updates.casStatus}.`,
-          createdBy: profile?.name || 'System',
-          createdAt: now
-        });
-      }
-
-      if (updates.visaDecision && updates.visaDecision !== existing.visaDecision) {
-        activitiesToLog.push({
-          id: crypto.randomUUID(),
-          studentId: id,
-          type: 'status_change',
-          title: 'Visa Protocol: Decision Logged',
-          description: `Final embassy decision recorded as: ${updates.visaDecision}.`,
-          createdBy: profile?.name || 'System',
-          createdAt: now
-        });
-      }
-
-      // Save all generated activities
-      for (const act of activitiesToLog) {
-        await dbOps.save('activities', act);
+        };
+        await dbOps.save('activities', activity);
       }
 
       return updated;

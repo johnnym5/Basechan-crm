@@ -18,14 +18,13 @@ export interface Student {
   email: string;
   phone: string;
   program?: string;
-  course?: string;
+  course?: string; // Alias for program
   intake?: string;
   country?: string;
   status: StudentStatus;
   stage: string;
   tags: string[];
-  assignedTo?: string; // Standardized to Personnel ID
-  counselorId?: string; // Alias for assignedTo
+  assignedTo: string; // Required per production schema
   counselorName?: string;
   branch?: string;
   schoolId?: string;
@@ -65,7 +64,6 @@ export interface Activity {
   description: string;
   createdBy: string;
   createdAt: number;
-  updatedAt?: number;
 }
 
 export interface DocumentAsset {
@@ -91,14 +89,8 @@ export interface UserProfile {
   isActive: boolean;
   createdAt: any;
   lastActive?: any;
-  emergencyAccessGranted?: boolean;
   emergencyAccessRequested?: boolean;
-}
-
-export interface AgencySettings {
-  id: string;
-  pipelineStages: string[];
-  customFields: Array<{ name: string; type: string }>;
+  emergencyAccessGranted?: boolean;
 }
 
 export interface Notice {
@@ -139,4 +131,10 @@ export interface Branch {
   location: string;
   isActive: boolean;
   createdAt: any;
+}
+
+export interface AgencySettings {
+  id: string;
+  pipelineStages: string[];
+  customFields: Array<{ name: string; type: string }>;
 }
