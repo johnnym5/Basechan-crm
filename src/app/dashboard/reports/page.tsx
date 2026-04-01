@@ -1,6 +1,7 @@
 "use client";
 
 import { useStudents } from "@/hooks/useStudents";
+import { useTasks } from "@/hooks/useTasks";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { 
   BarChart, 
@@ -29,7 +30,8 @@ const COLORS = ['#2563EB', '#D4AF37', '#10B981', '#F59E0B', '#6366F1', '#EC4899'
  * No AI components - all insights derived from standard aggregations.
  */
 export default function ReportsPage() {
-  const { students, loading } = useStudents();
+  const { students, loading: studentsLoading } = useStudents();
+  const { tasks, loading: tasksLoading } = useTasks();
 
   const analytics = useMemo(() => {
     const total = students.length;
@@ -58,7 +60,13 @@ export default function ReportsPage() {
       value: students.filter(s => (s.counselorName || "Unassigned") === name).length
     })).sort((a, b) => b.value - a.value).slice(0, 10);
 
-    // Growth Velocity Index (Mock trend based on status and created date logic)
+    // Operational Pulse: Task Completion Velocity
+    const totalTasks = tasks.length;
+    const completedTasks = tasks.filter(t => t.status === 'completed').length;
+    const pulseValue = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 100;
+    const pulseStatus = pulseValue > 80 ? "Optimal" : pulseValue > 50 ? "Stable" : "Decline";
+
+    // Growth Velocity Index (Mock trend based on enrolled count)
     const trendData = [
       { name: 'W1', count: Math.max(2, Math.floor(enrolled * 0.3)) },
       { name: 'W2', count: Math.max(5, Math.floor(enrolled * 0.5)) },
@@ -73,11 +81,13 @@ export default function ReportsPage() {
       distribution,
       regionalData,
       personnelYield,
-      trendData
+      trendData,
+      pulseValue,
+      pulseStatus
     };
-  }, [students]);
+  }, [students, tasks]);
 
-  if (loading) {
+  if (studentsLoading || tasksLoading) {
     return (
       <div className="h-[80vh] flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
@@ -106,7 +116,7 @@ export default function ReportsPage() {
           { title: "Registry Volume", val: analytics.total, icon: Users, color: "bg-blue-600", desc: "Total Dossiers" },
           { title: "Enrollment Yield", val: analytics.enrolled, icon: Target, color: "bg-green-600", desc: "Successful Admissions" },
           { title: "Conversion Ratio", val: `${analytics.conversionRate}%`, icon: TrendingUp, color: "bg-[#D4AF37]", desc: "Lead-to-Student Velocity" },
-          { title: "Operational Pulse", val: "Optimal", icon: Zap, color: "bg-indigo-600", desc: "Registry Health" },
+          { title: "Operational Pulse", val: analytics.pulseStatus, icon: Zap, color: "bg-indigo-600", desc: `${analytics.pulseValue}% Task Completion` },
         ].map((stat, i) => (
           <Card key={i} className="border-none shadow-sm overflow-hidden group hover:shadow-lg transition-all duration-300">
             <div className={cn("h-1.5", stat.color)}></div>

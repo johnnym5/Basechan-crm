@@ -49,7 +49,7 @@ import {
 /**
  * Student Profile Terminal
  * Production Structure: Timeline-First interface for 360-degree interaction visibility.
- * Tab Hierarchy: Overview, Timeline (Default), Documents, Notes, Tasks.
+ * Tab Hierarchy: Timeline (Default), Overview, Documents, Notes, Tasks.
  */
 function StudentProfileContent() {
   const searchParams = useSearchParams();
@@ -248,7 +248,7 @@ function StudentProfileContent() {
               {tasks.filter(t => t.status === 'pending').length > 0 ? (
                 tasks.filter(t => t.status === 'pending').map(task => (
                   <div key={task.id} className="p-3 rounded-xl border bg-slate-50/50 flex gap-3 items-start group hover:border-primary/30 transition-colors">
-                    <div className={cn("w-1 h-8 rounded-full mt-0.5", task.priority === 'high' ? 'bg-red-500' : 'bg-primary/40')} />
+                    <div className={cn("w-1 h-8 rounded-full mt-0.5", task.priority === 'High' ? 'bg-red-500' : 'bg-primary/40')} />
                     <div>
                       <p className="text-xs font-bold text-slate-900 leading-none">{task.title}</p>
                       <p className="text-[9px] font-black uppercase text-slate-400 mt-1.5 flex items-center gap-1.5">
@@ -268,16 +268,16 @@ function StudentProfileContent() {
           </Card>
         </div>
 
-        {/* Main Content: Production Tab Sequence (Overview, Timeline, Documents, Notes, Tasks) */}
+        {/* Main Content: Production Tab Sequence (Timeline, Overview, Documents, Notes, Tasks) */}
         <div className="lg:col-span-2 order-1 lg:order-2">
           <Tabs defaultValue="timeline" className="w-full">
             <TabsList className="w-full justify-start bg-transparent border-b rounded-none h-12 p-0 gap-4 sm:gap-8 mb-8 overflow-x-auto scrollbar-hide">
-              <TabsTrigger value="overview" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
-                Overview
-              </TabsTrigger>
               <TabsTrigger value="timeline" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
                 <History className="w-3.5 h-3.5 mr-2" />
                 Timeline
+              </TabsTrigger>
+              <TabsTrigger value="overview" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
+                Overview
               </TabsTrigger>
               <TabsTrigger value="documents" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
                 <FileText className="w-3.5 h-3.5 mr-2" />
@@ -293,6 +293,13 @@ function StudentProfileContent() {
               </TabsTrigger>
             </TabsList>
             
+            <TabsContent value="timeline" className="mt-0">
+              <StudentTimeline 
+                activities={activities} 
+                onLogActivity={(type, title, description) => logActivity({ studentId: id, type, title, description })} 
+              />
+            </TabsContent>
+
             <TabsContent value="overview" className="mt-0 space-y-6 animate-in fade-in slide-in-from-bottom-2">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <Card className="border-none shadow-sm bg-card overflow-hidden">
@@ -380,13 +387,6 @@ function StudentProfileContent() {
                   </div>
                 </CardContent>
               </Card>
-            </TabsContent>
-
-            <TabsContent value="timeline" className="mt-0">
-              <StudentTimeline 
-                activities={activities} 
-                onLogActivity={(type, title, description) => logActivity({ studentId: id, type, title, description })} 
-              />
             </TabsContent>
 
             <TabsContent value="documents" className="mt-0">

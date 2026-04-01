@@ -16,34 +16,22 @@ BSIHub is a high-performance, offline-first Student CRM designed as a determinis
 - `activities`: The Interaction Stream (The clinical backbone).
 - `documents`: Student asset vault metadata.
 - `settings`: Global agency and system configuration.
+- `schools`: Authorized partner university registry.
+- `invoices`: Financial transmission vouchers.
+- `notices`: Global agency broadcast transmissions.
+- `messages`: Encrypted staff and student communication logs.
 
 ### Entity Schemas (Clinical Definition)
-
-#### users
-- `id`: Unique identifier
-- `name`: Full legal name
-- `email`: Authorized email
-- `role`: [admin, counselor, staff, finance, student]
-- `createdAt`: Timestamp
 
 #### students
 - `id`: Unique identifier
 - `name`, `email`, `phone`: Identity nodes
 - `program`, `intake`, `country`: Academic routing
 - `status`, `stage`: Pipeline indices
-- `tags`: Metadata arrays
 - `assignedTo`: Personnel ID (Primary link)
+- `pofRequired`, `pofCurrent`: Financial compliance indices
+- `casStatus`, `visaDecision`: Immigration milestones
 - `createdAt`, `updatedAt`: Clinical timestamps
-
-#### tasks
-- `id`: Unique identifier
-- `title`: Action description
-- `studentId`: Linked dossier
-- `assignedTo`: Staff ID
-- `dueDate`: Timestamp
-- `status`: [pending, completed]
-- `priority`: [low, medium, high]
-- `createdAt`: Timestamp
 
 #### activities (The Backbone)
 - `id`: Unique identifier
@@ -54,36 +42,17 @@ BSIHub is a high-performance, offline-first Student CRM designed as a determinis
 - `createdBy`: Personnel ID
 - `createdAt`: Timestamp (Strictly Sorted DESC)
 
-#### documents
+#### tasks
 - `id`: Unique identifier
-- `studentId`: Link to dossier
-- `name`: File name
-- `url`: Storage reference
-- `category`: [id, certificate, application, financial]
-- `uploadedBy`: Personnel ID
-- `createdAt`: Timestamp
-
-## Activity Timeline System (Core Engine Logic)
-Every interaction = 1 activity record.
-
-### Auto-Generated Activities (Deterministic)
-- **Student Created** → Activity: "Dossier Initialized"
-- **Status/Stage Change** → Activity: "Status Protocol Updated"
-- **Task Created** → Activity: "New Operational Task"
-- **Document Uploaded** → Activity: "Asset Ingested"
-
-### Rule-Based Task Generation (Workflow Automation)
-The system triggers operational directives based on pipeline transitions:
-- **Status: Applied** → Task: "Audit Academic Documents"
-- **Status: Accepted** → Task: "Verify Proof of Funds Coverage"
-- **Status: Enrolled** → Task: "Initiate CAS Issuance Protocol"
-
-### Manual Activities
-Users can log:
-- **Call**, **Email**, **Meeting**, **Note**
+- `title`: Action description
+- `studentId`: Linked dossier
+- `assignedTo`: Staff ID
+- `dueDate`: Timestamp
+- `status`: [pending, completed]
+- `priority`: [low, medium, high]
 
 ## Student Profile UI Structure
-The profile terminal follows a "History-First" approach:
+The profile terminal follows a "History-First" approach (Ordered L-to-R):
 1. **Timeline (Default)**: Full interaction stream.
 2. **Overview**: Clinical metadata summary.
 3. **Documents**: The asset vault.
