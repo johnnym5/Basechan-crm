@@ -22,7 +22,7 @@ import {
   Columns,
   FileSpreadsheet
 } from "lucide-react";
-import { useStudents } from "@/hooks/useStudents";
+import { useLeads } from "@/hooks/useLeads";
 import { useToast } from "@/hooks/use-toast";
 import { logSystemAction } from "@/lib/logger";
 import { useAuth } from "@/context/AuthContext";
@@ -37,9 +37,9 @@ const CRM_FIELDS = [
   { label: "Full Name", value: "name" },
   { label: "Email Address", value: "email" },
   { label: "Phone Number", value: "phone" },
-  { label: "Interested Program", value: "program" },
-  { label: "Target Intake", value: "intake" },
+  { label: "Interested Program / Goal", value: "studyGoal" },
   { label: "Country", value: "country" },
+  { label: "Lead Source", value: "source" },
 ];
 
 export function CSVImportWizard() {
@@ -48,7 +48,7 @@ export function CSVImportWizard() {
   const [mappings, setMappings] = useState<FieldMapping[]>([]);
   const [importing, setImporting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const { addStudent } = useStudents();
+  const { addLead } = useLeads();
   const { toast } = useToast();
   const { profile } = useAuth();
 
@@ -94,7 +94,7 @@ export function CSVImportWizard() {
     const initialMappings = headersList.map(header => {
       const normalized = header.toLowerCase();
       const match = CRM_FIELDS.find(f => 
-        normalized.includes(f.value) || 
+        normalized.includes(f.value.toLowerCase()) || 
         normalized.includes(f.label.toLowerCase()) ||
         (f.value === 'name' && normalized === 'full name') ||
         (f.value === 'email' && normalized === 'email address')
@@ -114,21 +114,21 @@ export function CSVImportWizard() {
 
     for (const row of data) {
       try {
-        const studentData: any = {
-          status: "Lead",
-          tags: ["Imported Registry"],
+        const leadData: any = {
+          stage: "New",
+          source: "Bulk Import",
           createdAt: Date.now(),
           updatedAt: Date.now(),
         };
 
         mappings.forEach(m => {
           if (m.crmField !== "skip" && row[m.csvHeader]) {
-            studentData[m.crmField] = String(row[m.csvHeader]).trim();
+            leadData[m.crmField] = String(row[m.csvHeader]).trim();
           }
         });
 
-        if (studentData.name && studentData.email) {
-          await addStudent(studentData);
+        if (leadData.name && leadData.email) {
+          await addLead(leadData);
           importedCount++;
         } else {
           errorCount++;
@@ -139,14 +139,14 @@ export function CSVImportWizard() {
     }
 
     await logSystemAction(
-      "Data Ingestion Executed",
-      `Imported ${importedCount} dossiers from ${file?.name}. Errors: ${errorCount}`,
+      "Lead Manifest Ingested",
+      `Imported ${importedCount} leads from ${file?.name}. Errors: ${errorCount}`,
       profile?.name || "Admin"
     );
 
     toast({
-      title: "Ingestion Complete",
-      description: `Successfully synchronized ${importedCount} dossiers. ${errorCount} entries were malformed and skipped.`,
+      title: "Ingestion Sequence Complete",
+      description: `Successfully synchronized ${importedCount} lead nodes. ${errorCount} records were dismissed due to invalid metadata.`,
     });
 
     setImporting(false);
@@ -190,8 +190,8 @@ export function CSVImportWizard() {
             <FileUp className="w-5 h-5" />
           </div>
           <div>
-            <CardTitle className="text-md font-black uppercase tracking-widest text-foreground">External CRM Ingestion Node</CardTitle>
-            <CardDescription className="text-[10px] font-bold uppercase tracking-widest">Universal dossier migration terminal (CSV & Excel)</CardDescription>
+            <CardTitle className="text-md font-black uppercase tracking-widest text-foreground">External Lead Ingestion Node</CardTitle>
+            <CardDescription className="text-[10px] font-bold uppercase tracking-widest">Universal lead migration terminal (CSV & Excel)</CardDescription>
           </div>
         </div>
       </CardHeader>
@@ -212,7 +212,7 @@ export function CSVImportWizard() {
               <FileSpreadsheet className="w-8 h-8 text-slate-400 group-hover:text-primary" />
             </div>
             <h4 className="text-sm font-black uppercase tracking-widest text-slate-900">Select Source Manifest</h4>
-            <p className="text-[10px] text-slate-500 uppercase font-bold mt-1">Accepts .xlsx, .xls, and .csv transmissions</p>
+            <p className="text-[10px] text-slate-500 uppercase font-bold mt-1">Accepts .xlsx, .xls, and .csv lead data</p>
           </div>
         ) : (
           <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2">
@@ -221,7 +221,7 @@ export function CSVImportWizard() {
                 <Table className="w-5 h-5 text-primary" />
                 <div>
                   <p className="text-xs font-black uppercase text-slate-900">{file.name}</p>
-                  <p className="text-[9px] font-bold text-slate-500 uppercase">Payload Size: {(file.size / 1024).toFixed(1)} KB • {headers.length} Headers Scanned</p>
+                  <p className="text-[9px] font-bold text-slate-500 uppercase">Payload: {(file.size / 1024).toFixed(1)} KB • {headers.length} Headers Identified</p>
                 </div>
               </div>
               <Button variant="ghost" size="sm" className="h-8 text-[9px] font-black uppercase" onClick={() => { setFile(null); setHeaders([]); }}>Discard</Button>
@@ -230,7 +230,7 @@ export function CSVImportWizard() {
             <div className="space-y-4">
               <div className="flex items-center gap-2">
                 <Columns className="w-4 h-4 text-primary" />
-                <h4 className="text-xs font-black uppercase tracking-widest text-slate-900">Field Correspondence Protocol</h4>
+                <h4 className="text-xs font-black uppercase tracking-widest text-slate-900">Pipeline Mapping Protocol</h4>
               </div>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -253,10 +253,10 @@ export function CSVImportWizard() {
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="skip" className="text-[9px] font-black uppercase">Ignore Field</SelectItem>
+                          <SelectItem value="skip" className="text-[9px] font-black uppercase">Ignore</SelectItem>
                           {CRM_FIELDS.map(field => (
                             <SelectItem key={field.value} value={field.value} className="text-[9px] font-black uppercase">
-                              Map to: {field.label}
+                              Map: {field.label}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -270,9 +270,9 @@ export function CSVImportWizard() {
             <div className="p-4 rounded-xl bg-amber-50 border border-amber-100 flex gap-3">
               <AlertCircle className="w-5 h-5 text-amber-600 shrink-0" />
               <div>
-                <p className="text-[10px] font-black uppercase text-amber-900">Pre-Ingestion Audit</p>
+                <p className="text-[10px] font-black uppercase text-amber-900">Inflow Validation</p>
                 <p className="text-[9px] font-bold text-amber-700 uppercase mt-0.5">
-                  Ensure Name and Email are mapped to prevent transmission failure. All new dossiers will be initialized at the 'Lead' stage.
+                  Metadata mapping must include Name and Email. All nodes will be initialized in the 'New' stage of the Lead Pipeline.
                 </p>
               </div>
             </div>
@@ -285,11 +285,11 @@ export function CSVImportWizard() {
               {importing ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Processing Transmission...
+                  Processing Inflow...
                 </>
               ) : (
                 <>
-                  Initialize Batch Migration
+                  Establish Lead Sequence
                   <CheckCircle2 className="w-4 h-4 ml-2" />
                 </>
               )}
