@@ -32,15 +32,15 @@ export default function ProfilePage() {
   const { profile, theme, setTheme } = useAuth();
   const { toast } = useToast();
   
-  const [name, setName] = useState(profile?.fullName || "");
-  const [username, setUsername] = useState(profile?.username || "");
-  const [passphrase, setPassphrase] = useState(profile?.passphrase || "");
+  const [name, setName] = useState("");
+  const [username, setUsername] = useState("");
+  const [passphrase, setPassphrase] = useState("");
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (profile) {
-      setName(profile.fullName);
+      setName(profile.fullName || "");
       setUsername(profile.username || "");
       setPassphrase(profile.passphrase || "");
     }
@@ -138,7 +138,7 @@ export default function ProfilePage() {
               </div>
               <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Authorized Email (Read-Only)</Label>
-                <Input value={profile?.email} disabled className="h-12 bg-slate-50 dark:bg-slate-900 border-dashed opacity-60" />
+                <Input value={profile?.email || ""} disabled className="h-12 bg-slate-50 dark:bg-slate-900 border-dashed opacity-60" />
               </div>
               <Button 
                 onClick={handleUpdateProfile} 

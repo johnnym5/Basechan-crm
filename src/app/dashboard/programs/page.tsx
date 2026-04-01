@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useMemo } from "react";
@@ -39,7 +38,7 @@ import { cn } from "@/lib/utils";
  */
 export default function ProgramFinderPage() {
   const { institutes, loading } = useInstitutes();
-  const { isStudent, profile } = useAuth();
+  const { isStudent } = useAuth();
   const [searchQuery, setSearchQuery] = useState("");
   const [countryFilter, setCountryFilter] = useState("all");
   const [levelFilter, setLevelFilter] = useState("all");
@@ -61,8 +60,10 @@ export default function ProgramFinderPage() {
 
   const filteredPrograms = useMemo(() => {
     return allPrograms.filter(p => {
-      const matchesSearch = p.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                           p.university.toLowerCase().includes(searchQuery.toLowerCase());
+      const title = p.title || "";
+      const university = p.university || "";
+      const matchesSearch = title.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                           university.toLowerCase().includes(searchQuery.toLowerCase());
       const matchesCountry = countryFilter === "all" || p.country === countryFilter;
       const matchesLevel = levelFilter === "all" || p.level === levelFilter;
       
