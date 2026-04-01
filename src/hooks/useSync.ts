@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import { processSyncQueue, setupRemoteListeners } from '@/lib/sync';
+import { useAuth } from '@/context/AuthContext';
 
 export function useSync() {
   const [isOnline, setIsOnline] = useState(true);
   const [isSyncing, setIsSyncing] = useState(false);
+  const { profile } = useAuth();
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -24,7 +26,8 @@ export function useSync() {
     triggerSync();
 
     // Setup remote listeners for real-time updates from other staff
-    const unsubscribe = setupRemoteListeners();
+    // Pass profile to ensure we only listen to authorized collections
+    const unsubscribe = setupRemoteListeners(profile);
 
     // Periodic sync check
     const interval = setInterval(triggerSync, 30000);
@@ -35,7 +38,7 @@ export function useSync() {
       unsubscribe();
       clearInterval(interval);
     };
-  }, []);
+  }, [profile]);
 
   const triggerSync = async () => {
     if (navigator.onLine) {

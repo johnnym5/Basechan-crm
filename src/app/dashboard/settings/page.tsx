@@ -45,6 +45,7 @@ import { cn } from "@/lib/utils";
 import { CSVImportWizard } from "@/components/settings/CSVImportWizard";
 import { EditStaffDialog } from "@/components/settings/EditStaffDialog";
 import { AddStaffDialog } from "@/components/settings/AddStaffDialog";
+import { errorEmitter, FirestorePermissionError } from "@/firebase";
 import Link from "next/link";
 import {
   Select,
@@ -96,31 +97,39 @@ export default function SettingsPage() {
   useEffect(() => {
     if (!isAdmin) return;
 
-    // Personnel Registry Listener
-    const unsubStaff = onSnapshot(collection(db, "users"), (snap) => {
+    const colRefUsers = collection(db, "users");
+    const unsubStaff = onSnapshot(colRefUsers, (snap) => {
       const users = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       setStaff(users);
       setRecoveryRequests(users.filter(u => u.emergencyAccessRequested));
+    }, async (err) => {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({ path: colRefUsers.path, operation: 'list' }));
     });
 
-    // Branches Listener
-    const unsubBranches = onSnapshot(collection(db, "branches"), (snap) => {
+    const colRefBranches = collection(db, "branches");
+    const unsubBranches = onSnapshot(colRefBranches, (snap) => {
       setBranches(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+    }, async (err) => {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({ path: colRefBranches.path, operation: 'list' }));
     });
 
-    // Logs Listener
-    const qLogs = query(collection(db, "system_logs"), orderBy("createdAt", "desc"), limit(50));
+    const colRefLogs = collection(db, "system_logs");
+    const qLogs = query(colRefLogs, orderBy("createdAt", "desc"), limit(50));
     const unsubLogs = onSnapshot(qLogs, (snap) => {
       setSystemLogs(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+    }, async (err) => {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({ path: colRefLogs.path, operation: 'list' }));
     });
 
-    // Global Settings Listener
-    const unsubSettings = onSnapshot(doc(db, "settings", "global_config"), (snap) => {
+    const docRefSettings = doc(db, "settings", "global_config");
+    const unsubSettings = onSnapshot(docRefSettings, (snap) => {
       if (snap.exists()) {
         const data = snap.data();
         if (data.pipelineStages) setPipelineStages(data.pipelineStages);
         if (data.customFields) setCustomFields(data.customFields);
       }
+    }, async (err) => {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({ path: docRefSettings.path, operation: 'get' }));
     });
 
     return () => {

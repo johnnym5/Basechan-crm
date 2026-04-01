@@ -1,4 +1,3 @@
-
 import { 
   collection, 
   doc, 
@@ -6,15 +5,17 @@ import {
   deleteDoc, 
   onSnapshot, 
   query, 
-  Timestamp
+  Timestamp,
+  CollectionReference
 } from 'firebase/firestore';
 import { db as firestore } from './firebase';
 import { dbOps } from './db';
+import { errorEmitter, FirestorePermissionError } from '@/firebase';
 
 /**
  * BSIHub Synchronization Protocol
  * Manages bi-directional data flow between IndexedDB and Firestore.
- * Production Rule: Last-Write-Wins.
+ * Hardened with the FirestorePermissionError architecture for clinical debugging.
  */
 
 export async function processSyncQueue() {
@@ -46,14 +47,21 @@ export async function processSyncQueue() {
   }
 }
 
-export function setupRemoteListeners() {
+export function setupRemoteListeners(profile?: any) {
   if (typeof window === 'undefined') return () => {};
 
-  const stores = ['users', 'students', 'tasks', 'activities', 'documents', 'settings', 'schools', 'invoices', 'notices', 'messages'];
+  const isAdmin = profile?.role === 'admin' || profile?.role === 'superadmin';
+  const stores = ['users', 'students', 'tasks', 'activities', 'documents', 'settings', 'schools', 'invoices', 'notices', 'messages', 'branches'];
+  
+  if (isAdmin) {
+    stores.push('system_logs');
+  }
+
   const unsubscribes: (() => void)[] = [];
 
   stores.forEach(storeName => {
-    const q = query(collection(firestore, storeName));
+    const colRef = collection(firestore, storeName);
+    const q = query(colRef);
     
     const unsub = onSnapshot(q, (snapshot) => {
       snapshot.docChanges().forEach(async (change) => {
@@ -82,6 +90,13 @@ export function setupRemoteListeners() {
           await dbOps.delete(storeName, idbData[idKey], true);
         }
       });
+    }, async (serverError) => {
+      // Handle Snapshot Permission Denied
+      const permissionError = new FirestorePermissionError({
+        path: colRef.path,
+        operation: 'list',
+      });
+      errorEmitter.emit('permission-error', permissionError);
     });
 
     unsubscribes.push(unsub);
