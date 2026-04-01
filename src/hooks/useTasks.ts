@@ -27,20 +27,20 @@ export function useTasks(studentId?: string) {
       const newTask: Task = {
         ...taskData,
         id: crypto.randomUUID(),
-        status: 'Pending',
+        status: 'pending',
         createdAt: now,
         updatedAt: now,
       };
       await dbOps.save('tasks', newTask);
 
-      // Auto-Activity: Task Created
+      // Auto-Activity: Task Created (Deterministic)
       const activity: Activity = {
         id: crypto.randomUUID(),
         studentId: newTask.studentId,
         type: 'task_created',
         title: 'New Operational Task',
         description: `Assigned task: "${newTask.title}" to ${newTask.assignedTo}.`,
-        createdBy: profile?.name || 'System',
+        createdBy: profile?.uid || 'System',
         createdAt: now
       };
       await dbOps.save('activities', activity);

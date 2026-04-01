@@ -24,7 +24,7 @@ export interface Student {
   status: StudentStatus;
   stage: string;
   tags: string[];
-  assignedTo: string; // Required per production schema
+  assignedTo: string; // Personnel ID
   counselorName?: string;
   branch?: string;
   schoolId?: string;
@@ -48,8 +48,8 @@ export interface Task {
   studentId: string;
   assignedTo: string;
   dueDate: number;
-  status: 'Pending' | 'Completed';
-  priority: 'Low' | 'Medium' | 'High';
+  status: 'pending' | 'completed';
+  priority: 'low' | 'medium' | 'high';
   createdAt: number;
   updatedAt: number;
 }
@@ -71,7 +71,7 @@ export interface DocumentAsset {
   studentId: string;
   name: string;
   url?: string;
-  category: 'ID' | 'Certificate' | 'Application' | 'Financial' | 'Other';
+  category: 'id' | 'certificate' | 'application' | 'financial';
   uploadedBy: string;
   createdAt: number;
   updatedAt: number;

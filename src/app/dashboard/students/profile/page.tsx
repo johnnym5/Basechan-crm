@@ -193,10 +193,10 @@ function StudentProfileContent() {
               </CardTitle>
             </CardHeader>
             <CardContent className="p-6 space-y-3">
-              {tasks.filter(t => t.status === 'Pending').length > 0 ? (
-                tasks.filter(t => t.status === 'Pending').map(task => (
+              {tasks.filter(t => t.status === 'pending').length > 0 ? (
+                tasks.filter(t => t.status === 'pending').map(task => (
                   <div key={task.id} className="p-3 rounded-xl border bg-slate-50/50 flex gap-3 items-start group hover:border-primary/30 transition-colors">
-                    <div className={cn("w-1 h-8 rounded-full mt-0.5", task.priority === 'High' ? 'bg-red-500' : 'bg-primary/40')} />
+                    <div className={cn("w-1 h-8 rounded-full mt-0.5", task.priority === 'high' ? 'bg-red-500' : 'bg-primary/40')} />
                     <div>
                       <p className="text-xs font-bold text-slate-900 leading-none">{task.title}</p>
                       <p className="text-[9px] font-black uppercase text-slate-400 mt-1.5 flex items-center gap-1.5">

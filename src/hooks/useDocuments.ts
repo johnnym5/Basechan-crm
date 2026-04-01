@@ -42,14 +42,14 @@ export function useDocuments(studentId?: string) {
 
     await dbOps.save('documents', newDoc);
     
-    // Auto-Activity: Document Uploaded
+    // Auto-Activity: Document Uploaded (Deterministic)
     const activity: Activity = {
       id: crypto.randomUUID(),
       studentId: newDoc.studentId,
       type: 'document_uploaded',
       title: 'Asset Ingested',
       description: `Document "${newDoc.name}" was added to the dossier vault.`,
-      createdBy: profile?.name || 'System',
+      createdBy: profile?.uid || 'System',
       createdAt: now
     };
     await dbOps.save('activities', activity);

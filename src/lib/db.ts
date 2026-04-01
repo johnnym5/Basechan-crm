@@ -1,16 +1,19 @@
-
 import { openDB, IDBPDatabase } from 'idb';
-import { Student, Task, Activity, UserProfile, DocumentAsset, School, Invoice, Notice, AgencySettings } from './types';
 
 const DB_NAME = 'BSIHub_Production_DB';
 const DB_VERSION = 10;
 
+/**
+ * BSIHub Offline-First Persistence Hub
+ * Strictly maintains root collections for the Production Schema.
+ */
 export const getDB = () => {
   if (typeof window === 'undefined') return null;
   
   if (!(window as any).dbPromise) {
     (window as any).dbPromise = openDB(DB_NAME, DB_VERSION, {
       upgrade(db) {
+        // Root Collections per Production Schema
         const stores = [
           { name: 'users', key: 'uid' },
           { name: 'students', key: 'id' },

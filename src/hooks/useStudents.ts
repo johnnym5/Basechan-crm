@@ -33,14 +33,14 @@ export function useStudents() {
       };
       await dbOps.save('students', newStudent);
       
-      // Auto-Activity: Student Created
+      // Auto-Activity: Student Created (Deterministic)
       const activity: Activity = {
         id: crypto.randomUUID(),
         studentId: newStudent.id,
-        type: 'note', // "Student created" is initially logged as a system note
+        type: 'status_change',
         title: 'Dossier Initialized',
         description: `Student record established by ${profile?.name || 'Authorized Personnel'}. Registry node active.`,
-        createdBy: profile?.name || 'System',
+        createdBy: profile?.uid || 'System',
         createdAt: now
       };
       await dbOps.save('activities', activity);
@@ -69,7 +69,7 @@ export function useStudents() {
       };
       await dbOps.save('students', updated);
 
-      // Workflow Automation: Milestone Activities
+      // Workflow Automation: Milestone Activities (Deterministic)
       if (updates.status && updates.status !== existing.status) {
         const activity: Activity = {
           id: crypto.randomUUID(),
@@ -77,21 +77,7 @@ export function useStudents() {
           type: 'status_change',
           title: 'Status Protocol Updated',
           description: `Recruitment stage transitioned from ${existing.status} to ${updates.status}.`,
-          createdBy: profile?.name || 'System',
-          createdAt: now
-        };
-        await dbOps.save('activities', activity);
-      }
-
-      // POF Compliance Milestone
-      if (updates.pofStatus && updates.pofStatus !== existing.pofStatus) {
-        const activity: Activity = {
-          id: crypto.randomUUID(),
-          studentId: id,
-          type: 'status_change',
-          title: 'Compliance Milestone',
-          description: `Proof of Funds (POF) dossier updated to: ${updates.pofStatus}.`,
-          createdBy: profile?.name || 'System',
+          createdBy: profile?.uid || 'System',
           createdAt: now
         };
         await dbOps.save('activities', activity);
