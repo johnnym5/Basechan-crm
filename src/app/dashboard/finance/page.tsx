@@ -38,6 +38,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 /**
  * Financial Command Hub
  * Professional terminal for Deficit Indexing and Revenue Telemetry.
+ * Optimized for mobile-first clinical operations.
  */
 export default function FinancePage() {
   const { students, updateStudent, loading: studentsLoading } = useStudents();
@@ -82,14 +83,14 @@ export default function FinancePage() {
   const getStudentName = (id: string) => students.find(s => s.id === id)?.name || "Unknown Student";
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 md:space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black tracking-tighter text-foreground flex items-center gap-3">
-            <WalletCards className="w-7 h-7 text-primary" />
+          <h1 className="text-xl md:text-2xl font-black tracking-tighter text-foreground flex items-center gap-3">
+            <WalletCards className="w-6 h-6 md:w-7 md:h-7 text-primary" />
             Financial Command Hub
           </h1>
-          <p className="text-muted-foreground text-xs font-black uppercase tracking-widest mt-1">Proof of Funds Tracker & Deficit Indexing Protocol</p>
+          <p className="text-muted-foreground text-[10px] md:text-xs font-black uppercase tracking-widest mt-1">Proof of Funds Tracker & Deficit Indexing Protocol</p>
         </div>
         <Button onClick={() => setIsInvoiceDialogOpen(true)} className="gap-2 font-black uppercase text-[10px] tracking-widest shadow-lg shadow-primary/20 w-full sm:w-auto h-11">
           <Plus className="w-4 h-4" /> Generate Invoice
@@ -110,7 +111,7 @@ export default function FinancePage() {
               <stat.icon className={cn("w-4 h-4", stat.color)} />
             </CardHeader>
             <CardContent className="pt-4">
-              <div className="text-xl font-black text-foreground">
+              <div className="text-lg md:text-xl font-black text-foreground">
                 {typeof stat.value === 'number' ? `£${stat.value.toLocaleString()}` : stat.value}
               </div>
               <div className={cn("h-1 w-full rounded-full mt-3", stat.bg)}>
@@ -134,7 +135,7 @@ export default function FinancePage() {
       </div>
 
       <Tabs defaultValue="pof" className="w-full">
-        <TabsList className="bg-transparent border-b rounded-none h-12 p-0 gap-4 sm:gap-8 mb-6 overflow-x-auto scrollbar-hide">
+        <TabsList className="bg-transparent border-b rounded-none h-12 p-0 gap-4 sm:gap-8 mb-6 overflow-x-auto scrollbar-hide flex">
           <TabsTrigger value="pof" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">POF Deficit Indexing</TabsTrigger>
           <TabsTrigger value="invoices" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Agency Vouchers</TabsTrigger>
         </TabsList>
@@ -142,7 +143,7 @@ export default function FinancePage() {
         <TabsContent value="pof" className="mt-0">
           <div className="bg-card border rounded-2xl shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
-              <Table>
+              <Table className="min-w-[800px]">
                 <TableHeader>
                   <TableRow className="bg-muted/30">
                     <TableHead className="min-w-[180px] text-[10px] font-black uppercase tracking-widest">Student Dossier</TableHead>
@@ -216,7 +217,7 @@ export default function FinancePage() {
         <TabsContent value="invoices" className="mt-0">
           <div className="bg-card border rounded-2xl shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
-              <Table>
+              <Table className="min-w-[800px]">
                 <TableHeader>
                   <TableRow className="bg-muted/30">
                     <TableHead className="text-[10px] font-black uppercase tracking-widest">Voucher ID</TableHead>
