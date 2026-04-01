@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useCallback } from 'react';
@@ -5,6 +6,10 @@ import { dbOps } from '@/lib/db';
 import { DocumentAsset, Activity } from '@/lib/types';
 import { useAuth } from '@/context/AuthContext';
 
+/**
+ * Document Vault Engine
+ * Manages authorized academic and identity assets.
+ */
 export function useDocuments(studentId?: string) {
   const [documents, setDocuments] = useState<DocumentAsset[]>([]);
   const [loading, setLoading] = useState(true);
@@ -30,11 +35,14 @@ export function useDocuments(studentId?: string) {
     fetchDocuments();
   }, [fetchDocuments]);
 
-  const addDocument = async (docData: Omit<DocumentAsset, 'id' | 'createdAt' | 'updatedAt' | 'uploadedBy'>) => {
+  const addDocument = async (docData: Omit<DocumentAsset, 'id' | 'createdAt' | 'updatedAt' | 'uploadedBy' | 'version' | 'status' | 'fileUrl'>) => {
     const now = Date.now();
     const newDoc: DocumentAsset = {
       ...docData,
       id: crypto.randomUUID(),
+      fileUrl: `https://placeholder-bsihub.com/${crypto.randomUUID()}.pdf`, // Simulation
+      version: '1.0',
+      status: 'Uploaded',
       uploadedBy: profile?.name || 'System',
       createdAt: now,
       updatedAt: now,
@@ -48,7 +56,7 @@ export function useDocuments(studentId?: string) {
       studentId: newDoc.studentId,
       type: 'document_uploaded',
       title: 'Asset Ingested',
-      description: `Document "${newDoc.name}" was added to the dossier vault.`,
+      description: `Document "${newDoc.fileName}" was added to the dossier vault. Category: ${newDoc.documentType}`,
       createdBy: profile?.uid || 'System',
       createdAt: now
     };
@@ -56,6 +64,14 @@ export function useDocuments(studentId?: string) {
 
     fetchDocuments();
     return newDoc;
+  };
+
+  const updateDocument = async (id: string, updates: Partial<DocumentAsset>) => {
+    const existing = await dbOps.getById<DocumentAsset>('documents', id);
+    if (!existing) return;
+    const updated = { ...existing, ...updates, updatedAt: Date.now() };
+    await dbOps.save('documents', updated);
+    fetchDocuments();
   };
 
   const deleteDocument = async (id: string) => {
@@ -67,6 +83,7 @@ export function useDocuments(studentId?: string) {
     documents,
     loading,
     addDocument,
+    updateDocument,
     deleteDocument,
     refresh: fetchDocuments,
   };
