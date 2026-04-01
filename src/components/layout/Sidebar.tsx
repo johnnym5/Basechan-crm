@@ -42,6 +42,7 @@ export const NAV_ITEMS = [
   { name: 'My Applications', href: '/dashboard/applications', icon: FileText, auth: 'student' },
   { name: 'Document Vault', href: '/dashboard/documents', icon: ShieldCheck, auth: 'student' },
   { name: 'Student Services', href: '/dashboard/services', icon: Plane, auth: 'student' },
+  { name: 'Visa Command', href: '/dashboard/visa', icon: CreditCard, auth: 'ops' },
   { name: 'Chat', href: '/dashboard/messages', icon: MessageSquare, agentName: 'Staff Chat' },
   { name: 'Commissions', href: '/dashboard/commissions', icon: CreditCard, auth: 'agent' },
 ];
