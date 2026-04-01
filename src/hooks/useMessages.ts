@@ -2,11 +2,15 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { dbOps } from '@/lib/db';
-import { Message } from '@/lib/types';
+import { Message, Activity } from '@/lib/types';
 import { useAuth } from '@/context/AuthContext';
 import { sanitizeString, isRateLimited } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 
+/**
+ * Communication Hub Engine
+ * Manages multi-channel transmissions (In-App, WhatsApp, Email).
+ */
 export function useMessages(studentId?: string, type: 'student-staff' | 'staff-internal' = 'student-staff') {
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
@@ -36,20 +40,21 @@ export function useMessages(studentId?: string, type: 'student-staff' | 'staff-i
     fetchMessages();
   }, [fetchMessages]);
 
-  const sendMessage = async (text: string) => {
+  const sendMessage = async (text: string, channel: Message['channel'] = 'In-App') => {
     if (!text.trim() || !profile) return;
 
     // Rate Limit Check
-    if (isRateLimited(`chat_${profile.uid}`, 10, 60000)) {
+    if (isRateLimited(`chat_${profile.uid}`, 15, 60000)) {
       toast({
         variant: "destructive",
         title: "Transmission Throttled",
-        description: "Communication frequency limit reached. Pause before next transmission.",
+        description: "Communication frequency limit reached.",
       });
       return;
     }
 
     const cleanText = sanitizeString(text);
+    const now = Date.now();
 
     const newMessage: Message = {
       id: crypto.randomUUID(),
@@ -58,13 +63,30 @@ export function useMessages(studentId?: string, type: 'student-staff' | 'staff-i
       senderName: profile.name,
       senderRole: profile.role,
       type: type,
+      channel: channel,
       studentId: type === 'student-staff' ? studentId : undefined,
-      timestamp: Date.now(),
-      updatedAt: Date.now(),
+      status: 'Sent',
+      timestamp: now,
+      updatedAt: now,
     };
 
     setMessages(prev => [...prev, newMessage]);
     await dbOps.save('messages', newMessage);
+
+    // Sync with Activity Timeline for Student-Staff communications
+    if (type === 'student-staff' && studentId) {
+      const activity: Activity = {
+        id: crypto.randomUUID(),
+        studentId: studentId,
+        type: 'email', // Categorized as communication
+        title: `Message Transmitted (${channel})`,
+        description: cleanText.slice(0, 100) + (cleanText.length > 100 ? "..." : ""),
+        createdBy: profile.name,
+        createdAt: now
+      };
+      await dbOps.save('activities', activity);
+    }
+
     return newMessage;
   };
 
