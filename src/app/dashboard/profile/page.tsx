@@ -18,11 +18,13 @@ import {
   Lock, 
   Eye,
   Activity,
-  EyeOff
+  EyeOff,
+  Loader2
 } from "lucide-react";
 import { db } from "@/lib/firebase";
 import { doc, updateDoc } from "firebase/firestore";
 import { cn } from "@/lib/utils";
+import { logSystemAction } from "@/lib/logger";
 
 /**
  * Personal Authorized Profile Node
@@ -40,7 +42,7 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (profile) {
-      setName(profile.fullName || "");
+      setName(profile.fullName || (profile as any).name || "");
       setUsername(profile.username || "");
       setPassphrase(profile.passphrase || "");
     }
@@ -59,6 +61,12 @@ export default function ProfilePage() {
         updatedAt: Date.now()
       });
 
+      await logSystemAction(
+        "Identity Protocol Updated", 
+        `User modified personal dossier metadata.`, 
+        profile.fullName || (profile as any).name || "User"
+      );
+
       toast({
         title: "Dossier Updated",
         description: "Your terminal identity has been synchronized.",
@@ -75,7 +83,7 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8 pb-20">
+    <div className="max-w-4xl mx-auto space-y-8 pb-20 animate-in fade-in duration-500">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-black tracking-tighter text-slate-900 dark:text-white">Authorized Profile</h1>
@@ -106,7 +114,7 @@ export default function ProfilePage() {
                   <Input 
                     value={name} 
                     onChange={(e) => setName(e.target.value)} 
-                    className="h-12 border-slate-200 dark:border-slate-800"
+                    className="h-12 border-slate-200 dark:border-slate-800 font-bold"
                   />
                 </div>
                 <div className="space-y-2">
@@ -114,7 +122,7 @@ export default function ProfilePage() {
                   <Input 
                     value={username} 
                     onChange={(e) => setUsername(e.target.value.replace(/\s/g, ""))} 
-                    className="h-12 border-slate-200 dark:border-slate-800"
+                    className="h-12 border-slate-200 dark:border-slate-800 font-mono"
                   />
                 </div>
               </div>
@@ -138,14 +146,14 @@ export default function ProfilePage() {
               </div>
               <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Authorized Email (Read-Only)</Label>
-                <Input value={profile?.email || ""} disabled className="h-12 bg-slate-50 dark:bg-slate-900 border-dashed opacity-60" />
+                <Input value={profile?.email || ""} disabled className="h-12 bg-slate-50 dark:bg-slate-900 border-dashed opacity-60 font-bold" />
               </div>
               <Button 
                 onClick={handleUpdateProfile} 
                 disabled={loading}
                 className="w-full h-12 font-black uppercase tracking-widest shadow-lg shadow-primary/20"
               >
-                Commit Changes
+                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Commit Changes"}
               </Button>
             </CardContent>
           </Card>

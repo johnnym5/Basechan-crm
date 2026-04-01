@@ -30,7 +30,9 @@ import {
   Key,
   Settings2,
   ListTodo,
-  Layers
+  Layers,
+  Activity as PulseIcon,
+  Search
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
@@ -41,7 +43,7 @@ import { format } from "date-fns";
 import { useAuth } from "@/context/AuthContext";
 import { logSystemAction } from "@/lib/logger";
 import { useNotices } from "@/hooks/useNotices";
-import { cn } from "@/lib/utils";
+import { cn, formatDateSafe } from "@/lib/utils";
 import { CSVImportWizard } from "@/components/settings/CSVImportWizard";
 import { EditStaffDialog } from "@/components/settings/EditStaffDialog";
 import { AddStaffDialog } from "@/components/settings/AddStaffDialog";
@@ -77,6 +79,7 @@ export default function SettingsPage() {
   const [recoveryRequests, setRecoveryRequests] = useState<any[]>([]);
   const [branches, setBranches] = useState<any[]>([]);
   const [systemLogs, setSystemLogs] = useState<any[]>([]);
+  const [logFilter, setLogFilter] = useState("");
   const [loading, setLoading] = useState(false);
   
   const [pipelineStages, setPipelineStages] = useState<string[]>(['Lead', 'Contacted', 'Applied', 'Reviewing', 'Accepted', 'Enrolled']);
@@ -114,7 +117,7 @@ export default function SettingsPage() {
     });
 
     const colRefLogs = collection(db, "system_logs");
-    const qLogs = query(colRefLogs, orderBy("createdAt", "desc"), limit(50));
+    const qLogs = query(colRefLogs, orderBy("createdAt", "desc"), limit(100));
     const unsubLogs = onSnapshot(qLogs, (snap) => {
       setSystemLogs(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
     }, async (err) => {
@@ -140,6 +143,12 @@ export default function SettingsPage() {
     };
   }, [isAdmin]);
 
+  const filteredLogs = systemLogs.filter(log => 
+    log.action.toLowerCase().includes(logFilter.toLowerCase()) ||
+    log.performedBy.toLowerCase().includes(logFilter.toLowerCase()) ||
+    (log.details || "").toLowerCase().includes(logFilter.toLowerCase())
+  );
+
   const handleUpdateSystemProtocol = async () => {
     setLoading(true);
     try {
@@ -148,7 +157,7 @@ export default function SettingsPage() {
         customFields,
         updatedAt: Timestamp.now()
       }, { merge: true });
-      await logSystemAction("System Protocol Updated", "Global pipeline and field schema synchronized.", profile?.name || "Admin");
+      await logSystemAction("System Protocol Updated", "Global pipeline and field schema synchronized.", profile?.fullName || profile?.name || "Admin", "critical");
       toast({ title: "Protocol Synchronized", description: "Global agency configuration updated." });
     } catch (e) {
       toast({ variant: "destructive", title: "Sync Failed", description: "Protocol lock prevented changes." });
@@ -163,7 +172,7 @@ export default function SettingsPage() {
         emergencyAccessGranted: true,
         updatedAt: Date.now()
       });
-      await logSystemAction("Access Authorized", `Granted emergency bypass for: ${name}`, profile?.name || "Admin", "warning");
+      await logSystemAction("Access Authorized", `Granted emergency bypass for: ${name}`, profile?.fullName || profile?.name || "Admin", "warning");
       toast({ title: "Bypass Authorized", description: `One-time entry link deployed for ${name}.` });
     } catch (e) {
       toast({ variant: "destructive", title: "Authorization Failed", description: "Registry link could not be established." });
@@ -183,7 +192,7 @@ export default function SettingsPage() {
       const staffRef = doc(db, "users", staffId);
       await updateDoc(staffRef, { isActive: !currentStatus });
       toast({ title: "Authorization Synchronized", description: `Dossier ${currentStatus ? 'deactivated' : 'activated'}.` });
-      await logSystemAction("Personnel Status Update", `Changed activation for ID: ${staffId}`, profile?.name || "Admin");
+      await logSystemAction("Personnel Status Update", `Changed activation for ID: ${staffId}`, profile?.fullName || profile?.name || "Admin", currentStatus ? "critical" : "info");
     } catch (e) {
       toast({ variant: "destructive", title: "Update Failed", description: "Registry lock prevented modification." });
     }
@@ -227,7 +236,7 @@ export default function SettingsPage() {
         isActive: true,
         createdAt: Timestamp.now()
       });
-      await logSystemAction("Branch Authorized", `Initialized regional node: ${newBranchName}`, profile?.name || "Admin");
+      await logSystemAction("Branch Authorized", `Initialized regional node: ${newBranchName}`, profile?.fullName || profile?.name || "Admin");
       toast({ title: "Branch Authorized", description: `${newBranchName} added to agency nodes.` });
       setNewBranchName("");
       setNewBranchLoc("");
@@ -248,7 +257,7 @@ export default function SettingsPage() {
         type: noticeType,
         target: noticeTarget
       });
-      await logSystemAction("Broadcast Deployed", `Priority transmission: ${noticeTitle}`, profile?.name || "Admin", noticeType === 'critical' ? 'critical' : 'info');
+      await logSystemAction("Broadcast Deployed", `Priority transmission: ${noticeTitle}`, profile?.fullName || profile?.name || "Admin", noticeType === 'critical' ? 'critical' : 'info');
       toast({ title: "Broadcast Transmitted", description: "Notice deployed to authorized targets." });
       setNoticeTitle("");
       setNoticeContent("");
@@ -291,7 +300,7 @@ export default function SettingsPage() {
       XLSX.writeFile(workbook, `BSIhub_Registry_Export_${format(new Date(), 'yyyyMMdd')}.xlsx`);
       
       toast({ title: "XLSX Manifest Generated", description: "Student registry exported successfully." });
-      await logSystemAction("Data Export", "Student registry exported to XLSX", profile?.name || "Admin");
+      await logSystemAction("Data Export", "Student registry exported to XLSX", profile?.fullName || profile?.name || "Admin");
     } catch (error) {
       toast({ variant: "destructive", title: "Export Failed", description: "Data transmission interrupted." });
     }
@@ -307,7 +316,7 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="space-y-6 md:space-y-8 pb-20">
+    <div className="space-y-6 md:space-y-8 pb-20 animate-in fade-in duration-500">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl md:text-2xl font-black tracking-tighter text-foreground uppercase">Agency Control Center</h1>
@@ -579,16 +588,16 @@ export default function SettingsPage() {
                   <div key={req.uid} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-white dark:bg-slate-900 rounded-xl border border-amber-200 shadow-sm gap-4">
                     <div className="flex items-center gap-4">
                       <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center text-amber-600 font-black uppercase text-xs">
-                        {req.name.slice(0, 2)}
+                        {(req.fullName || req.name || 'US').slice(0, 2)}
                       </div>
                       <div>
-                        <p className="text-sm font-black text-slate-900 dark:text-white">{req.name}</p>
+                        <p className="text-sm font-black text-slate-900 dark:text-white">{req.fullName || req.name}</p>
                         <p className="text-[10px] font-bold text-slate-500 uppercase">@{req.username} • {req.role}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2 w-full sm:w-auto">
                       <Button size="sm" variant="ghost" className="flex-1 sm:flex-none h-9 px-4 text-[10px] font-black uppercase text-slate-400" onClick={() => handleDenyAccess(req.uid)}>Dismiss</Button>
-                      <Button size="sm" className="flex-1 sm:flex-none h-9 px-4 bg-amber-600 hover:bg-amber-700 text-white font-black uppercase text-[10px] gap-2" onClick={() => handleGrantAccess(req.uid, req.name)}>
+                      <Button size="sm" className="flex-1 sm:flex-none h-9 px-4 bg-amber-600 hover:bg-amber-700 text-white font-black uppercase text-[10px] gap-2" onClick={() => handleGrantAccess(req.uid, req.fullName || req.name)}>
                         Authorize Bypass
                       </Button>
                     </div>
@@ -622,11 +631,11 @@ export default function SettingsPage() {
                         "w-10 h-10 rounded-xl flex items-center justify-center font-black text-xs uppercase border shrink-0", 
                         user.isActive ? "bg-primary/10 text-primary border-primary/10" : "bg-red-100 text-red-700 border-red-200"
                       )}>
-                        {user.name?.slice(0, 2) || 'ST'}
+                        {(user.fullName || user.name || 'ST').slice(0, 2).toUpperCase()}
                       </div>
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <p className="text-sm font-black text-foreground">{user.name}</p>
+                          <p className="text-sm font-black text-foreground">{user.fullName || user.name}</p>
                           {!user.isActive && <Badge className="bg-red-600 text-white text-[7px] h-4 font-black uppercase">Deactivated</Badge>}
                           {user.emergencyAccessRequested && <Badge className="bg-amber-500 text-white text-[7px] h-4 font-black uppercase animate-pulse">Bypass Requested</Badge>}
                         </div>
@@ -653,38 +662,68 @@ export default function SettingsPage() {
 
         <TabsContent value="data" className="space-y-8 mt-0">
           <Card className="border-none shadow-sm bg-card overflow-hidden">
-            <CardHeader className="bg-muted/30 border-b">
+            <CardHeader className="bg-muted/30 border-b flex flex-col md:flex-row md:items-center justify-between gap-4">
               <CardTitle className="text-[10px] font-black uppercase tracking-[0.3em] flex items-center gap-3 text-foreground">
                 <History className="w-5 h-5 text-primary" />
                 Clinical Audit Log Terminal
               </CardTitle>
+              <div className="relative w-full md:w-64">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+                <Input 
+                  placeholder="Filter logs..." 
+                  className="h-8 pl-9 text-[10px] font-bold bg-background"
+                  value={logFilter}
+                  onChange={(e) => setLogFilter(e.target.value)}
+                />
+              </div>
             </CardHeader>
             <CardContent className="pt-6 text-foreground">
               <div className="bg-background rounded-xl border overflow-x-auto">
-                <Table className="min-w-[600px]">
+                <Table className="min-w-[800px]">
                   <TableHeader>
                     <TableRow className="bg-muted/50">
-                      <TableHead className="text-[9px] font-black uppercase tracking-widest w-10">Type</TableHead>
+                      <TableHead className="text-[9px] font-black uppercase tracking-widest w-10 text-center">Tier</TableHead>
                       <TableHead className="text-[9px] font-black uppercase tracking-widest">Operational Action</TableHead>
                       <TableHead className="text-[9px] font-black uppercase tracking-widest">Personnel</TableHead>
+                      <TableHead className="text-[9px] font-black uppercase tracking-widest">Diagnostic Details</TableHead>
                       <TableHead className="text-[9px] font-black uppercase tracking-widest text-right">Timestamp</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {systemLogs.map((log) => (
-                      <TableRow key={log.id} className="border-b last:border-0 hover:bg-muted/20">
-                        <TableCell className="p-3">{getLogIcon(log.type)}</TableCell>
-                        <TableCell className="p-3">
-                          <p className="text-[11px] font-black text-foreground">{log.action}</p>
-                          <p className="text-[9px] font-medium text-muted-foreground truncate max-w-[200px] md:max-w-[300px]">{log.details}</p>
+                    {filteredLogs.map((log) => (
+                      <TableRow key={log.id} className="border-b last:border-0 hover:bg-muted/20 transition-colors group">
+                        <TableCell className="p-3 text-center">
+                          <div className={cn(
+                            "w-8 h-8 rounded-lg mx-auto flex items-center justify-center",
+                            log.type === 'critical' ? 'bg-red-50' : log.type === 'warning' ? 'bg-amber-50' : 'bg-blue-50'
+                          )}>
+                            {getLogIcon(log.type)}
+                          </div>
                         </TableCell>
-                        <TableCell className="p-3 text-[10px] font-black uppercase text-muted-foreground">{log.performedBy}</TableCell>
-                        <TableCell className="p-3 text-right text-[10px] font-black uppercase text-muted-foreground">
-                          {log.createdAt?.toDate ? format(log.createdAt.toDate(), 'MMM d, HH:mm') : 'Now'}
+                        <TableCell className="p-3">
+                          <p className="text-[11px] font-black text-foreground uppercase tracking-tight">{log.action}</p>
+                        </TableCell>
+                        <TableCell className="p-3">
+                          <div className="flex items-center gap-2">
+                            <div className="w-6 h-6 rounded bg-slate-100 flex items-center justify-center text-[8px] font-black uppercase text-slate-500">
+                              {log.performedBy.slice(0, 2)}
+                            </div>
+                            <span className="text-[10px] font-black uppercase text-muted-foreground">{log.performedBy}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="p-3">
+                          <p className="text-[10px] font-medium text-slate-500 leading-relaxed max-w-[300px] line-clamp-2 italic">
+                            "{log.details}"
+                          </p>
+                        </TableCell>
+                        <TableCell className="p-3 text-right">
+                          <p className="text-[10px] font-black uppercase text-slate-400 tracking-tighter">
+                            {formatDateSafe(log.createdAt?.toDate?.() || log.createdAt, 'MMM d, HH:mm:ss')}
+                          </p>
                         </TableCell>
                       </TableRow>
                     ))}
-                    {systemLogs.length === 0 && <TableRow><TableCell colSpan={4} className="h-32 text-center text-[10px] font-black uppercase text-muted-foreground">Audit trail empty.</TableCell></TableRow>}
+                    {filteredLogs.length === 0 && <TableRow><TableCell colSpan={5} className="h-32 text-center text-[10px] font-black uppercase text-muted-foreground italic border-2 border-dashed">No log entries identified.</TableCell></TableRow>}
                   </TableBody>
                 </Table>
               </div>
@@ -697,6 +736,7 @@ export default function SettingsPage() {
                 <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-3 text-foreground">
                   <FileSpreadsheet className="w-5 h-5 text-primary" /> Data Manifest Export
                 </CardTitle>
+                <CardDescription className="text-[9px] font-bold uppercase mt-1">Export full student registry to clinical XLSX format.</CardDescription>
               </CardHeader>
               <CardContent className="pt-6">
                 <Button className="w-full bg-primary font-black uppercase text-[10px] tracking-widest h-12 shadow-lg gap-3" onClick={handleExportXLSX}>

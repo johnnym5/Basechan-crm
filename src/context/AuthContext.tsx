@@ -6,6 +6,7 @@ import { db } from "@/lib/firebase";
 import { UserProfile, UserRole } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
+import { logSystemAction } from "@/lib/logger";
 
 interface AuthContextType {
   user: { uid: string; email: string } | null;
@@ -69,6 +70,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   const logout = () => {
+    const currentName = profile?.fullName || profile?.name || 'Unknown';
+    logSystemAction("Session Terminated", "User manually disconnected from terminal.", currentName);
+    
     localStorage.removeItem('bsihub_session_uid');
     setProfile(null);
     router.push('/login');
@@ -78,6 +82,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const login = (userData: UserProfile) => {
     localStorage.setItem('bsihub_session_uid', userData.uid);
     setProfile(userData);
+    logSystemAction("Entry Authorized", "User successfully established identity session.", userData.fullName || (userData as any).name || userData.email);
   };
 
   useEffect(() => {
@@ -101,8 +106,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
               setProfile({ ...data, id: docSnap.id });
             }
           } else {
-            logout();
+            // Document might have been purged
+            localStorage.removeItem('bsihub_session_uid');
+            setProfile(null);
           }
+          setLoading(false);
+        }, () => {
           setLoading(false);
         });
         return () => unsubscribeProfile();

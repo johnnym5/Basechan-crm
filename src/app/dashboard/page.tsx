@@ -39,7 +39,8 @@ import {
   Banknote,
   CheckCircle2,
   Zap,
-  Activity as PulseIcon
+  Activity as PulseIcon,
+  RefreshCw
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -55,15 +56,18 @@ import { cn } from "@/lib/utils";
  */
 export default function DashboardPage() {
   const { isStudent, profile } = useAuth();
-  const { students } = useStudents();
-  const { tasks } = useTasks();
-  const { activities } = useActivities();
+  const { students, loading: studentsLoading } = useStudents();
+  const { tasks, loading: tasksLoading } = useTasks();
+  const { activities, loading: activitiesLoading } = useActivities();
   const { notices } = useNotices();
   const { invoices } = useInvoices();
 
   const studentRecord = useMemo(() => {
     if (!isStudent || !profile) return null;
-    return students.find(s => s.email.toLowerCase() === profile.email.toLowerCase());
+    const emailMatch = students.find(s => s.email.toLowerCase() === profile.email.toLowerCase());
+    if (emailMatch) return emailMatch;
+    // Fallback to name match for simulated accounts
+    return students.find(s => s.name.toLowerCase().includes((profile.fullName || profile.name || "").toLowerCase()));
   }, [isStudent, profile, students]);
 
   const studentInvoices = useMemo(() => {
@@ -76,14 +80,20 @@ export default function DashboardPage() {
     const enrolled = students.filter(s => s.status === 'Enrolled').length;
     const activeLeads = students.filter(s => s.status === 'Lead' || s.status === 'Contacted').length;
     const conversionRate = total > 0 ? ((enrolled / total) * 100).toFixed(1) : "0.0";
-    return { total, enrolled, activeLeads, conversionRate };
-  }, [students]);
+    
+    // Operational Pulse: Task velocity
+    const totalTasks = tasks.length;
+    const completedTasks = tasks.filter(t => t.status === 'completed').length;
+    const pulseValue = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 100;
+
+    return { total, enrolled, activeLeads, conversionRate, pulseValue };
+  }, [students, tasks]);
 
   const stats = [
     { title: "Total Students", value: metrics.total, icon: Users, color: "text-blue-600", description: "Dossiers in registry" },
     { title: "Active Leads", value: metrics.activeLeads, icon: Target, color: "text-amber-500", description: "Prospects" },
     { title: "Conversion", value: `${metrics.conversionRate}%`, icon: TrendingUp, color: "text-green-600", description: "Yield" },
-    { title: "Tasks Due", value: tasks.filter(t => t.status === 'pending').length, icon: CheckSquare, color: "text-purple-600", description: "Operational actions" },
+    { title: "Operational Pulse", value: `${metrics.pulseValue}%`, icon: Zap, color: "text-purple-600", description: "Task velocity" },
   ];
 
   const getActivityIcon = (type: string) => {
@@ -116,14 +126,24 @@ export default function DashboardPage() {
     }
   };
 
+  if (studentsLoading || tasksLoading) {
+    return (
+      <div className="h-[70vh] flex flex-col items-center justify-center gap-4">
+        <Loader2 className="w-10 h-10 animate-spin text-primary" />
+        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-400 animate-pulse">Initializing Command Pulse...</p>
+      </div>
+    );
+  }
+
   if (isStudent) {
     if (!studentRecord) {
       return (
-        <div className="h-[70vh] flex items-center justify-center text-center p-4">
+        <div className="h-[70vh] flex items-center justify-center text-center p-4 animate-in fade-in duration-500">
           <div className="max-w-md space-y-4">
             <Clock className="w-12 h-12 text-muted-foreground mx-auto mb-4 animate-pulse" />
             <h2 className="text-xl font-bold text-foreground">Dossier Synchronization</h2>
-            <p className="text-sm text-muted-foreground font-medium">Your student profile is being synchronized with the agency registry. Check back shortly.</p>
+            <p className="text-sm text-muted-foreground font-medium uppercase tracking-widest text-[10px]">Your student profile is being synchronized with the agency registry. If you are a new applicant, ensure your counselor has established your record.</p>
+            <Button variant="outline" className="mt-4 font-black uppercase text-[10px] tracking-widest" onClick={() => window.location.reload()}>Retry Pulse</Button>
           </div>
         </div>
       );
@@ -140,7 +160,7 @@ export default function DashboardPage() {
     const unpaidAmount = studentInvoices.filter(i => i.status === 'Unpaid').reduce((sum, i) => sum + i.amount, 0);
 
     return (
-      <div className="w-full space-y-6">
+      <div className="w-full space-y-6 animate-in fade-in duration-500">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-black tracking-tighter text-foreground">Welcome, {studentRecord.name}</h1>
@@ -191,14 +211,14 @@ export default function DashboardPage() {
                     <GraduationCap className="w-4 h-4 opacity-60" />
                     <div>
                       <p className="text-[8px] font-black uppercase opacity-60">Primary Program</p>
-                      <p className="text-xs font-black">{studentRecord.program}</p>
+                      <p className="text-xs font-black">{studentRecord.program || "Registry Unpopulated"}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
                     <Clock className="w-4 h-4 opacity-60" />
                     <div>
                       <p className="text-[8px] font-black uppercase opacity-60">Target Intake</p>
-                      <p className="text-xs font-black">{studentRecord.intake}</p>
+                      <p className="text-xs font-black">{studentRecord.intake || "TBD"}</p>
                     </div>
                   </div>
                 </div>
@@ -208,7 +228,7 @@ export default function DashboardPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <Card className="border-none shadow-md bg-card">
                 <CardHeader className="pb-3 border-b bg-muted/20">
-                  <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
+                  <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
                     <WalletCards className="w-4 h-4 text-primary" />
                     Financial Compliance
                   </CardTitle>
@@ -242,7 +262,7 @@ export default function DashboardPage() {
 
               <Card className="border-none shadow-md bg-card">
                 <CardHeader className="pb-3 border-b bg-muted/20">
-                  <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
+                  <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
                     <Plane className="w-4 h-4 text-primary" />
                     Immigration Protocol
                   </CardTitle>
@@ -303,7 +323,7 @@ export default function DashboardPage() {
                         <p className="text-sm font-bold text-slate-400 uppercase tracking-widest">No payment records identified.</p>
                       </div>
                     ) : studentInvoices.map(inv => (
-                      <Card key={inv.id} className="border-none shadow-sm overflow-hidden">
+                      <Card key={inv.id} className="border-none shadow-sm overflow-hidden bg-card">
                         <CardContent className="p-4 flex items-center justify-between">
                           <div className="flex items-center gap-4">
                             <div className="w-10 h-10 rounded-xl bg-slate-50 border flex items-center justify-center text-primary">
@@ -336,7 +356,7 @@ export default function DashboardPage() {
           <div className="space-y-6">
             <Card className="border-border bg-card shadow-sm">
               <CardHeader className="border-b bg-muted/30 py-3 px-4">
-                <CardTitle className="text-[10px] font-black uppercase tracking-widest">Financial Obligations</CardTitle>
+                <CardTitle className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Financial Obligations</CardTitle>
               </CardHeader>
               <CardContent className="p-4 space-y-4">
                 {unpaidAmount > 0 ? (
@@ -375,7 +395,7 @@ export default function DashboardPage() {
 
             <Card className="border-border bg-card shadow-sm">
               <CardHeader className="border-b bg-muted/30 py-3 px-4">
-                <CardTitle className="text-[10px] font-black uppercase tracking-widest">My Action Items</CardTitle>
+                <CardTitle className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">My Action Items</CardTitle>
               </CardHeader>
               <CardContent className="p-4 space-y-4">
                 {tasks.filter(t => t.studentId === studentRecord.id && t.status === 'pending').map(task => (
@@ -399,9 +419,9 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="w-full space-y-6 md:space-y-8">
+    <div className="w-full space-y-6 md:space-y-8 animate-in fade-in duration-500">
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-black text-foreground tracking-tight">BSIHub Command Center</h1>
+        <h1 className="text-2xl font-black text-foreground tracking-tight uppercase">BSIHub Command Center</h1>
         <p className="text-muted-foreground text-xs md:text-sm font-bold uppercase tracking-widest">Real-time recruitment telemetry and agency status.</p>
       </div>
 
@@ -425,12 +445,12 @@ export default function DashboardPage() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
         {stats.map((stat) => (
-          <Card key={stat.title} className="border-border bg-card shadow-sm w-full">
-            <CardHeader className="flex flex-row items-center justify-between pb-1 md:pb-2 space-y-0 px-4 md:px-6">
+          <Card key={stat.title} className="border-border bg-card shadow-sm w-full group hover:shadow-lg transition-all">
+            <CardHeader className="flex flex-row items-center justify-between pb-1 md:pb-2 space-y-0 px-4 md:px-6 bg-muted/10">
               <CardTitle className="text-[10px] font-black uppercase tracking-[0.1em] text-muted-foreground">{stat.title}</CardTitle>
-              <stat.icon className={`w-4 h-4 ${stat.color}`} />
+              <stat.icon className={`w-4 h-4 transition-transform group-hover:scale-110 ${stat.color}`} />
             </CardHeader>
-            <CardContent className="px-4 md:px-6">
+            <CardContent className="px-4 md:px-6 pt-4">
               <div className="text-2xl md:text-3xl font-black text-foreground">{stat.value}</div>
               <p className="text-[10px] text-muted-foreground mt-1 font-bold uppercase tracking-tight truncate">{stat.description}</p>
             </CardContent>
@@ -439,39 +459,39 @@ export default function DashboardPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">
-        <Card className="lg:col-span-2 border-border bg-card shadow-sm w-full">
+        <Card className="lg:col-span-2 border-border bg-card shadow-sm w-full overflow-hidden">
           <CardHeader className="border-b bg-muted/30 py-3 md:py-4 px-4 md:px-6 flex flex-row items-center justify-between">
-            <CardTitle className="text-[10px] md:text-xs font-black uppercase tracking-widest flex items-center gap-2">
+            <CardTitle className="text-[10px] md:text-xs font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
               <PulseIcon className="w-4 h-4 text-primary animate-pulse" />
               Interaction Stream
             </CardTitle>
-            <Badge variant="outline" className="text-[8px] font-black uppercase tracking-tighter bg-card border-border">Live Telemetry</Badge>
+            <Badge variant="outline" className="text-[8px] font-black uppercase tracking-tighter bg-card border-border text-slate-400">Live Telemetry</Badge>
           </CardHeader>
-          <CardContent className="p-4 md:px-6">
-            <div className="space-y-4">
-              {activities.slice(0, 5).map((activity) => {
+          <CardContent className="p-0">
+            <div className="divide-y divide-slate-50">
+              {activities.slice(0, 8).map((activity) => {
                 const Icon = getActivityIcon(activity.type);
                 return (
-                  <div key={activity.id} className="flex items-start gap-3 md:gap-4 p-3 border rounded-xl bg-card hover:border-primary/30 transition-colors group">
+                  <div key={activity.id} className="flex items-start gap-3 md:gap-4 p-4 hover:bg-muted/10 transition-colors group">
                     <div className={cn("w-8 h-8 md:w-10 md:h-10 shrink-0 rounded-xl bg-muted border flex items-center justify-center text-primary", activity.type === 'status_change' && "bg-amber-50 text-amber-600")}>
                       <Icon className="w-3.5 h-3.5 md:w-4 md:h-4" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2 mb-0.5">
-                        <p className="text-xs md:sm font-black text-foreground truncate">
+                        <p className="text-xs md:sm font-black text-foreground truncate uppercase tracking-tight">
                           {activity.title} • {getStudentName(activity.studentId)}
                         </p>
                         <span className="text-[8px] md:text-[9px] font-black text-muted-foreground uppercase shrink-0">
-                          {formatDateSafe(activity.createdAt, 'MMM d')}
+                          {formatDateSafe(activity.createdAt, 'MMM d, HH:mm')}
                         </span>
                       </div>
-                      <p className="text-[10px] md:text-xs text-muted-foreground line-clamp-1 italic font-medium">"{activity.description}"</p>
+                      <p className="text-[10px] md:text-xs text-muted-foreground line-clamp-1 italic font-medium opacity-80">"{activity.description}"</p>
                     </div>
                   </div>
                 );
               })}
               {activities.length === 0 && (
-                <div className="text-center py-12 text-muted-foreground text-xs font-bold uppercase border-2 border-dashed rounded-xl">
+                <div className="text-center py-24 text-muted-foreground text-xs font-bold uppercase border-2 border-dashed m-6 rounded-xl">
                   No operational telemetry detected.
                 </div>
               )}
@@ -479,35 +499,39 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
 
-        <Card className="border-border bg-card shadow-sm h-fit w-full">
+        <Card className="border-border bg-card shadow-sm h-fit w-full overflow-hidden">
           <CardHeader className="border-b bg-muted/30 py-3 md:py-4 px-4 md:px-6 flex items-center justify-between">
-            <CardTitle className="text-[10px] md:text-xs font-black uppercase tracking-widest">Critical Tasks</CardTitle>
+            <CardTitle className="text-[10px] md:text-xs font-black uppercase tracking-widest text-muted-foreground">Critical Tasks</CardTitle>
             <Zap className="w-3 h-3 text-amber-500" />
           </CardHeader>
-          <CardContent className="p-4 md:px-6 space-y-4">
-            {tasks.filter(t => t.status === 'pending').slice(0, 5).map((task) => (
-              <div key={task.id} className="flex gap-3 items-start group">
-                <div className={cn(
-                  "w-1.5 h-8 md:h-10 rounded-full shrink-0",
-                  task.priority === 'High' ? 'bg-destructive' : task.priority === 'Medium' ? 'bg-amber-500' : 'bg-slate-300 dark:bg-slate-700'
-                )} />
-                <div className="flex-1 min-w-0">
-                  <p className="text-[11px] md:text-xs font-black text-foreground truncate leading-tight">{task.title}</p>
-                  <p className="text-[8px] md:text-[10px] text-muted-foreground font-black uppercase mt-0.5 truncate">
-                    {getStudentName(task.studentId)}
-                  </p>
-                </div>
-                <div className="text-right shrink-0">
-                  <div className="text-[8px] md:text-[9px] font-black text-muted-foreground uppercase">
-                    {formatDateSafe(task.dueDate, 'MMM d')}
+          <CardContent className="p-0">
+            <div className="divide-y divide-slate-50">
+              {tasks.filter(t => t.status === 'pending').slice(0, 10).map((task) => (
+                <div key={task.id} className="flex gap-3 items-start p-4 hover:bg-muted/10 transition-colors group">
+                  <div className={cn(
+                    "w-1.5 h-8 md:h-10 rounded-full shrink-0",
+                    task.priority === 'High' ? 'bg-destructive' : task.priority === 'Medium' ? 'bg-amber-500' : 'bg-slate-300'
+                  )} />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[11px] md:text-xs font-black text-foreground truncate leading-tight uppercase tracking-tight">{task.title}</p>
+                    <p className="text-[8px] md:text-[10px] text-muted-foreground font-black uppercase mt-0.5 truncate opacity-60">
+                      {getStudentName(task.studentId)}
+                    </p>
                   </div>
-                  {task.priority === 'High' && <span className="text-[7px] font-black text-destructive uppercase animate-pulse">Urgent</span>}
+                  <div className="text-right shrink-0">
+                    <div className="text-[8px] md:text-[9px] font-black text-muted-foreground uppercase">
+                      {formatDateSafe(task.dueDate, 'MMM d')}
+                    </div>
+                    {task.priority === 'High' && <span className="text-[7px] font-black text-destructive uppercase animate-pulse">Urgent</span>}
+                  </div>
                 </div>
-              </div>
-            ))}
-            {tasks.filter(t => t.status === 'pending').length === 0 && (
-              <p className="text-xs text-center py-12 text-muted-foreground font-bold uppercase italic border-2 border-dashed rounded-xl">No pending tasks.</p>
-            )}
+              ))}
+              {tasks.filter(t => t.status === 'pending').length === 0 && (
+                <div className="text-center py-24 text-muted-foreground font-bold uppercase italic border-2 border-dashed m-6 rounded-xl text-xs">
+                  No pending tasks identified.
+                </div>
+              )}
+            </div>
           </CardContent>
         </Card>
       </div>

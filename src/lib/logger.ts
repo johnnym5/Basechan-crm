@@ -15,13 +15,15 @@ export async function logSystemAction(
     // Standardize "System" identification
     const actor = performedBy === "System" ? "Automated Protocol" : performedBy;
     
+    // In production, we write to 'system_logs' which is the source for 'AuditLogs'
     await addDoc(collection(db, "system_logs"), {
       action,
       details,
       performedBy: actor,
       type,
       createdAt: Timestamp.now(),
-      terminalId: "BSI_CORE_HUB"
+      terminalId: "BSI_CORE_HUB",
+      platform: typeof window !== 'undefined' ? window.navigator.userAgent : 'Server'
     });
   } catch (e) {
     // Fail silently to ensure terminal continuity
