@@ -49,11 +49,11 @@ export default function ProgramFinderPage() {
     return institutes.flatMap(inst => 
       (inst.programmes || []).map(p => ({ 
         ...p, 
-        university: inst.name, 
-        country: inst.country, 
-        city: inst.city, 
+        university: inst.name || "Unknown University", 
+        country: inst.country || "Global", 
+        city: inst.city || "Various", 
         institutionId: inst.id,
-        intakeStatus: inst.intakeStatus
+        intakeStatus: inst.intakeStatus || "Closed"
       }))
     );
   }, [institutes]);
@@ -67,9 +67,8 @@ export default function ProgramFinderPage() {
       const matchesCountry = countryFilter === "all" || p.country === countryFilter;
       const matchesLevel = levelFilter === "all" || p.level === levelFilter;
       
-      // Numeric fee check (handles stringified tuition like "£15,000")
       const numericFee = parseInt(String(p.tuition).replace(/[^0-9]/g, "")) || 0;
-      const matchesFee = countryFilter === "all" || numericFee <= feeRange[0];
+      const matchesFee = numericFee <= feeRange[0];
 
       return matchesSearch && matchesCountry && matchesLevel && matchesFee;
     }).sort((a, b) => {
@@ -79,8 +78,15 @@ export default function ProgramFinderPage() {
     });
   }, [allPrograms, searchQuery, countryFilter, levelFilter, feeRange, sortBy]);
 
-  const countries = Array.from(new Set(institutes.map(i => i.country)));
-  const levels = Array.from(new Set(allPrograms.map(p => p.level)));
+  const countries = useMemo(() => 
+    Array.from(new Set(institutes.map(i => i.country).filter(Boolean))).sort(),
+    [institutes]
+  );
+  
+  const levels = useMemo(() => 
+    Array.from(new Set(allPrograms.map(p => p.level).filter(Boolean))).sort(),
+    [allPrograms]
+  );
 
   return (
     <div className="space-y-8 pb-20 animate-in fade-in duration-500">
@@ -121,7 +127,9 @@ export default function ProgramFinderPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all" className="text-[10px] font-black uppercase">Global Search</SelectItem>
-                  {countries.map(c => <SelectItem key={c} value={c} className="text-[10px] font-black uppercase">{c}</SelectItem>)}
+                  {countries.map(c => (
+                    <SelectItem key={`country-${c}`} value={c} className="text-[10px] font-black uppercase">{c}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -133,7 +141,9 @@ export default function ProgramFinderPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all" className="text-[10px] font-black uppercase">All Levels</SelectItem>
-                  {levels.map(l => <SelectItem key={l} value={l} className="text-[10px] font-black uppercase">{l}</SelectItem>)}
+                  {levels.map(l => (
+                    <SelectItem key={`level-${l}`} value={l} className="text-[10px] font-black uppercase">{l}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -175,7 +185,7 @@ export default function ProgramFinderPage() {
             </Card>
           ) : (
             filteredPrograms.map((prog, idx) => (
-              <Card key={idx} className="group hover:shadow-2xl transition-all duration-500 border-none shadow-sm overflow-hidden bg-card">
+              <Card key={`prog-${prog.institutionId}-${prog.id || idx}`} className="group hover:shadow-2xl transition-all duration-500 border-none shadow-sm overflow-hidden bg-card">
                 <div className="h-1.5 bg-slate-100 group-hover:bg-primary transition-colors duration-500"></div>
                 <CardContent className="p-6">
                   <div className="flex flex-col md:flex-row gap-6">
@@ -264,7 +274,7 @@ export default function ProgramFinderPage() {
                   { label: "Work Permit (PGWP)", color: "bg-blue-500" },
                   { label: "English Waiver Available", color: "bg-amber-500" },
                 ].map((factor, i) => (
-                  <div key={i} className="flex items-center gap-3 p-3 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-colors cursor-pointer">
+                  <div key={`factor-${i}`} className="flex items-center gap-3 p-3 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-colors cursor-pointer">
                     <div className={cn("w-2 h-2 rounded-full shadow-lg", factor.color)} />
                     <span className="text-[10px] font-bold uppercase tracking-widest">{factor.label}</span>
                   </div>
