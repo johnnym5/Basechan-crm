@@ -2,8 +2,8 @@ import { collection, addDoc, Timestamp } from "firebase/firestore";
 import { db } from "./firebase";
 
 /**
- * Robust Logger for the BSIhub Terminal.
- * Synchronizes faults and operations to the global audit trail without interrupting the user.
+ * Robust Clinical Logger for the BSIhub Terminal.
+ * Synchronizes mission-critical operations to the global audit trail.
  */
 export async function logSystemAction(
   action: string, 
@@ -12,24 +12,32 @@ export async function logSystemAction(
   type: 'info' | 'warning' | 'critical' | 'error' = 'info'
 ) {
   try {
-    // Pure client-side logging
+    // Standardize "System" identification
+    const actor = performedBy === "System" ? "Automated Protocol" : performedBy;
+    
     await addDoc(collection(db, "system_logs"), {
       action,
       details,
-      performedBy,
-      performedByName: performedBy === "System" ? "Automated Terminal" : performedBy,
+      performedBy: actor,
       type,
       createdAt: Timestamp.now(),
-      terminalId: "CORE_BSI_NODE"
+      terminalId: "BSI_CORE_HUB"
     });
   } catch (e) {
-    // Fail silently on static hosting to ensure continued operation
-    console.error("Logger synchronization failed", e);
+    // Fail silently to ensure terminal continuity
+    console.warn("[Logger Fail] Audit transmission failed", e);
   }
 }
 
+/**
+ * Clinical Error Interceptor
+ */
 export function swallowError(e: any, context: string) {
-  console.warn(`[Fault Bypassed] ${context}:`, e);
-  // Log locally but attempt synchronization
-  logSystemAction(`Anomaly in ${context}`, e?.message || String(e), "System", "error");
+  console.warn(`[Clinical Bypass] ${context}:`, e);
+  logSystemAction(
+    `Fault Detected in ${context}`, 
+    e?.message || String(e), 
+    "System Diagnostic", 
+    "error"
+  );
 }
