@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/select";
 import { useStudents } from "@/hooks/useStudents";
 import { useInstitutes } from "@/hooks/useInstitutes";
+import { useSettings } from "@/hooks/useSettings";
 import { useState, useEffect } from "react";
 import { Application, Branch, UserProfile } from "@/lib/types";
 import { collection, query, getDocs, where } from "firebase/firestore";
@@ -44,7 +45,7 @@ const formSchema = z.object({
   country: z.string().min(2, "Country is required"),
   branch: z.string().optional(),
   counselorId: z.string().min(1, "Assign a counselor"),
-  status: z.enum(["Lead", "Contacted", "Applied", "Reviewing", "Accepted", "Enrolled"]),
+  status: z.string().min(1, "Status is required"),
 });
 
 interface AddStudentDialogProps {
@@ -55,6 +56,7 @@ interface AddStudentDialogProps {
 export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) {
   const { addStudent } = useStudents();
   const { institutes: schools } = useInstitutes();
+  const { pipelineStages } = useSettings();
   const [selectedSchoolId, setSelectedSchoolId] = useState<string>("");
   const [branches, setBranches] = useState<Branch[]>([]);
   const [staff, setStaff] = useState<UserProfile[]>([]);
@@ -113,8 +115,9 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
       country: values.country,
       branch: values.branch,
       counselorId: values.counselorId,
+      assignedTo: values.counselorId,
       counselorName: counselorName,
-      status: values.status,
+      status: values.status as any,
       applications: [initialApp],
       tags: []
     });
@@ -317,12 +320,9 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="Lead">Lead</SelectItem>
-                      <SelectItem value="Contacted">Contacted</SelectItem>
-                      <SelectItem value="Applied">Applied</SelectItem>
-                      <SelectItem value="Reviewing">Reviewing</SelectItem>
-                      <SelectItem value="Accepted">Accepted</SelectItem>
-                      <SelectItem value="Enrolled">Enrolled</SelectItem>
+                      {pipelineStages.map(s => (
+                        <SelectItem key={s} value={s} className="text-[10px] font-black uppercase">{s}</SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                   <FormMessage />

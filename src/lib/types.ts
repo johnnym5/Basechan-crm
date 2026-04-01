@@ -22,9 +22,9 @@ export interface Student {
   intake?: string;
   country?: string;
   status: StudentStatus;
-  stage: string;
+  stage: string; // Pipeline Index
   tags: string[];
-  assignedTo: string; // Personnel ID
+  assignedTo: string; // Personnel UID (Primary Link)
   counselorName?: string;
   branch?: string;
   schoolId?: string;
@@ -62,7 +62,7 @@ export interface Activity {
   type: ActivityType;
   title: string;
   description: string;
-  createdBy: string;
+  createdBy: string; // Personnel ID or Name
   createdAt: number;
 }
 
@@ -137,4 +137,5 @@ export interface AgencySettings {
   id: string;
   pipelineStages: string[];
   customFields: Array<{ name: string; type: string }>;
+  updatedAt?: number;
 }

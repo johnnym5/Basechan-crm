@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Suspense, useState, useEffect, useMemo } from "react";
@@ -6,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useStudents } from "@/hooks/useStudents";
 import { useActivities } from "@/hooks/useActivities";
 import { useTasks } from "@/hooks/useTasks";
+import { useSettings } from "@/hooks/useSettings";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -46,17 +46,17 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-const PIPELINE_STAGES = ['Lead', 'Contacted', 'Applied', 'Reviewing', 'Accepted', 'Enrolled', 'Graduated'];
-
 /**
  * Student Profile Terminal
  * Production Structure: Timeline-First interface for 360-degree interaction visibility.
+ * Tab Hierarchy: Overview, Timeline (Default), Documents, Notes, Tasks.
  */
 function StudentProfileContent() {
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
   
   const { students, updateStudent, loading: studentLoading } = useStudents();
+  const { pipelineStages } = useSettings();
   const { activities, logActivity } = useActivities(id || "");
   const { tasks } = useTasks(id || "");
   const [student, setStudent] = useState<any>(null);
@@ -123,7 +123,7 @@ function StudentProfileContent() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {PIPELINE_STAGES.map(s => (
+                  {pipelineStages.map(s => (
                     <SelectItem key={s} value={s} className="text-[9px] font-black uppercase">{s}</SelectItem>
                   ))}
                 </SelectContent>
@@ -268,16 +268,16 @@ function StudentProfileContent() {
           </Card>
         </div>
 
-        {/* Main Content: Production Tab Sequence */}
+        {/* Main Content: Production Tab Sequence (Overview, Timeline, Documents, Notes, Tasks) */}
         <div className="lg:col-span-2 order-1 lg:order-2">
           <Tabs defaultValue="timeline" className="w-full">
             <TabsList className="w-full justify-start bg-transparent border-b rounded-none h-12 p-0 gap-4 sm:gap-8 mb-8 overflow-x-auto scrollbar-hide">
+              <TabsTrigger value="overview" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
+                Overview
+              </TabsTrigger>
               <TabsTrigger value="timeline" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
                 <History className="w-3.5 h-3.5 mr-2" />
                 Timeline
-              </TabsTrigger>
-              <TabsTrigger value="overview" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
-                Overview
               </TabsTrigger>
               <TabsTrigger value="documents" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
                 <FileText className="w-3.5 h-3.5 mr-2" />
@@ -293,14 +293,7 @@ function StudentProfileContent() {
               </TabsTrigger>
             </TabsList>
             
-            <TabsContent value="timeline" className="mt-0 animate-in fade-in slide-in-from-bottom-2">
-              <StudentTimeline 
-                activities={activities} 
-                onLogActivity={(type, title, description) => logActivity({ studentId: id, type, title, description })} 
-              />
-            </TabsContent>
-
-            <TabsContent value="overview" className="mt-0 space-y-6">
+            <TabsContent value="overview" className="mt-0 space-y-6 animate-in fade-in slide-in-from-bottom-2">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <Card className="border-none shadow-sm bg-card overflow-hidden">
                   <CardHeader className="bg-muted/30 border-b py-3 px-6">
@@ -387,6 +380,13 @@ function StudentProfileContent() {
                   </div>
                 </CardContent>
               </Card>
+            </TabsContent>
+
+            <TabsContent value="timeline" className="mt-0">
+              <StudentTimeline 
+                activities={activities} 
+                onLogActivity={(type, title, description) => logActivity({ studentId: id, type, title, description })} 
+              />
             </TabsContent>
 
             <TabsContent value="documents" className="mt-0">
