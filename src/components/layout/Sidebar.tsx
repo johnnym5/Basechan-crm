@@ -14,7 +14,6 @@ import {
   ChevronRight,
   WalletCards,
   MessageSquare,
-  UserCircle,
   Building2,
   Search,
   FileText,
@@ -27,50 +26,43 @@ import { cn } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
 
 /**
+ * Global Navigation Configuration
+ * Defines the master list of nodes with role-based metadata.
+ */
+export const NAV_ITEMS = [
+  { name: 'Overview', href: '/dashboard', icon: LayoutDashboard, studentName: 'My Hub', agentName: 'Agent Dashboard' },
+  { name: 'Leads', href: '/dashboard/leads', icon: Briefcase, agentName: 'Lead Pipeline', auth: 'staff' },
+  { name: 'Students', href: '/dashboard/students', icon: Users, agentName: 'My Students', auth: 'staff' },
+  { name: 'University Repo', href: '/dashboard/institutions', icon: Building2, auth: 'ops' },
+  { name: 'Pipelines', href: '/dashboard/pipeline', icon: Kanban, auth: 'ops' },
+  { name: 'Task Center', href: '/dashboard/tasks', icon: CheckSquare, auth: 'staff' },
+  { name: 'Finances', href: '/dashboard/finance', icon: WalletCards, auth: 'finance' },
+  { name: 'Intelligence', href: '/dashboard/reports', icon: BarChart3, auth: 'admin' },
+  { name: 'Control Center', href: '/dashboard/settings', icon: Settings, auth: 'admin' },
+  { name: 'Program Finder', href: '/dashboard/programs', icon: Search },
+  { name: 'My Applications', href: '/dashboard/applications', icon: FileText, auth: 'student' },
+  { name: 'Document Vault', href: '/dashboard/documents', icon: ShieldCheck, auth: 'student' },
+  { name: 'Student Services', href: '/dashboard/services', icon: Plane, auth: 'student' },
+  { name: 'Chat', href: '/dashboard/messages', icon: MessageSquare, agentName: 'Staff Chat' },
+  { name: 'Commissions', href: '/dashboard/commissions', icon: CreditCard, auth: 'agent' },
+];
+
+/**
  * BSIhub Role-Based Sidebar Navigation
  */
 export function Sidebar() {
   const pathname = usePathname();
-  const { isStudent, isAgent, isAdmin, isFinance, isOperations, profile } = useAuth();
+  const { isStudent, isAgent, isAdmin, isFinance, isOperations, isCounselor, profile } = useAuth();
 
-  const getNavItems = () => {
-    if (isStudent) {
-      return [
-        { name: 'My Hub', href: '/dashboard', icon: LayoutDashboard },
-        { name: 'Program Finder', href: '/dashboard/programs', icon: Search },
-        { name: 'My Applications', href: '/dashboard/applications', icon: FileText },
-        { name: 'Document Vault', href: '/dashboard/documents', icon: ShieldCheck },
-        { name: 'Student Services', href: '/dashboard/services', icon: Plane },
-        { name: 'Chat', href: '/dashboard/messages', icon: MessageSquare },
-      ];
-    }
-
-    if (isAgent) {
-      return [
-        { name: 'Agent Dashboard', href: '/dashboard', icon: LayoutDashboard },
-        { name: 'My Students', href: '/dashboard/students', icon: Users },
-        { name: 'Lead Pipeline', href: '/dashboard/leads', icon: Kanban },
-        { name: 'Program Finder', href: '/dashboard/programs', icon: Search },
-        { name: 'Commissions', href: '/dashboard/commissions', icon: CreditCard },
-        { name: 'Staff Chat', href: '/dashboard/messages', icon: MessageSquare },
-      ];
-    }
-
-    // Default Staff / Admin View
-    return [
-      { name: 'Overview', href: '/dashboard', icon: LayoutDashboard },
-      { name: 'Leads', href: '/dashboard/leads', icon: Briefcase },
-      { name: 'Students', href: '/dashboard/students', icon: Users },
-      { name: 'University Repo', href: '/dashboard/institutions', icon: Building2 },
-      { name: 'Pipelines', href: '/dashboard/pipeline', icon: Kanban },
-      { name: 'Task Center', href: '/dashboard/tasks', icon: CheckSquare },
-      { name: 'Finances', href: '/dashboard/finance', icon: WalletCards, hide: !isFinance && !isAdmin },
-      { name: 'Intelligence', href: '/dashboard/reports', icon: BarChart3, hide: !isAdmin },
-      { name: 'Control Center', href: '/dashboard/settings', icon: Settings, hide: !isAdmin },
-    ].filter(item => !item.hide);
-  };
-
-  const navItems = getNavItems();
+  const filteredNavItems = NAV_ITEMS.filter(item => {
+    if (item.auth === 'student') return isStudent;
+    if (item.auth === 'agent') return isAgent;
+    if (item.auth === 'finance') return isFinance || isAdmin;
+    if (item.auth === 'admin') return isAdmin;
+    if (item.auth === 'ops') return isOperations || isAdmin || isCounselor;
+    if (item.auth === 'staff') return isAgent || isCounselor || isAdmin || isOperations;
+    return true;
+  });
 
   return (
     <aside className="hidden md:flex w-20 hover:w-64 sidebar-dark h-screen flex-col fixed left-0 top-0 z-50 border-r border-slate-800 dark:border-slate-900 shadow-2xl transition-all duration-300 group overflow-x-hidden">
@@ -87,9 +79,10 @@ export function Sidebar() {
       </div>
       
       <nav className="flex-1 px-4 py-8 space-y-1.5 overflow-y-auto scrollbar-hide">
-        {navItems.map((item) => {
+        {filteredNavItems.map((item) => {
           const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href));
           const Icon = item.icon;
+          const displayName = isStudent && item.studentName ? item.studentName : (isAgent && item.agentName ? item.agentName : item.name);
           
           return (
             <Link
@@ -105,7 +98,7 @@ export function Sidebar() {
               <div className="flex items-center gap-4 z-10 shrink-0">
                 <Icon className={cn("w-5 h-5 transition-transform group-hover/item:scale-110 shrink-0", isActive ? "text-white" : "text-[#D4AF37]/50")} />
                 <span className="text-[10px] font-black uppercase tracking-widest opacity-0 group-hover:opacity-100 transition-opacity duration-300 whitespace-nowrap overflow-hidden">
-                  {item.name}
+                  {displayName}
                 </span>
               </div>
               {isActive && <ChevronRight className="w-3.5 h-3.5 z-10 animate-in slide-in-from-left-2 duration-300 opacity-0 group-hover:opacity-100" />}
@@ -117,7 +110,7 @@ export function Sidebar() {
       <div className="p-4 group-hover:p-6 border-t border-slate-800 bg-slate-900/40 mt-auto transition-all duration-300">
         <Link href="/dashboard/profile" className="flex items-center gap-4 p-1.5 group-hover:p-2 rounded-2xl bg-white/5 border border-white/5 transition-all duration-300 overflow-hidden hover:bg-white/10">
           <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-xs font-black text-white border-2 border-white/10 shadow-xl shrink-0">
-            {profile?.fullName?.slice(0, 2).toUpperCase() || 'ST'}
+            {profile?.fullName?.slice(0, 2).toUpperCase() || 'US'}
           </div>
           <div className="min-w-0 flex-1 opacity-0 group-hover:opacity-100 transition-opacity duration-300 whitespace-nowrap overflow-hidden">
             <p className="text-[10px] font-black text-white uppercase tracking-wider truncate">{profile?.fullName || 'Authorized User'}</p>

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -46,7 +47,7 @@ export function Topbar() {
   const [showResults, setShowResults] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const { students } = useStudents();
-  const { isStudent, profile, isSuperAdmin, logout } = useAuth();
+  const { isStudent, isAgent, isAdmin, isFinance, isOperations, isCounselor, profile, logout } = useAuth();
   const { toast } = useToast();
   const pathname = usePathname();
   const searchRef = useRef<HTMLDivElement>(null);
@@ -75,6 +76,16 @@ export function Topbar() {
     });
   };
 
+  const visibleNavItems = NAV_ITEMS.filter(item => {
+    if (item.auth === 'student') return isStudent;
+    if (item.auth === 'agent') return isAgent;
+    if (item.auth === 'finance') return isFinance || isAdmin;
+    if (item.auth === 'admin') return isAdmin;
+    if (item.auth === 'ops') return isOperations || isAdmin || isCounselor;
+    if (item.auth === 'staff') return isAgent || isCounselor || isAdmin || isOperations;
+    return true;
+  });
+
   return (
     <header className="h-20 border-b bg-white/80 dark:bg-slate-950/80 backdrop-blur-md flex items-center justify-between px-4 md:px-10 sticky top-0 z-30 transition-bsi">
       <div className="flex items-center gap-4">
@@ -88,20 +99,19 @@ export function Topbar() {
           <SheetContent side="left" className="p-0 sidebar-dark border-r-slate-800 w-72">
             <div className="flex flex-col h-full">
               <SheetHeader className="p-8 border-b border-slate-800">
-                <SheetTitle className="flex items-center gap-3 text-white">
+                <SheetTitle className="flex items-center gap-3 text-white text-left">
                   <div className="bg-primary p-2 rounded-xl">
                     <GraduationCap className="w-6 h-6 text-white" />
                   </div>
                   <span className="text-xl font-black tracking-tighter">BSIHub</span>
                 </SheetTitle>
               </SheetHeader>
-              <nav className="flex-1 px-4 py-6 space-y-1">
-                {NAV_ITEMS.filter(item => {
-                  if (isStudent && item.hide === 'student') return false;
-                  return true;
-                }).map((item) => {
+              <nav className="flex-1 px-4 py-6 space-y-1 overflow-y-auto">
+                {visibleNavItems.map((item) => {
                   const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href));
                   const Icon = item.icon;
+                  const displayName = isStudent && item.studentName ? item.studentName : (isAgent && item.agentName ? item.agentName : item.name);
+                  
                   return (
                     <Link
                       key={item.name}
@@ -113,7 +123,7 @@ export function Topbar() {
                       )}
                     >
                       <Icon className="w-5 h-5" />
-                      {isStudent && item.studentName ? item.studentName : item.name}
+                      {displayName}
                     </Link>
                   );
                 })}
@@ -189,14 +199,14 @@ export function Topbar() {
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="relative h-10 w-10 md:h-11 md:w-11 rounded-xl p-0 overflow-hidden border border-slate-100 dark:border-slate-800 shadow-sm transition-bsi">
                 <div className="w-full h-full bg-primary flex items-center justify-center text-white font-black text-xs">
-                  {getInitials(profile?.name || 'User')}
+                  {getInitials(profile?.fullName || 'User')}
                 </div>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-56 mt-2" align="end" forceMount>
               <DropdownMenuLabel>
                 <div className="flex flex-col space-y-1">
-                  <p className="text-sm font-black uppercase truncate">{profile?.name}</p>
+                  <p className="text-sm font-black uppercase truncate">{profile?.fullName}</p>
                   <p className="text-[10px] text-muted-foreground uppercase font-bold">{profile?.role}</p>
                 </div>
               </DropdownMenuLabel>
