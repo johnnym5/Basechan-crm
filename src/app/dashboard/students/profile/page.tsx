@@ -22,13 +22,15 @@ import {
   ShieldCheck,
   Building2,
   Zap,
-  CheckCircle2
+  CheckCircle2,
+  FileSearch
 } from "lucide-react";
 import Link from "next/link";
 import { StudentTimeline } from "@/components/students/StudentTimeline";
 import { StudentNotes } from "@/components/students/StudentNotes";
 import { StudentDocuments } from "@/components/students/StudentDocuments";
 import { StudentChat } from "@/components/students/StudentChat";
+import { StudentApplications } from "@/components/students/StudentApplications";
 import { formatDateSafe } from "@/lib/utils";
 
 function StudentProfileContent() {
@@ -167,7 +169,7 @@ function StudentProfileContent() {
 
           <Card className="border-none shadow-sm overflow-hidden">
             <CardHeader className="pb-3 px-6 bg-slate-50/50 border-b">
-              <CardTitle className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">Academic Dossier</CardTitle>
+              <CardTitle className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">Academic Primary</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4 p-6">
               <div className="flex items-center gap-3">
@@ -205,6 +207,7 @@ function StudentProfileContent() {
           <Tabs defaultValue="overview" className="w-full">
             <TabsList className="w-full justify-start bg-transparent border-b rounded-none h-12 p-0 gap-4 sm:gap-8 mb-6 overflow-x-auto scrollbar-hide">
               <TabsTrigger value="overview" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Overview</TabsTrigger>
+              <TabsTrigger value="applications" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Applications ({student.applications?.length || 0})</TabsTrigger>
               <TabsTrigger value="timeline" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Timeline</TabsTrigger>
               <TabsTrigger value="messages" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Messages</TabsTrigger>
               <TabsTrigger value="documents" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Documents</TabsTrigger>
@@ -216,10 +219,19 @@ function StudentProfileContent() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <Card className="border-none shadow-sm">
                   <CardHeader className="pb-2 bg-slate-50/50 border-b px-6 py-3">
-                    <CardTitle className="text-[10px] font-black uppercase tracking-widest text-slate-400">Recent Telemetry</CardTitle>
+                    <CardTitle className="text-[10px] font-black uppercase tracking-widest text-slate-400">Application Snapshot</CardTitle>
                   </CardHeader>
-                  <CardContent className="p-6">
-                    <StudentTimeline activities={activities.slice(0, 3)} compact />
+                  <CardContent className="p-6 space-y-4">
+                    {(student.applications || []).slice(0, 3).map((app: any) => (
+                      <div key={app.id} className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <Building2 className="w-3.5 h-3.5 text-primary" />
+                          <span className="text-xs font-bold text-slate-700 truncate max-w-[120px]">{app.university}</span>
+                        </div>
+                        <Badge variant="outline" className="text-[8px] font-black uppercase border-slate-100">{app.status}</Badge>
+                      </div>
+                    ))}
+                    {(student.applications?.length || 0) === 0 && <p className="text-[10px] text-slate-400 italic">No applications recorded.</p>}
                   </CardContent>
                 </Card>
                 <Card className="border-none shadow-sm">
@@ -246,6 +258,10 @@ function StudentProfileContent() {
                   </CardContent>
                 </Card>
               </div>
+            </TabsContent>
+
+            <TabsContent value="applications" className="mt-0">
+              <StudentApplications studentId={id} applications={student.applications || []} />
             </TabsContent>
 
             <TabsContent value="timeline" className="mt-0">

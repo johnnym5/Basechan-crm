@@ -3,6 +3,16 @@ export type UserRole = 'superadmin' | 'admin' | 'staff' | 'counselor' | 'finance
 
 export type StudentStatus = 'Lead' | 'Contacted' | 'Applied' | 'Reviewing' | 'Accepted' | 'Enrolled' | 'Graduated';
 
+export interface Application {
+  id: string;
+  schoolId: string;
+  university: string;
+  program: string;
+  status: 'Pending' | 'Conditional' | 'Unconditional' | 'Rejected' | 'Withdrawn';
+  notes?: string;
+  updatedAt: number;
+}
+
 export interface Student {
   id: string;
   name: string;
@@ -31,6 +41,8 @@ export interface Student {
   ihsStatus?: 'Pending' | 'Paid' | 'N/A';
   visaDecision?: 'Pending' | 'Approved' | 'Refused' | 'N/A';
   biometricsDate?: number;
+  // Multi-Application Tracking
+  applications?: Application[];
 }
 
 export interface Branch {

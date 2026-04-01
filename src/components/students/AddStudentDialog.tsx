@@ -31,6 +31,7 @@ import {
 import { useStudents } from "@/hooks/useStudents";
 import { useInstitutes } from "@/hooks/useInstitutes";
 import { useState } from "react";
+import { Application } from "@/lib/types";
 
 const formSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
@@ -72,6 +73,16 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     const universityName = schools.find(s => s.id === values.schoolId)?.name || "";
     
+    // Initialize primary application registry
+    const initialApp: Application = {
+      id: crypto.randomUUID(),
+      schoolId: values.schoolId,
+      university: universityName,
+      program: values.program,
+      status: 'Pending',
+      updatedAt: Date.now()
+    };
+
     await addStudent({
       name: values.name,
       email: values.email,
@@ -79,10 +90,11 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
       schoolId: values.schoolId,
       university: universityName,
       program: values.program,
-      course: values.program, // Map program to course for redundancy
+      course: values.program, 
       intake: values.intake,
       country: values.country,
       status: values.status,
+      applications: [initialApp],
       tags: []
     });
     form.reset();

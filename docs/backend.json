@@ -40,7 +40,21 @@
         "casStatus": { "type": "string", "enum": ["Pending", "Issued", "N/A"] },
         "ihsStatus": { "type": "string", "enum": ["Pending", "Paid", "N/A"] },
         "visaDecision": { "type": "string", "enum": ["Pending", "Approved", "Refused", "N/A"] },
-        "biometricsDate": { "type": "number" }
+        "biometricsDate": { "type": "number" },
+        "applications": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "schoolId": { "type": "string" },
+              "university": { "type": "string" },
+              "program": { "type": "string" },
+              "status": { "type": "string", "enum": ["Pending", "Conditional", "Unconditional", "Rejected", "Withdrawn"] },
+              "updatedAt": { "type": "number" }
+            }
+          }
+        }
       },
       "required": ["name", "email", "status", "country"]
     },
