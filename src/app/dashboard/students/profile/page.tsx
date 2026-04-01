@@ -47,6 +47,10 @@ import {
 
 const PIPELINE_STAGES = ['Lead', 'Contacted', 'Applied', 'Reviewing', 'Accepted', 'Enrolled', 'Graduated'];
 
+/**
+ * Student Profile Terminal
+ * Production Structure: Timeline-First interface for 360-degree interaction visibility.
+ */
 function StudentProfileContent() {
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
@@ -93,6 +97,7 @@ function StudentProfileContent() {
 
   return (
     <div className="space-y-6 pb-20">
+      {/* Profile Header Node */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="icon" asChild className="rounded-full shrink-0">
@@ -114,14 +119,14 @@ function StudentProfileContent() {
                 </SelectContent>
               </Select>
             </div>
-            <p className="text-[9px] text-muted-foreground font-black uppercase tracking-widest mt-0.5">Dossier: {student.id.slice(0, 8)}</p>
+            <p className="text-[9px] text-muted-foreground font-black uppercase tracking-widest mt-0.5">Dossier Index: {student.id.slice(0, 8)}</p>
           </div>
         </div>
         <div className="flex items-center gap-2 w-full sm:w-auto">
           <Button variant="outline" className="flex-1 sm:flex-none gap-2 text-[9px] font-black uppercase tracking-widest h-10 border-slate-200" asChild>
             <a href={`mailto:${student.email}`}>
               <Mail className="w-3.5 h-3.5" />
-              Email
+              Transmit Email
             </a>
           </Button>
           <Button className="flex-1 sm:flex-none gap-2 text-[9px] font-black uppercase tracking-widest h-10 shadow-lg shadow-primary/20">
@@ -132,6 +137,7 @@ function StudentProfileContent() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {/* Left Sidebar: Dossier Metadata */}
         <div className="lg:col-span-1 space-y-6 order-2 lg:order-1">
           <Card className="border-none shadow-sm overflow-hidden bg-card">
             <CardHeader className="pb-3 px-6 bg-muted/30 border-b">
@@ -192,25 +198,26 @@ function StudentProfileContent() {
           </Card>
         </div>
 
+        {/* Main Content: Timeline-First Tabs */}
         <div className="lg:col-span-2 order-1 lg:order-2">
           <Tabs defaultValue="timeline" className="w-full">
             <TabsList className="w-full justify-start bg-transparent border-b rounded-none h-12 p-0 gap-4 sm:gap-8 mb-8 overflow-x-auto scrollbar-hide">
-              <TabsTrigger value="overview" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Overview</TabsTrigger>
               <TabsTrigger value="timeline" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
                 <History className="w-3.5 h-3.5 mr-2" />
-                Timeline
+                Activity Timeline
               </TabsTrigger>
+              <TabsTrigger value="overview" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Overview</TabsTrigger>
               <TabsTrigger value="documents" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
                 <FileText className="w-3.5 h-3.5 mr-2" />
                 Documents
               </TabsTrigger>
               <TabsTrigger value="notes" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
                 <StickyNote className="w-3.5 h-3.5 mr-2" />
-                Notes
+                Observations
               </TabsTrigger>
               <TabsTrigger value="tasks" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
                 <ListTodo className="w-3.5 h-3.5 mr-2" />
-                Tasks
+                Directives
               </TabsTrigger>
               <TabsTrigger value="applications" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Apps ({student.applications?.length || 0})</TabsTrigger>
               <TabsTrigger value="messages" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
@@ -219,11 +226,18 @@ function StudentProfileContent() {
               </TabsTrigger>
             </TabsList>
             
+            <TabsContent value="timeline" className="mt-0 animate-in fade-in slide-in-from-bottom-2">
+              <StudentTimeline 
+                activities={activities} 
+                onLogActivity={(type, title, description) => logActivity({ studentId: id, type, title, description })} 
+              />
+            </TabsContent>
+
             <TabsContent value="overview" className="mt-0 space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <Card className="border-none shadow-sm">
                   <CardHeader className="bg-muted/30 border-b py-3 px-6">
-                    <CardTitle className="text-[10px] font-black uppercase tracking-widest text-slate-400">Application Progress</CardTitle>
+                    <CardTitle className="text-[10px] font-black uppercase tracking-widest text-slate-400">Application Registry</CardTitle>
                   </CardHeader>
                   <CardContent className="p-6">
                     {(student.applications || []).length > 0 ? (
@@ -236,18 +250,11 @@ function StudentProfileContent() {
                         ))}
                       </div>
                     ) : (
-                      <p className="text-[10px] italic text-slate-400">No applications synchronized.</p>
+                      <p className="text-[10px] italic text-slate-400">No simultaneous paths synchronized.</p>
                     )}
                   </CardContent>
                 </Card>
               </div>
-            </TabsContent>
-
-            <TabsContent value="timeline" className="mt-0 animate-in fade-in slide-in-from-bottom-2">
-              <StudentTimeline 
-                activities={activities} 
-                onLogActivity={(type, title, description) => logActivity({ studentId: id, type, title, description })} 
-              />
             </TabsContent>
 
             <TabsContent value="documents" className="mt-0">
