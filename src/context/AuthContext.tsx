@@ -1,8 +1,7 @@
-
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { doc, onSnapshot, updateDoc, Timestamp } from "firebase/firestore";
+import { doc, onSnapshot, updateDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { UserProfile, UserRole } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
@@ -136,8 +135,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       isSuperAdmin, 
       isFinance, 
       isCounselor, 
-      isStudent,
-      isAgent,
+      isStudent, 
+      isAgent, 
       isOperations,
       theme,
       setTheme,

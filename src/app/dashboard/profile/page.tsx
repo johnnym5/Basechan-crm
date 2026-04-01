@@ -32,7 +32,7 @@ export default function ProfilePage() {
   const { profile, theme, setTheme } = useAuth();
   const { toast } = useToast();
   
-  const [name, setName] = useState(profile?.name || "");
+  const [name, setName] = useState(profile?.fullName || "");
   const [username, setUsername] = useState(profile?.username || "");
   const [passphrase, setPassphrase] = useState(profile?.passphrase || "");
   const [showPass, setShowPass] = useState(false);
@@ -40,8 +40,8 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (profile) {
-      setName(profile.name);
-      setUsername(profile.username);
+      setName(profile.fullName);
+      setUsername(profile.username || "");
       setPassphrase(profile.passphrase || "");
     }
   }, [profile]);
@@ -52,14 +52,11 @@ export default function ProfilePage() {
     try {
       const userRef = doc(db, "users", profile.uid);
       
-      // Update Firestore registry
       await updateDoc(userRef, {
-        name: name.trim(),
+        fullName: name.trim(),
         username: username.trim().toLowerCase(),
         passphrase: passphrase.trim(),
-        updatedAt: new Date().getTime(),
-        emergencyAccessGranted: false,
-        emergencyAccessRequested: false
+        updatedAt: Date.now()
       });
 
       toast({
@@ -174,9 +171,9 @@ export default function ProfilePage() {
               </div>
 
               <div className="p-4 bg-amber-50 border border-amber-100 rounded-xl">
-                <p className="text-[10px] font-black uppercase text-amber-800">Custom Auth Logic</p>
+                <p className="text-[10px] font-black uppercase text-amber-800">Security Warning</p>
                 <p className="text-[9px] text-amber-700 font-medium uppercase mt-1 leading-relaxed">
-                  Your identity is protected by the Agency Registry. Always use a strong, unique passphrase to secure your counselor terminal.
+                  Always use a strong, unique passphrase to protect your counselor terminal. Identity theft within the registry is logged and audited.
                 </p>
               </div>
             </CardContent>
@@ -189,14 +186,14 @@ export default function ProfilePage() {
             <CardHeader className="bg-slate-50/50 dark:bg-slate-900/50">
               <CardTitle className="text-md font-black uppercase tracking-widest flex items-center gap-3">
                 <Eye className="w-5 h-5 text-primary" />
-                Interface config
+                Interface Config
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-6 space-y-3">
               {[
                 { id: 'light', name: 'Light Terminal', icon: Sun, color: 'text-amber-500' },
                 { id: 'dark', name: 'Dark Ops', icon: Moon, color: 'text-indigo-400' },
-                { id: 'amoled', name: 'AMOLED (High Contrast)', icon: Smartphone, color: 'text-slate-900 dark:text-white' },
+                { id: 'amoled', name: 'AMOLED (Pure Black)', icon: Smartphone, color: 'text-slate-900 dark:text-white' },
               ].map((t) => {
                 const Icon = t.icon;
                 const isActive = theme === t.id;
@@ -229,15 +226,14 @@ export default function ProfilePage() {
               <Activity className="w-24 h-24" />
             </div>
             <CardHeader>
-              <CardTitle className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Protocol Roadmap</CardTitle>
-              <CardDescription className="text-[9px] text-slate-400 uppercase font-bold">Planned Terminal Features</CardDescription>
+              <CardTitle className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Terminal Roadmap</CardTitle>
+              <CardDescription className="text-[9px] text-slate-400 uppercase font-bold">Planned Features</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4 pt-2">
               {[
-                { name: 'Custom Email Signatures', desc: 'Counselor-specific branding.' },
-                { name: 'Browser Push Notifications', desc: 'Real-time task alerts.' },
-                { name: 'Authorized Device Log', desc: 'Audit active sessions.' },
-                { name: 'Regional Timezone Lock', desc: 'Automated intake tracking.' },
+                { name: 'Custom Signatures', desc: 'Counselor-specific branding.' },
+                { name: 'Browser Push', desc: 'Real-time application alerts.' },
+                { name: 'Device Log', desc: 'Audit active sessions.' },
               ].map((f, i) => (
                 <div key={i} className="flex gap-3 items-start group">
                   <div className="w-1 h-8 bg-primary/40 rounded-full group-hover:bg-primary transition-colors" />
