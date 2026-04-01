@@ -73,14 +73,14 @@ export default function DashboardPage() {
     { title: "Total Students", value: metrics.total, icon: Users, color: "text-blue-600", description: "Dossiers in registry" },
     { title: "Active Leads", value: metrics.activeLeads, icon: Target, color: "text-amber-500", description: "Prospects" },
     { title: "Conversion", value: `${metrics.conversionRate}%`, icon: TrendingUp, color: "text-green-600", description: "Yield" },
-    { title: "Tasks Due", value: tasks.filter(t => t.status === 'Pending').length, icon: CheckSquare, color: "text-purple-600", description: "Operational actions" },
+    { title: "Tasks Due", value: tasks.filter(t => t.status === 'pending').length, icon: CheckSquare, color: "text-purple-600", description: "Operational actions" },
   ];
 
   const getActivityIcon = (type: string) => {
     switch (type) {
-      case 'Call': return Phone;
-      case 'Email': return Mail;
-      case 'Meeting': return Users;
+      case 'call': return Phone;
+      case 'email': return Mail;
+      case 'meeting': return Users;
       default: return MessageSquare;
     }
   };
@@ -140,7 +140,7 @@ export default function DashboardPage() {
           </Badge>
         </div>
 
-        {/* Student Notice Board */}
+        {/* Agency Broadcast Node (Student) */}
         {notices.length > 0 && (
           <div className="grid gap-4">
             {notices.map(notice => {
@@ -319,7 +319,7 @@ export default function DashboardPage() {
                 <CardTitle className="text-[10px] font-black uppercase tracking-widest">My Action Items</CardTitle>
               </CardHeader>
               <CardContent className="p-4 space-y-4">
-                {tasks.filter(t => t.studentId === studentRecord.id && t.status === 'Pending').map(task => (
+                {tasks.filter(t => t.studentId === studentRecord.id && t.status === 'pending').map(task => (
                   <div key={task.id} className="flex gap-3 items-start">
                     <div className="w-1 h-8 bg-primary rounded-full shrink-0" />
                     <div>
@@ -328,7 +328,7 @@ export default function DashboardPage() {
                     </div>
                   </div>
                 ))}
-                {tasks.filter(t => t.studentId === studentRecord.id && t.status === 'Pending').length === 0 && (
+                {tasks.filter(t => t.studentId === studentRecord.id && t.status === 'pending').length === 0 && (
                   <p className="text-xs text-center py-4 text-muted-foreground italic font-medium">No urgent actions.</p>
                 )}
               </CardContent>
@@ -346,17 +346,17 @@ export default function DashboardPage() {
         <p className="text-muted-foreground text-xs md:text-sm font-bold uppercase tracking-widest">Real-time recruitment telemetry and agency status.</p>
       </div>
 
-      {/* Staff Notice Board */}
+      {/* Agency Broadcast Node (Staff) */}
       {notices.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {notices.slice(0, 3).map(notice => {
             const Icon = getNoticeIcon(notice.type);
             return (
-              <div key={notice.id} className={cn("p-4 border rounded-2xl flex gap-3 shadow-sm", getNoticeColor(notice.type))}>
+              <div key={notice.id} className={cn("p-4 border rounded-2xl flex gap-3 shadow-sm transition-all hover:scale-[1.02]", getNoticeColor(notice.type))}>
                 <Icon className="w-4 h-4 shrink-0 mt-0.5" />
-                <div>
-                  <p className="text-[10px] font-black uppercase tracking-widest">{notice.title}</p>
-                  <p className="text-[11px] mt-1 font-black leading-tight line-clamp-2">{notice.content}</p>
+                <div className="min-w-0">
+                  <p className="text-[10px] font-black uppercase tracking-widest truncate">{notice.title}</p>
+                  <p className="text-[11px] mt-1 font-black leading-tight line-clamp-2 opacity-90">{notice.content}</p>
                 </div>
               </div>
             );
@@ -391,19 +391,19 @@ export default function DashboardPage() {
                 const Icon = getActivityIcon(activity.type);
                 return (
                   <div key={activity.id} className="flex items-start gap-3 md:gap-4 p-3 border rounded-xl bg-card hover:border-primary/30 transition-colors group">
-                    <div className="w-8 h-8 md:w-10 md:h-10 shrink-0 rounded-xl bg-muted border flex items-center justify-center text-primary">
+                    <div className={cn("w-8 h-8 md:w-10 md:h-10 shrink-0 rounded-xl bg-muted border flex items-center justify-center text-primary", activity.type === 'status_change' && "bg-amber-50 text-amber-600")}>
                       <Icon className="w-3.5 h-3.5 md:w-4 md:h-4" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2 mb-0.5">
                         <p className="text-xs md:sm font-black text-foreground truncate">
-                          {activity.type} with {getStudentName(activity.studentId)}
+                          {activity.title} • {getStudentName(activity.studentId)}
                         </p>
                         <span className="text-[8px] md:text-[9px] font-black text-muted-foreground uppercase shrink-0">
-                          {formatDateSafe(activity.timestamp, 'MMM d')}
+                          {formatDateSafe(activity.createdAt, 'MMM d')}
                         </span>
                       </div>
-                      <p className="text-[10px] md:text-xs text-muted-foreground line-clamp-1 italic font-medium">"{activity.content}"</p>
+                      <p className="text-[10px] md:text-xs text-muted-foreground line-clamp-1 italic font-medium">"{activity.description}"</p>
                     </div>
                   </div>
                 );
@@ -422,11 +422,11 @@ export default function DashboardPage() {
             <CardTitle className="text-[10px] md:text-xs font-black uppercase tracking-widest">Critical Tasks</CardTitle>
           </CardHeader>
           <CardContent className="p-4 md:px-6 space-y-4">
-            {tasks.filter(t => t.status === 'Pending').slice(0, 5).map((task) => (
+            {tasks.filter(t => t.status === 'pending').slice(0, 5).map((task) => (
               <div key={task.id} className="flex gap-3 items-start group">
                 <div className={cn(
                   "w-1.5 h-8 md:h-10 rounded-full shrink-0",
-                  task.priority === 'High' ? 'bg-destructive' : task.priority === 'Medium' ? 'bg-amber-500' : 'bg-slate-300 dark:bg-slate-700'
+                  task.priority === 'high' ? 'bg-destructive' : task.priority === 'medium' ? 'bg-amber-500' : 'bg-slate-300 dark:bg-slate-700'
                 )} />
                 <div className="flex-1 min-w-0">
                   <p className="text-[11px] md:text-xs font-black text-foreground truncate leading-tight">{task.title}</p>
@@ -438,11 +438,11 @@ export default function DashboardPage() {
                   <div className="text-[8px] md:text-[9px] font-black text-muted-foreground uppercase">
                     {formatDateSafe(task.dueDate, 'MMM d')}
                   </div>
-                  {task.priority === 'High' && <span className="text-[7px] font-black text-destructive uppercase animate-pulse">Urgent</span>}
+                  {task.priority === 'high' && <span className="text-[7px] font-black text-destructive uppercase animate-pulse">Urgent</span>}
                 </div>
               </div>
             ))}
-            {tasks.filter(t => t.status === 'Pending').length === 0 && (
+            {tasks.filter(t => t.status === 'pending').length === 0 && (
               <p className="text-xs text-center py-12 text-muted-foreground font-bold uppercase italic border-2 border-dashed rounded-xl">No pending tasks.</p>
             )}
           </CardContent>
