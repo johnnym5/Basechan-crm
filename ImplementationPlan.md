@@ -72,6 +72,12 @@ Every interaction = 1 activity record.
 - **Task Created** → Activity: "New Operational Task"
 - **Document Uploaded** → Activity: "Asset Ingested"
 
+### Rule-Based Task Generation (Workflow Automation)
+The system triggers operational directives based on pipeline transitions:
+- **Status: Applied** → Task: "Audit Academic Documents"
+- **Status: Accepted** → Task: "Verify Proof of Funds Coverage"
+- **Status: Enrolled** → Task: "Initiate CAS Issuance Protocol"
+
 ### Manual Activities
 Users can log:
 - **Call**, **Email**, **Meeting**, **Note**

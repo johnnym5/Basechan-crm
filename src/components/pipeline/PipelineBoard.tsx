@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useMemo } from "react";
@@ -28,6 +27,7 @@ const PIPELINE_STAGES: StudentStatus[] = [
   "Lead",
   "Contacted",
   "Applied",
+  "Reviewing",
   "Accepted",
   "Enrolled",
 ];
@@ -53,7 +53,6 @@ export function PipelineBoard({ students, onStatusChange }: PipelineBoardProps) 
 
   const groupedStudents = useMemo(() => {
     return PIPELINE_STAGES.reduce((acc, stage) => {
-      // Sort students in each stage by their sortOrder, defaulting to 0
       acc[stage] = students
         .filter((s) => s.status === stage)
         .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
@@ -92,7 +91,6 @@ export function PipelineBoard({ students, onStatusChange }: PipelineBoardProps) 
 
     if (overType === "Column") {
       targetStatus = overId as StudentStatus;
-      // Dropping onto an empty column or at the end of a column
       const targetColumnStudents = groupedStudents[targetStatus];
       if (targetColumnStudents.length > 0) {
         newOrder = (targetColumnStudents[targetColumnStudents.length - 1].sortOrder || 0) + 1000;
@@ -107,20 +105,16 @@ export function PipelineBoard({ students, onStatusChange }: PipelineBoardProps) 
       const overIndex = targetColumnStudents.findIndex(s => s.id === targetStudentId);
       const activeIndexInTarget = targetColumnStudents.findIndex(s => s.id === studentId);
       
-      // Calculate new sortOrder based on drop position
       if (overIndex >= 0) {
-        // Is it being dropped before or after the target?
         const isBelow = activeIndexInTarget !== -1 && activeIndexInTarget < overIndex ? true : false;
         
         let prevOrder = 0;
         let nextOrder = 0;
 
         if (isBelow) {
-          // Moved past the item (downwards)
           prevOrder = targetColumnStudents[overIndex]?.sortOrder || 0;
           nextOrder = targetColumnStudents[overIndex + 1]?.sortOrder || prevOrder + 2000;
         } else {
-          // Moved before the item (upwards) or from another column
           nextOrder = targetColumnStudents[overIndex]?.sortOrder || 0;
           prevOrder = overIndex > 0 ? (targetColumnStudents[overIndex - 1]?.sortOrder || 0) : nextOrder - 2000;
         }
@@ -129,15 +123,13 @@ export function PipelineBoard({ students, onStatusChange }: PipelineBoardProps) 
       }
     }
 
-    if (targetStatus !== activeStudent.status || newOrder !== activeStudent.sortOrder) {
-      // NOTE: We update onStatusChange signature to take a Partial<Student> instead of just exact status
-      // We will cast it for now to avoid breaking the prop type, but the parent should handle it.
+    if (targetStatus !== activeStudent.status || Math.abs(newOrder - (activeStudent.sortOrder || 0)) > 0.1) {
       await onStatusChange(studentId, targetStatus, newOrder);
     }
   };
 
   return (
-    <div className="flex-1 overflow-x-auto overflow-y-hidden pb-4">
+    <div className="flex-1 overflow-x-auto overflow-y-hidden pb-4 scrollbar-hide">
       <DndContext
         sensors={sensors}
         collisionDetection={closestCorners}
@@ -157,8 +149,12 @@ export function PipelineBoard({ students, onStatusChange }: PipelineBoardProps) 
 
         {typeof document !== "undefined" &&
           createPortal(
-            <DragOverlay>
-              {activeStudent ? <PipelineCard student={activeStudent} /> : null}
+            <DragOverlay dropAnimation={null}>
+              {activeStudent ? (
+                <div className="w-[280px] rotate-3 opacity-90">
+                  <PipelineCard student={activeStudent} />
+                </div>
+              ) : null}
             </DragOverlay>,
             document.body
           )}

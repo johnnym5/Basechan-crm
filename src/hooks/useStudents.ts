@@ -2,12 +2,12 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { dbOps } from '@/lib/db';
-import { Student, Activity } from '@/lib/types';
+import { Student, Activity, Task } from '@/lib/types';
 import { useAuth } from '@/context/AuthContext';
 
 /**
  * Hook to manage Student dossiers.
- * Implements Production Schema and Automated Activity Generation for Milestones.
+ * Implements Production Schema and Automated Activity/Task Generation for Milestones.
  */
 export function useStudents() {
   const queryClient = useQueryClient();
@@ -81,6 +81,57 @@ export function useStudents() {
           createdAt: now
         };
         await dbOps.save('activities', activity);
+
+        // Rule-Based Task Generation
+        // Trigger: Status Change -> Action: Create Task
+        let automatedTask: Partial<Task> | null = null;
+
+        if (updates.status === 'Applied') {
+          automatedTask = {
+            title: "Audit Academic Documents",
+            priority: 'medium',
+            dueDate: now + (2 * 24 * 60 * 60 * 1000) // 2 days
+          };
+        } else if (updates.status === 'Accepted') {
+          automatedTask = {
+            title: "Verify Proof of Funds Coverage",
+            priority: 'high',
+            dueDate: now + (3 * 24 * 60 * 60 * 1000) // 3 days
+          };
+        } else if (updates.status === 'Enrolled') {
+          automatedTask = {
+            title: "Initiate CAS Issuance Protocol",
+            priority: 'high',
+            dueDate: now + (1 * 24 * 60 * 60 * 1000) // 1 day
+          };
+        }
+
+        if (automatedTask) {
+          const newTask: Task = {
+            id: crypto.randomUUID(),
+            studentId: id,
+            title: automatedTask.title!,
+            assignedTo: existing.counselorName || 'Unassigned',
+            priority: automatedTask.priority || 'medium',
+            status: 'pending',
+            dueDate: automatedTask.dueDate!,
+            createdAt: now,
+            updatedAt: now,
+          };
+          await dbOps.save('tasks', newTask);
+
+          // Log the automated task creation
+          const taskActivity: Activity = {
+            id: crypto.randomUUID(),
+            studentId: id,
+            type: 'task_created',
+            title: 'Automated Directive Initialized',
+            description: `Trigger: ${updates.status} milestone achieved. Protocol: ${newTask.title}.`,
+            createdBy: 'System Automation',
+            createdAt: now + 1 // Slight offset for sorting
+          };
+          await dbOps.save('activities', taskActivity);
+        }
       }
 
       return updated;
@@ -88,6 +139,7 @@ export function useStudents() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['students'] });
       queryClient.invalidateQueries({ queryKey: ['activities'] });
+      queryClient.invalidateQueries({ queryKey: ['tasks'] });
     }
   });
 
