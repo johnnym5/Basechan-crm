@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Suspense, useState, useEffect, useMemo } from "react";
@@ -30,6 +31,7 @@ import {
   Activity as PulseIcon,
   UserCircle,
   WalletCards,
+  MessageSquare,
   TrendingDown
 } from "lucide-react";
 import Link from "next/link";
@@ -37,6 +39,7 @@ import { StudentTimeline } from "@/components/students/StudentTimeline";
 import { StudentNotes } from "@/components/students/StudentNotes";
 import { StudentDocuments } from "@/components/students/StudentDocuments";
 import { StudentTasks } from "@/components/students/StudentTasks";
+import { StudentChat } from "@/components/students/StudentChat";
 import { formatDateSafe, cn } from "@/lib/utils";
 import {
   Select,
@@ -48,8 +51,8 @@ import {
 
 /**
  * Student Profile Terminal
- * Production Structure: Timeline-First interface for 360-degree interaction visibility.
- * Tab Hierarchy: Timeline (Default), Overview, Documents, Notes, Tasks.
+ * Production Structure: History-First interface for 360-degree interaction visibility.
+ * Tab Hierarchy: Timeline (Default), Overview, Documents, Notes, Tasks, Chat.
  */
 function StudentProfileContent() {
   const searchParams = useSearchParams();
@@ -268,7 +271,7 @@ function StudentProfileContent() {
           </Card>
         </div>
 
-        {/* Main Content: Production Tab Sequence (Timeline, Overview, Documents, Notes, Tasks) */}
+        {/* Main Content: Production Tab Sequence (Timeline, Overview, Documents, Notes, Tasks, Chat) */}
         <div className="lg:col-span-2 order-1 lg:order-2">
           <Tabs defaultValue="timeline" className="w-full">
             <TabsList className="w-full justify-start bg-transparent border-b rounded-none h-12 p-0 gap-4 sm:gap-8 mb-8 overflow-x-auto scrollbar-hide">
@@ -290,6 +293,10 @@ function StudentProfileContent() {
               <TabsTrigger value="tasks" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
                 <ListTodo className="w-3.5 h-3.5 mr-2" />
                 Tasks
+              </TabsTrigger>
+              <TabsTrigger value="chat" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
+                <MessageSquare className="w-3.5 h-3.5 mr-2" />
+                Chat
               </TabsTrigger>
             </TabsList>
             
@@ -399,6 +406,10 @@ function StudentProfileContent() {
 
             <TabsContent value="tasks" className="mt-0">
               <StudentTasks studentId={id} />
+            </TabsContent>
+
+            <TabsContent value="chat" className="mt-0">
+              <StudentChat studentId={id} />
             </TabsContent>
           </Tabs>
         </div>

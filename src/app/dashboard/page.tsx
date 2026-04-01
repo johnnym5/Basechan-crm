@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useAuth } from "@/context/AuthContext";
@@ -33,7 +34,10 @@ import {
   CreditCard,
   FileCheck,
   Receipt,
-  ArrowRight
+  ArrowRight,
+  History,
+  FileText,
+  Banknote
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -219,11 +223,11 @@ export default function DashboardPage() {
                   <div className="grid grid-cols-2 gap-2 pt-2 border-t border-dashed">
                     <div>
                       <p className="text-[8px] font-black text-muted-foreground uppercase">Required</p>
-                      <p className="text-xs font-bold">{pofReq.toLocaleString()}</p>
+                      <p className="text-xs font-bold">£{pofReq.toLocaleString()}</p>
                     </div>
                     <div>
                       <p className="text-[8px] font-black text-muted-foreground uppercase">Current</p>
-                      <p className="text-xs font-bold">{pofCurr.toLocaleString()}</p>
+                      <p className="text-xs font-bold">£{pofCurr.toLocaleString()}</p>
                     </div>
                   </div>
                 </CardContent>
@@ -264,12 +268,60 @@ export default function DashboardPage() {
 
             <Tabs defaultValue="timeline" className="w-full">
               <TabsList className="w-full flex bg-transparent border-b rounded-none h-12 p-0 md:gap-8 overflow-x-auto scrollbar-hide">
-                <TabsTrigger value="timeline" className="flex-1 md:flex-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-4 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Timeline</TabsTrigger>
-                <TabsTrigger value="documents" className="flex-1 md:flex-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-4 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Documents</TabsTrigger>
-                <TabsTrigger value="messages" className="flex-1 md:flex-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-4 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Chat</TabsTrigger>
+                <TabsTrigger value="timeline" className="flex-1 md:flex-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-4 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
+                  <History className="w-3.5 h-3.5 mr-2" />
+                  Timeline
+                </TabsTrigger>
+                <TabsTrigger value="documents" className="flex-1 md:flex-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-4 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
+                  <FileText className="w-3.5 h-3.5 mr-2" />
+                  Documents
+                </TabsTrigger>
+                <TabsTrigger value="payments" className="flex-1 md:flex-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-4 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
+                  <Banknote className="w-3.5 h-3.5 mr-2" />
+                  Payments
+                </TabsTrigger>
+                <TabsTrigger value="messages" className="flex-1 md:flex-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-4 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
+                  <MessageSquare className="w-3.5 h-3.5 mr-2" />
+                  Chat
+                </TabsTrigger>
               </TabsList>
               <TabsContent value="timeline" className="mt-6"><StudentTimeline activities={activities.filter(a => a.studentId === studentRecord.id)} compact /></TabsContent>
               <TabsContent value="documents" className="mt-6"><StudentDocuments studentId={studentRecord.id} /></TabsContent>
+              <TabsContent value="payments" className="mt-6">
+                <div className="space-y-4">
+                  <div className="grid gap-4">
+                    {studentInvoices.length === 0 ? (
+                      <div className="py-20 text-center border-2 border-dashed rounded-2xl bg-slate-50/50">
+                        <Receipt className="w-10 h-10 mx-auto text-slate-200 mb-3" />
+                        <p className="text-sm font-bold text-slate-400 uppercase tracking-widest">No payment records identified.</p>
+                      </div>
+                    ) : studentInvoices.map(inv => (
+                      <Card key={inv.id} className="border-none shadow-sm overflow-hidden">
+                        <CardContent className="p-4 flex items-center justify-between">
+                          <div className="flex items-center gap-4">
+                            <div className="w-10 h-10 rounded-xl bg-slate-50 border flex items-center justify-center text-primary">
+                              <Banknote className="w-5 h-5" />
+                            </div>
+                            <div>
+                              <p className="text-sm font-black text-slate-900 uppercase">{inv.type}</p>
+                              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Due: {formatDateSafe(inv.dueDate, 'MMM d, yyyy')}</p>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-lg font-black text-slate-900">{inv.currency} {inv.amount.toLocaleString()}</p>
+                            <Badge variant="outline" className={cn(
+                              "text-[8px] font-black uppercase border-none px-2 mt-1",
+                              inv.status === 'Paid' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'
+                            )}>
+                              {inv.status}
+                            </Badge>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                </div>
+              </TabsContent>
               <TabsContent value="messages" className="mt-6"><StudentChat studentId={studentRecord.id} /></TabsContent>
             </Tabs>
           </div>

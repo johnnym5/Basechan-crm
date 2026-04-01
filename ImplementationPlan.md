@@ -1,11 +1,14 @@
+
 # Implementation Plan — BSIHub Student CRM (Production v1.0)
 
 ## The CRM Engine Philosophy
 BSIHub is a high-performance, offline-first Student CRM designed as a deterministic operational command center.
 - **Students** = The Data (Dossier nodes)
-- **Activities** = The History (The Interaction Stream)
+- **Activities** = The History (The clinical backbone)
 - **Tasks** = The Execution (Operational Directives)
 - **Pipeline** = The Flow (Admissions Funnel)
+- **Communications** = The Transmission (Unified Chat Protocol)
+- **Finances** = The Telemetry (Revenue & Deficit Indexing)
 
 ## Database Structure (Production Schema)
 
@@ -51,15 +54,34 @@ BSIHub is a high-performance, offline-first Student CRM designed as a determinis
 - `status`: [pending, completed]
 - `priority`: [low, medium, high]
 
-## Student Profile UI Structure
+#### messages (The Transmission Node)
+- `id`: Unique identifier
+- `text`: Message payload
+- `senderId`, `senderName`: Identity indices
+- `type`: [student-staff, staff-internal]
+- `studentId`: Link to dossier (for student-staff chat)
+- `timestamp`: Creation index
+
+## UI Structure (High-Density Hierarchy)
+
+### Student Profile (Staff View)
 The profile terminal follows a "History-First" approach (Ordered L-to-R):
 1. **Timeline (Default)**: Full interaction stream.
-2. **Overview**: Clinical metadata summary.
+2. **Overview**: Clinical metadata & deficit indexing summary.
 3. **Documents**: The asset vault.
 4. **Notes**: Internal counselor observations.
 5. **Tasks**: Active operational directives.
+6. **Chat**: Secure student communication terminal.
+
+### Student Hub (User Portal)
+Transparency-First interface:
+1. **Timeline**: Personal recruitment roadmap.
+2. **Documents**: Uploaded asset tracking.
+3. **Payments**: Invoice ledger & financial obligations.
+4. **Chat**: Secure counselor transmission node.
 
 ## Offline-First Model
 - **Primary Storage**: IndexedDB (Local Registry).
 - **Sync Layer**: Firebase Firestore (Authorized Cloud Registry).
 - **Conflict Strategy**: lastWriteWins = true.
+- **Heartbeat**: 30s automatic sync + optimistic UI updates.
