@@ -49,8 +49,9 @@ export interface Branch {
   id: string;
   name: string;
   location: string;
-  code: string;
+  code?: string;
   isActive: boolean;
+  createdAt?: number;
 }
 
 export interface Programme {
@@ -144,7 +145,7 @@ export interface UserProfile {
   email: string;
   name: string;
   passphrase?: string;
-  role: 'superadmin' | 'admin' | 'staff' | 'counselor' | 'finance' | 'student';
+  role: UserRole;
   isActive: boolean;
   emergencyAccessRequested?: boolean;
   emergencyAccessGranted?: boolean;
@@ -166,7 +167,6 @@ export interface SystemLog {
   action: string;
   details: string;
   performedBy: string;
-  performedByName: string;
   type: 'info' | 'warning' | 'critical' | 'error';
   createdAt: any;
   terminalId: string;

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -25,17 +26,17 @@ import {
   Bell,
   Download,
   AlertTriangle,
-  Info
+  Info,
+  Power
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { dbOps } from "@/lib/db";
-import { collection, query, getDocs, orderBy, limit, doc, Timestamp, setDoc } from "firebase/firestore";
+import { collection, query, getDocs, orderBy, limit, doc, Timestamp, setDoc, updateDoc, deleteDoc } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
 import { format } from "date-fns";
 import { useAuth } from "@/context/AuthContext";
 import { logSystemAction } from "@/lib/logger";
-import { useInstitutes } from "@/hooks/useInstitutes";
 import { useNotices } from "@/hooks/useNotices";
 import { cn } from "@/lib/utils";
 import { CSVImportWizard } from "@/components/settings/CSVImportWizard";
@@ -117,6 +118,28 @@ export default function SettingsPage() {
       fetchBranches();
     }
   }, [db, isAdmin]);
+
+  const handleToggleStaffStatus = async (staffId: string, currentStatus: boolean) => {
+    try {
+      const staffRef = doc(db, "users", staffId);
+      await updateDoc(staffRef, { isActive: !currentStatus });
+      toast({ title: "Authorization Synchronized", description: `Dossier ${currentStatus ? 'deactivated' : 'activated'}.` });
+      fetchStaff();
+      await logSystemAction("Personnel Status Update", `Changed activation for ID: ${staffId}`, profile?.name || "Admin");
+    } catch (e) {
+      toast({ variant: "destructive", title: "Update Failed", description: "Registry lock prevented modification." });
+    }
+  };
+
+  const handleDeleteBranch = async (id: string) => {
+    try {
+      await deleteDoc(doc(db, "branches", id));
+      toast({ title: "Node Decommissioned", description: "Regional hub removed from registry." });
+      fetchBranches();
+    } catch (e) {
+      toast({ variant: "destructive", title: "Error", description: "Could not purge branch node." });
+    }
+  };
 
   if (!isAdmin) {
     return (
@@ -408,6 +431,9 @@ export default function SettingsPage() {
                         <p className="text-[10px] font-black text-muted-foreground uppercase">{branch.location}</p>
                       </div>
                     </div>
+                    <Button variant="ghost" size="icon" className="text-destructive opacity-0 group-hover:opacity-100" onClick={() => handleDeleteBranch(branch.id)}>
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
                   </div>
                 ))}
               </div>
@@ -451,6 +477,14 @@ export default function SettingsPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className={cn("h-9 w-9", user.isActive ? "text-slate-400 hover:text-red-600" : "text-green-600")}
+                        onClick={() => handleToggleStaffStatus(user.uid, user.isActive)}
+                      >
+                        <Power className="w-4 h-4" />
+                      </Button>
                       <Button variant="ghost" size="icon" className="h-9 w-9 text-muted-foreground hover:text-primary" onClick={() => { setSelectedStaff(user); setIsEditStaffOpen(true); }}><UserCog className="w-4 h-4" /></Button>
                     </div>
                   </div>
@@ -475,7 +509,7 @@ export default function SettingsPage() {
                     <TableRow className="bg-muted/50">
                       <TableHead className="text-[9px] font-black uppercase tracking-widest w-10">Type</TableHead>
                       <TableHead className="text-[9px] font-black uppercase tracking-widest">Operational Action</TableHead>
-                      <TableHead className="text-[9px] font-black uppercase tracking-widest">Node Assigned</TableHead>
+                      <TableHead className="text-[9px] font-black uppercase tracking-widest">Personnel</TableHead>
                       <TableHead className="text-[9px] font-black uppercase tracking-widest text-right">Timestamp</TableHead>
                     </TableRow>
                   </TableHeader>
