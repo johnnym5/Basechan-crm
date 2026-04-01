@@ -1,50 +1,1878 @@
 {
   "entities": {
-    "UserProfile": {
-      "title": "UserProfile",
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
       "type": "object",
-      "description": "Personnel registry for agency staff and students.",
+      "description": "Represents a staff member, agent, or student user with authentication details and role. This entity focuses on user profile and role mapping, assuming an external authentication service handles credentials.",
       "properties": {
-        "uid": { "type": "string" },
-        "name": { "type": "string" },
-        "email": { "type": "string", "format": "email" },
-        "role": { "type": "string" },
-        "isActive": { "type": "boolean" }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "fullName": {
+          "type": "string",
+          "description": "The full name of the user."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the user, used for login and communication.",
+          "format": "email"
+        },
+        "phone": {
+          "type": "string",
+          "description": "The phone number of the user."
+        },
+        "authId": {
+          "type": "string",
+          "description": "External authentication system user ID (e.g., Firebase Auth UID). This replaces password storage."
+        },
+        "roleId": {
+          "type": "string",
+          "description": "Reference to the Role entity, defining the user's permissions and access level. (Relationship: Role 1:N User)"
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the user account (e.g., Active, Inactive, Suspended)."
+        },
+        "profilePhotoUrl": {
+          "type": "string",
+          "description": "URL to the user's profile photo.",
+          "format": "uri"
+        },
+        "lastLoginAt": {
+          "type": "string",
+          "description": "Timestamp of the user's last successful login.",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the user account was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the user account was last updated.",
+          "format": "date-time"
+        }
       },
-      "required": ["uid", "name", "email", "role"]
+      "required": [
+        "id",
+        "fullName",
+        "email",
+        "authId",
+        "roleId",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Role": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Role",
+      "type": "object",
+      "description": "Defines the roles within the system (e.g., Admin, Counselor, Agent, Student) and their associated permissions.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Role entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the role (e.g., 'Super Admin', 'Counselor', 'Agent', 'Student')."
+        },
+        "permissions": {
+          "type": "array",
+          "description": "A list of permission strings associated with this role (e.g., 'manage_students', 'view_commissions').",
+          "items": {
+            "type": "string"
+          }
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief description of what this role entails."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the role was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the role was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "permissions",
+        "createdAt",
+        "updatedAt"
+      ]
     },
     "Student": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Student",
       "type": "object",
-      "description": "Primary recruitment dossiers.",
+      "description": "Represents a student in the CRM, linking to their user account, applications, and other related data.",
       "properties": {
-        "id": { "type": "string" },
-        "name": { "type": "string" },
-        "status": { "type": "string" },
-        "counselorId": { "type": "string" }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Student entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User entity associated with this student. (Relationship: User 1:1 Student)"
+        },
+        "leadId": {
+          "type": "string",
+          "description": "Reference to the Lead entity from which this student was converted. (Relationship: Lead 1:1 Student)"
+        },
+        "assignedAgentId": {
+          "type": "string",
+          "description": "Reference to the Agent entity assigned to this student. (Relationship: Agent 1:N Student)"
+        },
+        "assignedCounselorId": {
+          "type": "string",
+          "description": "Reference to the User entity (with a Counselor role) assigned to this student. (Relationship: User 1:N Student)"
+        },
+        "nationality": {
+          "type": "string",
+          "description": "The student's nationality."
+        },
+        "academicLevel": {
+          "type": "string",
+          "description": "The student's current or highest academic qualification level."
+        },
+        "preferredDestination": {
+          "type": "string",
+          "description": "The student's preferred country or region for study."
+        },
+        "preferredIntake": {
+          "type": "string",
+          "description": "The student's preferred intake month/year for their studies."
+        },
+        "passportStatus": {
+          "type": "string",
+          "description": "Current status of the student's passport (e.g., Valid, Expired, Applying)."
+        },
+        "visaStatus": {
+          "type": "string",
+          "description": "Current status of the student's visa application (e.g., Not Applied, Processing, Approved, Rejected)."
+        },
+        "testScores": {
+          "type": "array",
+          "description": "A list of strings summarizing test scores (e.g., 'IELTS 7.0', 'GRE 310').",
+          "items": {
+            "type": "string"
+          }
+        },
+        "notes": {
+          "type": "string",
+          "description": "General notes about the student."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the student record was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the student record was last updated.",
+          "format": "date-time"
+        }
       },
-      "required": ["id", "name", "status", "counselorId"]
+      "required": [
+        "id",
+        "userId",
+        "nationality",
+        "academicLevel",
+        "preferredDestination",
+        "preferredIntake",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Agent": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Agent",
+      "type": "object",
+      "description": "Represents a recruitment partner or agent, managing multiple student leads and applications.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Agent entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User entity associated with this agent. (Relationship: User 1:1 Agent)"
+        },
+        "agencyName": {
+          "type": "string",
+          "description": "The name of the agent's recruitment agency."
+        },
+        "parentAgentId": {
+          "type": "string",
+          "description": "Reference to a parent Agent entity, indicating a sub-agent relationship. (Relationship: Agent 1:N Agent)"
+        },
+        "commissionProfileId": {
+          "type": "string",
+          "description": "Reference to a specific commission profile or default commission rule set for this agent. (Relationship: CommissionRule 1:N Agent)"
+        },
+        "status": {
+          "type": "string",
+          "description": "The operational status of the agent (e.g., Active, Inactive, Pending Approval)."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the agent record was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the agent record was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "agencyName",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Lead": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Lead",
+      "type": "object",
+      "description": "Represents a potential student lead, tracked through a sales pipeline before conversion to a full student profile.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Lead entity."
+        },
+        "source": {
+          "type": "string",
+          "description": "The origin of the lead (e.g., Website, Referral, Event, Agent Portal)."
+        },
+        "name": {
+          "type": "string",
+          "description": "The full name of the lead."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the lead.",
+          "format": "email"
+        },
+        "phone": {
+          "type": "string",
+          "description": "The phone number of the lead."
+        },
+        "country": {
+          "type": "string",
+          "description": "The lead's country of residence."
+        },
+        "studyGoal": {
+          "type": "string",
+          "description": "The lead's primary study goal or interest."
+        },
+        "stage": {
+          "type": "string",
+          "description": "The current stage of the lead in the pipeline (e.g., New, Contacted, Qualified, Nurturing)."
+        },
+        "assignedAgentId": {
+          "type": "string",
+          "description": "Reference to the Agent entity assigned to this lead. (Relationship: Agent 1:N Lead)"
+        },
+        "assignedStaffId": {
+          "type": "string",
+          "description": "Reference to the User entity (internal staff) assigned to manage this lead. (Relationship: User 1:N Lead)"
+        },
+        "convertedStudentId": {
+          "type": "string",
+          "description": "Reference to the Student entity if this lead has been converted. (Relationship: Lead 1:1 Student)"
+        },
+        "notes": {
+          "type": "string",
+          "description": "Internal notes and comments about the lead."
+        },
+        "followUpDate": {
+          "type": "string",
+          "description": "The scheduled date for the next follow-up with the lead.",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the lead record was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the lead record was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "source",
+        "name",
+        "email",
+        "stage",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Institution": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Institution",
+      "type": "object",
+      "description": "Represents a university or educational institution that students can apply to.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Institution entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The official name of the institution."
+        },
+        "country": {
+          "type": "string",
+          "description": "The country where the institution is located."
+        },
+        "city": {
+          "type": "string",
+          "description": "The city where the institution is primarily located."
+        },
+        "summary": {
+          "type": "string",
+          "description": "A brief summary or description of the institution."
+        },
+        "website": {
+          "type": "string",
+          "description": "The official website URL of the institution.",
+          "format": "uri"
+        },
+        "contactInfo": {
+          "type": "string",
+          "description": "General contact information for the institution."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the institution record was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the institution record was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "country",
+        "city",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Program": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Program",
+      "type": "object",
+      "description": "Details about a specific study program or course offered by an institution.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Program entity."
+        },
+        "institutionId": {
+          "type": "string",
+          "description": "Reference to the Institution offering this program. (Relationship: Institution 1:N Program)"
+        },
+        "title": {
+          "type": "string",
+          "description": "The full title of the study program."
+        },
+        "level": {
+          "type": "string",
+          "description": "The academic level of the program (e.g., Bachelor's, Master's, PhD, Diploma)."
+        },
+        "subjectArea": {
+          "type": "string",
+          "description": "The primary subject area of the program (e.g., Engineering, Business, Arts)."
+        },
+        "intakeMonths": {
+          "type": "array",
+          "description": "A list of months when the program has an intake (e.g., ['September', 'January']).",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tuitionFee": {
+          "type": "number",
+          "description": "The estimated annual tuition fee for the program."
+        },
+        "applicationFee": {
+          "type": "number",
+          "description": "The application fee for this program."
+        },
+        "entryRequirements": {
+          "type": "string",
+          "description": "A description of the academic and other entry requirements for the program."
+        },
+        "scholarshipAvailable": {
+          "type": "boolean",
+          "description": "Indicates if scholarships are available for this program."
+        },
+        "workPermitInfo": {
+          "type": "string",
+          "description": "Information regarding post-graduation work permit eligibility or related work rights."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the program record was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the program record was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "institutionId",
+        "title",
+        "level",
+        "subjectArea",
+        "intakeMonths",
+        "tuitionFee",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Application": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Application",
+      "type": "object",
+      "description": "Tracks a student's application to a specific program at an institution through various stages.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Application entity."
+        },
+        "studentId": {
+          "type": "string",
+          "description": "Reference to the Student who submitted this application. (Relationship: Student 1:N Application)"
+        },
+        "programId": {
+          "type": "string",
+          "description": "Reference to the Program the student is applying to. (Relationship: Program 1:N Application)"
+        },
+        "institutionId": {
+          "type": "string",
+          "description": "Reference to the Institution this application is for. (Relationship: Institution 1:N Application)"
+        },
+        "assignedStaffId": {
+          "type": "string",
+          "description": "Reference to the User entity (internal staff) assigned to manage this application. (Relationship: User 1:N Application)"
+        },
+        "status": {
+          "type": "string",
+          "description": "The current stage of the application (e.g., Draft, Submitted, Under Review, Conditional Offer)."
+        },
+        "submittedAt": {
+          "type": "string",
+          "description": "Timestamp when the application was formally submitted.",
+          "format": "date-time"
+        },
+        "offerType": {
+          "type": "string",
+          "description": "The type of offer received (e.g., Conditional Offer, Unconditional Offer, CAS Issued)."
+        },
+        "documentStatus": {
+          "type": "string",
+          "description": "Overall status of documents related to this application (e.g., All Received, Pending, Missing)."
+        },
+        "visaStatus": {
+          "type": "string",
+          "description": "Visa application status specifically for this program application."
+        },
+        "deadline": {
+          "type": "string",
+          "description": "The application submission or offer acceptance deadline.",
+          "format": "date-time"
+        },
+        "notes": {
+          "type": "string",
+          "description": "Internal notes specific to this application."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the application record was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the application record was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "studentId",
+        "programId",
+        "institutionId",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Document": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Document",
+      "type": "object",
+      "description": "Stores metadata about documents uploaded by students or staff, linking to their secure storage location.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Document entity."
+        },
+        "studentId": {
+          "type": "string",
+          "description": "Reference to the Student who owns this document. (Relationship: Student 1:N Document)"
+        },
+        "applicationId": {
+          "type": "string",
+          "description": "Optional reference to an Application if the document is specific to it. (Relationship: Application 1:N Document)"
+        },
+        "documentType": {
+          "type": "string",
+          "description": "The type of document (e.g., 'Passport', 'Transcript', 'SOP', 'Visa Letter')."
+        },
+        "fileName": {
+          "type": "string",
+          "description": "The original file name of the document."
+        },
+        "fileUrl": {
+          "type": "string",
+          "description": "The secure URL where the document file is stored.",
+          "format": "uri"
+        },
+        "fileSize": {
+          "type": "number",
+          "description": "The size of the document file in bytes."
+        },
+        "version": {
+          "type": "string",
+          "description": "The version of the document, if multiple revisions exist."
+        },
+        "expiryDate": {
+          "type": "string",
+          "description": "The expiration date of the document, if applicable (e.g., for passports).",
+          "format": "date"
+        },
+        "status": {
+          "type": "string",
+          "description": "The status of the document (e.g., 'Uploaded', 'Verified', 'Rejected', 'Missing')."
+        },
+        "uploadedBy": {
+          "type": "string",
+          "description": "Reference to the User who uploaded the document. (Relationship: User 1:N Document)"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the document record was created (uploaded).",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the document record was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "studentId",
+        "documentType",
+        "fileName",
+        "fileUrl",
+        "status",
+        "uploadedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DocumentRequest": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "DocumentRequest",
+      "type": "object",
+      "description": "Tracks requests for specific documents from students, linked to applications or general profiles.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the DocumentRequest entity."
+        },
+        "studentId": {
+          "type": "string",
+          "description": "Reference to the Student for whom the document is requested. (Relationship: Student 1:N DocumentRequest)"
+        },
+        "applicationId": {
+          "type": "string",
+          "description": "Optional reference to an Application if the request is application-specific. (Relationship: Application 1:N DocumentRequest)"
+        },
+        "requestedBy": {
+          "type": "string",
+          "description": "Reference to the User (staff/agent) who made the document request. (Relationship: User 1:N DocumentRequest)"
+        },
+        "documentType": {
+          "type": "string",
+          "description": "The type of document being requested (e.g., 'Passport Copy', 'Bank Statement')."
+        },
+        "status": {
+          "type": "string",
+          "description": "The status of the document request (e.g., 'Pending', 'Submitted', 'Received', 'Overdue')."
+        },
+        "dueDate": {
+          "type": "string",
+          "description": "The deadline for the student to submit the requested document.",
+          "format": "date-time"
+        },
+        "notes": {
+          "type": "string",
+          "description": "Any specific notes or instructions related to this document request."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the document request was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the document request was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "studentId",
+        "requestedBy",
+        "documentType",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Task": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Task",
+      "type": "object",
+      "description": "Manages internal tasks assigned to staff or agents, linked to specific students, leads, or applications.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Task entity."
+        },
+        "title": {
+          "type": "string",
+          "description": "A concise title for the task."
+        },
+        "description": {
+          "type": "string",
+          "description": "A detailed description of the task."
+        },
+        "assignedToId": {
+          "type": "string",
+          "description": "Reference to the User (staff/agent) to whom the task is assigned. (Relationship: User 1:N Task)"
+        },
+        "relatedStudentId": {
+          "type": "string",
+          "description": "Optional reference to a Student entity if the task is student-specific. (Relationship: Student 1:N Task)"
+        },
+        "relatedLeadId": {
+          "type": "string",
+          "description": "Optional reference to a Lead entity if the task is lead-specific. (Relationship: Lead 1:N Task)"
+        },
+        "relatedApplicationId": {
+          "type": "string",
+          "description": "Optional reference to an Application entity if the task is application-specific. (Relationship: Application 1:N Task)"
+        },
+        "priority": {
+          "type": "string",
+          "description": "The priority level of the task (e.g., 'High', 'Medium', 'Low')."
+        },
+        "dueDate": {
+          "type": "string",
+          "description": "The deadline for completing the task.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the task (e.g., 'Pending', 'In Progress', 'Completed', 'Overdue')."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the task was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the task was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "assignedToId",
+        "priority",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Note": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Note",
+      "type": "object",
+      "description": "Stores internal or shared notes related to students, leads, or applications.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Note entity."
+        },
+        "authorId": {
+          "type": "string",
+          "description": "Reference to the User who created the note. (Relationship: User 1:N Note)"
+        },
+        "studentId": {
+          "type": "string",
+          "description": "Optional reference to a Student entity if the note is student-specific. (Relationship: Student 1:N Note)"
+        },
+        "leadId": {
+          "type": "string",
+          "description": "Optional reference to a Lead entity if the note is lead-specific. (Relationship: Lead 1:N Note)"
+        },
+        "applicationId": {
+          "type": "string",
+          "description": "Optional reference to an Application entity if the note is application-specific. (Relationship: Application 1:N Note)"
+        },
+        "content": {
+          "type": "string",
+          "description": "The textual content of the note."
+        },
+        "visibility": {
+          "type": "string",
+          "description": "Defines who can see the note (e.g., 'Internal Only', 'Visible to Agent', 'Visible to Student')."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the note was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the note was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "authorId",
+        "content",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Message": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Message",
+      "type": "object",
+      "description": "Records all communication activities, including emails, WhatsApp messages, and internal chats.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Message entity."
+        },
+        "senderId": {
+          "type": "string",
+          "description": "Reference to the User who sent the message. (Relationship: User 1:N Message)"
+        },
+        "recipientId": {
+          "type": "string",
+          "description": "Reference to the User who received the message. (Relationship: User 1:N Message)"
+        },
+        "studentId": {
+          "type": "string",
+          "description": "Optional reference to a Student entity if the message relates to a student. (Relationship: Student 1:N Message)"
+        },
+        "leadId": {
+          "type": "string",
+          "description": "Optional reference to a Lead entity if the message relates to a lead. (Relationship: Lead 1:N Message)"
+        },
+        "channel": {
+          "type": "string",
+          "description": "The communication channel used (e.g., 'Email', 'WhatsApp', 'Internal Chat')."
+        },
+        "subject": {
+          "type": "string",
+          "description": "The subject line of the message."
+        },
+        "body": {
+          "type": "string",
+          "description": "The full content of the message body."
+        },
+        "status": {
+          "type": "string",
+          "description": "The delivery or read status of the message (e.g., 'Sent', 'Delivered', 'Read', 'Failed')."
+        },
+        "sentAt": {
+          "type": "string",
+          "description": "Timestamp when the message was sent.",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the message record was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the message record was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "senderId",
+        "recipientId",
+        "channel",
+        "body",
+        "status",
+        "sentAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ServiceRequest": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ServiceRequest",
+      "type": "object",
+      "description": "A general request for support services made by a student (e.g., accommodation, travel, visa assistance).",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ServiceRequest entity."
+        },
+        "studentId": {
+          "type": "string",
+          "description": "Reference to the Student who made the service request. (Relationship: Student 1:N ServiceRequest)"
+        },
+        "type": {
+          "type": "string",
+          "description": "The type of service requested (e.g., 'Accommodation', 'Travel', 'Visa Guidance', 'Custom')."
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the service request (e.g., 'New', 'In Progress', 'Fulfilled', 'Cancelled')."
+        },
+        "assignedToId": {
+          "type": "string",
+          "description": "Reference to the User (operations staff) assigned to handle this request. (Relationship: User 1:N ServiceRequest)"
+        },
+        "notes": {
+          "type": "string",
+          "description": "Internal notes regarding the service request."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the service request was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the service request was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "studentId",
+        "type",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AccommodationRequest": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "AccommodationRequest",
+      "type": "object",
+      "description": "Specific details for a student's accommodation request, linked to a general service request.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the AccommodationRequest entity."
+        },
+        "serviceRequestId": {
+          "type": "string",
+          "description": "Reference to the parent ServiceRequest for this accommodation request. (Relationship: ServiceRequest 1:1 AccommodationRequest)"
+        },
+        "accommodationType": {
+          "type": "string",
+          "description": "Type of accommodation requested (e.g., 'Single Room', 'Family Apartment', 'Homestay')."
+        },
+        "locationPreference": {
+          "type": "string",
+          "description": "Preferred location or area for accommodation."
+        },
+        "universityId": {
+          "type": "string",
+          "description": "Optional reference to an Institution if accommodation proximity to a specific university is preferred. (Relationship: Institution 1:N AccommodationRequest)"
+        },
+        "budget": {
+          "type": "number",
+          "description": "The student's budget or price note for accommodation."
+        },
+        "arrivalDate": {
+          "type": "string",
+          "description": "The expected arrival date for accommodation.",
+          "format": "date"
+        },
+        "status": {
+          "type": "string",
+          "description": "Specific status of the accommodation request (e.g., 'Searching', 'Booked', 'Confirmed')."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the accommodation request was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the accommodation request was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "serviceRequestId",
+        "accommodationType",
+        "arrivalDate",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TravelRequest": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "TravelRequest",
+      "type": "object",
+      "description": "Specific details for a student's travel support request (e.g., airport pickup, insurance), linked to a general service request.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the TravelRequest entity."
+        },
+        "serviceRequestId": {
+          "type": "string",
+          "description": "Reference to the parent ServiceRequest for this travel request. (Relationship: ServiceRequest 1:1 TravelRequest)"
+        },
+        "airport": {
+          "type": "string",
+          "description": "The arrival airport for the student."
+        },
+        "arrivalDate": {
+          "type": "string",
+          "description": "The student's expected arrival date.",
+          "format": "date"
+        },
+        "pickupRequired": {
+          "type": "boolean",
+          "description": "Indicates if airport pickup service is required."
+        },
+        "insuranceRequired": {
+          "type": "boolean",
+          "description": "Indicates if travel insurance assistance is required."
+        },
+        "status": {
+          "type": "string",
+          "description": "Specific status of the travel request (e.g., 'Pending', 'Arranged', 'Completed')."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the travel request was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the travel request was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "serviceRequestId",
+        "airport",
+        "arrivalDate",
+        "pickupRequired",
+        "insuranceRequired",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VisaRequest": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "VisaRequest",
+      "type": "object",
+      "description": "Specific details for a student's visa guidance request, linked to a general service request.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the VisaRequest entity."
+        },
+        "serviceRequestId": {
+          "type": "string",
+          "description": "Reference to the parent ServiceRequest for this visa request. (Relationship: ServiceRequest 1:1 VisaRequest)"
+        },
+        "destinationCountry": {
+          "type": "string",
+          "description": "The country for which the student is requesting visa guidance."
+        },
+        "checklistStatus": {
+          "type": "string",
+          "description": "Overall status of the visa document checklist (e.g., 'Pending Docs', 'All Docs Submitted', 'Reviewed')."
+        },
+        "documentChecklist": {
+          "type": "array",
+          "description": "A list of required documents for the visa application, specific to the destination country.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "status": {
+          "type": "string",
+          "description": "Specific status of the visa guidance request (e.g., 'Guidance Provided', 'Application Submitted', 'Approved')."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the visa request was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the visa request was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "serviceRequestId",
+        "destinationCountry",
+        "checklistStatus",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CommissionRule": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "CommissionRule",
+      "type": "object",
+      "description": "Defines the rules for calculating commissions for agents based on institutions, programs, and agent tiers.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the CommissionRule entity."
+        },
+        "institutionId": {
+          "type": "string",
+          "description": "Optional reference to an Institution this rule applies to. (Relationship: Institution 1:N CommissionRule)"
+        },
+        "programId": {
+          "type": "string",
+          "description": "Optional reference to a Program this rule applies to. (Relationship: Program 1:N CommissionRule)"
+        },
+        "agentTier": {
+          "type": "string",
+          "description": "The tier of agents this rule applies to (e.g., 'Standard', 'Premium', 'Gold')."
+        },
+        "commissionType": {
+          "type": "string",
+          "description": "The type of commission (e.g., 'Percentage of Tuition', 'Fixed Amount')."
+        },
+        "amount": {
+          "type": "number",
+          "description": "The commission amount or percentage value."
+        },
+        "conditions": {
+          "type": "string",
+          "description": "A description of additional conditions for this rule (e.g., 'First year tuition only', 'Enrollment confirmed')."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the commission rule was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the commission rule was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "agentTier",
+        "commissionType",
+        "amount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CommissionRecord": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "CommissionRecord",
+      "type": "object",
+      "description": "Records the calculated commission for a specific application, linking to the agent, student, and rule.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the CommissionRecord entity."
+        },
+        "agentId": {
+          "type": "string",
+          "description": "Reference to the Agent who earned this commission. (Relationship: Agent 1:N CommissionRecord)"
+        },
+        "studentId": {
+          "type": "string",
+          "description": "Reference to the Student associated with this commission. (Relationship: Student 1:N CommissionRecord)"
+        },
+        "applicationId": {
+          "type": "string",
+          "description": "Reference to the Application that generated this commission. (Relationship: Application 1:N CommissionRecord)"
+        },
+        "commissionRuleId": {
+          "type": "string",
+          "description": "Reference to the CommissionRule that was applied to calculate this commission. (Relationship: CommissionRule 1:N CommissionRecord)"
+        },
+        "amount": {
+          "type": "number",
+          "description": "The final calculated commission amount for this record."
+        },
+        "status": {
+          "type": "string",
+          "description": "The status of the commission payout (e.g., 'Pending', 'Approved', 'Paid', 'Rejected')."
+        },
+        "approvedBy": {
+          "type": "string",
+          "description": "Reference to the User (finance staff) who approved the commission. (Relationship: User 1:N CommissionRecord)"
+        },
+        "paidAt": {
+          "type": "string",
+          "description": "Timestamp when the commission was paid out.",
+          "format": "date-time"
+        },
+        "payoutReference": {
+          "type": "string",
+          "description": "Reference number or identifier for the commission payout transaction."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the commission record was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the commission record was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "agentId",
+        "studentId",
+        "applicationId",
+        "commissionRuleId",
+        "amount",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Payment": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Payment",
+      "type": "object",
+      "description": "Records details of commission payouts to agents.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Payment entity."
+        },
+        "commissionRecordId": {
+          "type": "string",
+          "description": "Reference to the CommissionRecord this payment is for. (Relationship: CommissionRecord 1:1 Payment)"
+        },
+        "amount": {
+          "type": "number",
+          "description": "The amount of the payment."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "description": "The method used for the payment (e.g., 'Bank Transfer', 'PayPal')."
+        },
+        "paymentDate": {
+          "type": "string",
+          "description": "The date when the payment was made.",
+          "format": "date-time"
+        },
+        "reference": {
+          "type": "string",
+          "description": "Transaction reference or invoice number for the payment."
+        },
+        "status": {
+          "type": "string",
+          "description": "The status of the payment (e.g., 'Completed', 'Processing', 'Failed', 'Refunded')."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the payment record was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the payment record was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "commissionRecordId",
+        "amount",
+        "paymentMethod",
+        "paymentDate",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Notification": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Notification",
+      "type": "object",
+      "description": "Manages notifications sent to individual users within the application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Notification entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who is the recipient of this notification. (Relationship: User 1:N Notification)"
+        },
+        "type": {
+          "type": "string",
+          "description": "The type of notification (e.g., 'Application Update', 'Document Request', 'Task Reminder')."
+        },
+        "title": {
+          "type": "string",
+          "description": "The title or short summary of the notification."
+        },
+        "message": {
+          "type": "string",
+          "description": "The full message content of the notification."
+        },
+        "readAt": {
+          "type": "string",
+          "description": "Timestamp when the user read the notification.",
+          "format": "date-time"
+        },
+        "actionUrl": {
+          "type": "string",
+          "description": "An optional URL that the user can click to take action related to the notification.",
+          "format": "uri"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the notification was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the notification was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "type",
+        "title",
+        "message",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ActivityLog": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ActivityLog",
+      "type": "object",
+      "description": "Records user actions and changes to data within the system for auditability and activity feeds.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ActivityLog entry."
+        },
+        "actorId": {
+          "type": "string",
+          "description": "Reference to the User who performed the action. (Relationship: User 1:N ActivityLog)"
+        },
+        "entityType": {
+          "type": "string",
+          "description": "The type of entity that was affected (e.g., 'Student', 'Application', 'Lead')."
+        },
+        "entityId": {
+          "type": "string",
+          "description": "The ID of the specific entity instance that was affected."
+        },
+        "action": {
+          "type": "string",
+          "description": "A description of the action performed (e.g., 'created', 'updated', 'status_changed', 'document_uploaded')."
+        },
+        "beforeData": {
+          "type": "string",
+          "description": "A serialized representation (e.g., JSON string) of the entity's state before the action. For detailed auditing."
+        },
+        "afterData": {
+          "type": "string",
+          "description": "A serialized representation (e.g., JSON string) of the entity's state after the action. For detailed auditing."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the activity was logged.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "actorId",
+        "entityType",
+        "entityId",
+        "action",
+        "createdAt"
+      ]
+    },
+    "AuditLog": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "AuditLog",
+      "type": "object",
+      "description": "Records critical system events, security actions, and configuration changes for compliance and security auditing.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the AuditLog entry."
+        },
+        "actorId": {
+          "type": "string",
+          "description": "Reference to the User who initiated the audited action. (Relationship: User 1:N AuditLog)"
+        },
+        "action": {
+          "type": "string",
+          "description": "The type of audited action (e.g., 'login_success', 'permission_modified', 'data_export')."
+        },
+        "targetType": {
+          "type": "string",
+          "description": "The type of entity or system component that was the target of the action (e.g., 'User', 'Role', 'System')."
+        },
+        "targetId": {
+          "type": "string",
+          "description": "Optional: The ID of the specific target entity if applicable."
+        },
+        "metadata": {
+          "type": "string",
+          "description": "Additional context or details about the audited action, potentially as a JSON string."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the audit event occurred.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "actorId",
+        "action",
+        "targetType",
+        "createdAt"
+      ]
+    },
+    "Setting": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Setting",
+      "type": "object",
+      "description": "Stores system-wide or category-specific configuration settings that can be managed by administrators.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Setting entity."
+        },
+        "key": {
+          "type": "string",
+          "description": "A unique key identifying the specific setting (e.g., 'applicationStages', 'defaultCommissionRate')."
+        },
+        "value": {
+          "type": "string",
+          "description": "The value of the setting, stored as a string. Can be parsed as JSON for complex configurations."
+        },
+        "category": {
+          "type": "string",
+          "description": "A category for the setting (e.g., 'CRM', 'Financial', 'System', 'Integrations')."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the setting was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the setting was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "key",
+        "value",
+        "category",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "auth": {
-    "providers": ["password", "anonymous"]
+    "providers": [
+      "password",
+      "anonymous"
+    ]
   },
   "firestore": {
     "structure": [
       {
         "path": "/users/{userId}",
         "definition": {
-          "entityName": "UserProfile",
-          "description": "Authorized personnel identities."
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Root collection for all user profiles, including staff, agents, and students. Includes denormalized 'roleName' for quick role-based authorization. The 'userId' is the Firebase Auth UID (authId).",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique Firebase Authentication User ID (authId) of the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/roles/{roleId}",
+        "definition": {
+          "entityName": "Role",
+          "schema": {
+            "$ref": "#/backend/entities/Role"
+          },
+          "description": "Defines system roles and their permissions. Read-only for most users, writable by Super Admins only.",
+          "params": [
+            {
+              "name": "roleId",
+              "description": "The unique identifier for the role."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/institutions/{institutionId}",
+        "definition": {
+          "entityName": "Institution",
+          "schema": {
+            "$ref": "#/backend/entities/Institution"
+          },
+          "description": "Master list of educational institutions. Publicly readable by all authenticated users, writable by internal staff (Admins).",
+          "params": [
+            {
+              "name": "institutionId",
+              "description": "The unique identifier for the institution."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/institutions/{institutionId}/programs/{programId}",
+        "definition": {
+          "entityName": "Program",
+          "schema": {
+            "$ref": "#/backend/entities/Program"
+          },
+          "description": "Study programs offered by institutions. A subcollection of institutions. Includes denormalized 'institutionName' and 'institutionCountry' for context and queryability. Publicly readable by all authenticated users, writable by internal staff (Admins).",
+          "params": [
+            {
+              "name": "institutionId",
+              "description": "The unique identifier of the parent institution."
+            },
+            {
+              "name": "programId",
+              "description": "The unique identifier for the program."
+            }
+          ]
         }
       },
       {
         "path": "/students/{studentId}",
         "definition": {
           "entityName": "Student",
-          "description": "Student recruitment dossiers with counselor assignment."
+          "schema": {
+            "$ref": "#/backend/entities/Student"
+          },
+          "description": "Records for individual students. Includes denormalized 'studentUserUid' (student's Firebase Auth UID), 'assignedAgentUid', 'assignedCounselorUid', and 'parentAgentUid' for authorization independence. Accessible by the student owner, assigned agent, assigned counselor, and relevant staff.",
+          "params": [
+            {
+              "name": "studentId",
+              "description": "The unique identifier for the student record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/agents/{agentId}",
+        "definition": {
+          "entityName": "Agent",
+          "schema": {
+            "$ref": "#/backend/entities/Agent"
+          },
+          "description": "Records for recruitment agents. Includes denormalized 'agentUserUid' (agent's Firebase Auth UID) and 'parentAgentUid' for sub-agent hierarchy. Accessible by the agent owner, their parent agent, and internal staff.",
+          "params": [
+            {
+              "name": "agentId",
+              "description": "The unique identifier for the agent record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/leads/{leadId}",
+        "definition": {
+          "entityName": "Lead",
+          "schema": {
+            "$ref": "#/backend/entities/Lead"
+          },
+          "description": "Tracks potential students before conversion. Includes denormalized 'assignedAgentUid', 'assignedStaffUid', and 'parentAgentUid' for authorization independence. Accessible by assigned agents, assigned staff, their parent agents, and internal staff.",
+          "params": [
+            {
+              "name": "leadId",
+              "description": "The unique identifier for the lead record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/applications/{applicationId}",
+        "definition": {
+          "entityName": "Application",
+          "schema": {
+            "$ref": "#/backend/entities/Application"
+          },
+          "description": "Tracks student applications to programs. Includes denormalized 'studentUserUid', 'assignedAgentUid', 'assignedCounselorUid', 'assignedStaffUid', and 'parentAgentUid' for robust authorization without 'get()' calls. Accessible by the student owner, assigned agent/counselor/staff, and their parent agents.",
+          "params": [
+            {
+              "name": "applicationId",
+              "description": "The unique identifier for the application record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/documents/{documentId}",
+        "definition": {
+          "entityName": "Document",
+          "schema": {
+            "$ref": "#/backend/entities/Document"
+          },
+          "description": "Stores metadata for uploaded documents. Includes denormalized 'studentUserUid', 'assignedAgentUid', 'assignedCounselorUid', 'assignedStaffUid', 'parentAgentUid', and 'uploadedByUid' for authorization. Accessible by student owner, assigned agents/counselors/staff, and the uploader.",
+          "params": [
+            {
+              "name": "documentId",
+              "description": "The unique identifier for the document record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/documentRequests/{documentRequestId}",
+        "definition": {
+          "entityName": "DocumentRequest",
+          "schema": {
+            "$ref": "#/backend/entities/DocumentRequest"
+          },
+          "description": "Tracks requests for documents from students. Includes denormalized 'studentUserUid', 'assignedAgentUid', 'assignedCounselorUid', 'assignedStaffUid', 'parentAgentUid', and 'requestedByUid' for authorization. Accessible by student owner, assigned agents/counselors/staff, and the requester.",
+          "params": [
+            {
+              "name": "documentRequestId",
+              "description": "The unique identifier for the document request record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/tasks/{taskId}",
+        "definition": {
+          "entityName": "Task",
+          "schema": {
+            "$ref": "#/backend/entities/Task"
+          },
+          "description": "Internal tasks assigned to staff/agents. Includes denormalized 'assignedToUid' for the task assignee, and relevant UIDs ('studentUserUid', 'assignedAgentUid', 'assignedCounselorUid', 'parentAgentUid', 'leadAssignedAgentUid', 'leadAssignedStaffUid', 'leadParentAgentUid') if related to a student or lead. Accessible by the assignee and relevant associated parties.",
+          "params": [
+            {
+              "name": "taskId",
+              "description": "The unique identifier for the task record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/notes/{noteId}",
+        "definition": {
+          "entityName": "Note",
+          "schema": {
+            "$ref": "#/backend/entities/Note"
+          },
+          "description": "Internal or shared notes. Includes denormalized 'authorUid', and relevant UIDs ('studentUserUid', 'assignedAgentUid', 'assignedCounselorUid', 'parentAgentUid', 'leadAssignedAgentUid', 'leadAssignedStaffUid', 'leadParentAgentUid') if related to a student or lead. Access controlled by visibility settings and associated parties.",
+          "params": [
+            {
+              "name": "noteId",
+              "description": "The unique identifier for the note record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/messages/{messageId}",
+        "definition": {
+          "entityName": "Message",
+          "schema": {
+            "$ref": "#/backend/entities/Message"
+          },
+          "description": "Records communications. Includes denormalized 'senderUid', 'recipientUid', and relevant UIDs ('studentUserUid', 'assignedAgentUid', 'assignedCounselorUid', 'parentAgentUid', 'leadAssignedAgentUid', 'leadAssignedStaffUid', 'leadParentAgentUid') if related to a student or lead. Accessible by sender, recipient, and associated parties.",
+          "params": [
+            {
+              "name": "messageId",
+              "description": "The unique identifier for the message record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/serviceRequests/{serviceRequestId}",
+        "definition": {
+          "entityName": "ServiceRequest",
+          "schema": {
+            "$ref": "#/backend/entities/ServiceRequest"
+          },
+          "description": "General requests for student support services. Includes denormalized 'studentUserUid', 'assignedAgentUid', 'assignedCounselorUid', 'parentAgentUid', and 'assignedToUid' for authorization. Accessible by the student owner, assigned internal staff, and associated agents/counselors.",
+          "params": [
+            {
+              "name": "serviceRequestId",
+              "description": "The unique identifier for the service request record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/serviceRequests/{serviceRequestId}/accommodationRequests/{accommodationRequestId}",
+        "definition": {
+          "entityName": "AccommodationRequest",
+          "schema": {
+            "$ref": "#/backend/entities/AccommodationRequest"
+          },
+          "description": "Details for accommodation requests, a subcollection of service requests. Inherits/denormalizes relevant UIDs (studentUserUid, assignedAgentUid, assignedCounselorUid, parentAgentUid, assignedToUid) from its parent service request for authorization independence.",
+          "params": [
+            {
+              "name": "serviceRequestId",
+              "description": "The unique identifier of the parent service request."
+            },
+            {
+              "name": "accommodationRequestId",
+              "description": "The unique identifier for the accommodation request."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/serviceRequests/{serviceRequestId}/travelRequests/{travelRequestId}",
+        "definition": {
+          "entityName": "TravelRequest",
+          "schema": {
+            "$ref": "#/backend/entities/TravelRequest"
+          },
+          "description": "Details for travel requests, a subcollection of service requests. Inherits/denormalizes relevant UIDs (studentUserUid, assignedAgentUid, assignedCounselorUid, parentAgentUid, assignedToUid) from its parent service request for authorization independence.",
+          "params": [
+            {
+              "name": "serviceRequestId",
+              "description": "The unique identifier of the parent service request."
+            },
+            {
+              "name": "travelRequestId",
+              "description": "The unique identifier for the travel request."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/serviceRequests/{serviceRequestId}/visaRequests/{visaRequestId}",
+        "definition": {
+          "entityName": "VisaRequest",
+          "schema": {
+            "$ref": "#/backend/entities/VisaRequest"
+          },
+          "description": "Details for visa guidance requests, a subcollection of service requests. Inherits/denormalizes relevant UIDs (studentUserUid, assignedAgentUid, assignedCounselorUid, parentAgentUid, assignedToUid) from its parent service request for authorization independence.",
+          "params": [
+            {
+              "name": "serviceRequestId",
+              "description": "The unique identifier of the parent service request."
+            },
+            {
+              "name": "visaRequestId",
+              "description": "The unique identifier for the visa request."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/commissionRules/{commissionRuleId}",
+        "definition": {
+          "entityName": "CommissionRule",
+          "schema": {
+            "$ref": "#/backend/entities/CommissionRule"
+          },
+          "description": "Defines rules for commission calculations. Read-only for most authenticated users, writable by specific internal staff (e.g., Finance, Admin).",
+          "params": [
+            {
+              "name": "commissionRuleId",
+              "description": "The unique identifier for the commission rule."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/commissionRecords/{commissionRecordId}",
+        "definition": {
+          "entityName": "CommissionRecord",
+          "schema": {
+            "$ref": "#/backend/entities/CommissionRecord"
+          },
+          "description": "Records calculated commissions. Includes denormalized 'agentUserUid', 'studentUserUid', 'approvedByUid', and 'agentParentAgentUid' for authorization independence. Accessible by the earning agent, their parent agent, the approving staff, and internal staff.",
+          "params": [
+            {
+              "name": "commissionRecordId",
+              "description": "The unique identifier for the commission record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/commissionRecords/{commissionRecordId}/payments/{paymentId}",
+        "definition": {
+          "entityName": "Payment",
+          "schema": {
+            "$ref": "#/backend/entities/Payment"
+          },
+          "description": "Records commission payouts, a subcollection of commission records. Inherits/denormalizes relevant UIDs (agentUserUid, studentUserUid, approvedByUid, agentParentAgentUid) from its parent commission record for authorization independence.",
+          "params": [
+            {
+              "name": "commissionRecordId",
+              "description": "The unique identifier of the parent commission record."
+            },
+            {
+              "name": "paymentId",
+              "description": "The unique identifier for the payment record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/notifications/{notificationId}",
+        "definition": {
+          "entityName": "Notification",
+          "schema": {
+            "$ref": "#/backend/entities/Notification"
+          },
+          "description": "Personalized notifications for each user. This is a subcollection of users, directly leveraging path-based ownership for strong privacy guarantees (only the 'userId' owner can access their notifications).",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The Firebase Authentication User ID (authId) of the notification recipient."
+            },
+            {
+              "name": "notificationId",
+              "description": "The unique identifier for the notification."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/activityLogs/{activityLogId}",
+        "definition": {
+          "entityName": "ActivityLog",
+          "schema": {
+            "$ref": "#/backend/entities/ActivityLog"
+          },
+          "description": "Records user actions and data changes for activity feeds and general auditing. Includes denormalized 'actorUid'. Primarily accessible by internal staff (Admin, Counselor, etc.).",
+          "params": [
+            {
+              "name": "activityLogId",
+              "description": "The unique identifier for the activity log entry."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/auditLogs/{auditLogId}",
+        "definition": {
+          "entityName": "AuditLog",
+          "schema": {
+            "$ref": "#/backend/entities/AuditLog"
+          },
+          "description": "Records critical system events and security-related actions for compliance. Includes denormalized 'actorUid'. Accessible exclusively by Super Admin/Admin roles.",
+          "params": [
+            {
+              "name": "auditLogId",
+              "description": "The unique identifier for the audit log entry."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/settings/{settingId}",
+        "definition": {
+          "entityName": "Setting",
+          "schema": {
+            "$ref": "#/backend/entities/Setting"
+          },
+          "description": "Stores system-wide configuration settings. Writable only by Super Admin/Admin roles, readable by relevant internal staff.",
+          "params": [
+            {
+              "name": "settingId",
+              "description": "The unique identifier for the setting (often a descriptive key)."
+            }
+          ]
         }
       }
-    ]
+    ],
+    "reasoning": "The Firestore structure is designed following the core principles of Authorization Independence, Structural Segregation, and consistent Access Modeling to ensure security, scalability, and debuggability. All authorization is based on `request.auth.uid` and roles stored in the database (DBAC), without relying on custom claims or complex `get()` operations in security rules.\n\n**Authorization Independence via Denormalization:**\nThis is the most critical aspect of the design. For any document whose access relies on an owner, an assigned agent, a counselor, or a related parent entity's attributes, those relevant UIDs (User IDs from Firebase Auth) are denormalized directly into the document itself. This eliminates the need for `get()` calls in security rules, making rules atomic, faster, and easier to debug. For instance:\n*   `Student` documents contain `studentUserUid`, `assignedAgentUid`, `assignedCounselorUid`, and `assignedParentAgentUid` (if applicable).\n*   `Application` documents, which are related to a `Student`, denormalize `studentUserUid`, `assignedAgentUid`, `assignedCounselorUid`, `assignedStaffUid`, and `parentAgentUid` from their associated `Student` record. This means an application document can be secured by checking its own fields against `request.auth.uid` without ever needing to read the parent `student` document.\n*   Similarly, `Document`, `DocumentRequest`, `Task`, `Note`, `Message`, `ServiceRequest`, and `CommissionRecord` documents all carry the UIDs of their relevant owners, assignees, or related agents/staff.\n*   Subcollections like `accommodationRequests` within `serviceRequests` also inherit/denormalize these UIDs from their parent `serviceRequest` document.\n\n**QAPs (Rules are not Filters) through Structural Segregation and Denormalization:**\nThe structure explicitly supports secure `list` operations by making authorization conditions queryable fields. This prevents security rules from acting as filters (which is inefficient and insecure). \n*   **Private Data:** The `/users/{userId}/notifications` collection demonstrates path-based ownership, where `userId` directly corresponds to `request.auth.uid`, making listing personal notifications straightforward and secure.\n*   **User-Assigned Data:** For collections like `/students`, `/leads`, `/applications`, `/documents`, `/tasks`, `agents` can perform `list` operations using `where('assignedAgentUid', '==', request.auth.uid)`. Similarly, `counselors` can use `where('assignedCounselorUid', '==', request.auth.uid)` or `where('assignedStaffUid', '==', request.auth.uid)`. This works because these UIDs are explicitly denormalized into each document, making them available for secure queries.\n*   **Global/Public Data:** Collections like `/institutions` and `/commissionRules` are designed for broader access, allowing `list` operations for all authenticated users (or specific roles) without restrictive `where` clauses on ownership, simplifying their security posture.\n\n**Structural Segregation:**\nCollections are segregated based on their security posture. For example, public-facing university and program data (`/institutions`, `/institutions/{institutionId}/programs`) are separated from highly private student application data (`/applications`). This simplifies security rules, as all documents within a given collection inherently share a similar access pattern.\n\n**Access Modeling:**\n*   **Path-Based Ownership:** Used for deeply private data (e.g., `/users/{userId}/notifications`).\n*   **Top-Level Collections with Denormalized UIDs:** Used for collaborative data or data that needs to be queried by multiple parties (e.g., `students`, `applications`, `leads`), where `assignedAgentUid`, `assignedCounselorUid`, `studentUserUid` fields allow granular access control for `list` and `get` operations.\n*   **Existence over Content:** Roles are managed via explicit `roleName` fields in the `/users/{userId}` documents, rather than complex lookups or custom claims, enabling direct checks on `request.auth.token.roleName` (or `resource.data.roleName` if self-reading).\n\nThis architecture ensures that security rules are concise, efficient, and robust against common anti-patterns like `get()` calls, making the system highly debuggable and scalable."
   }
 }

@@ -3,67 +3,308 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * BSIHUB TERMINAL SECURITY RULES
-     * Standardized Hybrid Role-Based & Ownership Access Control.
+     * EDUCATION RECRUITMENT CRM - SECURITY RULES
+     * 
+     * CORE PHILOSOPHY:
+     * This ruleset implements a comprehensive Role-Based Access Control (RBAC) and Ownership model.
+     * It supports a dual-portal workflow (Student and Recruitment Partner) alongside internal operations.
+     * 
+     * DATA STRUCTURE:
+     * - /users/{userId}: Primary profiles for all actors (Staff, Agents, Students).
+     * - /students, /leads, /applications: Scoped data utilizing denormalized UIDs.
+     * - /institutions, /programs: Publicly discoverable resources for authenticated users.
+     * - /commissionRecords, /payments: Restrictive financial data for Agents and Finance Staff.
+     * 
+     * KEY SECURITY DECISIONS:
+     * - Authorization Independence: Critical UIDs (studentUserUid, assignedAgentUid, etc.) are 
+     *   denormalized onto documents to ensure fast, atomic checks without costly get() calls.
+     * - Structural Segregation: Private user notifications are nested under /users/{userId} to 
+     *   leverage path-based ownership.
+     * - Least Privilege: Internal staff roles (Counselor, Operations, Finance) are granted 
+     *   access only to modules relevant to their business function.
+     * - Prototyping Flexibility: Rules enforce strict authorization (WHO) but allow flexible 
+     *   data shapes (WHAT) for rapid development.
      */
 
-    // --- GLOBAL HELPER FUNCTIONS ---
+    // ==========================================
+    // GLOBAL HELPER FUNCTIONS
+    // ==========================================
 
     function isSignedIn() {
       return request.auth != null;
-    }
-
-    function getUserData() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
-    }
-
-    function isAdmin() {
-      return isSignedIn() && getUserData().role in ['admin', 'superadmin'];
     }
 
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    // --- COLLECTION RULES ---
-
-    /** @path /users/{userId} - Personnel registry. */
-    match /users/{userId} {
-      allow get: if isOwner(userId) || isAdmin();
-      allow list: if isAdmin();
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId) || isAdmin();
-      allow delete: if isAdmin();
+    /**
+     * Checks if a document exists and the current user is the owner.
+     * Used for secure updates and deletes.
+     */
+    function isExistingOwner(userId) {
+      return resource != null && isOwner(userId);
     }
 
-    /** @path /students/{studentId} - Core recruitment dossiers. */
-    match /students/{studentId} {
-      allow get: if isAdmin() || resource.data.counselorId == request.auth.uid;
-      allow list: if isSignedIn();
-      allow create: if isSignedIn();
-      allow update: if isAdmin() || resource.data.counselorId == request.auth.uid;
+    /**
+     * Fetches the user document to check for specific roles.
+     * Used sparingly for global staff permissions.
+     */
+    function hasRole(roleName) {
+      return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roleName == roleName;
+    }
+
+    function isStaff() {
+      return hasRole('Admin') || hasRole('Super Admin') || hasRole('Counselor') || hasRole('Operations Staff') || hasRole('Finance Staff');
+    }
+
+    function isAdmin() {
+      return hasRole('Admin') || hasRole('Super Admin');
+    }
+
+    // ==========================================
+    // COLLECTION RULES
+    // ==========================================
+
+    /**
+     * @description Access to user profiles. Users manage their own; Admins manage all.
+     * @path /users/{userId}
+     * @allow (get) If user is the owner or staff.
+     * @deny (create) If auth UID does not match document ID.
+     * @principle Path-based ownership and Role-based administrative access.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isStaff();
+      allow list: if isStaff();
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId) || isAdmin();
       allow delete: if isAdmin();
 
-      match /pofRecords/{pofRecordId} {
-        allow read: if isSignedIn();
-        allow write: if isAdmin() || resource.data.counselorId == request.auth.uid;
+      /**
+       * @description Private user notifications.
+       * @path /users/{userId}/notifications/{notificationId}
+       * @allow (list) If the path userId matches the auth UID.
+       * @principle Structural segregation by user ID for privacy.
+       */
+      match /notifications/{notificationId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isStaff(); // Notifications usually sent by system/staff
+        allow update: if isExistingOwner(userId); // Usually for 'readAt' updates
+        allow delete: if isExistingOwner(userId);
       }
     }
 
-    /** Operational Collections - Broad read for staff, admin control for write. */
-    match /tasks/{taskId} { allow read: if isSignedIn(); allow write: if isSignedIn(); }
-    match /activities/{activityId} { allow read: if isSignedIn(); allow write: if isSignedIn(); }
-    match /documents/{docId} { allow read: if isSignedIn(); allow write: if isSignedIn(); }
-    match /messages/{msgId} { allow read: if isSignedIn(); allow write: if isSignedIn(); }
-    match /invoices/{invId} { allow read: if isSignedIn(); allow write: if isAdmin() || getUserData().role == 'finance'; }
-    match /notices/{noticeId} { allow read: if isSignedIn(); allow write: if isAdmin(); }
-    match /schools/{schoolId} { allow read: if isSignedIn(); allow write: if isAdmin(); }
-    match /branches/{branchId} { allow read: if isSignedIn(); allow write: if isAdmin(); }
-    match /settings/{settingId} { allow read: if isSignedIn(); allow write: if isAdmin(); }
-
-    /** Administrative Nodes - Strictly restricted. */
-    match /system_logs/{logId} {
-      allow read, write: if isAdmin();
+    /**
+     * @description System roles configuration.
+     * @path /roles/{roleId}
+     * @allow (list) If signed in.
+     * @principle Read-only global configuration for authenticated users.
+     */
+    match /roles/{roleId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if hasRole('Super Admin');
     }
+
+    /**
+     * @description University discovery data.
+     * @path /institutions/{institutionId}
+     * @allow (list) Public read for discovery.
+     * @principle Public consumption with internal administrative control.
+     */
+    match /institutions/{institutionId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+
+      match /programs/{programId} {
+        allow get, list: if isSignedIn();
+        allow create, update, delete: if isAdmin();
+      }
+    }
+
+    /**
+     * @description Student records. Access based on assignment and ownership.
+     * @path /students/{studentId}
+     * @allow (get) If user is the student, assigned agent, or counselor.
+     * @principle Authorization Independence via denormalized UIDs.
+     */
+    match /students/{studentId} {
+      allow get, list: if isSignedIn() && (request.auth.uid == resource.data.studentUserUid || request.auth.uid == resource.data.assignedAgentUid || request.auth.uid == resource.data.assignedCounselorUid || isStaff());
+      allow create: if isSignedIn(); // Allow students to register or agents to create
+      allow update: if resource != null && (request.auth.uid == resource.data.studentUserUid || request.auth.uid == resource.data.assignedAgentUid || isStaff());
+      allow delete: if isAdmin();
+    }
+
+    /**
+     * @description Recruitment agent profiles.
+     * @path /agents/{agentId}
+     * @allow (get) If user is the agent, their parent agent, or staff.
+     * @principle Hierarchy-aware access control.
+     */
+    match /agents/{agentId} {
+      allow get, list: if isSignedIn() && (request.auth.uid == resource.data.agentUserUid || request.auth.uid == resource.data.parentAgentUid || isStaff());
+      allow create: if isSignedIn();
+      allow update: if resource != null && (request.auth.uid == resource.data.agentUserUid || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    /**
+     * @description Potential student leads.
+     * @path /leads/{leadId}
+     * @allow (list) Filtered by assignment.
+     * @principle Shared access between agents and internal staff.
+     */
+    match /leads/{leadId} {
+      allow get, list: if isSignedIn() && (request.auth.uid == resource.data.assignedAgentUid || request.auth.uid == resource.data.assignedStaffUid || request.auth.uid == resource.data.parentAgentUid || isStaff());
+      allow create: if isSignedIn();
+      allow update: if resource != null && (request.auth.uid == resource.data.assignedAgentUid || isStaff());
+      allow delete: if isAdmin();
+    }
+
+    /**
+     * @description University application tracking.
+     * @path /applications/{applicationId}
+     * @allow (create) If the studentUserUid matches the requester.
+     * @principle Relational integrity enforced during creation via denormalized fields.
+     */
+    match /applications/{applicationId} {
+      allow get, list: if isSignedIn() && (request.auth.uid == resource.data.studentUserUid || request.auth.uid == resource.data.assignedAgentUid || request.auth.uid == resource.data.assignedStaffUid || isStaff());
+      allow create: if isSignedIn() && (request.resource.data.studentUserUid == request.auth.uid || request.auth.uid == request.resource.data.assignedAgentUid || isStaff());
+      allow update: if resource != null && (request.auth.uid == resource.data.studentUserUid || request.auth.uid == resource.data.assignedAgentUid || isStaff());
+      allow delete: if isAdmin();
+    }
+
+    /**
+     * @description Secure document vault metadata.
+     * @path /documents/{documentId}
+     * @allow (get) Only for the student owner, uploader, or assigned staff.
+     * @principle Ownership and uploader-based write permissions.
+     */
+    match /documents/{documentId} {
+      allow get, list: if isSignedIn() && (request.auth.uid == resource.data.studentUserUid || request.auth.uid == resource.data.assignedAgentUid || isStaff());
+      allow create: if isSignedIn() && (request.resource.data.uploadedByUid == request.auth.uid);
+      allow update: if resource != null && (request.auth.uid == resource.data.uploadedByUid || isStaff());
+      allow delete: if resource != null && (request.auth.uid == resource.data.uploadedByUid || isAdmin());
+    }
+
+    /**
+     * @description Document requests issued to students.
+     * @path /documentRequests/{documentRequestId}
+     */
+    match /documentRequests/{documentRequestId} {
+      allow get, list: if isSignedIn() && (request.auth.uid == resource.data.studentUserUid || request.auth.uid == resource.data.requestedByUid || isStaff());
+      allow create: if isStaff() || hasRole('Agent');
+      allow update: if resource != null && (request.auth.uid == resource.data.studentUserUid || request.auth.uid == resource.data.requestedByUid || isStaff());
+      allow delete: if isStaff();
+    }
+
+    /**
+     * @description Internal task management for staff and agents.
+     * @path /tasks/{taskId}
+     */
+    match /tasks/{taskId} {
+      allow get, list: if isSignedIn() && (request.auth.uid == resource.data.assignedToUid || isStaff());
+      allow create: if isStaff() || hasRole('Agent');
+      allow update: if resource != null && (request.auth.uid == resource.data.assignedToUid || isStaff());
+      allow delete: if isStaff();
+    }
+
+    /**
+     * @description Notes and internal communication logs.
+     * @path /notes/{noteId}
+     */
+    match /notes/{noteId} {
+      allow get, list: if isSignedIn() && (request.auth.uid == resource.data.authorUid || (resource.data.visibility == 'Visible to Agent' && request.auth.uid == resource.data.assignedAgentUid) || (resource.data.visibility == 'Visible to Student' && request.auth.uid == resource.data.studentUserUid) || isStaff());
+      allow create: if isSignedIn();
+      allow update: if resource != null && (request.auth.uid == resource.data.authorUid || isStaff());
+      allow delete: if resource != null && (request.auth.uid == resource.data.authorUid || isAdmin());
+    }
+
+    /**
+     * @description Communication hub records (Emails, WhatsApp).
+     * @path /messages/{messageId}
+     */
+    match /messages/{messageId} {
+      allow get, list: if isSignedIn() && (request.auth.uid == resource.data.senderUid || request.auth.uid == resource.data.recipientUid || isStaff());
+      allow create: if isSignedIn() && (request.resource.data.senderUid == request.auth.uid);
+      allow update, delete: if isAdmin();
+    }
+
+    /**
+     * @description Student support services (Accommodation, Travel, Visa).
+     * @path /serviceRequests/{serviceRequestId}
+     */
+    match /serviceRequests/{serviceRequestId} {
+      allow get, list: if isSignedIn() && (request.auth.uid == resource.data.studentUserUid || request.auth.uid == resource.data.assignedToUid || isStaff());
+      allow create: if isSignedIn() && (request.resource.data.studentUserUid == request.auth.uid || isStaff());
+      allow update: if resource != null && (request.auth.uid == resource.data.studentUserUid || request.auth.uid == resource.data.assignedToUid || isStaff());
+      allow delete: if isAdmin();
+
+      match /accommodationRequests/{accId} {
+        allow get, list, create, update: if isSignedIn() && (request.auth.uid == resource.data.studentUserUid || isStaff());
+        allow delete: if isAdmin();
+      }
+
+      match /travelRequests/{travelId} {
+        allow get, list, create, update: if isSignedIn() && (request.auth.uid == resource.data.studentUserUid || isStaff());
+        allow delete: if isAdmin();
+      }
+
+      match /visaRequests/{visaId} {
+        allow get, list, create, update: if isSignedIn() && (request.auth.uid == resource.data.studentUserUid || isStaff());
+        allow delete: if isAdmin();
+      }
+    }
+
+    /**
+     * @description Commission rules and financial calculations.
+     * @path /commissionRules/{commissionRuleId}
+     */
+    match /commissionRules/{commissionRuleId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if hasRole('Finance Staff') || isAdmin();
+    }
+
+    /**
+     * @description Agent commission earnings and payment tracking.
+     * @path /commissionRecords/{commissionRecordId}
+     * @allow (get) For the agent who earned it, or Finance staff.
+     */
+    match /commissionRecords/{commissionRecordId} {
+      allow get, list: if isSignedIn() && (request.auth.uid == resource.data.agentUserUid || request.auth.uid == resource.data.agentParentAgentUid || hasRole('Finance Staff') || isAdmin());
+      allow create: if hasRole('Finance Staff') || isAdmin();
+      allow update: if resource != null && (hasRole('Finance Staff') || isAdmin());
+      allow delete: if isAdmin();
+
+      match /payments/{paymentId} {
+        allow get, list: if isSignedIn() && (request.auth.uid == resource.data.agentUserUid || hasRole('Finance Staff') || isAdmin());
+        allow create, update, delete: if hasRole('Finance Staff') || isAdmin();
+      }
+    }
+
+    /**
+     * @description Activity and Audit Logging.
+     * @path /activityLogs/{activityLogId}
+     */
+    match /activityLogs/{activityLogId} {
+      allow get, list: if isStaff();
+      allow create: if isSignedIn();
+      allow update, delete: if isAdmin();
+    }
+
+    match /auditLogs/{auditLogId} {
+      allow get, list: if isAdmin();
+      allow create: if isSignedIn();
+      allow update, delete: if hasRole('Super Admin');
+    }
+
+    /**
+     * @description System-wide configuration.
+     * @path /settings/{settingId}
+     */
+    match /settings/{settingId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
   }
 }
