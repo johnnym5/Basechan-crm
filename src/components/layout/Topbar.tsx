@@ -47,7 +47,17 @@ export function Topbar() {
   const [showResults, setShowResults] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const { students } = useStudents();
-  const { isStudent, isAgent, isAdmin, isFinance, isOperations, isCounselor, profile, logout } = useAuth();
+  const { 
+    isStudent, 
+    isAgent, 
+    isAdmin, 
+    isSuperAdmin,
+    isFinance, 
+    isOperations, 
+    isCounselor, 
+    profile, 
+    logout 
+  } = useAuth();
   const { toast } = useToast();
   const pathname = usePathname();
   const searchRef = useRef<HTMLDivElement>(null);
