@@ -32,7 +32,8 @@ import {
   UserCircle,
   WalletCards,
   MessageSquare,
-  TrendingDown
+  TrendingDown,
+  LayoutGrid
 } from "lucide-react";
 import Link from "next/link";
 import { StudentTimeline } from "@/components/students/StudentTimeline";
@@ -40,6 +41,7 @@ import { StudentNotes } from "@/components/students/StudentNotes";
 import { StudentDocuments } from "@/components/students/StudentDocuments";
 import { StudentTasks } from "@/components/students/StudentTasks";
 import { StudentChat } from "@/components/students/StudentChat";
+import { StudentApplications } from "@/components/students/StudentApplications";
 import { formatDateSafe, cn } from "@/lib/utils";
 import {
   Select,
@@ -52,7 +54,7 @@ import {
 /**
  * Student Profile Terminal
  * Production Structure: History-First interface for 360-degree interaction visibility.
- * Tab Hierarchy: Timeline (Default), Overview, Documents, Notes, Tasks, Chat.
+ * Tab Hierarchy: Timeline (Default), Overview, Applications, Documents, Notes, Tasks, Chat.
  */
 function StudentProfileContent() {
   const searchParams = useSearchParams();
@@ -232,7 +234,7 @@ function StudentProfileContent() {
               <div className="pt-4 border-t border-dashed">
                 <div className="flex items-center gap-2 text-primary">
                   <Building2 className="w-4 h-4" />
-                  <span className="text-[10px] font-black uppercase tracking-widest">Primary Program</span>
+                  <span className="text-[10px] font-black uppercase tracking-widest">Initial Path</span>
                 </div>
                 <p className="text-sm font-black mt-1">{student.program || "TBD"}</p>
                 <p className="text-[10px] text-muted-foreground font-bold mt-0.5 uppercase">Intake: {student.intake}</p>
@@ -271,7 +273,7 @@ function StudentProfileContent() {
           </Card>
         </div>
 
-        {/* Main Content: Production Tab Sequence (Timeline, Overview, Documents, Notes, Tasks, Chat) */}
+        {/* Main Content: Production Tab Sequence (Timeline, Overview, Applications, Documents, Notes, Tasks, Chat) */}
         <div className="lg:col-span-2 order-1 lg:order-2">
           <Tabs defaultValue="timeline" className="w-full">
             <TabsList className="w-full justify-start bg-transparent border-b rounded-none h-12 p-0 gap-4 sm:gap-8 mb-8 overflow-x-auto scrollbar-hide">
@@ -281,6 +283,10 @@ function StudentProfileContent() {
               </TabsTrigger>
               <TabsTrigger value="overview" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
                 Overview
+              </TabsTrigger>
+              <TabsTrigger value="applications" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
+                <LayoutGrid className="w-3.5 h-3.5 mr-2" />
+                Applications
               </TabsTrigger>
               <TabsTrigger value="documents" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
                 <FileText className="w-3.5 h-3.5 mr-2" />
@@ -365,8 +371,8 @@ function StudentProfileContent() {
 
               <Card className="border-none shadow-sm bg-card overflow-hidden">
                 <CardHeader className="bg-muted/30 border-b py-3 px-6 flex flex-row items-center justify-between">
-                  <CardTitle className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Simultaneous Academic Paths</CardTitle>
-                  <Badge variant="outline" className="text-[8px] font-black uppercase border-slate-200">Admissions Funnel</Badge>
+                  <CardTitle className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Path Summary</CardTitle>
+                  <Badge variant="outline" className="text-[8px] font-black uppercase border-slate-200">Admissions Overview</Badge>
                 </CardHeader>
                 <CardContent className="p-0">
                   <div className="divide-y divide-slate-50">
@@ -382,7 +388,10 @@ function StudentProfileContent() {
                               <p className="text-[10px] font-medium text-slate-500">{app.program}</p>
                             </div>
                           </div>
-                          <Badge variant="outline" className="text-[8px] font-black uppercase border-none bg-blue-50 text-blue-600">{app.status}</Badge>
+                          <Badge variant="outline" className={cn(
+                            "text-[8px] font-black uppercase border-none px-2",
+                            app.status === 'Unconditional Offer' ? 'bg-green-50 text-green-600' : 'bg-blue-50 text-blue-600'
+                          )}>{app.status}</Badge>
                         </div>
                       ))
                     ) : (
@@ -394,6 +403,10 @@ function StudentProfileContent() {
                   </div>
                 </CardContent>
               </Card>
+            </TabsContent>
+
+            <TabsContent value="applications" className="mt-0">
+              <StudentApplications student={student} />
             </TabsContent>
 
             <TabsContent value="documents" className="mt-0">

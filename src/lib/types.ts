@@ -69,6 +69,8 @@ export interface Student {
   biometricsDate?: number;
   createdAt: number;
   updatedAt: number;
+  sortOrder?: number;
+  applications: Application[];
 }
 
 export interface Lead {
@@ -123,14 +125,15 @@ export interface Program {
 
 export interface Application {
   id: string;
-  studentId: string;
+  studentId?: string;
   studentName?: string;
-  programId: string;
+  programId?: string;
   programName?: string;
-  institutionId: string;
+  schoolId?: string;
   university?: string;
+  program?: string;
   assignedStaffId?: string;
-  status: 'Draft' | 'Submitted' | 'Under Review' | 'Conditional Offer' | 'Unconditional Offer' | 'CAS Issued' | 'Visa Processing' | 'Approved' | 'Rejected' | 'Deferred' | 'Enrolled';
+  status: 'Draft' | 'Submitted' | 'Under Review' | 'Conditional Offer' | 'Unconditional Offer' | 'CAS Issued' | 'Visa Processing' | 'Approved' | 'Rejected' | 'Deferred' | 'Enrolled' | 'Pending' | 'Withdrawn';
   submittedAt?: number;
   offerType?: string;
   documentStatus?: string;
@@ -138,7 +141,7 @@ export interface Application {
   deadline?: number;
   notes?: string;
   updatedAt: number;
-  createdAt: number;
+  createdAt?: number;
 }
 
 export interface DocumentAsset {
@@ -301,3 +304,11 @@ export interface Branch {
   isActive: boolean;
   createdAt: any;
 }
+
+export type StudentStatus = 
+  | "Lead"
+  | "Contacted"
+  | "Applied"
+  | "Reviewing"
+  | "Accepted"
+  | "Enrolled";
