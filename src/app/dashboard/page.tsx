@@ -40,7 +40,8 @@ import {
   CheckCircle2,
   Zap,
   Activity as PulseIcon,
-  RefreshCw
+  RefreshCw,
+  Loader2
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -49,6 +50,7 @@ import { StudentChat } from "@/components/students/StudentChat";
 import { StudentDocuments } from "@/components/students/StudentDocuments";
 import { StudentTimeline } from "@/components/students/StudentTimeline";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 /**
  * BSIhub Command Center
