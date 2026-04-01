@@ -1,8 +1,9 @@
+
 "use client";
 
-import { Search, Bell } from "lucide-react";
+import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { NotificationDropdown } from "../layout/NotificationDropdown";
 
 interface DashboardHeaderProps {
   activeTab: string;
@@ -39,11 +40,7 @@ export function DashboardHeader({ activeTab }: DashboardHeaderProps) {
         </div>
         
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="icon" className="relative text-slate-500 flex items-center gap-2 w-auto px-2">
-            <Bell className="w-5 h-5" />
-            <span className="text-[10px] font-black uppercase text-red-500">what is this for and why is it not wrking?</span>
-            <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
-          </Button>
+          <NotificationDropdown />
         </div>
       </div>
     </header>

@@ -1,9 +1,9 @@
+
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
 import { 
   Search, 
-  Bell, 
   Plus, 
   Settings2, 
   HelpCircle, 
@@ -21,9 +21,9 @@ import { useAuth } from '@/context/AuthContext';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { getInitials, cn } from '@/lib/utils';
-import { Badge } from '@/components/ui/badge';
 import { AddStudentDialog } from '@/components/students/AddStudentDialog';
 import { useToast } from '@/hooks/use-toast';
+import { NotificationDropdown } from './NotificationDropdown';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -172,13 +172,7 @@ export function Topbar() {
           <button className="p-2 text-slate-400 hover:text-primary hidden md:block" onClick={handleHelpClick}>
             <HelpCircle className="w-5 h-5" />
           </button>
-          <div className="relative flex items-center">
-            <button className="p-2 text-slate-400 hover:text-primary flex items-center gap-2">
-              <Bell className="w-5 h-5" />
-              <span className="text-[10px] font-black uppercase text-red-500 hidden lg:inline">what is this for and why is it not wrking?</span>
-            </button>
-            <span className="absolute top-2.5 left-6 w-2 h-2 bg-red-500 rounded-full border-2 border-white dark:border-slate-950" />
-          </div>
+          <NotificationDropdown />
         </div>
         
         <div className="flex items-center gap-2 md:gap-4">

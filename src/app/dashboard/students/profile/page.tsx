@@ -1,6 +1,7 @@
+
 "use client";
 
-import { Suspense, useState, useEffect } from "react";
+import { Suspense, useState, useEffect, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import { useStudents } from "@/hooks/useStudents";
 import { useActivities } from "@/hooks/useActivities";
@@ -9,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
 import { 
   ArrowLeft, 
   Mail, 
@@ -26,14 +28,16 @@ import {
   StickyNote,
   AlertCircle,
   Activity as PulseIcon,
-  UserCircle
+  UserCircle,
+  WalletCards,
+  TrendingDown
 } from "lucide-react";
 import Link from "next/link";
 import { StudentTimeline } from "@/components/students/StudentTimeline";
 import { StudentNotes } from "@/components/students/StudentNotes";
 import { StudentDocuments } from "@/components/students/StudentDocuments";
 import { StudentTasks } from "@/components/students/StudentTasks";
-import { formatDateSafe } from "@/lib/utils";
+import { formatDateSafe, cn } from "@/lib/utils";
 import {
   Select,
   SelectContent,
@@ -63,6 +67,15 @@ function StudentProfileContent() {
       if (found) setStudent(found);
     }
   }, [students, id]);
+
+  const financialMetrics = useMemo(() => {
+    if (!student) return null;
+    const required = student.pofRequired || 0;
+    const current = student.pofCurrent || 0;
+    const deficit = Math.max(required - current, 0);
+    const coverage = required > 0 ? Math.min(Math.round((current / required) * 100), 100) : 0;
+    return { required, current, deficit, coverage };
+  }, [student]);
 
   const handleStatusChange = async (newStatus: string) => {
     if (!id) return;
@@ -156,6 +169,45 @@ function StudentProfileContent() {
                 </div>
                 <Badge className="bg-green-600 text-white text-[7px] font-black uppercase px-1.5 h-4">Verified</Badge>
               </div>
+
+              {/* Deficit Indexing Node */}
+              {financialMetrics && (
+                <div className="p-4 rounded-xl border-2 border-dashed border-primary/10 bg-primary/5 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <WalletCards className="w-3.5 h-3.5 text-primary" />
+                      <span className="text-[9px] font-black uppercase tracking-widest text-primary">Deficit Index</span>
+                    </div>
+                    <Badge variant="outline" className={cn(
+                      "text-[8px] font-black uppercase border-none",
+                      financialMetrics.deficit > 0 ? "text-red-600 bg-red-50" : "text-green-600 bg-green-50"
+                    )}>
+                      {financialMetrics.deficit > 0 ? "GAP IDENTIFIED" : "CLEARED"}
+                    </Badge>
+                  </div>
+                  
+                  <div className="space-y-1">
+                    <div className="flex justify-between text-[10px] font-black">
+                      <span className="text-muted-foreground uppercase">Coverage</span>
+                      <span className="text-primary">{financialMetrics.coverage}%</span>
+                    </div>
+                    <Progress value={financialMetrics.coverage} className="h-1.5" />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4 pt-2 border-t border-primary/10">
+                    <div>
+                      <p className="text-[8px] font-black text-slate-400 uppercase">Required</p>
+                      <p className="text-xs font-black">£{financialMetrics.required.toLocaleString()}</p>
+                    </div>
+                    <div>
+                      <p className="text-[8px] font-black text-slate-400 uppercase">Deficit</p>
+                      <p className={cn("text-xs font-black", financialMetrics.deficit > 0 ? "text-red-600" : "text-green-600")}>
+                        £{financialMetrics.deficit.toLocaleString()}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               <div className="space-y-4">
                 <div className="space-y-1">
