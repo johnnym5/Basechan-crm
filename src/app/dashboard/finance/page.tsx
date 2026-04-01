@@ -18,25 +18,26 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
   WalletCards, 
   CheckCircle2, 
-  AlertCircle, 
   RefreshCw,
   Search,
-  Receipt,
   Plus,
   ArrowDownCircle,
   Banknote,
-  ShieldCheck,
-  Zap
+  Receipt,
+  ArrowUpCircle,
+  Clock,
+  ShieldCheck
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { AddInvoiceDialog } from "@/components/finance/AddInvoiceDialog";
 import { formatDateSafe } from "@/lib/utils";
 import { cn } from "@/lib/utils";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 /**
  * Financial Command Hub
- * Professional terminal for Deficit Indexing and Proof of Funds (POF) Tracker.
+ * Professional terminal for Deficit Indexing and Revenue Telemetry.
  */
 export default function FinancePage() {
   const { students, updateStudent, loading: studentsLoading } = useStudents();
@@ -49,6 +50,15 @@ export default function FinancePage() {
     s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     s.email.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  const stats = useMemo(() => {
+    const totalInvoiced = invoices.reduce((sum, inv) => sum + inv.amount, 0);
+    const revenueCollected = invoices.filter(i => i.status === 'Paid').reduce((sum, inv) => sum + inv.amount, 0);
+    const pendingAmount = invoices.filter(i => i.status === 'Unpaid').reduce((sum, inv) => sum + inv.amount, 0);
+    const collectionRate = totalInvoiced > 0 ? Math.round((revenueCollected / totalInvoiced) * 100) : 0;
+
+    return { totalInvoiced, revenueCollected, pendingAmount, collectionRate };
+  }, [invoices]);
 
   const handleUpdateFund = async (studentId: string, field: 'pofRequired' | 'pofCurrent', value: string) => {
     const numValue = parseFloat(value) || 0;
@@ -84,6 +94,31 @@ export default function FinancePage() {
         <Button onClick={() => setIsInvoiceDialogOpen(true)} className="gap-2 font-black uppercase text-[10px] tracking-widest shadow-lg shadow-primary/20 w-full sm:w-auto h-11">
           <Plus className="w-4 h-4" /> Generate Invoice
         </Button>
+      </div>
+
+      {/* Revenue Telemetry Node */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {[
+          { title: "Total Invoiced", value: stats.totalInvoiced, icon: Receipt, color: "text-blue-600", bg: "bg-blue-50 dark:bg-blue-900/20" },
+          { title: "Revenue Collected", value: stats.revenueCollected, icon: ArrowUpCircle, color: "text-green-600", bg: "bg-green-50 dark:bg-green-900/20" },
+          { title: "Pending Vouchers", value: stats.pendingAmount, icon: Clock, color: "text-amber-500", bg: "bg-amber-50 dark:bg-amber-900/20" },
+          { title: "Collection Rate", value: `${stats.collectionRate}%`, icon: ShieldCheck, color: "text-primary", bg: "bg-primary/5" },
+        ].map((stat, i) => (
+          <Card key={i} className="border-none shadow-sm overflow-hidden">
+            <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0 bg-muted/10">
+              <CardTitle className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground">{stat.title}</CardTitle>
+              <stat.icon className={cn("w-4 h-4", stat.color)} />
+            </CardHeader>
+            <CardContent className="pt-4">
+              <div className="text-xl font-black text-foreground">
+                {typeof stat.value === 'number' ? `£${stat.value.toLocaleString()}` : stat.value}
+              </div>
+              <div className={cn("h-1 w-full rounded-full mt-3", stat.bg)}>
+                <div className={cn("h-full rounded-full", stat.color.replace('text-', 'bg-'))} style={{ width: i === 3 ? stat.value : '100%' }} />
+              </div>
+            </CardContent>
+          </Card>
+        ))}
       </div>
 
       <div className="flex items-center gap-4">

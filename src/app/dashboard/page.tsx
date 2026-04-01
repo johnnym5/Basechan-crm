@@ -5,6 +5,7 @@ import { useStudents } from "@/hooks/useStudents";
 import { useTasks } from "@/hooks/useTasks";
 import { useActivities } from "@/hooks/useActivities";
 import { useNotices } from "@/hooks/useNotices";
+import { useInvoices } from "@/hooks/useInvoices";
 import { useMemo } from "react";
 import { formatDateSafe } from "@/lib/utils";
 import { 
@@ -30,7 +31,9 @@ import {
   WalletCards,
   Plane,
   CreditCard,
-  FileCheck
+  FileCheck,
+  Receipt,
+  ArrowRight
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -46,11 +49,17 @@ export default function DashboardPage() {
   const { tasks } = useTasks();
   const { activities } = useActivities();
   const { notices } = useNotices();
+  const { invoices } = useInvoices();
 
   const studentRecord = useMemo(() => {
     if (!isStudent || !profile) return null;
     return students.find(s => s.email.toLowerCase() === profile.email.toLowerCase());
   }, [isStudent, profile, students]);
+
+  const studentInvoices = useMemo(() => {
+    if (!studentRecord) return [];
+    return invoices.filter(i => i.studentId === studentRecord.id);
+  }, [studentRecord, invoices]);
 
   const metrics = useMemo(() => {
     const total = students.length;
@@ -116,6 +125,8 @@ export default function DashboardPage() {
     const pofReq = studentRecord.pofRequired || 0;
     const pofCurr = studentRecord.pofCurrent || 0;
     const pofCoverage = pofReq > 0 ? Math.min(Math.round((pofCurr / pofReq) * 100), 100) : 0;
+
+    const unpaidAmount = studentInvoices.filter(i => i.status === 'Unpaid').reduce((sum, i) => sum + i.amount, 0);
 
     return (
       <div className="w-full space-y-6">
@@ -266,6 +277,45 @@ export default function DashboardPage() {
           <div className="space-y-6">
             <Card className="border-border bg-card shadow-sm">
               <CardHeader className="border-b bg-muted/30 py-3 px-4">
+                <CardTitle className="text-[10px] font-black uppercase tracking-widest">Financial Obligations</CardTitle>
+              </CardHeader>
+              <CardContent className="p-4 space-y-4">
+                {unpaidAmount > 0 ? (
+                  <div className="p-4 bg-amber-50 border border-amber-100 rounded-xl">
+                    <div className="flex items-center gap-2 text-amber-800 mb-1">
+                      <Receipt className="w-4 h-4" />
+                      <span className="text-[10px] font-black uppercase">Outstanding Balance</span>
+                    </div>
+                    <p className="text-2xl font-black text-amber-900">£{unpaidAmount.toLocaleString()}</p>
+                    <p className="text-[9px] font-bold text-amber-700 uppercase mt-1">Please coordinate with the Finance node.</p>
+                  </div>
+                ) : (
+                  <div className="p-4 bg-green-50 border border-green-100 rounded-xl flex items-center gap-3">
+                    <CheckCircle2 className="w-5 h-5 text-green-600" />
+                    <div>
+                      <p className="text-[10px] font-black text-green-800 uppercase">Account Cleared</p>
+                      <p className="text-[9px] font-bold text-green-600 uppercase">No pending vouchers detected.</p>
+                    </div>
+                  </div>
+                )}
+                <div className="space-y-2">
+                  {studentInvoices.slice(0, 3).map(inv => (
+                    <div key={inv.id} className="flex items-center justify-between p-2 rounded-lg border bg-slate-50">
+                      <div>
+                        <p className="text-[10px] font-black text-slate-900 uppercase">{inv.type}</p>
+                        <p className="text-[8px] font-bold text-slate-400 uppercase">{formatDateSafe(inv.dueDate, 'MMM d')}</p>
+                      </div>
+                      <Badge variant={inv.status === 'Paid' ? 'secondary' : 'outline'} className="text-[8px] font-black uppercase">
+                        {inv.status}
+                      </Badge>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-border bg-card shadow-sm">
+              <CardHeader className="border-b bg-muted/30 py-3 px-4">
                 <CardTitle className="text-[10px] font-black uppercase tracking-widest">My Action Items</CardTitle>
               </CardHeader>
               <CardContent className="p-4 space-y-4">
@@ -346,7 +396,7 @@ export default function DashboardPage() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2 mb-0.5">
-                        <p className="text-xs md:text-sm font-black text-foreground truncate">
+                        <p className="text-xs md:sm font-black text-foreground truncate">
                           {activity.type} with {getStudentName(activity.studentId)}
                         </p>
                         <span className="text-[8px] md:text-[9px] font-black text-muted-foreground uppercase shrink-0">

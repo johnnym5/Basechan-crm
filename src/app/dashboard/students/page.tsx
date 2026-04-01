@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useStudents } from "@/hooks/useStudents";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,13 +12,12 @@ import {
   Mail, 
   Phone,
   ArrowUpDown,
-  Globe,
   Building2,
   MapPin,
   ChevronRight,
-  ShieldAlert,
   Trash2,
-  UserCog
+  UserCog,
+  Check
 } from "lucide-react";
 import {
   Table,
@@ -33,36 +32,56 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuSeparator,
+  DropdownMenuLabel,
+  DropdownMenuCheckboxItem,
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import { AddStudentDialog } from "@/components/students/AddStudentDialog";
 import { EditStudentDialog } from "@/components/students/EditStudentDialog";
 import Link from "next/link";
-import { Student } from "@/lib/types";
+import { Student, StudentStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
+import { collection, getDocs, query } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 
 /**
  * Student Registry Sector
  * Central terminal for personnel command and dossier lifecycle management.
- * Hardened with Role-Based Access Control (RBAC).
+ * Advanced Filtering: Filter by Branch and Status.
  */
 export default function StudentsPage() {
   const { students, loading, deleteStudent } = useStudents();
   const { isAdmin } = useAuth();
+  
   const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string[]>([]);
+  const [branchFilter, setBranchFilter] = useState<string[]>([]);
+  
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
+  const [branches, setBranches] = useState<string[]>([]);
 
-  const filteredStudents = students.filter(student => 
-    student.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    student.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    (student.program || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
-    (student.university || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
-    (student.country || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
-    (student.branch || "").toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  useEffect(() => {
+    const fetchBranches = async () => {
+      const snap = await getDocs(query(collection(db, "branches")));
+      setBranches(Array.from(new Set(snap.docs.map(d => d.data().name))));
+    };
+    fetchBranches();
+  }, []);
+
+  const filteredStudents = students.filter(student => {
+    const matchesSearch = student.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      student.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (student.university || "").toLowerCase().includes(searchQuery.toLowerCase());
+    
+    const matchesStatus = statusFilter.length === 0 || statusFilter.includes(student.status);
+    const matchesBranch = branchFilter.length === 0 || branchFilter.includes(student.branch || "Head Office");
+
+    return matchesSearch && matchesStatus && matchesBranch;
+  });
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -75,9 +94,12 @@ export default function StudentsPage() {
     }
   };
 
-  const handleEditClick = (student: Student) => {
-    setSelectedStudent(student);
-    setIsEditDialogOpen(true);
+  const toggleFilter = (list: string[], setList: (l: string[]) => void, item: string) => {
+    if (list.includes(item)) {
+      setList(list.filter(i => i !== item));
+    } else {
+      setList([...list, item]);
+    }
   };
 
   return (
@@ -97,26 +119,62 @@ export default function StudentsPage() {
         <div className="relative flex-1 w-full">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <Input 
-            placeholder="Search dossiers by name, university, email or branch..." 
+            placeholder="Search dossiers by name, university or email..." 
             className="pl-10 w-full bg-card h-11 rounded-xl"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
         </div>
-        <Button variant="outline" className="flex items-center gap-2 w-full sm:w-auto justify-center font-black uppercase text-[10px] tracking-widest h-11 rounded-xl">
-          <Filter className="w-4 h-4" />
-          Filter Node
-        </Button>
+        
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" className="flex items-center gap-2 w-full sm:w-auto justify-center font-black uppercase text-[10px] tracking-widest h-11 rounded-xl">
+              <Filter className="w-4 h-4" />
+              Filter Node {(statusFilter.length > 0 || branchFilter.length > 0) && `(${statusFilter.length + branchFilter.length})`}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuLabel className="text-[10px] font-black uppercase">Pipeline Stage</DropdownMenuLabel>
+            {['Lead', 'Contacted', 'Applied', 'Reviewing', 'Accepted', 'Enrolled'].map(status => (
+              <DropdownMenuCheckboxItem 
+                key={status} 
+                checked={statusFilter.includes(status)}
+                onCheckedChange={() => toggleFilter(statusFilter, setStatusFilter, status)}
+                className="text-[10px] font-black uppercase"
+              >
+                {status}
+              </DropdownMenuCheckboxItem>
+            ))}
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel className="text-[10px] font-black uppercase">Regional Hub</DropdownMenuLabel>
+            {['Head Office', ...branches].map(branch => (
+              <DropdownMenuCheckboxItem 
+                key={branch} 
+                checked={branchFilter.includes(branch)}
+                onCheckedChange={() => toggleFilter(branchFilter, setBranchFilter, branch)}
+                className="text-[10px] font-black uppercase"
+              >
+                {branch}
+              </DropdownMenuCheckboxItem>
+            ))}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem 
+              className="text-[10px] font-black uppercase text-center justify-center text-primary"
+              onClick={() => { setStatusFilter([]); setBranchFilter([]); }}
+            >
+              Clear All Filters
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       <div className="bg-card rounded-2xl border shadow-sm overflow-hidden">
-        {/* Desktop Table View */}
-        <div className="hidden lg:block overflow-x-auto">
+        <div className="overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/30">
                 <TableHead className="min-w-[200px]">
-                  <div className="flex items-center gap-2 cursor-pointer hover:text-foreground font-black uppercase text-[9px] tracking-widest">
+                  <div className="flex items-center gap-2 font-black uppercase text-[9px] tracking-widest">
                     Student Dossier
                     <ArrowUpDown className="w-3 h-3" />
                   </div>
@@ -201,7 +259,7 @@ export default function StudentsPage() {
                           </DropdownMenuItem>
                           {isAdmin && (
                             <>
-                              <DropdownMenuItem onClick={() => handleEditClick(student)} className="text-[10px] font-black uppercase tracking-widest">
+                              <DropdownMenuItem onClick={() => { setSelectedStudent(student); setIsEditDialogOpen(true); }} className="text-[10px] font-black uppercase tracking-widest">
                                 <UserCog className="w-3.5 h-3.5 mr-2" />
                                 Update Metadata
                               </DropdownMenuItem>
@@ -222,55 +280,6 @@ export default function StudentsPage() {
               )}
             </TableBody>
           </Table>
-        </div>
-
-        {/* Mobile/Tablet Card View */}
-        <div className="lg:hidden p-4 space-y-4">
-          {loading ? (
-            <div className="py-12 text-center text-slate-400 font-black uppercase text-[10px] tracking-widest animate-pulse">Synchronizing Node...</div>
-          ) : filteredStudents.length === 0 ? (
-            <div className="py-12 text-center text-slate-400 italic text-sm">No dossiers found.</div>
-          ) : (
-            filteredStudents.map((student) => (
-              <div key={student.id} className="p-4 rounded-xl border bg-background space-y-4 hover:border-primary/30 transition-all shadow-sm">
-                <div className="flex items-start justify-between gap-4">
-                  <Link href={`/dashboard/students/profile/?id=${student.id}`} className="min-w-0 flex-1">
-                    <p className="font-black text-slate-900 truncate">{student.name}</p>
-                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-tighter">ID: {student.id.slice(0, 8)}</p>
-                  </Link>
-                  {getStatusBadge(student.status)}
-                </div>
-                
-                <div className="grid grid-cols-2 gap-4 pt-2 border-t border-slate-50">
-                  <div>
-                    <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">University</p>
-                    <p className="text-xs font-black truncate text-slate-700">{student.university || "TBD"}</p>
-                  </div>
-                  <div>
-                    <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Regional Hub</p>
-                    <p className="text-xs font-black truncate text-slate-700">{student.branch || "Head Office"}</p>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between pt-2 border-t border-slate-50">
-                  <div className="flex items-center gap-3">
-                    <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg bg-slate-50 text-slate-400" asChild>
-                      <a href={`mailto:${student.email}`}><Mail className="w-4 h-4" /></a>
-                    </Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg bg-slate-50 text-slate-400" asChild>
-                      <a href={`tel:${student.phone}`}><Phone className="w-4 h-4" /></a>
-                    </Button>
-                  </div>
-                  <Button variant="outline" size="sm" className="h-8 px-4 font-black uppercase text-[9px] tracking-widest gap-2" asChild>
-                    <Link href={`/dashboard/students/profile/?id=${student.id}`}>
-                      Dossier Hub
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </Link>
-                  </Button>
-                </div>
-              </div>
-            ))
-          )}
         </div>
       </div>
 
