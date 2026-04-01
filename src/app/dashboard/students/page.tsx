@@ -17,7 +17,9 @@ import {
   ChevronRight,
   Trash2,
   UserCog,
-  Check
+  Check,
+  AlertTriangle,
+  UserCircle
 } from "lucide-react";
 import {
   Table,
@@ -49,7 +51,6 @@ import { db } from "@/lib/firebase";
 /**
  * Student Registry Sector
  * Central terminal for personnel command and dossier lifecycle management.
- * Advanced Filtering: Filter by Branch and Status.
  */
 export default function StudentsPage() {
   const { students, loading, deleteStudent } = useStudents();
@@ -73,9 +74,11 @@ export default function StudentsPage() {
   }, []);
 
   const filteredStudents = students.filter(student => {
-    const matchesSearch = student.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      student.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (student.university || "").toLowerCase().includes(searchQuery.toLowerCase());
+    const queryLower = searchQuery.toLowerCase();
+    const matchesSearch = student.name.toLowerCase().includes(queryLower) ||
+      student.email.toLowerCase().includes(queryLower) ||
+      (student.university || "").toLowerCase().includes(queryLower) ||
+      (student.counselorName || "").toLowerCase().includes(queryLower);
     
     const matchesStatus = statusFilter.length === 0 || statusFilter.includes(student.status);
     const matchesBranch = branchFilter.length === 0 || branchFilter.includes(student.branch || "Head Office");
@@ -85,11 +88,11 @@ export default function StudentsPage() {
 
   const getStatusBadge = (status: string) => {
     switch (status) {
-      case 'Lead': return <Badge variant="outline" className="border-slate-300 text-slate-600 dark:text-slate-300">Lead</Badge>;
-      case 'Contacted': return <Badge className="bg-blue-600 text-white hover:bg-blue-700">Contacted</Badge>;
-      case 'Applied': return <Badge className="bg-amber-500 text-white hover:bg-amber-600">Applied</Badge>;
-      case 'Accepted': return <Badge className="bg-green-600 text-white hover:bg-green-700">Accepted</Badge>;
-      case 'Enrolled': return <Badge className="bg-purple-600 text-white hover:bg-purple-700">Enrolled</Badge>;
+      case 'Lead': return <Badge variant="outline" className="border-slate-300 text-slate-600">Lead</Badge>;
+      case 'Contacted': return <Badge className="bg-blue-600 text-white">Contacted</Badge>;
+      case 'Applied': return <Badge className="bg-amber-500 text-white">Applied</Badge>;
+      case 'Accepted': return <Badge className="bg-green-600 text-white">Accepted</Badge>;
+      case 'Enrolled': return <Badge className="bg-purple-600 text-white">Enrolled</Badge>;
       default: return <Badge variant="secondary">{status}</Badge>;
     }
   };
@@ -100,6 +103,11 @@ export default function StudentsPage() {
     } else {
       setList([...list, item]);
     }
+  };
+
+  const isStale = (updatedAt: number) => {
+    const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+    return Date.now() - updatedAt > SEVEN_DAYS_MS;
   };
 
   return (
@@ -119,7 +127,7 @@ export default function StudentsPage() {
         <div className="relative flex-1 w-full">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <Input 
-            placeholder="Search dossiers by name, university or email..." 
+            placeholder="Search by name, university, counselor or email..." 
             className="pl-10 w-full bg-card h-11 rounded-xl"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -130,7 +138,7 @@ export default function StudentsPage() {
           <DropdownMenuTrigger asChild>
             <Button variant="outline" className="flex items-center gap-2 w-full sm:w-auto justify-center font-black uppercase text-[10px] tracking-widest h-11 rounded-xl">
               <Filter className="w-4 h-4" />
-              Filter Node {(statusFilter.length > 0 || branchFilter.length > 0) && `(${statusFilter.length + branchFilter.length})`}
+              Filter Registry {(statusFilter.length > 0 || branchFilter.length > 0) && `(${statusFilter.length + branchFilter.length})`}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
@@ -180,9 +188,9 @@ export default function StudentsPage() {
                   </div>
                 </TableHead>
                 <TableHead className="font-black uppercase text-[9px] tracking-widest">Status</TableHead>
-                <TableHead className="min-w-[200px] font-black uppercase text-[9px] tracking-widest">Academic Path</TableHead>
+                <TableHead className="min-w-[180px] font-black uppercase text-[9px] tracking-widest">Academic Path</TableHead>
+                <TableHead className="font-black uppercase text-[9px] tracking-widest">Personnel</TableHead>
                 <TableHead className="font-black uppercase text-[9px] tracking-widest">Regional Hub</TableHead>
-                <TableHead className="min-w-[180px] font-black uppercase text-[9px] tracking-widest">Transmission</TableHead>
                 <TableHead className="text-right font-black uppercase text-[9px] tracking-widest">Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -203,80 +211,85 @@ export default function StudentsPage() {
                   </TableCell>
                 </TableRow>
               ) : (
-                filteredStudents.map((student) => (
-                  <TableRow key={student.id} className="group hover:bg-muted/20 transition-colors border-b last:border-0">
-                    <TableCell>
-                      <Link href={`/dashboard/students/profile/?id=${student.id}`} className="block">
-                        <div className="font-black text-foreground group-hover:text-primary transition-colors text-sm">{student.name}</div>
-                        <div className="flex items-center gap-2 mt-1">
-                          <span className="text-[8px] font-black text-muted-foreground uppercase tracking-tighter">ID: {student.id.slice(0, 8)}</span>
-                          {(student.tags || []).map(tag => (
-                            <Badge key={tag} variant="outline" className="text-[7px] px-1.5 py-0 h-3.5 border-muted text-muted-foreground font-black uppercase">{tag}</Badge>
-                          ))}
+                filteredStudents.map((student) => {
+                  const stale = isStale(student.updatedAt);
+                  return (
+                    <TableRow key={student.id} className="group hover:bg-muted/20 transition-colors border-b last:border-0">
+                      <TableCell>
+                        <Link href={`/dashboard/students/profile/?id=${student.id}`} className="block">
+                          <div className="flex items-center gap-2">
+                            <div className="font-black text-foreground group-hover:text-primary transition-colors text-sm">{student.name}</div>
+                            {stale && (
+                              <div className="flex items-center gap-1 text-[8px] font-black text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-100 animate-pulse">
+                                <AlertTriangle className="w-2.5 h-2.5" />
+                                STALE NODE
+                              </div>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2 mt-1">
+                            <span className="text-[8px] font-black text-muted-foreground uppercase tracking-tighter">ID: {student.id.slice(0, 8)}</span>
+                            {(student.tags || []).map(tag => (
+                              <Badge key={tag} variant="outline" className="text-[7px] px-1.5 py-0 h-3.5 border-muted text-muted-foreground font-black uppercase">{tag}</Badge>
+                            ))}
+                          </div>
+                        </Link>
+                      </TableCell>
+                      <TableCell>
+                        {getStatusBadge(student.status)}
+                      </TableCell>
+                      <TableCell>
+                        <div className="text-sm font-black text-foreground flex items-center gap-1.5">
+                          <Building2 className="w-3.5 h-3.5 text-primary" />
+                          {student.university || "TBD"}
                         </div>
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      {getStatusBadge(student.status)}
-                    </TableCell>
-                    <TableCell>
-                      <div className="text-sm font-black text-foreground flex items-center gap-1.5">
-                        <Building2 className="w-3.5 h-3.5 text-primary" />
-                        {student.university || "TBD"}
-                      </div>
-                      <div className="text-[10px] font-bold text-muted-foreground truncate max-w-[200px] mt-0.5">{student.program || student.course}</div>
-                      <div className="text-[8px] font-black text-slate-400 uppercase mt-0.5">{student.intake}</div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-1.5 text-[10px] text-foreground font-black uppercase">
-                        <MapPin className="w-3.5 h-3.5 text-slate-400" />
-                        {student.branch || "Head Office"}
-                      </div>
-                      <div className="text-[8px] font-bold text-muted-foreground uppercase mt-0.5">{student.country}</div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex flex-col gap-1">
-                        <div className="flex items-center gap-2 text-[10px] text-muted-foreground font-bold">
-                          <Mail className="w-3 h-3" />
-                          {student.email}
+                        <div className="text-[10px] font-bold text-muted-foreground truncate max-w-[180px] mt-0.5">{student.program || student.course}</div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-1.5 text-[10px] text-foreground font-black uppercase">
+                          <UserCircle className="w-3.5 h-3.5 text-slate-400" />
+                          {student.counselorName || "Unassigned"}
                         </div>
-                        <div className="flex items-center gap-2 text-[10px] text-muted-foreground font-bold">
-                          <Phone className="w-3 h-3" />
-                          {student.phone}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-1.5 text-[10px] text-foreground font-black uppercase">
+                          <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                          {student.branch || "Head Office"}
                         </div>
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-primary">
-                            <MoreVertical className="w-4 h-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-48">
-                          <DropdownMenuItem asChild className="text-[10px] font-black uppercase tracking-widest">
-                            <Link href={`/dashboard/students/profile/?id=${student.id}`}>View Dossier</Link>
-                          </DropdownMenuItem>
-                          {isAdmin && (
-                            <>
-                              <DropdownMenuItem onClick={() => { setSelectedStudent(student); setIsEditDialogOpen(true); }} className="text-[10px] font-black uppercase tracking-widest">
-                                <UserCog className="w-3.5 h-3.5 mr-2" />
-                                Update Metadata
-                              </DropdownMenuItem>
-                              <DropdownMenuItem 
-                                className="text-destructive focus:text-destructive text-[10px] font-black uppercase tracking-widest"
-                                onClick={() => deleteStudent(student.id)}
-                              >
-                                <Trash2 className="w-3.5 h-3.5 mr-2" />
-                                Purge Record
-                              </DropdownMenuItem>
-                            </>
-                          )}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                ))
+                        <div className="text-[8px] font-bold text-muted-foreground uppercase mt-0.5">{student.country}</div>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-primary">
+                              <MoreVertical className="w-4 h-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-48">
+                            <DropdownMenuItem asChild className="text-[10px] font-black uppercase tracking-widest">
+                              <Link href={`/dashboard/students/profile/?id=${student.id}`}>View Dossier</Link>
+                            </DropdownMenuItem>
+                            {isAdmin && (
+                              <>
+                                <DropdownMenuItem onClick={() => { setSelectedStudent(student); setIsEditDialogOpen(true); }} className="text-[10px] font-black uppercase tracking-widest">
+                                  <UserCog className="w-3.5 h-3.5 mr-2" />
+                                  Update Metadata
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem 
+                                  className="text-destructive focus:text-destructive text-[10px] font-black uppercase tracking-widest"
+                                  onClick={() => deleteStudent(student.id)}
+                                >
+                                  <Trash2 className="w-3.5 h-3.5 mr-2" />
+                                  Purge Record
+                                </DropdownMenuItem>
+                              </>
+                            )}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
               )}
             </TableBody>
           </Table>

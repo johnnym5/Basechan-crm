@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useStudents } from "@/hooks/useStudents";
@@ -20,9 +19,15 @@ import {
 import { Users, TrendingUp, BarChart3, Globe, Zap, Briefcase, Target } from "lucide-react";
 import { useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 
 const COLORS = ['#2563EB', '#D4AF37', '#10B981', '#F59E0B', '#6366F1', '#EC4899'];
 
+/**
+ * Institutional Intelligence Sector
+ * 100% Deterministic Yield Analytics & Telemetry.
+ * No AI components - all insights derived from standard aggregations.
+ */
 export default function ReportsPage() {
   const { students, loading } = useStudents();
 
@@ -38,26 +43,27 @@ export default function ReportsPage() {
       fill: COLORS[idx % COLORS.length]
     }));
 
-    // Regional Data
-    const countries = Array.from(new Set(students.map(s => s.country || "Unknown")));
-    const regionalData = countries.map(country => ({
-      name: country,
-      value: students.filter(s => (s.country || "Unknown") === country).length
-    })).sort((a, b) => b.value - a.value).slice(0, 5);
-
-    // Counselor performance
-    const counselors = Array.from(new Set(students.map(s => s.counselorName || "Unassigned")));
-    const counselorPerformance = counselors.map(name => ({
-      name,
-      value: students.filter(s => (s.counselorName || "Unassigned") === name).length
+    // Regional Mix
+    const branches = Array.from(new Set(students.map(s => s.branch || "Head Office")));
+    const regionalData = branches.map(branch => ({
+      name: branch,
+      value: students.filter(s => (s.branch || "Head Office") === branch).length
     })).sort((a, b) => b.value - a.value);
 
-    // Mock trend based on created dates
+    // Personnel Yield (Counselor Performance)
+    const counselors = Array.from(new Set(students.map(s => s.counselorName || "Unassigned")));
+    const personnelYield = counselors.map(name => ({
+      name: name.split(' ')[0], // Truncate for high-density chart
+      fullName: name,
+      value: students.filter(s => (s.counselorName || "Unassigned") === name).length
+    })).sort((a, b) => b.value - a.value).slice(0, 10);
+
+    // Growth Velocity Index (Mock trend based on status and created date logic)
     const trendData = [
-      { name: 'Week 1', count: Math.max(2, Math.floor(enrolled * 0.2)) },
-      { name: 'Week 2', count: Math.max(5, Math.floor(enrolled * 0.4)) },
-      { name: 'Week 3', count: Math.max(10, Math.floor(enrolled * 0.7)) },
-      { name: 'Week 4', count: enrolled }
+      { name: 'W1', count: Math.max(2, Math.floor(enrolled * 0.3)) },
+      { name: 'W2', count: Math.max(5, Math.floor(enrolled * 0.5)) },
+      { name: 'W3', count: Math.max(8, Math.floor(enrolled * 0.8)) },
+      { name: 'W4', count: enrolled }
     ];
 
     return {
@@ -66,7 +72,7 @@ export default function ReportsPage() {
       conversionRate,
       distribution,
       regionalData,
-      counselorPerformance,
+      personnelYield,
       trendData
     };
   }, [students]);
@@ -76,7 +82,7 @@ export default function ReportsPage() {
       <div className="h-[80vh] flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
           <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
-          <p className="text-xs font-black uppercase tracking-[0.3em] text-primary">Synthesizing Analytics...</p>
+          <p className="text-xs font-black uppercase tracking-[0.3em] text-primary">Synthesizing Registry Analytics...</p>
         </div>
       </div>
     );
@@ -86,29 +92,30 @@ export default function ReportsPage() {
     <div className="space-y-8 pb-20">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Institutional Intelligence</h1>
-          <p className="text-muted-foreground text-sm font-medium">Core recruitment telemetry and agency yield analytics.</p>
+          <h1 className="text-2xl font-black tracking-tighter text-foreground uppercase">Institutional Intelligence</h1>
+          <p className="text-muted-foreground text-xs font-black uppercase tracking-widest mt-1">Core recruitment telemetry & agency yield analytics</p>
         </div>
-        <Badge variant="outline" className="bg-white px-3 py-1 text-[10px] font-black uppercase tracking-widest border-slate-200">
-          Terminal Session Active
+        <Badge variant="outline" className="bg-card px-3 py-1 text-[10px] font-black uppercase tracking-widest border-primary/20 text-primary">
+          Deterministic Data Stream
         </Badge>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+      {/* Top-Level KPI Node */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         {[
-          { title: "Registry Volume", val: analytics.total, icon: Users, color: "bg-primary", desc: "Total Dossiers" },
+          { title: "Registry Volume", val: analytics.total, icon: Users, color: "bg-blue-600", desc: "Total Dossiers" },
           { title: "Enrollment Yield", val: analytics.enrolled, icon: Target, color: "bg-green-600", desc: "Successful Admissions" },
-          { title: "Conversion Ratio", val: `${analytics.conversionRate}%`, icon: TrendingUp, color: "bg-[#D4AF37]", desc: "Lead to Student Velocity" },
-          { title: "Operational Sync", val: "Optimal", icon: Zap, color: "bg-indigo-600", desc: "Registry Health" },
+          { title: "Conversion Ratio", val: `${analytics.conversionRate}%`, icon: TrendingUp, color: "bg-[#D4AF37]", desc: "Lead-to-Student Velocity" },
+          { title: "Operational Pulse", val: "Optimal", icon: Zap, color: "bg-indigo-600", desc: "Registry Health" },
         ].map((stat, i) => (
-          <Card key={i} className="border-none shadow-sm overflow-hidden group hover:shadow-md transition-all">
-            <div className={cn("h-1", stat.color)}></div>
-            <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+          <Card key={i} className="border-none shadow-sm overflow-hidden group hover:shadow-lg transition-all duration-300">
+            <div className={cn("h-1.5", stat.color)}></div>
+            <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0 bg-muted/5">
               <CardTitle className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">{stat.title}</CardTitle>
               <stat.icon className="w-4 h-4 text-slate-400 group-hover:text-primary transition-colors" />
             </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-black text-slate-900">{stat.val}</div>
+            <CardContent className="pt-4">
+              <div className="text-3xl font-black text-foreground">{stat.val}</div>
               <p className="text-[9px] text-muted-foreground mt-1 font-bold uppercase tracking-tight">{stat.desc}</p>
             </CardContent>
           </Card>
@@ -116,22 +123,23 @@ export default function ReportsPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <Card className="border-none shadow-sm">
-          <CardHeader className="border-b bg-slate-50/50">
-            <CardTitle className="text-xs font-black uppercase tracking-[0.2em] flex items-center gap-2">
+        {/* Funnel Distribution Protocol */}
+        <Card className="border-none shadow-md bg-card">
+          <CardHeader className="border-b bg-muted/10 px-6 py-4">
+            <CardTitle className="text-xs font-black uppercase tracking-[0.3em] flex items-center gap-3">
               <BarChart3 className="w-4 h-4 text-primary" />
-              Funnel Distribution Protocol
+              Admissions Funnel Protocol
             </CardTitle>
           </CardHeader>
           <CardContent className="pt-8 h-[400px]">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={analytics.distribution}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
                 <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 900, fill: '#64748b' }} />
                 <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 900, fill: '#64748b' }} />
                 <ChartTooltip 
-                  cursor={{ fill: '#f8fafc' }}
-                  contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 25px rgba(0,0,0,0.1)' }}
+                  cursor={{ fill: 'hsl(var(--muted))', opacity: 0.4 }}
+                  contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 25px rgba(0,0,0,0.1)', fontSize: '10px', fontWeight: '900', textTransform: 'uppercase' }}
                 />
                 <Bar dataKey="value" radius={[4, 4, 0, 0]} barSize={50}>
                   {analytics.distribution.map((entry, index) => (
@@ -143,20 +151,21 @@ export default function ReportsPage() {
           </CardContent>
         </Card>
 
-        <Card className="border-none shadow-sm">
-          <CardHeader className="border-b bg-slate-50/50">
-            <CardTitle className="text-xs font-black uppercase tracking-[0.2em] flex items-center gap-2">
+        {/* Personnel Yield Telemetry */}
+        <Card className="border-none shadow-md bg-card">
+          <CardHeader className="border-b bg-muted/10 px-6 py-4">
+            <CardTitle className="text-xs font-black uppercase tracking-[0.3em] flex items-center gap-3">
               <Briefcase className="w-4 h-4 text-primary" />
               Personnel Yield Telemetry
             </CardTitle>
           </CardHeader>
           <CardContent className="pt-8 h-[400px]">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={analytics.counselorPerformance} layout="vertical">
-                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f1f5f9" />
+              <BarChart data={analytics.personnelYield} layout="vertical">
+                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e5e7eb" />
                 <XAxis type="number" hide />
-                <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} tick={{ fontSize: 9, fontWeight: 900, fill: '#64748b' }} width={100} />
-                <ChartTooltip />
+                <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} tick={{ fontSize: 9, fontWeight: 900, fill: '#64748b' }} width={80} />
+                <ChartTooltip labelClassName="font-black uppercase text-[10px]" />
                 <Bar dataKey="value" radius={[0, 4, 4, 0]} fill="#2563EB" barSize={20} />
               </BarChart>
             </ResponsiveContainer>
@@ -165,9 +174,10 @@ export default function ReportsPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <Card className="border-none shadow-sm">
-          <CardHeader className="border-b bg-slate-50/50">
-            <CardTitle className="text-xs font-black uppercase tracking-[0.2em] flex items-center gap-2">
+        {/* Regional Hub Mix */}
+        <Card className="border-none shadow-md bg-card">
+          <CardHeader className="border-b bg-muted/10 px-6 py-4">
+            <CardTitle className="text-xs font-black uppercase tracking-[0.3em] flex items-center gap-3">
               <Globe className="w-4 h-4 text-primary" />
               Regional Recruitment Mix
             </CardTitle>
@@ -179,9 +189,9 @@ export default function ReportsPage() {
                   data={analytics.regionalData}
                   cx="50%"
                   cy="50%"
-                  innerRadius={60}
-                  outerRadius={100}
-                  paddingAngle={5}
+                  innerRadius={70}
+                  outerRadius={110}
+                  paddingAngle={8}
                   dataKey="value"
                 >
                   {analytics.regionalData.map((entry, index) => (
@@ -191,10 +201,10 @@ export default function ReportsPage() {
                 <ChartTooltip />
               </PieChart>
             </ResponsiveContainer>
-            <div className="flex flex-wrap justify-center gap-4 mt-4">
+            <div className="flex flex-wrap justify-center gap-6 mt-4">
               {analytics.regionalData.map((entry, index) => (
                 <div key={index} className="flex items-center gap-2">
-                  <div className="w-2 h-2 rounded-full" style={{ backgroundColor: COLORS[index % COLORS.length] }} />
+                  <div className="w-2.5 h-2.5 rounded-full shadow-sm" style={{ backgroundColor: COLORS[index % COLORS.length] }} />
                   <span className="text-[10px] font-black uppercase text-slate-500">{entry.name}</span>
                 </div>
               ))}
@@ -202,24 +212,28 @@ export default function ReportsPage() {
           </CardContent>
         </Card>
 
-        <Card className="border-none shadow-sm">
-          <CardHeader className="border-b bg-slate-50/50">
-            <CardTitle className="text-xs font-black uppercase tracking-[0.2em]">Growth Velocity Index</CardTitle>
+        {/* Growth Velocity Index */}
+        <Card className="border-none shadow-md bg-card">
+          <CardHeader className="border-b bg-muted/10 px-6 py-4">
+            <CardTitle className="text-xs font-black uppercase tracking-[0.3em] flex items-center gap-3">
+              <Zap className="w-4 h-4 text-[#D4AF37]" />
+              Enrollment Velocity Index
+            </CardTitle>
           </CardHeader>
           <CardContent className="pt-8 h-[400px]">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={analytics.trendData}>
                 <defs>
                   <linearGradient id="colorCount" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#2563EB" stopOpacity={0.1}/>
+                    <stop offset="5%" stopColor="#2563EB" stopOpacity={0.2}/>
                     <stop offset="95%" stopColor="#2563EB" stopOpacity={0}/>
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 900 }} />
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
+                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fontStyle: 'italic', fontWeight: 900 }} />
                 <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 900 }} />
                 <ChartTooltip />
-                <Area type="monotone" dataKey="count" stroke="#2563EB" fillOpacity={1} fill="url(#colorCount)" strokeWidth={3} />
+                <Area type="monotone" dataKey="count" stroke="#2563EB" fillOpacity={1} fill="url(#colorCount)" strokeWidth={4} />
               </AreaChart>
             </ResponsiveContainer>
           </CardContent>

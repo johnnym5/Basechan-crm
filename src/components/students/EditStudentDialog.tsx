@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useForm } from "react-hook-form";
@@ -31,8 +30,8 @@ import {
 } from "@/components/ui/select";
 import { useStudents } from "@/hooks/useStudents";
 import { useInstitutes } from "@/hooks/useInstitutes";
-import { Student, Branch } from "@/lib/types";
-import { collection, query, getDocs } from "firebase/firestore";
+import { Student, Branch, UserProfile } from "@/lib/types";
+import { collection, query, getDocs, where } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 
 const formSchema = z.object({
@@ -44,6 +43,7 @@ const formSchema = z.object({
   intake: z.string().min(2, "Intake is required"),
   country: z.string().min(2, "Country is required"),
   branch: z.string().optional(),
+  counselorId: z.string().min(1, "Counselor assignment required"),
   status: z.enum(["Lead", "Contacted", "Applied", "Reviewing", "Accepted", "Enrolled"]),
 });
 
@@ -58,6 +58,7 @@ export function EditStudentDialog({ student, open, onOpenChange }: EditStudentDi
   const { institutes: schools } = useInstitutes();
   const [selectedSchoolId, setSelectedSchoolId] = useState<string>("");
   const [branches, setBranches] = useState<Branch[]>([]);
+  const [staff, setStaff] = useState<UserProfile[]>([]);
   
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -70,16 +71,20 @@ export function EditStudentDialog({ student, open, onOpenChange }: EditStudentDi
       intake: "",
       country: "",
       branch: "",
+      counselorId: "",
       status: "Lead",
     },
   });
 
   useEffect(() => {
-    const fetchBranches = async () => {
-      const snap = await getDocs(query(collection(db, "branches")));
-      setBranches(snap.docs.map(d => ({ id: d.id, ...d.data() } as Branch)));
+    const fetchData = async () => {
+      const branchSnap = await getDocs(query(collection(db, "branches")));
+      setBranches(branchSnap.docs.map(d => ({ id: d.id, ...d.data() } as Branch)));
+      
+      const staffSnap = await getDocs(query(collection(db, "users"), where("role", "in", ["admin", "counselor", "staff", "superadmin"])));
+      setStaff(staffSnap.docs.map(d => ({ uid: d.id, ...d.data() } as UserProfile)));
     };
-    if (open) fetchBranches();
+    if (open) fetchData();
   }, [open]);
 
   useEffect(() => {
@@ -93,6 +98,7 @@ export function EditStudentDialog({ student, open, onOpenChange }: EditStudentDi
         intake: student.intake || "",
         country: student.country || "",
         branch: student.branch || "Head Office",
+        counselorId: student.counselorId || "",
         status: student.status,
       });
       setSelectedSchoolId(student.schoolId || "");
@@ -104,11 +110,13 @@ export function EditStudentDialog({ student, open, onOpenChange }: EditStudentDi
   async function onSubmit(values: z.infer<typeof formSchema>) {
     if (!student) return;
     const universityName = schools.find(s => s.id === values.schoolId)?.name || "";
+    const counselorName = staff.find(s => s.uid === values.counselorId)?.name || "Unassigned";
     
     await updateStudent(student.id, {
       ...values,
       university: universityName,
-      course: values.program
+      course: values.program,
+      counselorName: counselorName
     });
     onOpenChange(false);
   }
@@ -117,7 +125,7 @@ export function EditStudentDialog({ student, open, onOpenChange }: EditStudentDi
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="text-lg font-black uppercase tracking-widest text-slate-900">Update Student Metadata</DialogTitle>
+          <DialogTitle className="text-lg font-black uppercase tracking-widest text-slate-900">Update Dossier Metadata</DialogTitle>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
@@ -128,7 +136,7 @@ export function EditStudentDialog({ student, open, onOpenChange }: EditStudentDi
                 <FormItem>
                   <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Full Legal Name</FormLabel>
                   <FormControl>
-                    <Input placeholder="John Doe" {...field} className="h-11" />
+                    <Input placeholder="John Doe" {...field} className="h-11 border-slate-200" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -140,9 +148,9 @@ export function EditStudentDialog({ student, open, onOpenChange }: EditStudentDi
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Email</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Authorized Email</FormLabel>
                     <FormControl>
-                      <Input placeholder="john@example.com" {...field} className="h-11" />
+                      <Input placeholder="john@example.com" {...field} className="h-11 border-slate-200" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -153,9 +161,9 @@ export function EditStudentDialog({ student, open, onOpenChange }: EditStudentDi
                 name="phone"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Phone</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Phone Contact</FormLabel>
                     <FormControl>
-                      <Input placeholder="+234..." {...field} className="h-11" />
+                      <Input placeholder="+234..." {...field} className="h-11 border-slate-200" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -169,7 +177,7 @@ export function EditStudentDialog({ student, open, onOpenChange }: EditStudentDi
                 name="schoolId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">University</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Primary University</FormLabel>
                     <Select 
                       onValueChange={(val) => {
                         field.onChange(val);
@@ -179,8 +187,8 @@ export function EditStudentDialog({ student, open, onOpenChange }: EditStudentDi
                       value={field.value}
                     >
                       <FormControl>
-                        <SelectTrigger className="h-11">
-                          <SelectValue placeholder="Select University" />
+                        <SelectTrigger className="h-11 border-slate-200">
+                          <SelectValue placeholder="Select School" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
@@ -198,11 +206,11 @@ export function EditStudentDialog({ student, open, onOpenChange }: EditStudentDi
                 name="program"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Programme</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Academic Programme</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value} disabled={!selectedSchoolId}>
                       <FormControl>
-                        <SelectTrigger className="h-11">
-                          <SelectValue placeholder="Select Programme" />
+                        <SelectTrigger className="h-11 border-slate-200">
+                          <SelectValue placeholder="Select Course" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
@@ -223,9 +231,9 @@ export function EditStudentDialog({ student, open, onOpenChange }: EditStudentDi
                 name="intake"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Intake</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Target Intake</FormLabel>
                     <FormControl>
-                      <Input placeholder="Sept 2024" {...field} className="h-11" />
+                      <Input placeholder="Sept 2025" {...field} className="h-11 border-slate-200" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -236,9 +244,9 @@ export function EditStudentDialog({ student, open, onOpenChange }: EditStudentDi
                 name="country"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Country</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Origin Region</FormLabel>
                     <FormControl>
-                      <Input placeholder="Nigeria" {...field} className="h-11" />
+                      <Input placeholder="Nigeria" {...field} className="h-11 border-slate-200" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -255,8 +263,8 @@ export function EditStudentDialog({ student, open, onOpenChange }: EditStudentDi
                     <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Agency Branch</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
-                        <SelectTrigger className="h-11">
-                          <SelectValue placeholder="Select Branch" />
+                        <SelectTrigger className="h-11 border-slate-200">
+                          <SelectValue placeholder="Select Hub" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
@@ -272,23 +280,20 @@ export function EditStudentDialog({ student, open, onOpenChange }: EditStudentDi
               />
               <FormField
                 control={form.control}
-                name="status"
+                name="counselorId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Pipeline Stage</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Personnel assigned</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
-                        <SelectTrigger className="h-11">
-                          <SelectValue placeholder="Select status" />
+                        <SelectTrigger className="h-11 border-slate-200">
+                          <SelectValue placeholder="Select Personnel" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="Lead">Lead</SelectItem>
-                        <SelectItem value="Contacted">Contacted</SelectItem>
-                        <SelectItem value="Applied">Applied</SelectItem>
-                        <SelectItem value="Reviewing">Reviewing</SelectItem>
-                        <SelectItem value="Accepted">Accepted</SelectItem>
-                        <SelectItem value="Enrolled">Enrolled</SelectItem>
+                        {staff.map(s => (
+                          <SelectItem key={s.uid} value={s.uid}>{s.name}</SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -296,12 +301,38 @@ export function EditStudentDialog({ student, open, onOpenChange }: EditStudentDi
                 )}
               />
             </div>
+
+            <FormField
+              control={form.control}
+              name="status"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Pipeline Stage</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value}>
+                    <FormControl>
+                      <SelectTrigger className="h-11 border-slate-200">
+                        <SelectValue placeholder="Select status" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="Lead">Lead</SelectItem>
+                      <SelectItem value="Contacted">Contacted</SelectItem>
+                      <SelectItem value="Applied">Applied</SelectItem>
+                      <SelectItem value="Reviewing">Reviewing</SelectItem>
+                      <SelectItem value="Accepted">Accepted</SelectItem>
+                      <SelectItem value="Enrolled">Enrolled</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             
-            <DialogFooter className="pt-4 border-t">
-              <Button type="button" variant="outline" onClick={() => onOpenChange(false)} className="text-[10px] font-black uppercase tracking-widest">
-                Cancel
+            <DialogFooter className="pt-6 border-t">
+              <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} className="text-[10px] font-black uppercase tracking-widest">
+                Discard
               </Button>
-              <Button type="submit" className="text-[10px] font-black uppercase tracking-widest bg-primary">Commit Changes</Button>
+              <Button type="submit" className="text-[10px] font-black uppercase tracking-widest bg-primary shadow-lg shadow-primary/20 px-8 h-12">Commit Changes</Button>
             </DialogFooter>
           </form>
         </Form>
