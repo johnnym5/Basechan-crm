@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Suspense, useState, useEffect, useMemo } from "react";
@@ -32,13 +31,22 @@ import { StudentDocuments } from "@/components/students/StudentDocuments";
 import { StudentChat } from "@/components/students/StudentChat";
 import { StudentApplications } from "@/components/students/StudentApplications";
 import { formatDateSafe } from "@/lib/utils";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+const PIPELINE_STAGES = ['Lead', 'Contacted', 'Applied', 'Reviewing', 'Accepted', 'Enrolled', 'Graduated'];
 
 function StudentProfileContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const id = searchParams.get("id");
   
-  const { students, loading: studentLoading } = useStudents();
+  const { students, updateStudent, loading: studentLoading } = useStudents();
   const { activities, logActivity } = useActivities(id || "");
   const { tasks } = useTasks(id || "");
   const [student, setStudent] = useState<any>(null);
@@ -57,6 +65,11 @@ function StudentProfileContent() {
     if (recent.length > 2) return "Active";
     return "Stale";
   }, [activities]);
+
+  const handleStatusChange = async (newStatus: string) => {
+    if (!id) return;
+    await updateStudent(id, { status: newStatus as any });
+  };
 
   if (!id) {
     return (
@@ -92,17 +105,26 @@ function StudentProfileContent() {
           <div className="min-w-0">
             <div className="flex items-center gap-3">
               <h1 className="text-2xl font-black tracking-tighter text-slate-900 truncate">{student.name}</h1>
-              <Badge variant="secondary" className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black tracking-widest shrink-0">
-                {student.status}
-              </Badge>
+              <Select value={student.status} onValueChange={handleStatusChange}>
+                <SelectTrigger className="h-7 w-32 text-[9px] font-black uppercase bg-primary/10 text-primary border-none shadow-none focus:ring-0">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {PIPELINE_STAGES.map(s => (
+                    <SelectItem key={s} value={s} className="text-[9px] font-black uppercase">{s}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">ID Reference: {student.id.slice(0, 8)}</p>
           </div>
         </div>
         <div className="flex items-center gap-2 w-full sm:w-auto">
-          <Button variant="outline" className="flex-1 sm:flex-none gap-2 text-[10px] font-black uppercase tracking-widest">
-            <Mail className="w-3.5 h-3.5" />
-            Email
+          <Button variant="outline" className="flex-1 sm:flex-none gap-2 text-[10px] font-black uppercase tracking-widest" asChild>
+            <a href={`mailto:${student.email}`}>
+              <Mail className="w-3.5 h-3.5" />
+              Email
+            </a>
           </Button>
           <Button className="flex-1 sm:flex-none gap-2 text-[10px] font-black uppercase tracking-widest shadow-lg shadow-primary/20">
             <Plus className="w-3.5 h-3.5" />

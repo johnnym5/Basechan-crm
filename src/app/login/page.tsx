@@ -18,7 +18,7 @@ import { UserProfile } from "@/lib/types";
 
 /**
  * BSIHub Login Terminal
- * Custom Manual Identity System (Case-Insensitive & Resilient)
+ * Hardened manual identity system with One-Time Bypass Consumption.
  */
 export default function LoginPage() {
   const [username, setUsername] = useState("");
@@ -32,6 +32,7 @@ export default function LoginPage() {
   const { toast } = useToast();
   const { profile, loading: authLoading, login } = useAuth();
 
+  // Redirect if session already established
   useEffect(() => {
     if (!authLoading && profile) {
       router.push("/dashboard");
@@ -40,6 +41,7 @@ export default function LoginPage() {
 
   /**
    * Emergency Bypass Listener
+   * Detects real-time administrative authorization for access recovery.
    */
   useEffect(() => {
     if (!targetUser?.uid) return;
@@ -86,7 +88,7 @@ export default function LoginPage() {
     setLoading(true);
     try {
       if (isBypass) {
-        // ONE-TIME CONSUMPTION: Wipe the bypass flags immediately upon use
+        // ONE-TIME CONSUMPTION: Wipe the bypass flags immediately upon use to prevent persistence
         await updateDoc(doc(db, "users", userData.uid), {
           emergencyAccessGranted: false,
           emergencyAccessRequested: false,
@@ -116,6 +118,7 @@ export default function LoginPage() {
     e.preventDefault();
     if (loading) return;
 
+    // Throttle attempts to prevent brute-force anomalies
     if (isRateLimited('login_attempt', 10, 60000)) {
       toast({ variant: "destructive", title: "Node Locked", description: "Too many failed attempts. Security cooldown active." });
       return;
@@ -131,7 +134,7 @@ export default function LoginPage() {
 
       const userData = snap.docs[0].data() as UserProfile;
 
-      // Resilience: Case-sensitive password check, but trim leading/trailing spaces
+      // Resilience: Case-sensitive password check, but resilient to leading/trailing spaces
       if (userData.passphrase?.trim() !== password.trim()) {
         throw new Error("Security passphrase mismatch. Unauthorized access.");
       }

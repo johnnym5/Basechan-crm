@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -16,7 +15,10 @@ import {
   Globe,
   Building2,
   MapPin,
-  ChevronRight
+  ChevronRight,
+  ShieldAlert,
+  Trash2,
+  UserCog
 } from "lucide-react";
 import {
   Table,
@@ -38,9 +40,16 @@ import { EditStudentDialog } from "@/components/students/EditStudentDialog";
 import Link from "next/link";
 import { Student } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/context/AuthContext";
 
+/**
+ * Student Registry Sector
+ * Central terminal for personnel command and dossier lifecycle management.
+ * Hardened with Role-Based Access Control (RBAC).
+ */
 export default function StudentsPage() {
   const { students, loading, deleteStudent } = useStudents();
+  const { isAdmin } = useAuth();
   const [searchQuery, setSearchQuery] = useState("");
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -190,13 +199,21 @@ export default function StudentsPage() {
                           <DropdownMenuItem asChild className="text-[10px] font-black uppercase tracking-widest">
                             <Link href={`/dashboard/students/profile/?id=${student.id}`}>View Dossier</Link>
                           </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => handleEditClick(student)} className="text-[10px] font-black uppercase tracking-widest">Update Metadata</DropdownMenuItem>
-                          <DropdownMenuItem 
-                            className="text-destructive focus:text-destructive text-[10px] font-black uppercase tracking-widest"
-                            onClick={() => deleteStudent(student.id)}
-                          >
-                            Purge Record
-                          </DropdownMenuItem>
+                          {isAdmin && (
+                            <>
+                              <DropdownMenuItem onClick={() => handleEditClick(student)} className="text-[10px] font-black uppercase tracking-widest">
+                                <UserCog className="w-3.5 h-3.5 mr-2" />
+                                Update Metadata
+                              </DropdownMenuItem>
+                              <DropdownMenuItem 
+                                className="text-destructive focus:text-destructive text-[10px] font-black uppercase tracking-widest"
+                                onClick={() => deleteStudent(student.id)}
+                              >
+                                <Trash2 className="w-3.5 h-3.5 mr-2" />
+                                Purge Record
+                              </DropdownMenuItem>
+                            </>
+                          )}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
