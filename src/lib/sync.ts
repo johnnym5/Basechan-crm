@@ -49,7 +49,7 @@ export async function processSyncQueue() {
 export function setupRemoteListeners() {
   if (typeof window === 'undefined') return () => {};
 
-  const stores = ['users', 'students', 'tasks', 'activities', 'documents', 'settings', 'schools', 'invoices', 'notices'];
+  const stores = ['users', 'students', 'tasks', 'activities', 'documents', 'settings', 'schools', 'invoices', 'notices', 'messages'];
   const unsubscribes: (() => void)[] = [];
 
   stores.forEach(storeName => {
