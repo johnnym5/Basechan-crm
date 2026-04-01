@@ -3,7 +3,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { dbOps } from '@/lib/db';
-import { Student } from '@/lib/types';
+import { Student, Task } from '@/lib/types';
 import { sanitizeString } from '@/lib/utils';
 import { logSystemAction } from '@/lib/logger';
 
@@ -43,26 +43,6 @@ export function useStudents() {
 
       return newStudent;
     },
-    onMutate: async (newStudentData) => {
-      await queryClient.cancelQueries({ queryKey: ['students'] });
-      const previousStudents = queryClient.getQueryData<Student[]>(['students']);
-      
-      const now = Date.now();
-      const optimisticStudent: Student = {
-        ...newStudentData,
-        id: crypto.randomUUID(),
-        createdAt: now,
-        updatedAt: now,
-      } as Student;
-
-      queryClient.setQueryData<Student[]>(['students'], (old) => [optimisticStudent, ...(old || [])]);
-      return { previousStudents };
-    },
-    onError: (err, newStudent, context) => {
-      if (context?.previousStudents) {
-        queryClient.setQueryData(['students'], context.previousStudents);
-      }
-    },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['students'] });
     },
@@ -82,32 +62,46 @@ export function useStudents() {
       const updated = { ...existing, ...sanitizedUpdates, updatedAt: Date.now() };
       await dbOps.save('students', updated);
 
-      // Audit Log for critical status/milestone changes
+      // Workflow Automation: Trigger tasks based on status transitions
       if (updates.status && updates.status !== existing.status) {
         await logSystemAction(
           "Dossier Transition",
           `Student ${existing.name} moved from ${existing.status} to ${updates.status}`,
           "Agency Terminal"
         );
+
+        // Rules-based Automated Tasks
+        let automatedTask: Partial<Task> | null = null;
+        if (updates.status === 'Applied') {
+          automatedTask = { title: 'Audit Academic Credentials', priority: 'Medium' };
+        } else if (updates.status === 'Accepted') {
+          automatedTask = { title: 'Initialize Visa Milestone Protocol', priority: 'High' };
+        } else if (updates.status === 'Enrolled') {
+          automatedTask = { title: 'Finalize Agency Service Voucher', priority: 'Medium' };
+        }
+
+        if (automatedTask) {
+          const newTask: Task = {
+            id: crypto.randomUUID(),
+            studentId: id,
+            title: `[AUTO] ${automatedTask.title}`,
+            dueDate: Date.now() + (3 * 24 * 60 * 60 * 1000), // 3 days lead time
+            assignedTo: "Automated System",
+            status: 'Pending',
+            priority: automatedTask.priority || 'Medium',
+            updatedAt: Date.now()
+          };
+          await dbOps.save('tasks', newTask);
+          await logSystemAction("Workflow Trigger", `Automated task created for ${existing.name}: ${newTask.title}`, "System");
+        }
       }
 
       return updated;
     },
-    onMutate: async ({ id, updates }) => {
-      await queryClient.cancelQueries({ queryKey: ['students'] });
-      const previousStudents = queryClient.getQueryData<Student[]>(['students']);
-      
-      queryClient.setQueryData<Student[]>(['students'], (old) => 
-        (old || []).map(s => s.id === id ? { ...s, ...updates, updatedAt: Date.now() } : s)
-      );
-      
-      return { previousStudents };
-    },
-    onError: (err, variables, context) => {
-      if (context?.previousStudents) {
-        queryClient.setQueryData(['students'], context.previousStudents);
-      }
-    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['students'] });
+      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+    }
   });
 
   const deleteStudentMutation = useMutation({
@@ -122,21 +116,6 @@ export function useStudents() {
           "Personnel Terminal",
           'critical'
         );
-      }
-    },
-    onMutate: async (id) => {
-      await queryClient.cancelQueries({ queryKey: ['students'] });
-      const previousStudents = queryClient.getQueryData<Student[]>(['students']);
-      
-      queryClient.setQueryData<Student[]>(['students'], (old) => 
-        (old || []).filter(s => s.id !== id)
-      );
-      
-      return { previousStudents };
-    },
-    onError: (err, id, context) => {
-      if (context?.previousStudents) {
-        queryClient.setQueryData(['students'], context.previousStudents);
       }
     },
     onSettled: () => {

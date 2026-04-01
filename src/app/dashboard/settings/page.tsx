@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -7,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import * as XLSX from "xlsx";
 import { 
   Building2, 
   Shield, 
@@ -16,18 +18,15 @@ import {
   FileSpreadsheet,
   MapPin,
   Library,
-  XCircle,
   RefreshCw,
-  ChevronDown,
-  UserCheck,
-  UserX,
   ShieldAlert,
   UserCog,
   Key,
   UserPlus,
   Eye,
   Megaphone,
-  Bell
+  Bell,
+  Download
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
@@ -51,17 +50,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
 
 export default function SettingsPage() {
   const { toast } = useToast();
   const db = useFirestore();
   const { isSuperAdmin, isAdmin, profile, viewAs, setViewAs } = useAuth();
-  const { institutes, addInstitute, deleteInstitute, updateInstitute, refresh } = useInstitutes();
+  const { institutes, addInstitute, deleteInstitute } = useInstitutes();
   const { notices, addNotice, deleteNotice } = useNotices();
   
   const [staff, setStaff] = useState<any[]>([]);
@@ -71,7 +65,6 @@ export default function SettingsPage() {
   
   const [newInstName, setNewInstName] = useState("");
   const [newInstLoc, setNewInstLoc] = useState("");
-  const [newCourse, setNewCourse] = useState("");
 
   const [newBranchName, setNewBranchName] = useState("");
   const [newBranchLoc, setNewBranchLoc] = useState("");
@@ -180,89 +173,42 @@ export default function SettingsPage() {
     }
   };
 
-  const handleDeleteBranch = async (id: string) => {
-    if (!confirm("Permanently decommission this branch node?")) return;
-    await deleteDoc(doc(db, "branches", id));
-    fetchBranches();
-  };
-
-  const handleEditStaff = (user: any) => {
-    setSelectedStaff(user);
-    setIsEditStaffOpen(true);
-  };
-
-  const handleDeleteStaff = async (staffMember: any) => {
-    if (staffMember.uid === profile?.uid) {
-      toast({ variant: "destructive", title: "Action Restricted", description: "Self-deletion blocked by terminal safety protocols." });
-      return;
-    }
-
-    if (!isSuperAdmin && staffMember.role === 'superadmin') {
-      toast({ variant: "destructive", title: "Security Violation", description: "Standard administrators cannot purge superadmin records." });
-      return;
-    }
-    
-    if (!confirm(`Are you sure you want to permanently purge the record for ${staffMember.name}?`)) return;
-
-    setLoading(true);
+  const handleExportXLSX = async () => {
     try {
-      const userRef = doc(db, "users", staffMember.uid);
-      await deleteDoc(userRef);
-      await logSystemAction(
-        "Personnel Record Purged", 
-        `User ${staffMember.name} (${staffMember.uid}) removed from registry`, 
-        profile?.name || "Admin",
-        'critical'
-      );
-      toast({ title: "Dossier Purged", description: "Personnel record permanently removed." });
-      fetchStaff();
+      const students = await dbOps.getAll<any>("students");
+      if (students.length === 0) {
+        toast({ title: "Export Aborted", description: "Registry is empty." });
+        return;
+      }
+
+      const data = students.map(s => ({
+        "Dossier ID": s.id,
+        "Full Name": s.name,
+        "Email": s.email,
+        "Phone": s.phone,
+        "University": s.university || "TBD",
+        "Program": s.program || s.course || "TBD",
+        "Intake": s.intake,
+        "Country": s.country,
+        "Branch": s.branch || "Head Office",
+        "Funnel Status": s.status,
+        "POF Required": s.pofRequired || 0,
+        "POF Current": s.pofCurrent || 0,
+        "POF Status": s.pofStatus || 'Pending',
+        "CAS Status": s.casStatus || 'Pending',
+        "Visa Status": s.visaDecision || 'Pending'
+      }));
+
+      const worksheet = XLSX.utils.json_to_sheet(data);
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, "Student Registry");
+      
+      XLSX.writeFile(workbook, `BSIhub_Registry_Export_${format(new Date(), 'yyyyMMdd')}.xlsx`);
+      
+      toast({ title: "XLSX Manifest Generated", description: "Student registry exported successfully." });
+      await logSystemAction("Data Export", "Student registry exported to XLSX", profile?.name || "Admin");
     } catch (error) {
-      toast({ variant: "destructive", title: "Purge Failed", description: "Security constraints blocked the operation." });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleUpdateRole = async (uid: string, newRole: string) => {
-    const targetUser = staff.find(u => u.uid === uid);
-    if (!isSuperAdmin && targetUser?.role === 'superadmin') {
-      toast({ variant: "destructive", title: "Permission Denied", description: "You cannot modify SuperAdmin roles." });
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const userRef = doc(db, "users", uid);
-      await updateDoc(userRef, { role: newRole, updatedAt: Timestamp.now() });
-      await logSystemAction("Security Token Update", `Role for ${uid} changed to ${newRole}`, profile?.name || "Admin");
-      toast({ title: "Authorization Updated", description: `Personnel role changed to ${newRole}.` });
-      fetchStaff();
-    } catch (error) {
-      toast({ variant: "destructive", title: "Update Failed", description: "Operational sync unsuccessful." });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleUpdateStatus = async (uid: string, statusStr: string) => {
-    const targetUser = staff.find(u => u.uid === uid);
-    if (!isSuperAdmin && targetUser?.role === 'superadmin') {
-      toast({ variant: "destructive", title: "Permission Denied", description: "You cannot deactivate a SuperAdmin." });
-      return;
-    }
-
-    const newStatus = statusStr === 'active';
-    setLoading(true);
-    try {
-      const userRef = doc(db, "users", uid);
-      await updateDoc(userRef, { isActive: newStatus, updatedAt: Timestamp.now() });
-      await logSystemAction("Access Update", `${uid} status set to ${newStatus ? 'Active' : 'Deactivated'}`, profile?.name || "Admin");
-      toast({ title: "Status Synchronized", description: "Personnel access updated." });
-      fetchStaff();
-    } catch (error) {
-      toast({ variant: "destructive", title: "Update Failed", description: "System bypass failed." });
-    } finally {
-      setLoading(false);
+      toast({ variant: "destructive", title: "Export Failed", description: "Data transmission interrupted." });
     }
   };
 
@@ -285,34 +231,8 @@ export default function SettingsPage() {
     }
   };
 
-  const handleExportCSV = async () => {
-    try {
-      const students = await dbOps.getAll<any>("students");
-      if (students.length === 0) {
-        toast({ title: "Export Aborted", description: "Registry is empty." });
-        return;
-      }
-      const headers = ["ID", "Name", "Email", "Phone", "Program", "Intake", "Country", "Branch", "Status", "POF Required", "POF Current", "POF Status"];
-      const csvContent = [
-        headers.join(","),
-        ...students.map(s => [s.id, `"${s.name}"`, s.email, s.phone, `"${s.program}"`, `"${s.intake}"`, s.country, s.branch || "Head Office", s.status, s.pofRequired || 0, s.pofCurrent || 0, s.pofStatus || 'Pending'].join(","))
-      ].join("\n");
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `bsihub-registry-export-${format(new Date(), 'yyyy-MM-dd')}.csv`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      toast({ title: "Export Generated", description: "Student registry manifest exported." });
-    } catch (error) {
-      toast({ variant: "destructive", title: "Export Failed", description: "Data transmission interrupted." });
-    }
-  };
-
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 pb-20">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">Agency Control Center</h1>
@@ -356,7 +276,7 @@ export default function SettingsPage() {
         <TabsContent value="profile" className="space-y-6 mt-0">
           <Card className="border-none shadow-sm">
             <CardHeader className="bg-slate-50/50 rounded-t-lg">
-              <CardTitle className="flex items-center gap-2 text-md">
+              <CardTitle className="flex items-center gap-2 text-md font-black uppercase tracking-widest">
                 <Building2 className="w-5 h-5 text-primary" />
                 Organization Dossier
               </CardTitle>
@@ -450,11 +370,6 @@ export default function SettingsPage() {
                       </Button>
                     </div>
                   ))}
-                  {notices.length === 0 && (
-                    <div className="py-20 text-center border-2 border-dashed rounded-2xl">
-                      <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">No active broadcasts in history.</p>
-                    </div>
-                  )}
                 </div>
               </CardContent>
             </Card>
@@ -464,11 +379,10 @@ export default function SettingsPage() {
         <TabsContent value="branches" className="space-y-6 mt-0">
           <Card className="border-none shadow-sm">
             <CardHeader className="bg-slate-50/50 rounded-t-lg">
-              <CardTitle className="flex items-center gap-2 text-md">
+              <CardTitle className="flex items-center gap-2 text-md font-black uppercase tracking-widest">
                 <MapPin className="w-5 h-5 text-primary" />
                 Regional Hub Registry
               </CardTitle>
-              <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Define authorized agency branch locations.</CardDescription>
             </CardHeader>
             <CardContent className="pt-6 space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 border rounded-2xl bg-slate-50/50">
@@ -498,61 +412,7 @@ export default function SettingsPage() {
                         <p className="text-[10px] font-bold text-slate-400 uppercase">{branch.location}</p>
                       </div>
                     </div>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive opacity-0 group-hover:opacity-100" onClick={() => handleDeleteBranch(branch.id)}>
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
                   </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="institutes" className="space-y-6 mt-0">
-          <Card className="border-none shadow-sm">
-            <CardHeader className="bg-slate-50/50 rounded-t-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <CardTitle className="flex items-center gap-2 text-md">
-                  <Library className="w-5 h-5 text-primary" />
-                  Partner School Registry
-                </CardTitle>
-                <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Manage partner universities and academic programs.</CardDescription>
-              </div>
-              <Button variant="outline" size="sm" className="gap-2 text-[10px] font-black uppercase tracking-widest h-10 px-4 border-primary/20 text-primary hover:bg-primary/5" onClick={handleSyncDatabase} disabled={loading}>
-                <RefreshCw className={cn("w-3.5 h-3.5", loading && "animate-spin")} />
-                Sync Registry
-              </Button>
-            </CardHeader>
-            <CardContent className="pt-6 space-y-8">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 border rounded-2xl bg-slate-50/50">
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest">School Name</Label>
-                  <Input placeholder="University Name" value={newInstName} onChange={(e) => setNewInstName(e.target.value)} />
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest">Location</Label>
-                  <Input placeholder="UK" value={newInstLoc} onChange={(e) => setNewInstLoc(e.target.value)} />
-                </div>
-                <div className="flex items-end">
-                  <Button className="w-full gap-2 font-black uppercase text-[10px] tracking-widest h-10 shadow-md" onClick={handleAddInstitute}><Plus className="w-4 h-4" /> Register</Button>
-                </div>
-              </div>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {institutes.map(inst => (
-                  <Card key={inst.id} className="border-slate-200 hover:border-primary/30 transition-colors shadow-sm overflow-hidden flex flex-col">
-                    <CardHeader className="p-4 pb-2 border-b bg-slate-50/30">
-                      <div className="flex justify-between items-start">
-                        <div>
-                          <CardTitle className="text-sm font-black text-slate-900">{inst.name}</CardTitle>
-                          <p className="text-[10px] text-slate-500 uppercase font-bold">{inst.country}</p>
-                        </div>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => deleteInstitute(inst.id)}><Trash2 className="w-4 h-4" /></Button>
-                      </div>
-                    </CardHeader>
-                    <CardContent className="p-4">
-                      <p className="text-[9px] font-black uppercase text-slate-400">Total Programmes: {inst.programmes?.length || 0}</p>
-                    </CardContent>
-                  </Card>
                 ))}
               </div>
             </CardContent>
@@ -563,11 +423,10 @@ export default function SettingsPage() {
           <Card className="border-none shadow-sm">
             <CardHeader className="bg-slate-50/50 rounded-t-lg flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div>
-                <CardTitle className="flex items-center gap-2 text-md">
+                <CardTitle className="flex items-center gap-2 text-md font-black uppercase tracking-widest">
                   <Shield className="w-5 h-5 text-primary" />
                   Personnel Command & Authorization
                 </CardTitle>
-                <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Manage staff identities and security passphrases.</CardDescription>
               </div>
               <Button size="sm" className="gap-2 text-[10px] font-black uppercase tracking-widest h-9 px-4 shadow-md" onClick={() => setIsAddStaffOpen(true)}>
                 <UserPlus className="w-3.5 h-3.5" /> Register Personnel
@@ -597,32 +456,7 @@ export default function SettingsPage() {
                         </Button>
                       )}
                       <div className="flex items-center gap-1">
-                        <Button variant="ghost" size="icon" className="h-9 w-9 text-slate-400 hover:text-primary" onClick={() => handleEditStaff(user)}><UserCog className="w-4 h-4" /></Button>
-                        <Button variant="ghost" size="icon" className="h-9 w-9 text-slate-400 hover:text-destructive" onClick={() => handleDeleteStaff(user)} disabled={user.uid === profile?.uid}><Trash2 className="w-4 h-4" /></Button>
-                      </div>
-                      <div className="flex gap-2">
-                        <Select onValueChange={(val) => handleUpdateRole(user.uid, val)} value={user.role} disabled={loading}>
-                          <SelectTrigger className="h-9 w-28 text-[10px] font-black uppercase bg-slate-50">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="superadmin">SuperAdmin</SelectItem>
-                            <SelectItem value="admin">Admin</SelectItem>
-                            <SelectItem value="counselor">Counselor</SelectItem>
-                            <SelectItem value="finance">Finance</SelectItem>
-                            <SelectItem value="staff">Staff</SelectItem>
-                            <SelectItem value="student">Student</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <Select onValueChange={(val) => handleUpdateStatus(user.uid, val)} value={user.isActive ? 'active' : 'inactive'} disabled={loading}>
-                          <SelectTrigger className={cn("h-9 w-32 text-[10px] font-black uppercase border-none", user.isActive ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700")}>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="active">Authorized</SelectItem>
-                            <SelectItem value="inactive">Deactivated</SelectItem>
-                          </SelectContent>
-                        </Select>
+                        <Button variant="ghost" size="icon" className="h-9 w-9 text-slate-400 hover:text-primary" onClick={() => { setSelectedStaff(user); setIsEditStaffOpen(true); }}><UserCog className="w-4 h-4" /></Button>
                       </div>
                     </div>
                   </div>
@@ -637,11 +471,17 @@ export default function SettingsPage() {
             <Card className="border-none shadow-sm">
               <CardHeader className="bg-slate-50/50 rounded-t-lg border-b">
                 <CardTitle className="text-md font-black uppercase tracking-widest flex items-center gap-3">
-                  <FileSpreadsheet className="w-5 h-5 text-primary" /> Data Export
+                  <FileSpreadsheet className="w-5 h-5 text-primary" /> Data Export Center
                 </CardTitle>
               </CardHeader>
-              <CardContent className="pt-6">
-                <Button className="bg-primary font-black uppercase text-[10px] tracking-widest px-8 shadow-lg" onClick={handleExportCSV}>Export Student Manifest</Button>
+              <CardContent className="pt-6 space-y-4">
+                <p className="text-[10px] text-slate-500 font-bold uppercase leading-relaxed">
+                  Generate an authorized XLSX manifest containing all student dossiers, Proof of Funds metrics, and visa milestones.
+                </p>
+                <Button className="w-full bg-primary font-black uppercase text-[10px] tracking-widest h-12 shadow-lg gap-3" onClick={handleExportXLSX}>
+                  <Download className="w-4 h-4" />
+                  Generate Excel Manifest
+                </Button>
               </CardContent>
             </Card>
             <Card className="border-none shadow-sm">
