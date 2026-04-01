@@ -29,7 +29,7 @@ import { useToast } from "@/hooks/use-toast";
 const formSchema = z.object({
   name: z.string().min(2, "Full legal name is required"),
   username: z.string().min(2, "Terminal username is required"),
-  passphrase: z.string().min(4, "Security password must be at least 4 characters"),
+  passphrase: z.string().min(4, "Security passphrase must be at least 4 characters"),
 });
 
 interface EditStaffDialogProps {
@@ -71,13 +71,13 @@ export function EditStaffDialog({ user, open, onOpenChange, onRefresh }: EditSta
       await updateDoc(userRef, {
         name: values.name.trim(),
         username: values.username.trim().toLowerCase(),
-        passphrase: values.passphrase,
+        passphrase: values.passphrase.trim(),
         updatedAt: Timestamp.now()
       });
       
       toast({
-        title: "Dossier Synchronized",
-        description: `Personnel profile for ${values.name} updated. User must use recovery resync if password changed.`,
+        title: "Dossier Updated",
+        description: `Personnel registry for ${values.name} successfully modified. Credential changes reflect immediately on next entry.`,
       });
       
       onRefresh();
@@ -85,8 +85,8 @@ export function EditStaffDialog({ user, open, onOpenChange, onRefresh }: EditSta
     } catch (error) {
       toast({
         variant: "destructive",
-        title: "Update Protocol Failed",
-        description: "Administrative constraints blocked the data transmission.",
+        title: "Administrative Protocol Failed",
+        description: "Registry constraints blocked the manual data override.",
       });
     } finally {
       setLoading(false);
@@ -99,7 +99,7 @@ export function EditStaffDialog({ user, open, onOpenChange, onRefresh }: EditSta
         <div className="absolute top-0 left-0 w-full h-1.5 bg-primary"></div>
         <DialogHeader className="pt-4">
           <DialogTitle className="text-lg font-black uppercase tracking-widest flex items-center gap-3 text-slate-900">
-            < ShieldCheck className="w-5 h-5 text-primary" />
+            <ShieldCheck className="w-5 h-5 text-primary" />
             Edit Personnel Dossier
           </DialogTitle>
         </DialogHeader>
@@ -144,7 +144,7 @@ export function EditStaffDialog({ user, open, onOpenChange, onRefresh }: EditSta
               name="passphrase"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Security Password (Registry Value)</FormLabel>
+                  <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Manual Passphrase Override</FormLabel>
                   <div className="relative">
                     <FormControl>
                       <Input 
@@ -167,10 +167,10 @@ export function EditStaffDialog({ user, open, onOpenChange, onRefresh }: EditSta
               )}
             />
 
-            <div className="p-4 bg-amber-50 rounded-xl border border-amber-100 flex gap-3">
+            <div className="p-4 bg-amber-50 border border-amber-100 rounded-xl flex gap-3">
               <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0" />
               <p className="text-[9px] text-amber-700 font-bold uppercase leading-relaxed">
-                Warning: Changing the password here only updates the registry. The user will need to use 'Forgot Password' to sync their terminal auth node.
+                Warning: Overriding the passphrase here changes the user's primary access key. Ensure the user is notified of their new credentials to prevent terminal lockout.
               </p>
             </div>
 

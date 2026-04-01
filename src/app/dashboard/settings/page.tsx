@@ -101,9 +101,7 @@ export default function SettingsPage() {
       const q = query(collection(db, "branches"), limit(20));
       const snap = await getDocs(q);
       setBranches(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-    } catch (e) {
-      // Fallback
-    }
+    } catch (e) { }
   };
 
   const fetchLogs = async () => {
@@ -111,9 +109,7 @@ export default function SettingsPage() {
       const q = query(collection(db, "system_logs"), orderBy("createdAt", "desc"), limit(20));
       const snap = await getDocs(q);
       setSystemLogs(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-    } catch (e) {
-      // Fallback
-    }
+    } catch (e) { }
   };
 
   useEffect(() => {
@@ -197,20 +193,12 @@ export default function SettingsPage() {
 
   const handleDeleteStaff = async (staffMember: any) => {
     if (staffMember.uid === profile?.uid) {
-      toast({
-        variant: "destructive",
-        title: "Action Restricted",
-        description: "Self-deletion is blocked by terminal safety protocols."
-      });
+      toast({ variant: "destructive", title: "Action Restricted", description: "Self-deletion blocked by terminal safety protocols." });
       return;
     }
 
     if (!isSuperAdmin && staffMember.role === 'superadmin') {
-      toast({
-        variant: "destructive",
-        title: "Security Violation",
-        description: "Standard administrators cannot purge superadmin records."
-      });
+      toast({ variant: "destructive", title: "Security Violation", description: "Standard administrators cannot purge superadmin records." });
       return;
     }
     
@@ -222,11 +210,11 @@ export default function SettingsPage() {
       await deleteDoc(userRef);
       await logSystemAction(
         "Personnel Record Purged", 
-        `User ${staffMember.name} (${staffMember.uid}) was removed from the registry`, 
+        `User ${staffMember.name} (${staffMember.uid}) removed from registry`, 
         profile?.name || "Admin",
         'critical'
       );
-      toast({ title: "Dossier Purged", description: "The personnel record has been permanently removed." });
+      toast({ title: "Dossier Purged", description: "Personnel record permanently removed." });
       fetchStaff();
     } catch (error) {
       toast({ variant: "destructive", title: "Purge Failed", description: "Security constraints blocked the operation." });
@@ -246,11 +234,7 @@ export default function SettingsPage() {
     try {
       const userRef = doc(db, "users", uid);
       await updateDoc(userRef, { role: newRole, updatedAt: Timestamp.now() });
-      await logSystemAction(
-        "Security Token Update", 
-        `Role for user ${uid} changed to ${newRole}`, 
-        profile?.name || "Admin"
-      );
+      await logSystemAction("Security Token Update", `Role for ${uid} changed to ${newRole}`, profile?.name || "Admin");
       toast({ title: "Authorization Updated", description: `Personnel role changed to ${newRole}.` });
       fetchStaff();
     } catch (error) {
@@ -272,12 +256,8 @@ export default function SettingsPage() {
     try {
       const userRef = doc(db, "users", uid);
       await updateDoc(userRef, { isActive: newStatus, updatedAt: Timestamp.now() });
-      await logSystemAction(
-        "Access Protocol Update", 
-        `User ${uid} status set to ${newStatus ? 'Authorized' : 'Deactivated'}`, 
-        profile?.name || "Admin"
-      );
-      toast({ title: "Status Synchronized", description: "Personnel access has been updated." });
+      await logSystemAction("Access Update", `${uid} status set to ${newStatus ? 'Active' : 'Deactivated'}`, profile?.name || "Admin");
+      toast({ title: "Status Synchronized", description: "Personnel access updated." });
       fetchStaff();
     } catch (error) {
       toast({ variant: "destructive", title: "Update Failed", description: "System bypass failed." });
@@ -295,28 +275,11 @@ export default function SettingsPage() {
         emergencyAccessRequested: false,
         updatedAt: Timestamp.now() 
       });
-      await logSystemAction(
-        "Emergency Bypass Authorized", 
-        `Emergency access granted to user ${uid}`, 
-        profile?.name || "Admin",
-        'warning'
-      );
-      toast({ title: "Bypass Authorized", description: "User can now enter terminal via recovery node." });
+      await logSystemAction("Emergency Bypass Authorized", `Bypass granted to ${uid}`, profile?.name || "Admin", 'warning');
+      toast({ title: "Bypass Authorized", description: "User can now use recovery node for single entry." });
       fetchStaff();
     } catch (error) {
       toast({ variant: "destructive", title: "Protocol Failed", description: "Access grant interrupted." });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleSyncDatabase = async () => {
-    setLoading(true);
-    try {
-      await refresh();
-      toast({ title: "Registry Synchronized", description: "School profiles pulled from Firestore." });
-    } catch (error) {
-      toast({ variant: "destructive", title: "Sync Failed", description: "Could not connect to remote registry." });
     } finally {
       setLoading(false);
     }
@@ -326,29 +289,14 @@ export default function SettingsPage() {
     try {
       const students = await dbOps.getAll<any>("students");
       if (students.length === 0) {
-        toast({ title: "Export Aborted", description: "Registry is currently empty." });
+        toast({ title: "Export Aborted", description: "Registry is empty." });
         return;
       }
-
       const headers = ["ID", "Name", "Email", "Phone", "Program", "Intake", "Country", "Branch", "Status", "POF Required", "POF Current", "POF Status"];
       const csvContent = [
         headers.join(","),
-        ...students.map(s => [
-          s.id,
-          `"${s.name}"`,
-          s.email,
-          s.phone,
-          `"${s.program}"`,
-          `"${s.intake}"`,
-          s.country,
-          s.branch || "Head Office",
-          s.status,
-          s.pofRequired || 0,
-          s.pofCurrent || 0,
-          s.pofStatus || 'Pending'
-        ].join(","))
+        ...students.map(s => [s.id, `"${s.name}"`, s.email, s.phone, `"${s.program}"`, `"${s.intake}"`, s.country, s.branch || "Head Office", s.status, s.pofRequired || 0, s.pofCurrent || 0, s.pofStatus || 'Pending'].join(","))
       ].join("\n");
-
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -357,10 +305,9 @@ export default function SettingsPage() {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-
-      toast({ title: "Excel Manifest Generated", description: "Student registry has been exported." });
+      toast({ title: "Export Generated", description: "Student registry manifest exported." });
     } catch (error) {
-      toast({ variant: "destructive", title: "Export Failure", description: "The data transmission was interrupted." });
+      toast({ variant: "destructive", title: "Export Failed", description: "Data transmission interrupted." });
     }
   };
 
@@ -377,10 +324,7 @@ export default function SettingsPage() {
               <Eye className="w-3.5 h-3.5 text-slate-400" />
               <span className="text-[10px] font-black uppercase text-slate-500">Simulate Role</span>
             </div>
-            <Select 
-              value={viewAs || profile?.role} 
-              onValueChange={(val) => setViewAs(val === profile?.role ? null : val as any)}
-            >
+            <Select value={viewAs || profile?.role} onValueChange={(val) => setViewAs(val === profile?.role ? null : val as any)}>
               <SelectTrigger className="h-8 w-32 text-[10px] font-black uppercase border-none bg-white shadow-sm">
                 <SelectValue />
               </SelectTrigger>
@@ -448,7 +392,7 @@ export default function SettingsPage() {
                 </div>
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase">Notice Content</Label>
-                  <Textarea placeholder="Details of the transmission..." className="h-32" value={noticeContent} onChange={(e) => setNoticeContent(e.target.value)} />
+                  <Textarea placeholder="Transmission details..." className="h-32" value={noticeContent} onChange={(e) => setNoticeContent(e.target.value)} />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
@@ -492,10 +436,7 @@ export default function SettingsPage() {
                   {notices.map(notice => (
                     <div key={notice.id} className="p-4 border rounded-xl bg-white flex items-center justify-between group hover:border-primary/30 transition-all">
                       <div className="flex items-center gap-4">
-                        <div className={cn(
-                          "w-2 h-8 rounded-full",
-                          notice.type === 'critical' ? 'bg-red-500' : notice.type === 'warning' ? 'bg-amber-500' : 'bg-blue-500'
-                        )} />
+                        <div className={cn("w-2 h-8 rounded-full", notice.type === 'critical' ? 'bg-red-500' : notice.type === 'warning' ? 'bg-amber-500' : 'bg-blue-500')} />
                         <div>
                           <p className="text-sm font-black text-slate-900">{notice.title}</p>
                           <div className="flex items-center gap-2 mt-1">
@@ -545,7 +486,6 @@ export default function SettingsPage() {
                   </Button>
                 </div>
               </div>
-
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {branches.map(branch => (
                   <div key={branch.id} className="p-4 border rounded-xl bg-white flex items-center justify-between group hover:border-primary/30 transition-all">
@@ -574,17 +514,11 @@ export default function SettingsPage() {
               <div>
                 <CardTitle className="flex items-center gap-2 text-md">
                   <Library className="w-5 h-5 text-primary" />
-                  Authorized School Registry
+                  Partner School Registry
                 </CardTitle>
                 <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Manage partner universities and academic programs.</CardDescription>
               </div>
-              <Button 
-                variant="outline" 
-                size="sm" 
-                className="gap-2 text-[10px] font-black uppercase tracking-widest h-10 px-4 border-primary/20 text-primary hover:bg-primary/5 shadow-sm w-full sm:w-auto"
-                onClick={handleSyncDatabase}
-                disabled={loading}
-              >
+              <Button variant="outline" size="sm" className="gap-2 text-[10px] font-black uppercase tracking-widest h-10 px-4 border-primary/20 text-primary hover:bg-primary/5" onClick={handleSyncDatabase} disabled={loading}>
                 <RefreshCw className={cn("w-3.5 h-3.5", loading && "animate-spin")} />
                 Sync Registry
               </Button>
@@ -593,20 +527,16 @@ export default function SettingsPage() {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 border rounded-2xl bg-slate-50/50">
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest">School Name</Label>
-                  <Input placeholder="University of York" value={newInstName} onChange={(e) => setNewInstName(e.target.value)} />
+                  <Input placeholder="University Name" value={newInstName} onChange={(e) => setNewInstName(e.target.value)} />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest">Location / Country</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest">Location</Label>
                   <Input placeholder="UK" value={newInstLoc} onChange={(e) => setNewInstLoc(e.target.value)} />
                 </div>
                 <div className="flex items-end">
-                  <Button className="w-full gap-2 font-black uppercase text-[10px] tracking-widest h-10 shadow-md" onClick={handleAddInstitute}>
-                    <Plus className="w-4 h-4" />
-                    Register School
-                  </Button>
+                  <Button className="w-full gap-2 font-black uppercase text-[10px] tracking-widest h-10 shadow-md" onClick={handleAddInstitute}><Plus className="w-4 h-4" /> Register</Button>
                 </div>
               </div>
-
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {institutes.map(inst => (
                   <Card key={inst.id} className="border-slate-200 hover:border-primary/30 transition-colors shadow-sm overflow-hidden flex flex-col">
@@ -614,55 +544,13 @@ export default function SettingsPage() {
                       <div className="flex justify-between items-start">
                         <div>
                           <CardTitle className="text-sm font-black text-slate-900">{inst.name}</CardTitle>
-                          <div className="flex items-center gap-1.5 mt-1 text-slate-500">
-                            <MapPin className="w-3 h-3 shrink-0" />
-                            <span className="text-[10px] font-bold uppercase tracking-tight">{inst.country}</span>
-                            <Badge variant="outline" className="text-[8px] ml-2 font-black uppercase tracking-tighter border-slate-200">{inst.intakeStatus}</Badge>
-                          </div>
+                          <p className="text-[10px] text-slate-500 uppercase font-bold">{inst.country}</p>
                         </div>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/5" onClick={() => deleteInstitute(inst.id)}>
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => deleteInstitute(inst.id)}><Trash2 className="w-4 h-4" /></Button>
                       </div>
                     </CardHeader>
-                    <CardContent className="p-4 space-y-4 flex-1">
-                      <div className="flex gap-2">
-                        <Input 
-                          placeholder="Programme name..." 
-                          className="h-8 text-[10px] uppercase font-bold"
-                          value={newCourse}
-                          onChange={(e) => setNewCourse(e.target.value)}
-                          onKeyPress={(e) => e.key === 'Enter' && handleAddCourse(inst.id)}
-                        />
-                        <Button size="sm" className="h-8 px-3" onClick={() => handleAddCourse(inst.id)}>
-                          <Plus className="w-3.5 h-3.5" />
-                        </Button>
-                      </div>
-                      
-                      <Collapsible className="w-full">
-                        <CollapsibleTrigger asChild>
-                          <Button variant="outline" size="sm" className="w-full justify-between h-8 text-[9px] font-black uppercase tracking-[0.2em] border-slate-100 hover:bg-slate-50 group">
-                            <span>Programmes ({(inst.programmes || []).length})</span>
-                            <ChevronDown className="w-3 h-3 text-slate-400 group-data-[state=open]:rotate-180 transition-transform" />
-                          </Button>
-                        </CollapsibleTrigger>
-                        <CollapsibleContent className="space-y-2 mt-3 animate-in fade-in slide-in-from-top-1">
-                          {(inst.programmes || []).map((prog, idx) => (
-                            <div key={`${prog.name}-${idx}`} className="p-3 bg-white rounded-lg border border-slate-100 flex flex-col gap-1 relative group hover:border-primary/20 transition-all shadow-sm">
-                              <div className="flex justify-between items-center">
-                                <span className="text-[10px] font-black uppercase text-slate-900">{prog.name}</span>
-                                <button onClick={() => handleRemoveCourse(inst.id, prog.name)} className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-red-50 rounded">
-                                  <XCircle className="w-3 h-3 text-destructive" />
-                                </button>
-                              </div>
-                              <div className="flex justify-between items-center mt-1 pt-1 border-t border-slate-50">
-                                <span className="text-[9px] font-black text-primary uppercase">{prog.tuition}</span>
-                                <Badge className="text-[7px] h-4 font-black uppercase tracking-tighter px-1">{prog.status}</Badge>
-                              </div>
-                            </div>
-                          ))}
-                        </CollapsibleContent>
-                      </Collapsible>
+                    <CardContent className="p-4">
+                      <p className="text-[9px] font-black uppercase text-slate-400">Total Programmes: {inst.programmes?.length || 0}</p>
                     </CardContent>
                   </Card>
                 ))}
@@ -679,48 +567,27 @@ export default function SettingsPage() {
                   <Shield className="w-5 h-5 text-primary" />
                   Personnel Command & Authorization
                 </CardTitle>
-                <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Manage staff identities, access levels, and security bypasses.</CardDescription>
+                <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Manage staff identities and security passphrases.</CardDescription>
               </div>
-              <div className="flex flex-col sm:flex-row items-center gap-3">
-                <Button 
-                  size="sm" 
-                  className="gap-2 text-[10px] font-black uppercase tracking-widest h-9 px-4 shadow-md bg-primary hover:bg-primary/90 w-full sm:w-auto"
-                  onClick={() => setIsAddStaffOpen(true)}
-                >
-                  <UserPlus className="w-3.5 h-3.5" />
-                  Register Personnel
-                </Button>
-              </div>
+              <Button size="sm" className="gap-2 text-[10px] font-black uppercase tracking-widest h-9 px-4 shadow-md" onClick={() => setIsAddStaffOpen(true)}>
+                <UserPlus className="w-3.5 h-3.5" /> Register Personnel
+              </Button>
             </CardHeader>
             <CardContent className="pt-6">
               <div className="space-y-3">
                 {staff.map((user) => (
-                  <div key={user.uid} className={cn(
-                    "flex flex-col sm:flex-row sm:items-center justify-between p-4 border rounded-2xl transition-all shadow-sm group/row gap-4",
-                    user.isActive ? "bg-white" : "bg-amber-50/30 border-amber-100"
-                  )}>
+                  <div key={user.uid} className={cn("flex flex-col sm:flex-row sm:items-center justify-between p-4 border rounded-2xl transition-all shadow-sm group/row gap-4", user.isActive ? "bg-white" : "bg-amber-50/30 border-amber-100")}>
                     <div className="flex items-center gap-4">
-                      <div className={cn(
-                        "w-10 h-10 rounded-xl flex items-center justify-center font-bold text-xs uppercase shadow-sm border shrink-0",
-                        user.isActive ? "bg-primary/10 text-primary border-primary/10" : "bg-amber-100 text-amber-700 border-amber-200"
-                      )}>
+                      <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center font-bold text-xs uppercase border shrink-0", user.isActive ? "bg-primary/10 text-primary border-primary/10" : "bg-amber-100 text-amber-700 border-amber-200")}>
                         {user.name?.slice(0, 2) || 'ST'}
                       </div>
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="text-sm font-bold text-slate-900 truncate">{user.name}</p>
-                          {!user.isActive && (
-                            <Badge variant="secondary" className="bg-amber-500 text-white text-[7px] h-4 font-black uppercase animate-pulse border-none">Pending Approval</Badge>
-                          )}
-                          {user.emergencyAccessRequested && (
-                            <Badge variant="destructive" className="text-[7px] h-4 font-black uppercase border-none">Access Request</Badge>
-                          )}
+                          {!user.isActive && <Badge variant="secondary" className="bg-amber-500 text-white text-[7px] h-4 font-black uppercase animate-pulse">Deactivated</Badge>}
+                          {user.emergencyAccessRequested && <Badge variant="destructive" className="text-[7px] h-4 font-black uppercase">Access Request</Badge>}
                         </div>
-                        <div className="flex items-center gap-2 mt-1">
-                          <span className="text-[10px] text-muted-foreground truncate">{user.email}</span>
-                          <span className="text-slate-300">•</span>
-                          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">@{user.username}</span>
-                        </div>
+                        <p className="text-[10px] text-muted-foreground truncate">@{user.username} • {user.role}</p>
                       </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-4">
@@ -729,52 +596,33 @@ export default function SettingsPage() {
                           <Key className="w-3 h-3" /> Authorize Bypass
                         </Button>
                       )}
-                      
-                      <div className="flex items-center gap-1 opacity-100 sm:opacity-0 group-hover/row:opacity-100 transition-opacity">
-                        <Button variant="ghost" size="icon" className="h-9 w-9 text-slate-400 hover:text-primary" onClick={() => handleEditStaff(user)}>
-                          <UserCog className="w-4 h-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" className="h-9 w-9 text-slate-400 hover:text-destructive" onClick={() => handleDeleteStaff(user)} disabled={user.uid === profile?.uid}>
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
+                      <div className="flex items-center gap-1">
+                        <Button variant="ghost" size="icon" className="h-9 w-9 text-slate-400 hover:text-primary" onClick={() => handleEditStaff(user)}><UserCog className="w-4 h-4" /></Button>
+                        <Button variant="ghost" size="icon" className="h-9 w-9 text-slate-400 hover:text-destructive" onClick={() => handleDeleteStaff(user)} disabled={user.uid === profile?.uid}><Trash2 className="w-4 h-4" /></Button>
                       </div>
-                      
-                      <div className="flex gap-4 w-full sm:w-auto">
-                        <div className="flex flex-col gap-1 flex-1 sm:flex-none">
-                          <Label className="text-[8px] font-black uppercase tracking-widest text-slate-400">Role</Label>
-                          <Select onValueChange={(val) => handleUpdateRole(user.uid, val)} value={user.role} disabled={loading}>
-                            <SelectTrigger className="h-9 w-full sm:w-28 text-[10px] font-black uppercase bg-slate-50 border-slate-200">
-                              <SelectValue placeholder="Role" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="superadmin">SuperAdmin</SelectItem>
-                              <SelectItem value="admin">Admin</SelectItem>
-                              <SelectItem value="counselor">Counselor</SelectItem>
-                              <SelectItem value="finance">Finance</SelectItem>
-                              <SelectItem value="staff">Staff</SelectItem>
-                              <SelectItem value="student">Student</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                        
-                        <div className="flex flex-col gap-1 flex-1 sm:flex-none">
-                          <Label className="text-[8px] font-black uppercase tracking-widest text-slate-400">Status</Label>
-                          <Select onValueChange={(val) => handleUpdateStatus(user.uid, val)} value={user.isActive ? 'active' : 'inactive'} disabled={loading}>
-                            <SelectTrigger className={cn(
-                              "h-9 w-full sm:w-32 text-[10px] font-black uppercase border-none transition-all",
-                              user.isActive ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
-                            )}>
-                              <div className="flex items-center gap-2">
-                                {user.isActive ? <UserCheck className="w-3 h-3" /> : <UserX className="w-3 h-3" />}
-                                <SelectValue placeholder="Status" />
-                              </div>
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="active" className="text-green-600 font-bold">Authorized</SelectItem>
-                              <SelectItem value="inactive" className="text-red-600 font-bold">Deactivated</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
+                      <div className="flex gap-2">
+                        <Select onValueChange={(val) => handleUpdateRole(user.uid, val)} value={user.role} disabled={loading}>
+                          <SelectTrigger className="h-9 w-28 text-[10px] font-black uppercase bg-slate-50">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="superadmin">SuperAdmin</SelectItem>
+                            <SelectItem value="admin">Admin</SelectItem>
+                            <SelectItem value="counselor">Counselor</SelectItem>
+                            <SelectItem value="finance">Finance</SelectItem>
+                            <SelectItem value="staff">Staff</SelectItem>
+                            <SelectItem value="student">Student</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <Select onValueChange={(val) => handleUpdateStatus(user.uid, val)} value={user.isActive ? 'active' : 'inactive'} disabled={loading}>
+                          <SelectTrigger className={cn("h-9 w-32 text-[10px] font-black uppercase border-none", user.isActive ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700")}>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="active">Authorized</SelectItem>
+                            <SelectItem value="inactive">Deactivated</SelectItem>
+                          </SelectContent>
+                        </Select>
                       </div>
                     </div>
                   </div>
@@ -788,38 +636,28 @@ export default function SettingsPage() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <Card className="border-none shadow-sm">
               <CardHeader className="bg-slate-50/50 rounded-t-lg border-b">
-                <div className="flex items-center gap-3">
-                  <FileSpreadsheet className="w-5 h-5 text-primary" />
-                  <CardTitle className="text-md font-black uppercase tracking-widest">Data Custody & Export</CardTitle>
-                </div>
-              </CardHeader>
-              <CardContent className="pt-6 space-y-6">
-                <div className="p-6 border rounded-2xl bg-primary/5 border-primary/10 shadow-sm">
-                  <p className="text-xs text-slate-600 mb-6 leading-relaxed">
-                    Generate a high-fidelity CSV manifest containing all student dossiers, interaction history, and financial status.
-                  </p>
-                  <Button className="bg-primary font-black uppercase text-[10px] tracking-widest px-8 shadow-lg w-full sm:w-auto" onClick={handleExportCSV}>
-                    Initialize CSV Export
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="border-none shadow-sm">
-              <CardHeader className="bg-slate-50/50 rounded-t-lg border-b">
-                <div className="flex items-center gap-3">
-                  <History className="w-5 h-5 text-primary" />
-                  <CardTitle className="text-md font-black uppercase tracking-widest">System Audit Log</CardTitle>
-                </div>
+                <CardTitle className="text-md font-black uppercase tracking-widest flex items-center gap-3">
+                  <FileSpreadsheet className="w-5 h-5 text-primary" /> Data Export
+                </CardTitle>
               </CardHeader>
               <CardContent className="pt-6">
+                <Button className="bg-primary font-black uppercase text-[10px] tracking-widest px-8 shadow-lg" onClick={handleExportCSV}>Export Student Manifest</Button>
+              </CardContent>
+            </Card>
+            <Card className="border-none shadow-sm">
+              <CardHeader className="bg-slate-50/50 rounded-t-lg border-b">
+                <CardTitle className="text-md font-black uppercase tracking-widest flex items-center gap-3">
+                  <History className="w-5 h-5 text-primary" /> Audit Log
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-6 max-h-[400px] overflow-y-auto">
                 <div className="space-y-4">
                   {systemLogs.map((log) => (
-                    <div key={log.id} className="flex gap-3 items-start p-3 rounded-xl bg-slate-50 border border-slate-100 shadow-sm">
-                      <div className={`w-2 h-2 rounded-full mt-1.5 shrink-0 bg-primary`} />
-                      <div className="flex-1">
+                    <div key={log.id} className="flex gap-3 items-start p-3 rounded-xl bg-slate-50 border border-slate-100">
+                      <div className="w-2 h-2 rounded-full mt-1.5 shrink-0 bg-primary" />
+                      <div>
                         <p className="text-[11px] font-bold text-slate-900 leading-tight">{log.action}</p>
-                        <p className="text-[10px] text-muted-foreground mt-0.5 font-medium uppercase">{log.performedBy} • {log.createdAt?.toDate ? format(log.createdAt.toDate(), 'MMM d, h:mm a') : 'Recently'}</p>
+                        <p className="text-[9px] text-muted-foreground uppercase">{log.performedBy} • {log.createdAt?.toDate ? format(log.createdAt.toDate(), 'MMM d, h:mm a') : 'Now'}</p>
                       </div>
                     </div>
                   ))}
@@ -827,7 +665,6 @@ export default function SettingsPage() {
               </CardContent>
             </Card>
           </div>
-
           <CSVImportWizard />
         </TabsContent>
       </Tabs>

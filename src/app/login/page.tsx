@@ -8,17 +8,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Building2, Loader2, Key, ShieldCheck } from "lucide-react";
+import { Building2, Loader2, Key, ShieldCheck, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
-import { isRateLimited, sanitizeString } from "@/lib/utils";
+import { isRateLimited } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { UserProfile } from "@/lib/types";
 
 /**
  * BSIHub Login Terminal
- * Robust manual auth system using registry lookups.
+ * Custom Manual Identity System (Case-Insensitive & Resilient)
  */
 export default function LoginPage() {
   const [username, setUsername] = useState("");
@@ -39,7 +39,7 @@ export default function LoginPage() {
   }, [profile, authLoading, router]);
 
   /**
-   * Active Recovery Listener
+   * Emergency Bypass Listener
    */
   useEffect(() => {
     if (!targetUser?.uid) return;
@@ -53,9 +53,8 @@ export default function LoginPage() {
           setGrantDetected(true);
           toast({
             title: "Recovery Node Active",
-            description: "Bypass authorization detected. Initiating auto-login...",
+            description: "Bypass authorized. Initiating automated recovery login...",
           });
-          // Auto-trigger login
           executeLogin(data, true);
         }
         
@@ -67,20 +66,88 @@ export default function LoginPage() {
   }, [targetUser?.uid, grantDetected, loading]);
 
   const checkAccessStatus = async () => {
-    if (!username.trim()) return;
-    const usernameClean = username.trim().toLowerCase();
-    const q = query(collection(db, "users"), where("username", "==", usernameClean));
+    const val = username.trim().toLowerCase();
+    if (!val) return;
+
+    const q = query(collection(db, "users"), where("username", "==", val));
     const snap = await getDocs(q);
     
     if (!snap.empty) {
       const data = snap.docs[0].data() as UserProfile;
       setTargetUser(data);
       setAccessRequested(data.emergencyAccessRequested || false);
-      setGrantDetected(data.emergencyAccessGranted || false);
     } else {
       setTargetUser(null);
       setAccessRequested(false);
-      setGrantDetected(false);
+    }
+  };
+
+  const executeLogin = async (userData: UserProfile, isBypass = false) => {
+    setLoading(true);
+    try {
+      if (isBypass) {
+        // ONE-TIME CONSUMPTION: Wipe the bypass flags immediately upon use
+        await updateDoc(doc(db, "users", userData.uid), {
+          emergencyAccessGranted: false,
+          emergencyAccessRequested: false,
+          updatedAt: Date.now()
+        });
+      }
+
+      login(userData);
+      
+      toast({
+        title: isBypass ? "Recovery Successful" : "Access Authorized",
+        description: `Node ${userData.name} synchronized with terminal.`,
+      });
+      
+      router.push("/dashboard");
+    } catch (error: any) {
+      setLoading(false);
+      toast({
+        variant: "destructive",
+        title: "Session Error",
+        description: "Could not establish identity link.",
+      });
+    }
+  };
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (loading) return;
+
+    if (isRateLimited('login_attempt', 10, 60000)) {
+      toast({ variant: "destructive", title: "Node Locked", description: "Too many failed attempts. Security cooldown active." });
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const usernameClean = username.trim().toLowerCase();
+      const q = query(collection(db, "users"), where("username", "==", usernameClean));
+      const snap = await getDocs(q);
+
+      if (snap.empty) throw new Error("Identity not found in agency registry.");
+
+      const userData = snap.docs[0].data() as UserProfile;
+
+      // Resilience: Case-sensitive password check, but trim leading/trailing spaces
+      if (userData.passphrase?.trim() !== password.trim()) {
+        throw new Error("Security passphrase mismatch. Unauthorized access.");
+      }
+
+      if (!userData.isActive) {
+        throw new Error("Dossier deactivated. Contact an administrator.");
+      }
+
+      await executeLogin(userData);
+    } catch (error: any) {
+      setLoading(false);
+      toast({
+        variant: "destructive",
+        title: "Authorization Failed",
+        description: error.message,
+      });
     }
   };
 
@@ -92,9 +159,7 @@ export default function LoginPage() {
       const q = query(collection(db, "users"), where("username", "==", usernameClean));
       const snap = await getDocs(q);
 
-      if (snap.empty) {
-        throw new Error("Terminal identity not identified. Ensure account is registered.");
-      }
+      if (snap.empty) throw new Error("Identity unknown. Sign up to register.");
 
       const userDoc = snap.docs[0];
       await updateDoc(doc(db, "users", userDoc.id), {
@@ -104,87 +169,13 @@ export default function LoginPage() {
 
       setAccessRequested(true);
       toast({
-        title: "Access Request Transmitted",
-        description: "An administrator has been notified. Node is listening for bypass.",
+        title: "Request Transmitted",
+        description: "Agency Admin notified. Listening for bypass authorization...",
       });
     } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Request Failed",
-        description: error.message,
-      });
+      toast({ variant: "destructive", title: "Request Failed", description: error.message });
     } finally {
       setLoading(false);
-    }
-  };
-
-  const executeLogin = async (userData: UserProfile, bypass = false) => {
-    setLoading(true);
-    try {
-      // 1. One-time Consumption of Bypass
-      if (bypass) {
-        await updateDoc(doc(db, "users", userData.uid), {
-          emergencyAccessGranted: false,
-          emergencyAccessRequested: false,
-          updatedAt: Date.now()
-        });
-      }
-
-      // 2. Establish Custom Session
-      login(userData);
-      
-      toast({
-        title: bypass ? "Recovery Successful" : "Access Authorized",
-        description: `Personnel Node: ${userData.name} synchronized.`,
-      });
-      
-      router.push("/dashboard");
-    } catch (error: any) {
-      setLoading(false);
-      toast({
-        variant: "destructive",
-        title: "Session Failed",
-        description: "Identity transmission was interrupted.",
-      });
-    }
-  };
-
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (loading) return;
-
-    if (isRateLimited('login_attempt', 10, 60000)) {
-      toast({ variant: "destructive", title: "Access Throttled", description: "Too many attempts. Node locked." });
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const usernameClean = username.trim().toLowerCase();
-      const q = query(collection(db, "users"), where("username", "==", usernameClean));
-      const snap = await getDocs(q);
-
-      if (snap.empty) throw new Error("Terminal identity not found.");
-
-      const userData = snap.docs[0].data() as UserProfile;
-
-      // Manual Passphrase Verification
-      if (userData.passphrase !== password) {
-        throw new Error("Registry Password mismatch. Unauthorized access.");
-      }
-
-      if (!userData.isActive) {
-        throw new Error("Account pending administrative authorization.");
-      }
-
-      await executeLogin(userData);
-    } catch (error: any) {
-      setLoading(false);
-      toast({
-        variant: "destructive",
-        title: "Authorization Denied",
-        description: error.message,
-      });
     }
   };
 
@@ -214,11 +205,11 @@ export default function LoginPage() {
             <div className="space-y-2">
               <Label htmlFor="username" className="text-[10px] font-black uppercase tracking-widest flex justify-between">
                 Username
-                {grantDetected && <Badge className="bg-green-500 text-white animate-pulse text-[8px] h-4">Recovery Active</Badge>}
+                {grantDetected && <Badge className="bg-green-500 text-white animate-pulse text-[8px] h-4">Recovery Authorized</Badge>}
               </Label>
               <Input 
                 id="username" 
-                placeholder="Authorized Username" 
+                placeholder="Registry ID" 
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 onBlur={checkAccessStatus}
@@ -256,8 +247,8 @@ export default function LoginPage() {
               <div className="p-4 bg-green-50 rounded-xl border border-green-100 flex gap-3 animate-in fade-in zoom-in-95">
                 <Key className="w-5 h-5 text-green-600 shrink-0" />
                 <div>
-                  <p className="text-[10px] font-black uppercase text-green-900">Emergency Bypass Granted</p>
-                  <p className="text-[9px] font-bold text-green-700 uppercase mt-0.5">Admin has authorized bypass. Re-connecting terminal...</p>
+                  <p className="text-[10px] font-black uppercase text-green-900">Emergency Bypass Active</p>
+                  <p className="text-[9px] font-bold text-green-700 uppercase mt-0.5">Admin authorized single-use recovery. Initiating...</p>
                 </div>
               </div>
             )}
@@ -272,12 +263,12 @@ export default function LoginPage() {
               {loading ? (
                 <div className="flex items-center gap-2">
                   <Loader2 className="animate-spin w-5 h-5" />
-                  <span>Synchronizing...</span>
+                  <span>SYNCHRONIZING...</span>
                 </div>
               ) : grantDetected ? (
-                "Initiating Recovery"
+                "INITIATE RECOVERY"
               ) : (
-                "Authorize Entry"
+                "AUTHORIZE ENTRY"
               )}
             </Button>
           </form>
@@ -287,11 +278,9 @@ export default function LoginPage() {
             New personnel?{" "}
             <Link href="/signup" className="text-primary font-black hover:underline">Request Identity</Link>
           </p>
-          <div className="pt-2">
-            <p className="text-[9px] text-slate-400 font-black uppercase tracking-[0.3em]">
-              BSIhub Terminal Security Protocols Active
-            </p>
-          </div>
+          <p className="text-[9px] text-slate-400 font-black uppercase tracking-[0.3em]">
+            BSIhub Terminal Security Protocols Active
+          </p>
         </CardFooter>
       </Card>
     </div>
