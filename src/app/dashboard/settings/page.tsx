@@ -16,24 +16,21 @@ import {
   History,
   FileSpreadsheet,
   MapPin,
-  Library,
   RefreshCw,
   ShieldAlert,
   UserCog,
-  Key,
   UserPlus,
   Eye,
   Megaphone,
   Bell,
   Download,
-  CheckCircle2,
   AlertTriangle,
   Info
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { dbOps } from "@/lib/db";
-import { collection, query, getDocs, orderBy, limit, doc, updateDoc, Timestamp, deleteDoc, setDoc } from "firebase/firestore";
+import { collection, query, getDocs, orderBy, limit, doc, Timestamp, setDoc } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
 import { format } from "date-fns";
 import { useAuth } from "@/context/AuthContext";
@@ -61,12 +58,15 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
+/**
+ * Agency Control Center
+ * Mission-critical governance terminal for personnel, branches, and audit logs.
+ */
 export default function SettingsPage() {
   const { toast } = useToast();
   const db = useFirestore();
   const { isSuperAdmin, isAdmin, profile, viewAs, setViewAs } = useAuth();
-  const { institutes, addInstitute, deleteInstitute } = useInstitutes();
-  const { notices, addNotice, deleteNotice } = useNotices();
+  const { addNotice, notices, deleteNotice } = useNotices();
   
   const [staff, setStaff] = useState<any[]>([]);
   const [branches, setBranches] = useState<any[]>([]);

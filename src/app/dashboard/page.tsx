@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useAuth } from "@/context/AuthContext";
@@ -24,11 +23,14 @@ import {
   MessageSquare,
   GraduationCap,
   Clock,
-  ChevronRight,
   ShieldCheck,
   AlertTriangle,
   Info,
-  Megaphone
+  Megaphone,
+  WalletCards,
+  Plane,
+  CreditCard,
+  FileCheck
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -36,7 +38,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StudentChat } from "@/components/students/StudentChat";
 import { StudentDocuments } from "@/components/students/StudentDocuments";
 import { StudentTimeline } from "@/components/students/StudentTimeline";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export default function DashboardPage() {
@@ -112,6 +113,10 @@ export default function DashboardPage() {
     const currentIdx = stages.indexOf(studentRecord.status);
     const progress = Math.round(((currentIdx + 1) / stages.length) * 100);
 
+    const pofReq = studentRecord.pofRequired || 0;
+    const pofCurr = studentRecord.pofCurrent || 0;
+    const pofCoverage = pofReq > 0 ? Math.min(Math.round((pofCurr / pofReq) * 100), 100) : 0;
+
     return (
       <div className="w-full space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -163,20 +168,88 @@ export default function DashboardPage() {
                   <div className="flex items-center gap-2">
                     <GraduationCap className="w-4 h-4 opacity-60" />
                     <div>
-                      <p className="text-[8px] font-black uppercase opacity-60">Program</p>
+                      <p className="text-[8px] font-black uppercase opacity-60">Primary Program</p>
                       <p className="text-xs font-black">{studentRecord.program}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
                     <Clock className="w-4 h-4 opacity-60" />
                     <div>
-                      <p className="text-[8px] font-black uppercase opacity-60">Intake</p>
+                      <p className="text-[8px] font-black uppercase opacity-60">Target Intake</p>
                       <p className="text-xs font-black">{studentRecord.intake}</p>
                     </div>
                   </div>
                 </div>
               </CardContent>
             </Card>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <Card className="border-none shadow-md bg-card">
+                <CardHeader className="pb-3 border-b bg-muted/20">
+                  <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
+                    <WalletCards className="w-4 h-4 text-primary" />
+                    Financial Compliance
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="pt-4 space-y-4">
+                  <div className="flex justify-between items-center">
+                    <div>
+                      <p className="text-[10px] font-black text-muted-foreground uppercase">Coverage Pulse</p>
+                      <p className="text-xl font-black">{pofCoverage}%</p>
+                    </div>
+                    <Badge variant="outline" className={cn(
+                      "text-[8px] font-black uppercase border-none",
+                      studentRecord.pofStatus === 'Verified' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'
+                    )}>
+                      {studentRecord.pofStatus || 'Pending'}
+                    </Badge>
+                  </div>
+                  <Progress value={pofCoverage} className="h-1.5" />
+                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-dashed">
+                    <div>
+                      <p className="text-[8px] font-black text-muted-foreground uppercase">Required</p>
+                      <p className="text-xs font-bold">{pofReq.toLocaleString()}</p>
+                    </div>
+                    <div>
+                      <p className="text-[8px] font-black text-muted-foreground uppercase">Current</p>
+                      <p className="text-xs font-bold">{pofCurr.toLocaleString()}</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="border-none shadow-md bg-card">
+                <CardHeader className="pb-3 border-b bg-muted/20">
+                  <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
+                    <Plane className="w-4 h-4 text-primary" />
+                    Immigration Protocol
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="pt-4 space-y-3">
+                  <div className="flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-100">
+                    <div className="flex items-center gap-2">
+                      <FileCheck className="w-3.5 h-3.5 text-slate-400" />
+                      <span className="text-[10px] font-black uppercase text-slate-600">CAS Status</span>
+                    </div>
+                    <Badge variant="secondary" className="text-[8px] font-black uppercase px-1.5 h-4">{studentRecord.casStatus || 'Pending'}</Badge>
+                  </div>
+                  <div className="flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-100">
+                    <div className="flex items-center gap-2">
+                      <CreditCard className="w-3.5 h-3.5 text-slate-400" />
+                      <span className="text-[10px] font-black uppercase text-slate-600">IHS Payment</span>
+                    </div>
+                    <Badge variant="secondary" className="text-[8px] font-black uppercase px-1.5 h-4">{studentRecord.ihsStatus || 'Pending'}</Badge>
+                  </div>
+                  <div className="flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-100">
+                    <div className="flex items-center gap-2">
+                      <Clock className="w-3.5 h-3.5 text-slate-400" />
+                      <span className="text-[10px] font-black uppercase text-slate-600">Biometrics</span>
+                    </div>
+                    <span className="text-[10px] font-black text-slate-900">{studentRecord.biometricsDate ? formatDateSafe(studentRecord.biometricsDate, 'MMM d, yyyy') : 'TBD'}</span>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
 
             <Tabs defaultValue="timeline" className="w-full">
               <TabsList className="w-full flex bg-transparent border-b rounded-none h-12 p-0 md:gap-8 overflow-x-auto scrollbar-hide">
