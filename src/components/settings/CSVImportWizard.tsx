@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useRef } from "react";
@@ -189,7 +190,7 @@ export function CSVImportWizard() {
             <FileUp className="w-5 h-5" />
           </div>
           <div>
-            <CardTitle className="text-md font-black uppercase tracking-widest">External CRM Ingestion Node</CardTitle>
+            <CardTitle className="text-md font-black uppercase tracking-widest text-foreground">External CRM Ingestion Node</CardTitle>
             <CardDescription className="text-[10px] font-bold uppercase tracking-widest">Universal dossier migration terminal (CSV & Excel)</CardDescription>
           </div>
         </div>
@@ -236,7 +237,7 @@ export function CSVImportWizard() {
                 {headers.map(header => {
                   const mapping = mappings.find(m => m.csvHeader === header);
                   return (
-                    <div key={header} className="flex items-center justify-between p-3 border rounded-xl bg-white shadow-sm hover:border-primary/20 transition-colors">
+                    <div key={header} className="flex items-center justify-between p-3 border rounded-xl bg-background shadow-sm hover:border-primary/20 transition-colors">
                       <div className="flex items-center gap-3 min-w-0">
                         <div className={cn(
                           "w-2 h-2 rounded-full",

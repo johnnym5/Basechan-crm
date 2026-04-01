@@ -27,13 +27,16 @@ import {
   Download,
   AlertTriangle,
   Info,
-  Power
+  Power,
+  Key,
+  CheckCircle2,
+  XCircle
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { dbOps } from "@/lib/db";
-import { collection, query, getDocs, orderBy, limit, doc, Timestamp, setDoc, updateDoc, deleteDoc } from "firebase/firestore";
-import { useFirestore } from "@/firebase";
+import { collection, query, getDocs, orderBy, limit, doc, Timestamp, setDoc, updateDoc, deleteDoc, where, onSnapshot } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 import { format } from "date-fns";
 import { useAuth } from "@/context/AuthContext";
 import { logSystemAction } from "@/lib/logger";
@@ -65,11 +68,11 @@ import {
  */
 export default function SettingsPage() {
   const { toast } = useToast();
-  const db = useFirestore();
   const { isSuperAdmin, isAdmin, profile, viewAs, setViewAs } = useAuth();
   const { addNotice, notices, deleteNotice } = useNotices();
   
   const [staff, setStaff] = useState<any[]>([]);
+  const [recoveryRequests, setRecoveryRequests] = useState<any[]>([]);
   const [branches, setBranches] = useState<any[]>([]);
   const [systemLogs, setSystemLogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
@@ -86,45 +89,60 @@ export default function SettingsPage() {
   const [isAddStaffOpen, setIsAddStaffOpen] = useState(false);
   const [selectedStaff, setSelectedStaff] = useState<any>(null);
 
-  const fetchStaff = async () => {
-    try {
-      const q = query(collection(db, "users"), limit(100));
-      const snap = await getDocs(q);
+  useEffect(() => {
+    if (!isAdmin) return;
+
+    // Personnel Registry Listener
+    const unsubStaff = onSnapshot(collection(db, "users"), (snap) => {
       const users = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       setStaff(users);
-    } catch (e) { }
-  };
+      setRecoveryRequests(users.filter(u => u.emergencyAccessRequested));
+    });
 
-  const fetchBranches = async () => {
-    try {
-      const q = query(collection(db, "branches"), limit(20));
-      const snap = await getDocs(q);
+    // Branches Listener
+    const unsubBranches = onSnapshot(collection(db, "branches"), (snap) => {
       setBranches(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-    } catch (e) { }
-  };
+    });
 
-  const fetchLogs = async () => {
-    try {
-      const q = query(collection(db, "system_logs"), orderBy("createdAt", "desc"), limit(50));
-      const snap = await getDocs(q);
+    // Logs Listener
+    const qLogs = query(collection(db, "system_logs"), orderBy("createdAt", "desc"), limit(50));
+    const unsubLogs = onSnapshot(qLogs, (snap) => {
       setSystemLogs(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-    } catch (e) { }
+    });
+
+    return () => {
+      unsubStaff();
+      unsubBranches();
+      unsubLogs();
+    };
+  }, [isAdmin]);
+
+  const handleGrantAccess = async (staffId: string, name: string) => {
+    try {
+      await updateDoc(doc(db, "users", staffId), {
+        emergencyAccessGranted: true,
+        updatedAt: Date.now()
+      });
+      await logSystemAction("Access Authorized", `Granted emergency bypass for: ${name}`, profile?.name || "Admin", "warning");
+      toast({ title: "Bypass Authorized", description: `One-time entry link deployed for ${name}.` });
+    } catch (e) {
+      toast({ variant: "destructive", title: "Authorization Failed", description: "Registry link could not be established." });
+    }
   };
 
-  useEffect(() => {
-    if (isAdmin) {
-      fetchStaff();
-      fetchLogs();
-      fetchBranches();
-    }
-  }, [db, isAdmin]);
+  const handleDenyAccess = async (staffId: string) => {
+    await updateDoc(doc(db, "users", staffId), {
+      emergencyAccessRequested: false,
+      updatedAt: Date.now()
+    });
+    toast({ title: "Request Dismissed", description: "Bypass request removed from queue." });
+  };
 
   const handleToggleStaffStatus = async (staffId: string, currentStatus: boolean) => {
     try {
       const staffRef = doc(db, "users", staffId);
       await updateDoc(staffRef, { isActive: !currentStatus });
       toast({ title: "Authorization Synchronized", description: `Dossier ${currentStatus ? 'deactivated' : 'activated'}.` });
-      fetchStaff();
       await logSystemAction("Personnel Status Update", `Changed activation for ID: ${staffId}`, profile?.name || "Admin");
     } catch (e) {
       toast({ variant: "destructive", title: "Update Failed", description: "Registry lock prevented modification." });
@@ -135,7 +153,6 @@ export default function SettingsPage() {
     try {
       await deleteDoc(doc(db, "branches", id));
       toast({ title: "Node Decommissioned", description: "Regional hub removed from registry." });
-      fetchBranches();
     } catch (e) {
       toast({ variant: "destructive", title: "Error", description: "Could not purge branch node." });
     }
@@ -174,7 +191,6 @@ export default function SettingsPage() {
       toast({ title: "Branch Authorized", description: `${newBranchName} added to agency nodes.` });
       setNewBranchName("");
       setNewBranchLoc("");
-      fetchBranches();
     } catch (e) {
       toast({ variant: "destructive", title: "Authorization Failed", description: "Could not create branch node." });
     } finally {
@@ -286,7 +302,7 @@ export default function SettingsPage() {
           <TabsTrigger value="broadcast" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Agency Broadcast</TabsTrigger>
           <TabsTrigger value="security" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest flex items-center gap-2 whitespace-nowrap">
             Personnel Command
-            {(staff.some(u => !u.isActive)) && <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />}
+            {(staff.some(u => !u.isActive || u.emergencyAccessRequested)) && <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />}
           </TabsTrigger>
           <TabsTrigger value="data" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Clinical Audit Log</TabsTrigger>
         </TabsList>
@@ -294,7 +310,7 @@ export default function SettingsPage() {
         <TabsContent value="profile" className="space-y-6 mt-0">
           <Card className="border-none shadow-sm bg-card">
             <CardHeader className="bg-muted/30 rounded-t-lg">
-              <CardTitle className="flex items-center gap-2 text-md font-black uppercase tracking-widest">
+              <CardTitle className="flex items-center gap-2 text-md font-black uppercase tracking-widest text-foreground">
                 <Building2 className="w-5 h-5 text-primary" />
                 Global Agency Metadata
               </CardTitle>
@@ -318,12 +334,12 @@ export default function SettingsPage() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             <Card className="lg:col-span-1 border-none shadow-sm h-fit bg-card">
               <CardHeader className="bg-muted/30 border-b">
-                <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
+                <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-foreground">
                   <Megaphone className="w-4 h-4 text-primary" />
                   Issue Transmission
                 </CardTitle>
               </CardHeader>
-              <CardContent className="pt-6 space-y-4">
+              <CardContent className="pt-6 space-y-4 text-foreground">
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest">Headline</Label>
                   <Input placeholder="System Alert..." className="font-black bg-background" value={noticeTitle} onChange={(e) => setNoticeTitle(e.target.value)} />
@@ -364,12 +380,12 @@ export default function SettingsPage() {
 
             <Card className="lg:col-span-2 border-none shadow-sm bg-card">
               <CardHeader className="bg-muted/30 border-b">
-                <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
+                <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-foreground">
                   <Bell className="w-4 h-4 text-primary" />
                   Active Transmissions
                 </CardTitle>
               </CardHeader>
-              <CardContent className="pt-6">
+              <CardContent className="pt-6 text-foreground">
                 <div className="space-y-3">
                   {notices.map(notice => (
                     <div key={notice.id} className="p-4 border rounded-xl bg-background flex items-center justify-between group hover:border-primary/30 transition-all">
@@ -398,12 +414,12 @@ export default function SettingsPage() {
         <TabsContent value="branches" className="space-y-6 mt-0">
           <Card className="border-none shadow-sm bg-card">
             <CardHeader className="bg-muted/30">
-              <CardTitle className="flex items-center gap-2 text-md font-black uppercase tracking-widest">
+              <CardTitle className="flex items-center gap-2 text-md font-black uppercase tracking-widest text-foreground">
                 <MapPin className="w-5 h-5 text-primary" />
                 Regional Node Registry
               </CardTitle>
             </CardHeader>
-            <CardContent className="pt-6 space-y-6">
+            <CardContent className="pt-6 space-y-6 text-foreground">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 border rounded-2xl bg-muted/20">
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Hub Name</Label>
@@ -441,11 +457,45 @@ export default function SettingsPage() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="security" className="space-y-6 mt-0">
+        <TabsContent value="security" className="space-y-8 mt-0">
+          {/* Recovery Queue */}
+          {recoveryRequests.length > 0 && (
+            <Card className="border-none shadow-md bg-amber-50 dark:bg-amber-900/10 border-amber-200 animate-in fade-in zoom-in-95">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-xs font-black uppercase tracking-widest flex items-center gap-2 text-amber-800 dark:text-amber-400">
+                  <Key className="w-4 h-4" />
+                  Access Recovery Queue
+                </CardTitle>
+                <CardDescription className="text-[10px] text-amber-700 dark:text-amber-500 font-bold uppercase">Pending Bypass Requests</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {recoveryRequests.map((req) => (
+                  <div key={req.uid} className="flex items-center justify-between p-4 bg-white dark:bg-slate-900 rounded-xl border border-amber-200 shadow-sm">
+                    <div className="flex items-center gap-4">
+                      <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center text-amber-600 font-black uppercase text-xs">
+                        {req.name.slice(0, 2)}
+                      </div>
+                      <div>
+                        <p className="text-sm font-black text-slate-900 dark:text-white">{req.name}</p>
+                        <p className="text-[10px] font-bold text-slate-500 uppercase">@{req.username} • {req.role}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Button size="sm" variant="ghost" className="h-9 px-4 text-[10px] font-black uppercase text-slate-400" onClick={() => handleDenyAccess(req.uid)}>Dismiss</Button>
+                      <Button size="sm" className="h-9 px-4 bg-amber-600 hover:bg-amber-700 text-white font-black uppercase text-[10px] gap-2" onClick={() => handleGrantAccess(req.uid, req.name)}>
+                        Authorize Bypass
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          )}
+
           <Card className="border-none shadow-sm bg-card">
             <CardHeader className="bg-muted/30 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div>
-                <CardTitle className="flex items-center gap-2 text-md font-black uppercase tracking-widest">
+                <CardTitle className="flex items-center gap-2 text-md font-black uppercase tracking-widest text-foreground">
                   <Shield className="w-5 h-5 text-primary" />
                   Authorized Personnel Registry
                 </CardTitle>
@@ -454,7 +504,7 @@ export default function SettingsPage() {
                 <UserPlus className="w-3.5 h-3.5" /> Register Identity
               </Button>
             </CardHeader>
-            <CardContent className="pt-6">
+            <CardContent className="pt-6 text-foreground">
               <div className="space-y-3">
                 {staff.map((user) => (
                   <div key={user.uid} className={cn(
@@ -472,6 +522,7 @@ export default function SettingsPage() {
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="text-sm font-black text-foreground">{user.name}</p>
                           {!user.isActive && <Badge className="bg-red-600 text-white text-[7px] h-4 font-black uppercase">Deactivated</Badge>}
+                          {user.emergencyAccessRequested && <Badge className="bg-amber-500 text-white text-[7px] h-4 font-black uppercase animate-pulse">Bypass Requested</Badge>}
                         </div>
                         <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">@{user.username} • {user.role}</p>
                       </div>
@@ -497,12 +548,12 @@ export default function SettingsPage() {
         <TabsContent value="data" className="space-y-8 mt-0">
           <Card className="border-none shadow-sm bg-card">
             <CardHeader className="bg-muted/30 border-b">
-              <CardTitle className="text-[10px] font-black uppercase tracking-[0.3em] flex items-center gap-3">
+              <CardTitle className="text-[10px] font-black uppercase tracking-[0.3em] flex items-center gap-3 text-foreground">
                 <History className="w-5 h-5 text-primary" />
                 Clinical Audit Log Terminal
               </CardTitle>
             </CardHeader>
-            <CardContent className="pt-6">
+            <CardContent className="pt-6 text-foreground">
               <div className="bg-background rounded-xl border overflow-hidden">
                 <Table>
                   <TableHeader>
@@ -537,7 +588,7 @@ export default function SettingsPage() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <Card className="border-none shadow-sm bg-card">
               <CardHeader className="bg-muted/30 border-b">
-                <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-3">
+                <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-3 text-foreground">
                   <FileSpreadsheet className="w-5 h-5 text-primary" /> Data Manifest Export
                 </CardTitle>
               </CardHeader>
@@ -553,8 +604,8 @@ export default function SettingsPage() {
         </TabsContent>
       </Tabs>
 
-      <EditStaffDialog user={selectedStaff} open={isEditStaffOpen} onOpenChange={setIsEditStaffOpen} onRefresh={fetchStaff} />
-      <AddStaffDialog open={isAddStaffOpen} onOpenChange={setIsAddStaffOpen} onRefresh={fetchStaff} />
+      <EditStaffDialog user={selectedStaff} open={isEditStaffOpen} onOpenChange={setIsEditStaffOpen} />
+      <AddStaffDialog open={isAddStaffOpen} onOpenChange={setIsAddStaffOpen} onRefresh={() => {}} />
     </div>
   );
 }

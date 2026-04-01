@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -36,10 +37,9 @@ interface EditStaffDialogProps {
   user: any;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onRefresh: () => void;
 }
 
-export function EditStaffDialog({ user, open, onOpenChange, onRefresh }: EditStaffDialogProps) {
+export function EditStaffDialog({ user, open, onOpenChange }: EditStaffDialogProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
@@ -80,7 +80,6 @@ export function EditStaffDialog({ user, open, onOpenChange, onRefresh }: EditSta
         description: `Personnel registry for ${values.name} successfully modified. Credential changes reflect immediately on next entry.`,
       });
       
-      onRefresh();
       onOpenChange(false);
     } catch (error) {
       toast({
