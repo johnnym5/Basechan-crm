@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -30,7 +29,7 @@ import Link from "next/link";
 
 /**
  * Universal Connection Terminal
- * Identify an existing student record to link with a specific task or financial record.
+ * Identify an existing student profile to link with a specific task or financial record.
  */
 export function ConnectExistingDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { students, updateStudent } = useStudents();
@@ -41,7 +40,10 @@ export function ConnectExistingDialog({ open, onOpenChange }: { open: boolean; o
   const { toast } = useToast();
 
   const filtered = searchQuery.length > 1 
-    ? students.filter(s => s.name.toLowerCase().includes(searchQuery.toLowerCase())).slice(0, 5)
+    ? students.filter(s => 
+        s.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
+        s.email.toLowerCase().includes(searchQuery.toLowerCase())
+      ).slice(0, 5)
     : [];
 
   const handlePromoteToVisa = async () => {
@@ -72,16 +74,16 @@ export function ConnectExistingDialog({ open, onOpenChange }: { open: boolean; o
             Connect Existing Student
           </DialogTitle>
           <DialogDescription className="text-[10px] font-bold uppercase tracking-widest">
-            Search for a student to link with a specific task or invoice.
+            Search for a student profile to link with a specific task or invoice.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-6 py-4">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input 
               placeholder="Search by name or email..." 
-              className="pl-10 h-12 bg-slate-50 border-none font-bold text-sm"
+              className="pl-10 h-12 bg-muted/50 border-none font-bold text-sm focus-visible:ring-primary/20"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -94,7 +96,7 @@ export function ConnectExistingDialog({ open, onOpenChange }: { open: boolean; o
                 onClick={() => setSelectedId(s.id)}
                 className={cn(
                   "w-full flex items-center justify-between p-4 rounded-xl border transition-all text-left",
-                  selectedId === s.id ? "bg-primary border-primary text-white shadow-lg" : "bg-white hover:border-primary/30"
+                  selectedId === s.id ? "bg-primary border-primary text-white shadow-lg" : "bg-card hover:border-primary/30"
                 )}
               >
                 <div className="flex items-center gap-3">
@@ -103,12 +105,15 @@ export function ConnectExistingDialog({ open, onOpenChange }: { open: boolean; o
                   </div>
                   <div>
                     <p className="text-sm font-black uppercase">{s.name}</p>
-                    <p className={cn("text-[9px] font-bold uppercase", selectedId === s.id ? "text-white/70" : "text-slate-400")}>{s.email}</p>
+                    <p className={cn("text-[9px] font-bold uppercase", selectedId === s.id ? "text-white/70" : "text-muted-foreground")}>{s.email}</p>
                   </div>
                 </div>
                 {selectedId === s.id && <ArrowRight className="w-4 h-4" />}
               </button>
             ))}
+            {searchQuery.length > 1 && filtered.length === 0 && (
+              <p className="text-center py-4 text-[10px] font-black uppercase text-muted-foreground">No matching profiles identified.</p>
+            )}
           </div>
 
           {selectedId && (

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, Suspense } from "react";
@@ -60,7 +59,7 @@ import { useToast } from "@/hooks/use-toast";
 
 /**
  * Student Hub
- * Unified management for students and leads.
+ * Unified management for student profiles and incoming leads.
  */
 function StudentHubContent() {
   const searchParams = useSearchParams();
@@ -130,12 +129,12 @@ function StudentHubContent() {
             <Users className="w-7 h-7 text-primary" />
             Student Hub
           </h1>
-          <p className="text-muted-foreground text-xs font-black uppercase tracking-widest mt-1">Manage leads and registered students</p>
+          <p className="text-muted-foreground text-xs font-black uppercase tracking-widest mt-1">Manage incoming leads and student profiles</p>
         </div>
         <div className="flex items-center gap-2">
           {activeTab === 'students' ? (
             <Button onClick={() => setIsAddStudentOpen(true)} className="gap-2 font-black uppercase text-[10px] tracking-widest h-11 shadow-lg shadow-primary/20">
-              <Plus className="w-4 h-4" /> Add Student
+              <Plus className="w-4 h-4" /> Register Student
             </Button>
           ) : (
             <Button onClick={() => setIsAddLeadOpen(true)} className="gap-2 font-black uppercase text-[10px] tracking-widest h-11 shadow-lg shadow-primary/20">
@@ -148,21 +147,21 @@ function StudentHubContent() {
       <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
         <TabsList className="bg-transparent border-b rounded-none h-12 p-0 gap-8 mb-6 overflow-x-auto scrollbar-hide flex">
           <TabsTrigger value="students" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
-            Registered Students
-            <Badge variant="secondary" className="ml-2 bg-slate-100 text-[8px] h-4 font-black">{students.length}</Badge>
+            Registered Profiles
+            <Badge variant="secondary" className="ml-2 bg-muted text-[8px] h-4 font-black">{students.length}</Badge>
           </TabsTrigger>
           <TabsTrigger value="leads" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
             Incoming Leads
-            <Badge variant="secondary" className="ml-2 bg-slate-100 text-[8px] h-4 font-black">{leads.filter(l => l.stage !== 'Converted').length}</Badge>
+            <Badge variant="secondary" className="ml-2 bg-muted text-[8px] h-4 font-black">{leads.filter(l => l.stage !== 'Converted').length}</Badge>
           </TabsTrigger>
         </TabsList>
 
         <div className="flex flex-col sm:flex-row items-center gap-4 mb-6">
           <div className="relative flex-1 w-full">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input 
               placeholder="Search by name, email, or school..." 
-              className="pl-10 w-full bg-card h-11 rounded-xl font-bold text-sm"
+              className="pl-10 w-full bg-muted/20 h-11 rounded-xl font-bold text-sm border-none focus-visible:ring-primary/20"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -171,13 +170,13 @@ function StudentHubContent() {
           {activeTab === 'students' && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" className="flex items-center gap-2 w-full sm:w-auto justify-center font-black uppercase text-[10px] tracking-widest h-11 rounded-xl">
+                <Button variant="outline" className="flex items-center gap-2 w-full sm:w-auto justify-center font-black uppercase text-[10px] tracking-widest h-11 rounded-xl border-border">
                   <Filter className="w-4 h-4" />
-                  Filter Options
+                  Filter List
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuLabel className="text-[10px] font-black uppercase">Status</DropdownMenuLabel>
+                <DropdownMenuLabel className="text-[10px] font-black uppercase">Status Filter</DropdownMenuLabel>
                 {['Lead', 'Contacted', 'Applied', 'Reviewing', 'Accepted', 'Enrolled'].map(status => (
                   <DropdownMenuCheckboxItem 
                     key={status} 
@@ -199,18 +198,18 @@ function StudentHubContent() {
               <Table>
                 <TableHeader>
                   <TableRow className="bg-muted/30">
-                    <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Student Name</TableHead>
+                    <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Full Name</TableHead>
                     <TableHead className="text-[10px] font-black uppercase tracking-widest text-center h-14">Status</TableHead>
-                    <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Target Course</TableHead>
-                    <TableHead className="text-[10px] font-black uppercase tracking-widest text-center h-14">Branch</TableHead>
-                    <TableHead className="text-right text-[10px] font-black uppercase tracking-widest h-14">Actions</TableHead>
+                    <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Academic Path</TableHead>
+                    <TableHead className="text-[10px] font-black uppercase tracking-widest text-center h-14">Hub</TableHead>
+                    <TableHead className="text-right text-[10px] font-black uppercase tracking-widest h-14">Action</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {studentsLoading ? (
                     <TableRow><TableCell colSpan={5} className="h-32 text-center"><RefreshCw className="w-5 h-5 animate-spin mx-auto text-primary" /></TableCell></TableRow>
                   ) : filteredStudents.length === 0 ? (
-                    <TableRow><TableCell colSpan={5} className="h-32 text-center text-slate-400 font-black uppercase text-[10px]">No students found in list.</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={5} className="h-32 text-center text-muted-foreground font-black uppercase text-[10px]">No records identified.</TableCell></TableRow>
                   ) : filteredStudents.map((student) => (
                     <ContextMenuActionWrapper 
                       key={student.id} 
@@ -218,51 +217,51 @@ function StudentHubContent() {
                       className="hover:bg-muted/20 border-b last:border-0 group"
                       content={
                         <>
-                          <DropdownMenuLabel className="text-[10px] font-black uppercase px-2 py-1">Quick Actions</DropdownMenuLabel>
+                          <DropdownMenuLabel className="text-[10px] font-black uppercase px-2 py-1">Quick Action</DropdownMenuLabel>
                           <ContextMenuItem asChild>
                             <Link href={`/dashboard/students/profile/?id=${student.id}`} className="flex items-center gap-2">
                               <Eye className="w-3.5 h-3.5" /> View Profile
                             </Link>
                           </ContextMenuItem>
                           <ContextMenuItem onClick={() => { setSelectedStudent(student); setIsEditStudentOpen(true); }} className="flex items-center gap-2">
-                            <UserCog className="w-3.5 h-3.5" /> Edit Details
+                            <UserCog className="w-3.5 h-3.5" /> Edit Metadata
                           </ContextMenuItem>
                           <ContextMenuSeparator />
                           <ContextMenuItem className="text-destructive flex items-center gap-2" onClick={() => deleteStudent(student.id)}>
-                            <Trash2 className="w-3.5 h-3.5" /> Remove Profile
+                            <Trash2 className="w-3.5 h-3.5" /> Purge Profile
                           </ContextMenuItem>
                         </>
                       }
                     >
                       <TableCell>
                         <Link href={`/dashboard/students/profile/?id=${student.id}`} className="group">
-                          <p className="font-black text-slate-900 text-sm group-hover:text-primary transition-colors">{student.name}</p>
-                          <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{student.email}</p>
+                          <p className="font-black text-foreground text-sm group-hover:text-primary transition-colors uppercase">{student.name}</p>
+                          <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest">{student.email}</p>
                         </Link>
                       </TableCell>
                       <TableCell className="text-center">{getStatusBadge(student.status)}</TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
                           <Building2 className="w-3 h-3 text-primary/60" />
-                          <span className="text-xs font-bold text-slate-700">{student.university || "TBD"}</span>
+                          <span className="text-xs font-bold text-foreground uppercase">{student.university || "TBD"}</span>
                         </div>
-                        <p className="text-[10px] font-bold text-slate-400 uppercase truncate max-w-[150px] mt-0.5">{student.program}</p>
+                        <p className="text-[10px] font-bold text-muted-foreground uppercase truncate max-w-[150px] mt-0.5">{student.program}</p>
                       </TableCell>
                       <TableCell className="text-center">
-                        <Badge variant="secondary" className="text-[8px] font-black uppercase bg-slate-50 border-none">
+                        <Badge variant="secondary" className="text-[8px] font-black uppercase bg-muted/50 border-none">
                           {student.branch || "Head Office"}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-300 hover:text-primary"><MoreVertical className="w-4 h-4" /></Button>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary"><MoreVertical className="w-4 h-4" /></Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-48">
                             <DropdownMenuItem asChild className="text-[10px] font-black uppercase"><Link href={`/dashboard/students/profile/?id=${student.id}`}>View Profile</Link></DropdownMenuItem>
                             {isAdmin && (
                               <DropdownMenuItem onClick={() => { setSelectedStudent(student); setIsEditStudentOpen(true); }} className="text-[10px] font-black uppercase">
-                                <UserCog className="w-3.5 h-3.5 mr-2" /> Edit Details
+                                <UserCog className="w-3.5 h-3.5 mr-2" /> Edit Metadata
                               </DropdownMenuItem>
                             )}
                           </DropdownMenuContent>
@@ -284,16 +283,16 @@ function StudentHubContent() {
                   <TableRow className="bg-muted/30">
                     <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Candidate</TableHead>
                     <TableHead className="text-[10px] font-black uppercase tracking-widest text-center h-14">Status</TableHead>
-                    <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Interest</TableHead>
+                    <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Academic Interest</TableHead>
                     <TableHead className="text-[10px] font-black uppercase tracking-widest text-center h-14">Source</TableHead>
-                    <TableHead className="text-right text-[10px] font-black uppercase tracking-widest h-14">Actions</TableHead>
+                    <TableHead className="text-right text-[10px] font-black uppercase tracking-widest h-14">Action</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {leadsLoading ? (
                     <TableRow><TableCell colSpan={5} className="h-32 text-center"><RefreshCw className="w-5 h-5 animate-spin mx-auto text-primary" /></TableCell></TableRow>
                   ) : filteredLeads.filter(l => l.stage !== 'Converted').length === 0 ? (
-                    <TableRow><TableCell colSpan={5} className="h-32 text-center text-slate-400 font-black uppercase text-[10px]">No new leads identified.</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={5} className="h-32 text-center text-muted-foreground font-black uppercase text-[10px]">No active leads.</TableCell></TableRow>
                   ) : filteredLeads.filter(l => l.stage !== 'Converted').map((lead) => (
                     <ContextMenuActionWrapper 
                       key={lead.id} 
@@ -301,12 +300,12 @@ function StudentHubContent() {
                       className="hover:bg-muted/20 border-b last:border-0 group"
                       content={
                         <>
-                          <DropdownMenuLabel className="text-[10px] font-black uppercase px-2 py-1">Lead Actions</DropdownMenuLabel>
+                          <DropdownMenuLabel className="text-[10px] font-black uppercase px-2 py-1">Lead Protocol</DropdownMenuLabel>
                           <ContextMenuItem onClick={() => { setSelectedLead(lead); setIsConvertLeadOpen(true); }} className="flex items-center gap-2 text-green-600 font-bold">
-                            <Target className="w-3.5 h-3.5" /> Convert to Student
+                            <Target className="w-3.5 h-3.5" /> Finalize Conversion
                           </ContextMenuItem>
                           <ContextMenuItem className="flex items-center gap-2">
-                            <Calendar className="w-3.5 h-3.5" /> Schedule Call
+                            <Calendar className="w-3.5 h-3.5" /> Schedule Session
                           </ContextMenuItem>
                           <ContextMenuItem className="flex items-center gap-2">
                             <MessageSquare className="w-3.5 h-3.5" /> Send Message
@@ -322,8 +321,8 @@ function StudentHubContent() {
                         <div className="flex items-center gap-4">
                           <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center text-primary font-black text-xs shrink-0">{lead.name.slice(0, 2).toUpperCase()}</div>
                           <div className="min-w-0">
-                            <p className="font-black text-slate-900 text-sm uppercase truncate">{lead.name}</p>
-                            <p className="text-[10px] text-slate-400 font-bold truncate">{lead.email}</p>
+                            <p className="font-black text-foreground text-sm uppercase truncate">{lead.name}</p>
+                            <p className="text-[10px] text-muted-foreground font-bold truncate">{lead.email}</p>
                           </div>
                         </div>
                       </TableCell>
@@ -333,13 +332,13 @@ function StudentHubContent() {
                         </Badge>
                       </TableCell>
                       <TableCell>
-                        <div className="flex items-center gap-2 text-xs font-black text-slate-700 uppercase">
+                        <div className="flex items-center gap-2 text-xs font-black text-foreground uppercase">
                           <span className="text-primary/60">{lead.country}</span>
                         </div>
-                        <p className="text-[9px] text-slate-400 font-bold uppercase mt-1 truncate max-w-[150px]">{lead.studyGoal}</p>
+                        <p className="text-[9px] font-bold text-muted-foreground uppercase mt-1 truncate max-w-[150px]">{lead.studyGoal}</p>
                       </TableCell>
                       <TableCell className="text-center">
-                        <Badge variant="outline" className="text-[8px] font-black uppercase border-slate-200 bg-slate-50">{lead.source}</Badge>
+                        <Badge variant="outline" className="text-[8px] font-black uppercase border-border bg-muted/50">{lead.source}</Badge>
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-2">
@@ -348,7 +347,7 @@ function StudentHubContent() {
                           </Button>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-300 hover:text-primary"><MoreVertical className="w-4 h-4" /></Button>
+                              <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary"><MoreVertical className="w-4 h-4" /></Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-48">
                               <DropdownMenuItem className="text-[10px] font-black uppercase text-destructive" onClick={() => deleteLead(lead.id)}>Archive Lead</DropdownMenuItem>

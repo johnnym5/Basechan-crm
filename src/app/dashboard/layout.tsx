@@ -27,10 +27,11 @@ export default function DashboardLayout({
     return notices.find(n => n.type === 'critical');
   }, [notices]);
 
-  // Auth Guard: Only redirect if loading is finished AND we're sure there's no user session
+  // Auth Guard: Optimized resilience against redirect-on-retry cycles
   useEffect(() => {
     const sessionUid = typeof window !== 'undefined' ? localStorage.getItem('bsihub_session_uid') : null;
     
+    // Only redirect if authentication is definitively finished and no session exists
     if (!authLoading && !user && !sessionUid) {
       router.push("/login");
     }
@@ -49,9 +50,9 @@ export default function DashboardLayout({
 
   if (authLoading && !profile) {
     return (
-      <div className="h-screen w-screen flex flex-col items-center justify-center bg-black">
+      <div className="h-screen w-screen flex flex-col items-center justify-center bg-background">
         <Loader2 className="w-10 h-10 animate-spin text-primary mb-4" />
-        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-500 animate-pulse">
+        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground animate-pulse">
           Authenticating Terminal Node...
         </p>
       </div>
@@ -104,8 +105,8 @@ export default function DashboardLayout({
           </Badge>
         </div>
         <div className="bg-background/80 backdrop-blur border rounded-full px-3 py-1 flex items-center gap-2 shadow-sm border-border">
-          <Activity className="w-3 h-3 text-slate-400" />
-          <span className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">
+          <Activity className="w-3 h-3 text-muted-foreground" />
+          <span className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest">
             Last Pulse: {lastSync}
           </span>
         </div>
