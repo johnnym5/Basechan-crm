@@ -12,22 +12,17 @@ import {
   TableRow 
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
   WalletCards, 
   RefreshCw,
-  Search,
   Plus,
   Receipt,
-  Clock,
   ShieldCheck,
-  Percent,
   TrendingUp,
   Landmark,
-  FileCheck,
   CheckCircle2,
   Trash2,
   UserPlus
@@ -36,6 +31,7 @@ import { useState, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { AddInvoiceDialog } from "@/components/finance/AddInvoiceDialog";
 import { ConnectExistingDialog } from "@/components/layout/ConnectExistingDialog";
+import { ServicesSelector } from "@/components/finance/ServicesSelector";
 import { formatDateSafe } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -136,6 +132,9 @@ export default function FinancePage() {
           </Card>
         ))}
       </div>
+
+      {/* NEW: Services Selector Component */}
+      <ServicesSelector />
 
       <Tabs defaultValue="pof" className="w-full">
         <TabsList className="bg-transparent border-b rounded-none h-12 p-0 gap-4 sm:gap-8 mb-6 overflow-x-auto scrollbar-hide flex">
