@@ -1,4 +1,3 @@
-
 "use client";
 
 import { AppShell } from "@/components/layout/AppShell";
@@ -57,7 +56,7 @@ export default function DashboardLayout({
       <div className="h-screen w-screen flex flex-col items-center justify-center bg-background">
         <Loader2 className="w-10 h-10 animate-spin text-primary mb-4" />
         <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground animate-pulse">
-          Synchronizing Identity Node...
+          Synchronizing Identity...
         </p>
       </div>
     );
@@ -72,7 +71,7 @@ export default function DashboardLayout({
             <div className="flex items-center gap-3">
               <Megaphone className="w-5 h-5 animate-bounce" />
               <div>
-                <p className="text-xs font-black uppercase tracking-widest">Critical Agency Alert: {criticalNotice.title}</p>
+                <p className="text-xs font-black uppercase tracking-widest">Critical Alert: {criticalNotice.title}</p>
                 <p className="text-[10px] font-bold opacity-90 truncate max-w-[200px] sm:max-w-none">{criticalNotice.content}</p>
               </div>
             </div>
@@ -92,7 +91,7 @@ export default function DashboardLayout({
           {isSyncing && (
             <Badge variant="secondary" className="bg-primary/10 backdrop-blur-xl shadow-2xl border-primary/20 text-primary gap-2 px-4 py-1.5 animate-in fade-in slide-in-from-bottom-2">
               <RefreshCcw className="w-3.5 h-3.5 animate-spin" />
-              <span className="text-[10px] font-black uppercase tracking-widest">Updating Registry</span>
+              <span className="text-[10px] font-black uppercase tracking-widest">Updating Database</span>
             </Badge>
           )}
           <Badge 
@@ -104,7 +103,7 @@ export default function DashboardLayout({
           >
             {isOnline ? <Cloud className="w-3.5 h-3.5" /> : <CloudOff className="w-3.5 h-3.5" />}
             <span className="text-[10px] font-black uppercase tracking-[0.2em]">
-              {isOnline ? 'Terminal Online' : 'Terminal Offline'}
+              {isOnline ? 'Online' : 'Offline'}
             </span>
           </Badge>
         </div>

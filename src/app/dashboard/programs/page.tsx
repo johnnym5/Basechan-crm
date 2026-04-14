@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useMemo } from "react";
@@ -155,14 +154,14 @@ export default function ProgramFinderPage() {
       });
       
       toast({
-        title: "Partner Node Initialized",
-        description: `${rec.schoolName} has been added to your Partner Database.`,
+        title: "Database Updated",
+        description: `${rec.schoolName} has been added to your institution list.`,
       });
     } catch (error) {
       toast({
         variant: "destructive",
-        title: "Registry Error",
-        description: "Could not ingest discovered institution.",
+        title: "Database Error",
+        description: "Could not add discovered institution.",
       });
     }
   };
@@ -204,7 +203,7 @@ export default function ProgramFinderPage() {
             <div className="flex flex-col sm:flex-row gap-3">
               <Input 
                 placeholder="e.g. Find affordable masters in Canada with 2.5 GPA requirement..." 
-                className="h-14 bg-white/5 border-white/10 text-white font-medium text-sm rounded-xl focus-visible:ring-primary flex-1"
+                className="h-14 bg-input border-white/10 text-foreground font-medium text-sm rounded-xl focus-visible:ring-primary flex-1"
                 value={aiQuery}
                 onChange={(e) => setAiQuery(e.target.value)}
                 onKeyPress={(e) => e.key === 'Enter' && handleSmartDiscovery()}
@@ -278,7 +277,7 @@ export default function ProgramFinderPage() {
                                 className="text-[9px] font-black uppercase gap-2 h-8 px-4 bg-white/10 hover:bg-white/20 text-white border-none"
                                 onClick={() => handleAddToRegistry(rec)}
                               >
-                                <PlusCircle className="w-3 h-3" /> Add to Database
+                                <PlusCircle className="w-3 h-3" /> Add to List
                               </Button>
                             )}
                             
@@ -476,7 +475,7 @@ export default function ProgramFinderPage() {
                 </div>
 
                 <Button className="w-full bg-primary hover:bg-primary/90 font-black uppercase text-[10px] tracking-widest h-12 shadow-2xl shadow-primary/40 rounded-xl">
-                  Update Stream
+                  Update Results
                 </Button>
               </CardContent>
             </Card>
@@ -488,7 +487,7 @@ export default function ProgramFinderPage() {
               <CardContent>
                 <div className="py-12 text-center border-2 border-dashed rounded-2xl bg-muted/5">
                   <Bookmark className="w-8 h-8 text-slate-200 mx-auto mb-2" />
-                  <p className="text-[9px] font-black uppercase text-slate-400">Database Empty</p>
+                  <p className="text-[9px] font-black uppercase text-slate-400">List Empty</p>
                 </div>
               </CardContent>
             </Card>

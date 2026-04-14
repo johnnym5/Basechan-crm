@@ -1,4 +1,3 @@
-
 'use server';
 /**
  * @fileOverview Global Course & University Discovery Engine.
@@ -33,6 +32,7 @@ export type DiscoveryOutput = z.infer<typeof DiscoveryOutputSchema>;
 
 const discoveryPrompt = ai.definePrompt({
   name: 'courseDiscoveryPrompt',
+  model: 'googleai/gemini-1.5-flash', // Explicitly specified for stability
   input: { schema: DiscoveryInputSchema },
   output: { schema: DiscoveryOutputSchema },
   prompt: `You are an expert Global Study Abroad Intelligence Agent for Basechan International.
@@ -41,13 +41,13 @@ const discoveryPrompt = ai.definePrompt({
   Analyze the student goal: "{{{query}}}"
   
   SCANNING PROTOCOL:
-  1. FIRST, check the internal Registry for exact matches:
+  1. FIRST, check the internal Database for exact matches:
   {{#each availableSchools}}
   - School: {{{name}}} ({{{country}}})
     Programs: {{#each programmes}} {{{name}}} ({{{tuition}}}); {{/each}}
   {{/each}}
 
-  2. SECOND, perform a global discovery scan (internet search) to find institutions and courses that are NOT in our registry but match the student's requirements perfectly. 
+  2. SECOND, perform a global discovery scan (internet search) to find institutions and courses that are NOT in our database but match the student's requirements perfectly. 
   
   3. COMBINE the results. Prioritize high-quality matches.
   
