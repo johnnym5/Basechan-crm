@@ -25,7 +25,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
-import Link from "next/link";
+import Link from "next/link"; // Essential navigation component
 
 /**
  * Universal Connection Terminal

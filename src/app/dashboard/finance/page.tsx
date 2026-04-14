@@ -42,7 +42,7 @@ import { cn } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ContextMenuActionWrapper } from "@/components/ContextMenuActionWrapper";
 import { ContextMenuItem, ContextMenuSeparator, ContextMenuLabel } from "@/components/ui/context-menu";
-import Link from "next/link";
+import Link from "next/link"; // Critical for profile navigation
 
 /**
  * Financial Management Hub
