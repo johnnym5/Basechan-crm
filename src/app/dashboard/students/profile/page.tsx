@@ -51,7 +51,7 @@ import {
 } from "@/components/ui/select";
 
 /**
- * Student Profile Page
+ * Student Profile View
  * Comprehensive view of student record, applications, and activity history.
  */
 function StudentProfileContent() {
@@ -102,7 +102,7 @@ function StudentProfileContent() {
       <div className="h-[80vh] flex items-center justify-center">
         <div className="flex flex-col items-center gap-2">
           <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
-          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-[0.3em] mt-4">Accessing Student Details...</p>
+          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-[0.3em] mt-4">Accessing Profile...</p>
         </div>
       </div>
     );
@@ -110,7 +110,6 @@ function StudentProfileContent() {
 
   return (
     <div className="space-y-6 pb-20">
-      {/* Profile Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="icon" asChild className="rounded-full shrink-0">
@@ -132,7 +131,7 @@ function StudentProfileContent() {
                 </SelectContent>
               </Select>
             </div>
-            <p className="text-[9px] text-muted-foreground font-black uppercase tracking-widest mt-0.5">Profile ID: {student.id.slice(0, 8)}</p>
+            <p className="text-[9px] text-muted-foreground font-black uppercase tracking-widest mt-0.5">ID: {student.id.slice(0, 8)}</p>
           </div>
         </div>
         <div className="flex items-center gap-2 w-full sm:w-auto">
@@ -142,21 +141,20 @@ function StudentProfileContent() {
               Send Email
             </a>
           </Button>
-          <Button className="flex-1 sm:flex-none gap-2 text-[9px] font-black uppercase tracking-widest h-10 shadow-lg shadow-primary/20">
-            <Zap className="w-3.5 h-3.5" />
-            Quick Action
+          <Button className="flex-1 sm:flex-none gap-2 text-[9px] font-black uppercase tracking-widest h-10 shadow-lg shadow-primary/20" onClick={() => window.print()}>
+            <FileText className="w-3.5 h-3.5" />
+            Export Profile
           </Button>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Left Sidebar: Verification & Summary */}
         <div className="lg:col-span-1 space-y-6 order-2 lg:order-1">
           <Card className="border-none shadow-sm overflow-hidden bg-card">
             <CardHeader className="pb-3 px-6 bg-muted/30 border-b">
               <CardTitle className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground flex items-center gap-2">
                 <ShieldCheck className="w-3.5 h-3.5 text-primary" />
-                Record Verification
+                Profile Verification
               </CardTitle>
             </CardHeader>
             <CardContent className="p-6 space-y-6">
@@ -166,26 +164,25 @@ function StudentProfileContent() {
                     <PulseIcon className="w-4 h-4 animate-pulse" />
                   </div>
                   <div>
-                    <p className="text-[10px] font-black uppercase text-slate-900">Active Profile</p>
-                    <p className="text-[8px] font-bold text-slate-400 uppercase">Status Verified</p>
+                    <p className="text-[10px] font-black uppercase text-slate-900">Active Node</p>
+                    <p className="text-[8px] font-bold text-slate-400 uppercase">System Verified</p>
                   </div>
                 </div>
-                <Badge className="bg-green-600 text-white text-[7px] font-black uppercase px-1.5 h-4">Verified</Badge>
+                <Badge className="bg-green-600 text-white text-[7px] font-black uppercase px-1.5 h-4">Active</Badge>
               </div>
 
-              {/* Finance Index Node */}
               {financialMetrics && (
                 <div className="p-4 rounded-xl border-2 border-dashed border-primary/10 bg-primary/5 space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <WalletCards className="w-3.5 h-3.5 text-primary" />
-                      <span className="text-[9px] font-black uppercase tracking-widest text-primary">Funds Status</span>
+                      <span className="text-[9px] font-black uppercase tracking-widest text-primary">Financial Balance</span>
                     </div>
                     <Badge variant="outline" className={cn(
                       "text-[8px] font-black uppercase border-none",
                       financialMetrics.deficit > 0 ? "text-red-600 bg-red-50" : "text-green-600 bg-green-50"
                     )}>
-                      {financialMetrics.deficit > 0 ? "ACTION REQUIRED" : "CLEARED"}
+                      {financialMetrics.deficit > 0 ? "GAP IDENTIFIED" : "CLEARED"}
                     </Badge>
                   </div>
                   
@@ -221,7 +218,7 @@ function StudentProfileContent() {
                   </div>
                 </div>
                 <div className="space-y-1">
-                  <p className="text-[8px] font-black text-muted-foreground uppercase tracking-widest">Office Branch</p>
+                  <p className="text-[8px] font-black text-muted-foreground uppercase tracking-widest">Region</p>
                   <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
                     <Globe className="w-4 h-4 text-slate-400" />
                     {student.branch || "Head Office"}
@@ -232,7 +229,7 @@ function StudentProfileContent() {
               <div className="pt-4 border-t border-dashed">
                 <div className="flex items-center gap-2 text-primary">
                   <Building2 className="w-4 h-4" />
-                  <span className="text-[10px] font-black uppercase tracking-widest">Selected Course</span>
+                  <span className="text-[10px] font-black uppercase tracking-widest">Selected Path</span>
                 </div>
                 <p className="text-sm font-black mt-1">{student.program || "TBD"}</p>
                 <p className="text-[10px] text-muted-foreground font-bold mt-0.5 uppercase">Intake: {student.intake}</p>
@@ -244,7 +241,7 @@ function StudentProfileContent() {
             <CardHeader className="bg-muted/30 border-b py-3 px-6">
               <CardTitle className="text-[10px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2">
                 <ListTodo className="w-3.5 h-3.5" />
-                Active Tasks
+                Open Tasks
               </CardTitle>
             </CardHeader>
             <CardContent className="p-6 space-y-3">
@@ -264,14 +261,13 @@ function StudentProfileContent() {
               ) : (
                 <div className="text-center py-10 border-2 border-dashed rounded-xl">
                   <CheckCircle2 className="w-8 h-8 text-slate-100 mx-auto mb-2" />
-                  <p className="text-[9px] font-black uppercase text-slate-400">All Tasks Completed</p>
+                  <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Tasks Cleared</p>
                 </div>
               )}
             </CardContent>
           </Card>
         </div>
 
-        {/* Main Content Area */}
         <div className="lg:col-span-2 order-1 lg:order-2">
           <Tabs defaultValue="timeline" className="w-full">
             <TabsList className="w-full justify-start bg-transparent border-b rounded-none h-12 p-0 gap-4 sm:gap-8 mb-8 overflow-x-auto scrollbar-hide">
@@ -315,7 +311,7 @@ function StudentProfileContent() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <Card className="border-none shadow-sm bg-card overflow-hidden">
                   <CardHeader className="bg-muted/30 border-b py-3 px-6">
-                    <CardTitle className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Contact Information</CardTitle>
+                    <CardTitle className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Contact Methods</CardTitle>
                   </CardHeader>
                   <CardContent className="p-6 space-y-5">
                     <div className="space-y-1">
@@ -344,7 +340,7 @@ function StudentProfileContent() {
 
                 <Card className="border-none shadow-sm bg-card overflow-hidden">
                   <CardHeader className="bg-muted/30 border-b py-3 px-6">
-                    <CardTitle className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">System Metadata</CardTitle>
+                    <CardTitle className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">System Info</CardTitle>
                   </CardHeader>
                   <CardContent className="p-6 space-y-4">
                     <div className="flex justify-between items-center py-2 border-b border-dashed border-slate-100">
@@ -352,15 +348,11 @@ function StudentProfileContent() {
                       <span className="text-[10px] font-mono font-black text-slate-900 uppercase">{student.id.slice(0, 12)}</span>
                     </div>
                     <div className="flex justify-between items-center py-2 border-b border-dashed border-slate-100">
-                      <span className="text-[10px] font-black text-slate-400 uppercase">Assigned Branch</span>
+                      <span className="text-[10px] font-black text-slate-400 uppercase">Assigned Hub</span>
                       <span className="text-[10px] font-black text-slate-900 uppercase">{student.branch || "Head Office"}</span>
                     </div>
-                    <div className="flex justify-between items-center py-2 border-b border-dashed border-slate-100">
-                      <span className="text-[10px] font-black text-slate-400 uppercase">Assigned Counselor</span>
-                      <span className="text-[10px] font-black text-slate-900 uppercase">{student.counselorName || "Unassigned"}</span>
-                    </div>
                     <div className="flex justify-between items-center py-2">
-                      <span className="text-[10px] font-black text-slate-400 uppercase">Last Updated</span>
+                      <span className="text-[10px] font-black text-slate-400 uppercase">Last Interaction</span>
                       <span className="text-[10px] font-black text-slate-900 uppercase">{formatDateSafe(student.updatedAt, 'MMM d, HH:mm')}</span>
                     </div>
                   </CardContent>
@@ -369,8 +361,8 @@ function StudentProfileContent() {
 
               <Card className="border-none shadow-sm bg-card overflow-hidden">
                 <CardHeader className="bg-muted/30 border-b py-3 px-6 flex flex-row items-center justify-between">
-                  <CardTitle className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Course Applications</CardTitle>
-                  <Badge variant="outline" className="text-[8px] font-black uppercase border-slate-200">Active Paths</Badge>
+                  <CardTitle className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Recent Applications</CardTitle>
+                  <Badge variant="outline" className="text-[8px] font-black uppercase border-slate-200">Active</Badge>
                 </CardHeader>
                 <CardContent className="p-0">
                   <div className="divide-y divide-slate-50">
@@ -435,7 +427,7 @@ export default function StudentProfilePage() {
       <div className="h-[80vh] flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
           <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
-          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Accessing Profile Data...</p>
+          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Restoring Session...</p>
         </div>
       </div>
     }>

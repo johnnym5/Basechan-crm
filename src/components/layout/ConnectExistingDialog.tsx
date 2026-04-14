@@ -26,7 +26,12 @@ import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
+import Link from "next/link";
 
+/**
+ * Universal Connection Terminal
+ * Identify an existing student record to link with a specific task or financial record.
+ */
 export function ConnectExistingDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { students, updateStudent } = useStudents();
   const [searchQuery, setSearchQuery] = useState("");
@@ -44,7 +49,7 @@ export function ConnectExistingDialog({ open, onOpenChange }: { open: boolean; o
     setLoading(true);
     try {
       await updateStudent(selectedId, { status: 'Accepted' as any });
-      toast({ title: "Visa Track Active", description: "Student has been promoted to the Visa Command Center." });
+      toast({ title: "Visa Track Active", description: "Student has been added to the Visa Tracker." });
       onOpenChange(false);
       router.push('/dashboard/visa');
     } finally {
@@ -67,7 +72,7 @@ export function ConnectExistingDialog({ open, onOpenChange }: { open: boolean; o
             Connect Existing Student
           </DialogTitle>
           <DialogDescription className="text-[10px] font-bold uppercase tracking-widest">
-            Identify a student record to link with a specific module.
+            Search for a student to link with a specific task or invoice.
           </DialogDescription>
         </DialogHeader>
 

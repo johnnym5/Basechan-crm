@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useForm } from "react-hook-form";
@@ -40,8 +41,8 @@ const formSchema = z.object({
   email: z.string().email("Invalid email address"),
   phone: z.string().min(5, "Invalid phone number"),
   schoolId: z.string().min(1, "Please select a university"),
-  program: z.string().min(1, "Please select a programme"),
-  intake: z.string().min(2, "Intake (e.g. Sept 2024) is required"),
+  program: z.string().min(1, "Please select a course"),
+  intake: z.string().min(2, "Intake is required"),
   country: z.string().min(2, "Country is required"),
   branch: z.string().optional(),
   counselorId: z.string().min(1, "Assign a counselor"),
@@ -130,7 +131,7 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="text-lg font-black uppercase tracking-widest text-slate-900">Initialize Student Dossier</DialogTitle>
+          <DialogTitle className="text-lg font-black uppercase tracking-widest text-slate-900">Register New Student</DialogTitle>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
@@ -139,7 +140,7 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Full Legal Name</FormLabel>
+                  <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Full Name</FormLabel>
                   <FormControl>
                     <Input placeholder="John Doe" {...field} className="h-11 border-slate-200" />
                   </FormControl>
@@ -153,7 +154,7 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Authorized Email</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Email Address</FormLabel>
                     <FormControl>
                       <Input placeholder="john@example.com" {...field} className="h-11 border-slate-200" />
                     </FormControl>
@@ -166,7 +167,7 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                 name="phone"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Phone Contact</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Phone Number</FormLabel>
                     <FormControl>
                       <Input placeholder="+234..." {...field} className="h-11 border-slate-200" />
                     </FormControl>
@@ -182,7 +183,7 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                 name="schoolId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Target University</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">University</FormLabel>
                     <Select 
                       onValueChange={(val) => {
                         field.onChange(val);
@@ -211,7 +212,7 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                 name="program"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Academic Programme</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Course</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value} disabled={!selectedSchoolId}>
                       <FormControl>
                         <SelectTrigger className="h-11 border-slate-200">
@@ -236,7 +237,7 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                 name="intake"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Desired Intake</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Intake</FormLabel>
                     <FormControl>
                       <Input placeholder="Sept 2025" {...field} className="h-11 border-slate-200" />
                     </FormControl>
@@ -249,7 +250,7 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                 name="country"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Country of Origin</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Nationality</FormLabel>
                     <FormControl>
                       <Input placeholder="Nigeria" {...field} className="h-11 border-slate-200" />
                     </FormControl>
@@ -265,7 +266,7 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                 name="branch"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Regional Hub</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Branch Office</FormLabel>
                     <Select onValueChange={field.onChange} defaultValue={field.value}>
                       <FormControl>
                         <SelectTrigger className="h-11 border-slate-200">
@@ -292,7 +293,7 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                     <Select onValueChange={field.onChange} defaultValue={field.value}>
                       <FormControl>
                         <SelectTrigger className="h-11 border-slate-200">
-                          <SelectValue placeholder="Select Personnel" />
+                          <SelectValue placeholder="Select Counselor" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
@@ -312,7 +313,7 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
               name="status"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Pipeline Stage</FormLabel>
+                  <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Initial Status</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
                       <SelectTrigger className="h-11 border-slate-200">
@@ -332,9 +333,9 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
             
             <DialogFooter className="pt-6 border-t">
               <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} className="text-[10px] font-black uppercase tracking-widest">
-                Abort
+                Cancel
               </Button>
-              <Button type="submit" className="text-[10px] font-black uppercase tracking-widest bg-primary shadow-lg shadow-primary/20 px-8 h-12">Authorize Dossier</Button>
+              <Button type="submit" className="text-[10px] font-black uppercase tracking-widest bg-primary shadow-lg shadow-primary/20 px-8 h-12">Create Profile</Button>
             </DialogFooter>
           </form>
         </Form>
