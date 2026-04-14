@@ -26,22 +26,22 @@ import { cn } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
 
 /**
- * Global Navigation
+ * Global Navigation simplified for production.
  */
 export const NAV_ITEMS = [
   { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, studentName: 'My Hub', agentName: 'Agent Portal' },
   { name: 'Lead Queue', href: '/dashboard/students/?view=leads', icon: Briefcase, agentName: 'Lead Pipeline', auth: ['admin', 'superadmin', 'counselor', 'agent', 'operations'] },
-  { name: 'Students', href: '/dashboard/students', icon: Users, agentName: 'My Students', auth: ['admin', 'superadmin', 'counselor', 'agent', 'operations', 'finance'] },
+  { name: 'Student List', href: '/dashboard/students', icon: Users, agentName: 'My Students', auth: ['admin', 'superadmin', 'counselor', 'agent', 'operations', 'finance'] },
   { name: 'Universities', href: '/dashboard/institutions', icon: Building2, auth: ['admin', 'superadmin', 'operations', 'counselor'] },
   { name: 'Pipelines', href: '/dashboard/pipeline', icon: Kanban, auth: ['admin', 'superadmin', 'operations'] },
-  { name: 'Tasks', href: '/dashboard/tasks', icon: CheckSquare, auth: ['admin', 'superadmin', 'counselor', 'operations', 'finance'] },
-  { name: 'Finances', href: '/dashboard/finance', icon: WalletCards, auth: ['admin', 'superadmin', 'finance'] },
-  { name: 'Reports', href: '/dashboard/reports', icon: BarChart3, auth: ['admin', 'superadmin'] },
+  { name: 'Task Center', href: '/dashboard/tasks', icon: CheckSquare, auth: ['admin', 'superadmin', 'counselor', 'operations', 'finance'] },
+  { name: 'Financial Hub', href: '/dashboard/finance', icon: WalletCards, auth: ['admin', 'superadmin', 'finance'] },
+  { name: 'Analytics', href: '/dashboard/reports', icon: BarChart3, auth: ['admin', 'superadmin'] },
   { name: 'Admin Center', href: '/dashboard/settings', icon: Settings, auth: ['admin', 'superadmin'] },
   { name: 'Course Search', href: '/dashboard/programs', icon: Search },
   { name: 'My Applications', href: '/dashboard/applications', icon: FileText, auth: ['student'] },
   { name: 'My Files', href: '/dashboard/documents', icon: ShieldCheck, auth: ['student'] },
-  { name: 'Student Support', href: '/dashboard/services', icon: Plane, auth: ['student'] },
+  { name: 'Support', href: '/dashboard/services', icon: Plane, auth: ['student'] },
   { name: 'Visa Tracker', href: '/dashboard/visa', icon: CreditCard, auth: ['admin', 'superadmin', 'operations', 'counselor'] },
   { name: 'Inbox', href: '/dashboard/messages', icon: MessageSquare, agentName: 'Messages' },
   { name: 'Earnings', href: '/dashboard/commissions', icon: CreditCard, auth: ['agent', 'sub-agent'] },

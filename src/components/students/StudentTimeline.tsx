@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Activity } from "@/lib/types";
@@ -76,7 +77,7 @@ export function StudentTimeline({ activities, compact, onLogActivity }: StudentT
           <div className="bg-muted/30 p-4 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-2">
               <UserCircle className="w-4 h-4 text-primary" />
-              <span className="text-[10px] font-black text-slate-900 uppercase tracking-widest">Manual Interaction Protocol</span>
+              <span className="text-[10px] font-black text-slate-900 uppercase tracking-widest">Manual Activity Logging</span>
             </div>
             <div className="flex flex-wrap gap-2">
               {[
@@ -105,12 +106,12 @@ export function StudentTimeline({ activities, compact, onLogActivity }: StudentT
             <div className="p-6 space-y-4 animate-in slide-in-from-top-2 duration-300">
               <div className="flex items-center justify-between">
                 <Badge variant="outline" className="text-[8px] font-black uppercase bg-primary/5 border-primary/20 text-primary">
-                  Logging {logType} Node...
+                  Logging {logType}...
                 </Badge>
                 <Button variant="ghost" size="sm" className="h-6 text-[9px] uppercase font-black text-slate-400" onClick={() => setIsLogging(false)}>Discard</Button>
               </div>
               <Textarea 
-                placeholder={`Document the clinical details of this ${logType} interaction...`}
+                placeholder={`Enter the details of this ${logType}...`}
                 className="min-h-[100px] bg-slate-50/50 border-slate-200 text-sm font-medium focus:ring-primary/20"
                 value={logContent}
                 onChange={(e) => setLogContent(e.target.value)}
@@ -122,7 +123,7 @@ export function StudentTimeline({ activities, compact, onLogActivity }: StudentT
                   onClick={handleLogSubmit} 
                   disabled={!logContent.trim()}
                 >
-                  Commit Entry
+                  Save Activity
                 </Button>
               </div>
             </div>
@@ -153,7 +154,7 @@ export function StudentTimeline({ activities, compact, onLogActivity }: StudentT
                     <p className="text-xs font-black text-slate-900 uppercase tracking-tight">
                       {activity.title}
                     </p>
-                    {isAuto && <Badge variant="outline" className="text-[7px] font-black uppercase h-4 px-1.5 bg-slate-50 border-slate-200 text-slate-400">Automated Protocol</Badge>}
+                    {isAuto && <Badge variant="outline" className="text-[7px] font-black uppercase h-4 px-1.5 bg-slate-50 border-slate-200 text-slate-400">System Update</Badge>}
                   </div>
                   <div className="flex items-center gap-2 text-[9px] font-bold text-slate-400 uppercase tracking-widest">
                     <Clock className="w-3 h-3" />
@@ -172,7 +173,7 @@ export function StudentTimeline({ activities, compact, onLogActivity }: StudentT
                   <div className="w-4 h-4 rounded-full bg-slate-100 flex items-center justify-center">
                     <UserCircle className="w-3 h-3 text-slate-400" />
                   </div>
-                  <span className="text-[8px] font-black text-slate-400 uppercase tracking-[0.2em]">Authorized By: {activity.createdBy}</span>
+                  <span className="text-[8px] font-black text-slate-400 uppercase tracking-[0.2em]">Created By: {activity.createdBy}</span>
                 </div>
               </div>
             </div>
@@ -184,8 +185,8 @@ export function StudentTimeline({ activities, compact, onLogActivity }: StudentT
             <div className="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center mb-4">
               <PulseIcon className="w-8 h-8 text-slate-300" />
             </div>
-            <p className="text-sm font-black text-slate-400 uppercase tracking-[0.3em]">Interaction Stream Empty</p>
-            <p className="text-[10px] text-slate-400 mt-2 uppercase font-bold max-w-[250px]">Initialize the first interaction or modify the dossier to begin tracking.</p>
+            <p className="text-sm font-black text-slate-400 uppercase tracking-[0.3em]">No Activity Logged</p>
+            <p className="text-[10px] text-slate-400 mt-2 uppercase font-bold max-w-[250px]">Interactions and system updates will appear here once recorded.</p>
           </div>
         )}
       </div>

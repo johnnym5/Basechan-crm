@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useAuth } from "@/context/AuthContext";
@@ -90,10 +91,10 @@ export default function DashboardPage() {
   }, [students, tasks]);
 
   const stats = [
-    { title: "Total Students", value: metrics.total, icon: Users, color: "text-blue-600", description: "Active students in system" },
-    { title: "New Leads", value: metrics.activeLeads, icon: Target, color: "text-amber-500", description: "Interested candidates" },
-    { title: "Success Rate", value: `${metrics.conversionRate}%`, icon: TrendingUp, color: "text-green-600", description: "Successful enrollments" },
-    { title: "Task Velocity", value: `${metrics.pulseValue}%`, icon: Zap, color: "text-purple-600", description: "Completion rate" },
+    { title: "Total Students", value: metrics.total, icon: Users, color: "text-blue-600", description: "Active records in system" },
+    { title: "Incoming Leads", value: metrics.activeLeads, icon: Target, color: "text-amber-500", description: "Potential candidates" },
+    { title: "Success Rate", value: `${metrics.conversionRate}%`, icon: TrendingUp, color: "text-green-600", description: "Completed enrollments" },
+    { title: "Team Velocity", value: `${metrics.pulseValue}%`, icon: Zap, color: "text-purple-600", description: "Task completion speed" },
   ];
 
   const getActivityIcon = (type: string) => {
@@ -142,7 +143,7 @@ export default function DashboardPage() {
           <div className="max-w-md space-y-4">
             <Clock className="w-12 h-12 text-muted-foreground mx-auto mb-4 animate-pulse" />
             <h2 className="text-xl font-bold text-foreground">Syncing Profile</h2>
-            <p className="text-sm text-muted-foreground font-medium uppercase tracking-widest text-[10px]">Your student profile is being synchronized with the system. If you are a new applicant, please wait for counselor approval.</p>
+            <p className="text-sm text-muted-foreground font-medium uppercase tracking-widest text-[10px]">Your personal profile is being synchronized. If you recently applied, please wait for counselor approval.</p>
             <Button variant="outline" className="mt-4 font-black uppercase text-[10px] tracking-widest" onClick={() => window.location.reload()}>Refresh</Button>
           </div>
         </div>
@@ -394,7 +395,7 @@ export default function DashboardPage() {
                   </div>
                 ))}
                 {tasks.filter(t => t.studentId === studentRecord.id && t.status === 'pending').length === 0 && (
-                  <p className="text-xs text-center py-4 text-muted-foreground italic font-medium">No tasks found.</p>
+                  <p className="text-xs text-center py-4 text-muted-foreground italic font-medium">No pending tasks.</p>
                 )}
               </CardContent>
             </Card>
@@ -407,8 +408,8 @@ export default function DashboardPage() {
   return (
     <div className="w-full space-y-6 md:space-y-8 animate-in fade-in duration-500">
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-black text-foreground tracking-tight uppercase">BSIHub Dashboard</h1>
-        <p className="text-muted-foreground text-xs md:text-sm font-bold uppercase tracking-widest">Real-time status and recruitment tracking.</p>
+        <h1 className="text-2xl font-black text-foreground tracking-tight uppercase">Dashboard</h1>
+        <p className="text-muted-foreground text-xs md:text-sm font-bold uppercase tracking-widest">Real-time team activity and recruitment speed.</p>
       </div>
 
       {notices.length > 0 && (
@@ -448,7 +449,7 @@ export default function DashboardPage() {
           <CardHeader className="border-b bg-muted/30 py-3 md:py-4 px-4 md:px-6 flex flex-row items-center justify-between">
             <CardTitle className="text-[10px] md:text-xs font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
               <PulseIcon className="w-4 h-4 text-primary animate-pulse" />
-              Activity History
+              Activity Stream
             </CardTitle>
             <Badge variant="outline" className="text-[8px] font-black uppercase tracking-tighter bg-card border-border text-slate-400">Live Updates</Badge>
           </CardHeader>
@@ -477,7 +478,7 @@ export default function DashboardPage() {
               })}
               {activities.length === 0 && (
                 <div className="text-center py-24 text-muted-foreground text-xs font-bold uppercase border-2 border-dashed m-6 rounded-xl">
-                  No activity found.
+                  No activities found.
                 </div>
               )}
             </div>
