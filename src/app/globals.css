@@ -28,7 +28,7 @@
     --destructive-foreground: 210 40% 98%;
     
     --border: 214.3 31.8% 85%; 
-    --input: 210 40% 94%; /* High-contrast input background */
+    --input: 210 40% 92%; /* Higher contrast background */
     --ring: 221 83% 53%;
     --radius: 0.75rem;
   }
@@ -52,7 +52,7 @@
     --destructive: 0 62.8% 40%;
     --destructive-foreground: 0 0% 100%;
     --border: 217.2 32.6% 25%;
-    --input: 217.2 32.6% 15%; /* Tinted visible background */
+    --input: 217.2 32.6% 18%; /* Lighter visible background for inputs */
     --ring: 224.3 76.3% 48%;
   }
 
@@ -67,7 +67,7 @@
     --muted: 0 0% 10%;
     --muted-foreground: 0 0% 90%;
     --border: 0 0% 20%;
-    --input: 0 0% 12%;
+    --input: 0 0% 15%; /* Distinct from black background */
     --primary: 221 83% 53%;
     --primary-foreground: 0 0% 100%;
   }

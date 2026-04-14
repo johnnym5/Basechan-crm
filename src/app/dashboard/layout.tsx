@@ -27,15 +27,15 @@ export default function DashboardLayout({
     return notices.find(n => n.type === 'critical');
   }, [notices]);
 
-  // Hardened Auth Guard: Resilience against redirect-on-retry cycles
+  // Hardened Auth Guard: Wait for session verification before redirecting
   useEffect(() => {
     if (authLoading) return;
 
-    // Verify local session storage before forcing a login redirect
+    // Check local session store
     const sessionUid = typeof window !== 'undefined' ? localStorage.getItem('bsihub_session_uid') : null;
     
-    // Only redirect if authentication is definitively finished, NO user is present, AND no session uid exists.
-    // This allows the system to recover state after an error without dumping the user to login.
+    // Only redirect if authentication is finished, NO Firebase user is present, AND no local session exists.
+    // This allows recovery from transient errors without dumping the user to the login screen.
     if (!user && !sessionUid) {
       router.push("/login");
     }

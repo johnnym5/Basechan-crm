@@ -30,6 +30,7 @@ const DiscoveryOutputSchema = z.object({
 export type DiscoveryInput = z.infer<typeof DiscoveryInputSchema>;
 export type DiscoveryOutput = z.infer<typeof DiscoveryOutputSchema>;
 
+// Define prompt with stabilized model identifier
 const discoveryPrompt = ai.definePrompt({
   name: 'courseDiscoveryPrompt',
   input: { schema: DiscoveryInputSchema },
@@ -57,6 +58,7 @@ const discoveryPrompt = ai.definePrompt({
   Provide a matchScore (0-100) and clear reasoning.`,
 });
 
+// Define flow at top level for stability
 const courseDiscoveryFlow = ai.defineFlow(
   {
     name: 'courseDiscoveryFlow',
@@ -64,7 +66,7 @@ const courseDiscoveryFlow = ai.defineFlow(
     outputSchema: DiscoveryOutputSchema,
   },
   async (input) => {
-    // Explicitly use the model to avoid 404 path issues
+    // Execute prompt using the defined flow logic
     const { output } = await discoveryPrompt(input);
     return output!;
   }
