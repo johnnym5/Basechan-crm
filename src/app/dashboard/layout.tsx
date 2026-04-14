@@ -27,14 +27,14 @@ export default function DashboardLayout({
     return notices.find(n => n.type === 'critical');
   }, [notices]);
 
-  // Auth Guard: Hardened resilience against redirect-on-retry cycles
+  // Hardened Auth Guard: Resilience against redirect-on-retry cycles
   useEffect(() => {
     if (authLoading) return;
 
     const sessionUid = typeof window !== 'undefined' ? localStorage.getItem('bsihub_session_uid') : null;
     
-    // Only redirect if authentication is definitively finished, NO user is present, AND no session cookie exists.
-    // This allows the system to recover state after an error without dumping the user.
+    // Only redirect if authentication is definitively finished, NO user is present, AND no session uid exists in storage.
+    // This allows the system to recover state after an error without dumping the user to login.
     if (!user && !sessionUid) {
       router.push("/login");
     }
@@ -42,7 +42,7 @@ export default function DashboardLayout({
 
   useEffect(() => {
     if (isSyncing) {
-      setLastSync("Processing...");
+      setLastSync("Updating...");
     } else {
       const timer = setTimeout(() => {
         setLastSync(safeExecute(() => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), "N/A"));
@@ -56,7 +56,7 @@ export default function DashboardLayout({
       <div className="h-screen w-screen flex flex-col items-center justify-center bg-background">
         <Loader2 className="w-10 h-10 animate-spin text-primary mb-4" />
         <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground animate-pulse">
-          Synchronizing Identity...
+          Synchronizing Session...
         </p>
       </div>
     );
@@ -71,7 +71,7 @@ export default function DashboardLayout({
             <div className="flex items-center gap-3">
               <Megaphone className="w-5 h-5 animate-bounce" />
               <div>
-                <p className="text-xs font-black uppercase tracking-widest">Critical Alert: {criticalNotice.title}</p>
+                <p className="text-xs font-black uppercase tracking-widest">Alert: {criticalNotice.title}</p>
                 <p className="text-[10px] font-bold opacity-90 truncate max-w-[200px] sm:max-w-none">{criticalNotice.content}</p>
               </div>
             </div>
@@ -85,13 +85,13 @@ export default function DashboardLayout({
         </div>
       )}
 
-      {/* Persistence Telemetry */}
+      {/* Connectivity Telemetry */}
       <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-2">
         <div className="flex items-center gap-2">
           {isSyncing && (
             <Badge variant="secondary" className="bg-primary/10 backdrop-blur-xl shadow-2xl border-primary/20 text-primary gap-2 px-4 py-1.5 animate-in fade-in slide-in-from-bottom-2">
               <RefreshCcw className="w-3.5 h-3.5 animate-spin" />
-              <span className="text-[10px] font-black uppercase tracking-widest">Updating Database</span>
+              <span className="text-[10px] font-black uppercase tracking-widest">Syncing Data</span>
             </Badge>
           )}
           <Badge 

@@ -1,22 +1,21 @@
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    /* BSIHub Absolute Contrast Light Theme */
-    --background: 0 0% 100%; /* Pure White */
-    --foreground: 222 47% 11%; /* Deep Navy/Black */
+    /* BSIHub Contrast-Optimized Light Theme */
+    --background: 0 0% 100%;
+    --foreground: 222 47% 11%;
     --card: 0 0% 100%;
     --card-foreground: 222 47% 11%;
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
     
-    --primary: 221 83% 53%; /* #2563EB */
+    --primary: 221 83% 53%;
     --primary-foreground: 210 40% 98%;
     
-    --secondary: 46 64% 52%; /* #D4AF37 */
+    --secondary: 46 64% 52%;
     --secondary-foreground: 222 47% 11%;
     
     --muted: 210 40% 96.1%;
@@ -29,15 +28,15 @@
     --destructive-foreground: 210 40% 98%;
     
     --border: 214.3 31.8% 85%; 
-    --input: 210 40% 94%; /* Standardized contrast for light mode */
+    --input: 210 40% 94%; /* High contrast background for inputs */
     --ring: 221 83% 53%;
     --radius: 0.75rem;
   }
 
   .dark {
     /* BSIHub High Contrast Dark Theme */
-    --background: 222 47% 4%; /* Near Pure Black */
-    --foreground: 0 0% 98%; /* Pure White Text */
+    --background: 222 47% 4%;
+    --foreground: 0 0% 98%;
     --card: 222 47% 6%;
     --card-foreground: 0 0% 98%;
     --popover: 222 47% 4%;
@@ -53,14 +52,14 @@
     --destructive: 0 62.8% 40%;
     --destructive-foreground: 0 0% 100%;
     --border: 217.2 32.6% 25%;
-    --input: 217.2 32.6% 12%; /* Standardized contrast for dark mode */
+    --input: 217.2 32.6% 15%; /* Tinted background for visibility */
     --ring: 224.3 76.3% 48%;
   }
 
   .amoled {
-    /* Absolute Contrast AMOLED Mode */
-    --background: 0 0% 0%; /* Pure Black */
-    --foreground: 0 0% 100%; /* Pure White */
+    /* Pure Contrast AMOLED Mode */
+    --background: 0 0% 0%;
+    --foreground: 0 0% 100%;
     --card: 0 0% 0%;
     --card-foreground: 0 0% 100%;
     --popover: 0 0% 0%;
@@ -68,7 +67,7 @@
     --muted: 0 0% 10%;
     --muted-foreground: 0 0% 90%;
     --border: 0 0% 20%;
-    --input: 0 0% 15%;
+    --input: 0 0% 12%;
     --primary: 221 83% 53%;
     --primary-foreground: 0 0% 100%;
   }

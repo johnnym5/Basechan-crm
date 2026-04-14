@@ -155,13 +155,13 @@ export default function ProgramFinderPage() {
       
       toast({
         title: "Database Updated",
-        description: `${rec.schoolName} has been added to your institution list.`,
+        description: `${rec.schoolName} has been added to your local list.`,
       });
     } catch (error) {
       toast({
         variant: "destructive",
         title: "Database Error",
-        description: "Could not add discovered institution.",
+        description: "Could not ingest discovered institution.",
       });
     }
   };
@@ -183,7 +183,7 @@ export default function ProgramFinderPage() {
             className="gap-2 font-black uppercase text-[10px] tracking-widest h-11 px-6 rounded-xl shadow-lg transition-all"
           >
             <Sparkles className={cn("w-4 h-4", isSmartMode ? "text-white" : "text-primary")} />
-            {isSmartMode ? "Database Search" : "Global Discovery Scan"}
+            {isSmartMode ? "Standard Search" : "Global Discovery Scan"}
           </Button>
         </div>
       </div>
@@ -199,7 +199,7 @@ export default function ProgramFinderPage() {
               </div>
               <Badge variant="outline" className="border-primary/20 text-primary text-[8px] font-black uppercase h-5">Live Internet Scan Active</Badge>
             </div>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Type student goals or requirements. I will scan our database AND the internet for all available courses.</p>
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Type student goals or requirements. I will scan our database AND the internet for matches.</p>
             <div className="flex flex-col sm:flex-row gap-3">
               <Input 
                 placeholder="e.g. Find affordable masters in Canada with 2.5 GPA requirement..." 
@@ -216,9 +216,9 @@ export default function ProgramFinderPage() {
                 {isAiLoading ? (
                   <div className="flex items-center gap-2">
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Searching Global Index...</span>
+                    <span>Searching Index...</span>
                   </div>
-                ) : "Initiate Global Search"}
+                ) : "Initiate Global Scan"}
               </Button>
             </div>
 
@@ -240,7 +240,7 @@ export default function ProgramFinderPage() {
                               "font-black text-[8px] uppercase h-4 border-none",
                               rec.source === 'Internet' ? "bg-amber-500/20 text-amber-400" : "bg-green-500/20 text-green-400"
                             )}>
-                              {rec.source === 'Internet' ? 'Global Scan' : 'Database Match'}
+                              {rec.source === 'Internet' ? 'Internet Discovery' : 'Registry Match'}
                             </Badge>
                           </div>
                           <Zap className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
@@ -266,7 +266,7 @@ export default function ProgramFinderPage() {
                             {rec.website && (
                               <Button size="sm" variant="ghost" className="text-[9px] font-black uppercase text-primary hover:text-primary hover:bg-primary/10 gap-2" asChild>
                                 <a href={rec.website} target="_blank" rel="noopener noreferrer">
-                                  Link to School <ExternalLink className="w-3 h-3" />
+                                  Visit Website <ExternalLink className="w-3 h-3" />
                                 </a>
                               </Button>
                             )}
@@ -283,7 +283,7 @@ export default function ProgramFinderPage() {
                             
                             {rec.source === 'Registry' && (
                               <Button size="sm" className="text-[9px] font-black uppercase gap-2 h-8 px-4">
-                                View Profile <ChevronRight className="w-3 h-3" />
+                                View Record <ChevronRight className="w-3 h-3" />
                               </Button>
                             )}
                           </div>
@@ -304,7 +304,7 @@ export default function ProgramFinderPage() {
               <div className="md:col-span-5 relative">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input 
-                  placeholder="Search local database programs..." 
+                  placeholder="Search program database..." 
                   className="pl-12 h-12 bg-input border-none text-sm font-bold rounded-xl"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
@@ -314,10 +314,10 @@ export default function ProgramFinderPage() {
                 <Select value={countryFilter} onValueChange={setCountryFilter}>
                   <SelectTrigger className="h-12 border-none bg-input text-[10px] font-black uppercase tracking-widest rounded-xl">
                     <Globe className="w-3.5 h-3.5 mr-2 text-primary" />
-                    <SelectValue placeholder="All Countries" />
+                    <SelectValue placeholder="All Regions" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all" className="text-[10px] font-black uppercase">Database List</SelectItem>
+                    <SelectItem value="all" className="text-[10px] font-black uppercase">All Regions</SelectItem>
                     {countries.map(c => (
                       <SelectItem key={`country-${c}`} value={c} className="text-[10px] font-black uppercase">{c}</SelectItem>
                     ))}
@@ -373,7 +373,7 @@ export default function ProgramFinderPage() {
             ) : filteredPrograms.length === 0 ? (
               <Card className="h-64 border-2 border-dashed flex flex-col items-center justify-center bg-muted/5 rounded-3xl">
                 <Search className="w-12 h-12 text-slate-200 mb-4" />
-                <p className="text-sm font-bold text-slate-400 uppercase tracking-widest">No matching programs in database.</p>
+                <p className="text-sm font-bold text-slate-400 uppercase tracking-widest">No matching programs found.</p>
                 <Button variant="link" className="text-primary font-black text-[10px] uppercase mt-2" onClick={() => { setSearchQuery(""); setCountryFilter("all"); setLevelFilter("all"); }}>Reset Filters</Button>
               </Card>
             ) : (

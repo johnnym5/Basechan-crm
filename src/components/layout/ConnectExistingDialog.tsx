@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -25,10 +24,10 @@ import {
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
-import Link from "next/link"; // Essential navigation component
+import Link from "next/link";
 
 /**
- * Universal Connection Terminal
+ * Universal Student Connection Terminal
  * Identify an existing student profile to link with a specific task or financial record.
  */
 export function ConnectExistingDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
