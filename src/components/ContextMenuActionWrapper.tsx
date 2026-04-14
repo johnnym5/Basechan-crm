@@ -6,23 +6,31 @@ import {
   ContextMenuContent,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
+import { cn } from "@/lib/utils";
 
 interface ContextMenuActionWrapperProps {
   children: React.ReactNode;
   content: React.ReactNode;
   className?: string;
+  as?: React.ElementType;
 }
 
 /**
  * Universal Action Wrapper
  * Handles Right Click (Desktop) and Long Press (Mobile) to surface contextual actions.
+ * Supports 'as' prop to render specific elements (e.g., 'tr' for table rows).
  */
-export function ContextMenuActionWrapper({ children, content, className }: ContextMenuActionWrapperProps) {
+export function ContextMenuActionWrapper({ 
+  children, 
+  content, 
+  className,
+  as: Component = "div" 
+}: ContextMenuActionWrapperProps) {
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
   const handleTouchStart = (e: React.TouchEvent) => {
     // Start long press timer
-    const target = e.target;
+    const target = e.target as HTMLElement;
     const { clientX, clientY } = e.touches[0];
     
     timerRef.current = setTimeout(() => {
@@ -48,14 +56,14 @@ export function ContextMenuActionWrapper({ children, content, className }: Conte
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>
-        <div 
+        <Component 
           className={cn("cursor-pointer", className)}
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
           onTouchMove={handleTouchEnd}
         >
           {children}
-        </div>
+        </Component>
       </ContextMenuTrigger>
       <ContextMenuContent className="w-56 p-2 rounded-xl border-none shadow-2xl">
         {content}
@@ -63,5 +71,3 @@ export function ContextMenuActionWrapper({ children, content, className }: Conte
     </ContextMenu>
   );
 }
-
-import { cn } from "@/lib/utils";
