@@ -2,8 +2,7 @@
 import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
-  output: 'export',
-  trailingSlash: true,
+  // Removed output: 'export' to support Server Actions required by Genkit AI flows
   images: {
     unoptimized: true,
   },
@@ -13,8 +12,12 @@ const nextConfig: NextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
-  // Build Refreshed: Optimized Production Build v1.0.5
-  // Simplifying terminology and implementing global contextual actions.
+  serverExternalPackages: [
+    '@genkit-ai/google-genai',
+    'genkit',
+    '@opentelemetry/sdk-node',
+    '@opentelemetry/exporter-jaeger'
+  ],
 };
 
 export default nextConfig;
