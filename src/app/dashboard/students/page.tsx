@@ -14,13 +14,13 @@ import {
   Building2,
   Trash2,
   UserCog,
-  ChevronDown,
   RefreshCw,
   Target,
   Users,
   Eye,
   Calendar,
-  MessageSquare
+  MessageSquare,
+  Share2
 } from "lucide-react";
 import {
   Table,
@@ -53,13 +53,11 @@ import { ContextMenuActionWrapper } from "@/components/ContextMenuActionWrapper"
 import Link from "next/link";
 import { Student, Lead } from "@/lib/types";
 import { useAuth } from "@/context/AuthContext";
-import { collection, getDocs, query } from "firebase/firestore";
-import { db } from "@/lib/firebase";
 import { useToast } from "@/hooks/use-toast";
 
 /**
  * Student Hub
- * Unified management for student profiles and incoming leads.
+ * Unified management for Student Profiles and Incoming Leads.
  */
 function StudentHubContent() {
   const searchParams = useSearchParams();
@@ -69,11 +67,11 @@ function StudentHubContent() {
   const { students, loading: studentsLoading, deleteStudent } = useStudents();
   const { leads, loading: leadsLoading, deleteLead } = useLeads();
   const { isAdmin } = useAuth();
+  const { toast } = useToast();
   
   const [activeTab, setActiveTab] = useState<string>(initialView);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string[]>([]);
-  const [branchFilter, setBranchFilter] = useState<string[]>([]);
   
   const [isAddStudentOpen, setIsAddStudentOpen] = useState(false);
   const [isEditStudentOpen, setIsEditStudentOpen] = useState(false);
@@ -98,9 +96,7 @@ function StudentHubContent() {
       (student.university || "").toLowerCase().includes(queryLower);
     
     const matchesStatus = statusFilter.length === 0 || statusFilter.includes(student.status);
-    const matchesBranch = branchFilter.length === 0 || branchFilter.includes(student.branch || "Head Office");
-
-    return matchesSearch && matchesStatus && matchesBranch;
+    return matchesSearch && matchesStatus;
   });
 
   const filteredLeads = leads.filter(lead => {
@@ -109,6 +105,15 @@ function StudentHubContent() {
       lead.email.toLowerCase().includes(queryLower) ||
       lead.country.toLowerCase().includes(queryLower);
   });
+
+  const copyPublicLink = () => {
+    const link = `${window.location.origin}/apply/`;
+    navigator.clipboard.writeText(link);
+    toast({
+      title: "Lead Link Copied",
+      description: "Share this link on your social media to capture leads automatically.",
+    });
+  };
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -129,12 +134,17 @@ function StudentHubContent() {
             <Users className="w-7 h-7 text-primary" />
             Student Hub
           </h1>
-          <p className="text-muted-foreground text-xs font-black uppercase tracking-widest mt-1">Manage incoming leads and student profiles</p>
+          <p className="text-muted-foreground text-xs font-black uppercase tracking-widest mt-1">Manage incoming leads and active student profiles</p>
         </div>
         <div className="flex items-center gap-2">
+          {activeTab === 'leads' && (
+            <Button variant="outline" onClick={copyPublicLink} className="gap-2 font-black uppercase text-[10px] tracking-widest h-11 border-border">
+              <Share2 className="w-4 h-4 text-primary" /> Share Interest Link
+            </Button>
+          )}
           {activeTab === 'students' ? (
             <Button onClick={() => setIsAddStudentOpen(true)} className="gap-2 font-black uppercase text-[10px] tracking-widest h-11 shadow-lg shadow-primary/20">
-              <Plus className="w-4 h-4" /> Register Student
+              <Plus className="w-4 h-4" /> Register Profile
             </Button>
           ) : (
             <Button onClick={() => setIsAddLeadOpen(true)} className="gap-2 font-black uppercase text-[10px] tracking-widest h-11 shadow-lg shadow-primary/20">
@@ -160,7 +170,7 @@ function StudentHubContent() {
           <div className="relative flex-1 w-full">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input 
-              placeholder="Search database..." 
+              placeholder="Search student database..." 
               className="pl-10 w-full bg-input h-11 rounded-xl font-bold text-sm border-none focus-visible:ring-primary/20"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -283,7 +293,7 @@ function StudentHubContent() {
                   <TableRow className="bg-muted/30">
                     <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Candidate</TableHead>
                     <TableHead className="text-[10px] font-black uppercase tracking-widest text-center h-14">Status</TableHead>
-                    <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Academic Interest</TableHead>
+                    <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Interest Area</TableHead>
                     <TableHead className="text-[10px] font-black uppercase tracking-widest text-center h-14">Source</TableHead>
                     <TableHead className="text-right text-[10px] font-black uppercase tracking-widest h-14">Action</TableHead>
                   </TableRow>
@@ -292,7 +302,7 @@ function StudentHubContent() {
                   {leadsLoading ? (
                     <TableRow><TableCell colSpan={5} className="h-32 text-center"><RefreshCw className="w-5 h-5 animate-spin mx-auto text-primary" /></TableCell></TableRow>
                   ) : filteredLeads.filter(l => l.stage !== 'Converted').length === 0 ? (
-                    <TableRow><TableCell colSpan={5} className="h-32 text-center text-muted-foreground font-black uppercase text-[10px]">No active leads.</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={5} className="h-32 text-center text-muted-foreground font-black uppercase text-[10px]">No active leads identified.</TableCell></TableRow>
                   ) : filteredLeads.filter(l => l.stage !== 'Converted').map((lead) => (
                     <ContextMenuActionWrapper 
                       key={lead.id} 
@@ -303,9 +313,6 @@ function StudentHubContent() {
                           <DropdownMenuLabel className="text-[10px] font-black uppercase px-2 py-1">Lead Protocol</DropdownMenuLabel>
                           <ContextMenuItem onClick={() => { setSelectedLead(lead); setIsConvertLeadOpen(true); }} className="flex items-center gap-2 text-green-600 font-bold">
                             <Target className="w-3.5 h-3.5" /> Finalize Conversion
-                          </ContextMenuItem>
-                          <ContextMenuItem className="flex items-center gap-2">
-                            <Calendar className="w-3.5 h-3.5" /> Schedule Session
                           </ContextMenuItem>
                           <ContextMenuItem className="flex items-center gap-2">
                             <MessageSquare className="w-3.5 h-3.5" /> Send Message
@@ -338,7 +345,10 @@ function StudentHubContent() {
                         <p className="text-[9px] font-bold text-muted-foreground uppercase mt-1 truncate max-w-[150px]">{lead.studyGoal}</p>
                       </TableCell>
                       <TableCell className="text-center">
-                        <Badge variant="outline" className="text-[8px] font-black uppercase border-border bg-muted/50">{lead.source}</Badge>
+                        <Badge variant="outline" className={cn(
+                          "text-[8px] font-black uppercase border-border",
+                          lead.source === 'Social Media Portal' ? "bg-primary/5 text-primary border-primary/20" : "bg-muted/50"
+                        )}>{lead.source}</Badge>
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-2">

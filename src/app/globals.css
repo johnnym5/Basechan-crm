@@ -28,7 +28,7 @@
     --destructive-foreground: 210 40% 98%;
     
     --border: 214.3 31.8% 85%; 
-    --input: 210 40% 92%; /* Higher contrast background */
+    --input: 210 40% 94%; /* High contrast background for inputs */
     --ring: 221 83% 53%;
     --radius: 0.75rem;
   }

@@ -34,12 +34,11 @@ export default function DashboardLayout({
     // Check local session store
     const sessionUid = typeof window !== 'undefined' ? localStorage.getItem('bsihub_session_uid') : null;
     
-    // Only redirect if authentication is finished, NO Firebase user is present, AND no local session exists.
-    // This allows recovery from transient errors without dumping the user to the login screen.
-    if (!user && !sessionUid) {
+    // Only redirect if authentication is finished, NO user is present, AND no local session exists.
+    if (!profile && !sessionUid) {
       router.push("/login");
     }
-  }, [user, authLoading, router]);
+  }, [profile, authLoading, router]);
 
   useEffect(() => {
     if (isSyncing) {
@@ -58,7 +57,7 @@ export default function DashboardLayout({
       <div className="h-screen w-screen flex flex-col items-center justify-center bg-background">
         <Loader2 className="w-10 h-10 animate-spin text-primary mb-4" />
         <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground animate-pulse">
-          Synchronizing Session...
+          Synchronizing Terminal...
         </p>
       </div>
     );

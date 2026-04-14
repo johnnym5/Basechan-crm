@@ -30,12 +30,12 @@ const DiscoveryOutputSchema = z.object({
 export type DiscoveryInput = z.infer<typeof DiscoveryInputSchema>;
 export type DiscoveryOutput = z.infer<typeof DiscoveryOutputSchema>;
 
-// Define prompt with stabilized model identifier
+// Define prompt with stable identifier
 const discoveryPrompt = ai.definePrompt({
   name: 'courseDiscoveryPrompt',
   input: { schema: DiscoveryInputSchema },
   output: { schema: DiscoveryOutputSchema },
-  model: 'googleai/gemini-1.5-flash',
+  model: 'gemini-1.5-flash',
   prompt: `You are an expert Global Study Abroad Intelligence Agent for Basechan International.
   
   TASK:

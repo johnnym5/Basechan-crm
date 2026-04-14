@@ -111,15 +111,18 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             setProfile(null);
           }
           setLoading(false);
-        }, () => {
+        }, (err) => {
+          console.warn("Session retrieval fault:", err);
           setLoading(false);
         });
         return () => unsubscribeProfile();
       } else {
         setLoading(false);
       }
+    } else {
+      setLoading(false);
     }
-  }, [router]);
+  }, []);
 
   const realRole = profile?.role || 'student';
   const effectiveRole = viewAs || realRole;
@@ -154,10 +157,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       logout,
       login
     }}>
-      {loading ? (
+      {loading && !profile ? (
         <div className="h-screen w-screen flex flex-col items-center justify-center bg-[#111621]">
           <div className="w-16 h-16 border-4 border-[#2563EB] border-t-white rounded-full animate-spin"></div>
-          <p className="mt-4 text-slate-500 font-bold uppercase tracking-widest text-xs">Synchronizing BSIhub Terminal...</p>
+          <p className="mt-4 text-slate-500 font-bold uppercase tracking-widest text-xs">Establishing Terminal Link...</p>
         </div>
       ) : children}
     </AuthContext.Provider>
