@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useStudents } from "@/hooks/useStudents";
@@ -29,7 +28,8 @@ import {
   TrendingUp,
   Landmark,
   FileCheck,
-  CheckCircle2
+  CheckCircle2,
+  Trash2
 } from "lucide-react";
 import { useState, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -39,6 +39,7 @@ import { cn } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ContextMenuActionWrapper } from "@/components/ContextMenuActionWrapper";
 import { ContextMenuItem, ContextMenuSeparator, ContextMenuLabel } from "@/components/ui/context-menu";
+import Link from "next/link";
 
 /**
  * Financial Management Hub
