@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useStudents } from "@/hooks/useStudents";
@@ -29,11 +30,13 @@ import {
   Landmark,
   FileCheck,
   CheckCircle2,
-  Trash2
+  Trash2,
+  UserPlus
 } from "lucide-react";
 import { useState, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { AddInvoiceDialog } from "@/components/finance/AddInvoiceDialog";
+import { ConnectExistingDialog } from "@/components/layout/ConnectExistingDialog";
 import { formatDateSafe } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -51,6 +54,7 @@ export default function FinancePage() {
   const { rules, records, updateRecordStatus, loading: commissionsLoading } = useCommissions();
   const [searchQuery, setSearchQuery] = useState("");
   const [isInvoiceDialogOpen, setIsInvoiceDialogOpen] = useState(false);
+  const [isConnectOpen, setIsConnectOpen] = useState(false);
   const { toast } = useToast();
 
   const filteredStudents = students.filter(s => 
@@ -94,15 +98,20 @@ export default function FinancePage() {
     <div className="space-y-6 md:space-y-8 animate-in fade-in duration-500">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl md:text-2xl font-black tracking-tighter text-foreground flex items-center gap-3">
+          <h1 className="text-xl md:text-2xl font-black tracking-tighter text-foreground flex items-center gap-3 uppercase">
             <WalletCards className="w-6 h-6 md:w-7 md:h-7 text-primary" />
             Financial Hub
           </h1>
-          <p className="text-muted-foreground text-[10px] md:text-xs font-black uppercase tracking-widest mt-1">Manage revenue, student funds, and partner earnings</p>
+          <p className="text-muted-foreground text-[10px] md:text-xs font-black uppercase tracking-widest mt-1">Revenue, Commissions, and Fund Verification</p>
         </div>
-        <Button onClick={() => setIsInvoiceDialogOpen(true)} className="gap-2 font-black uppercase text-[10px] tracking-widest shadow-lg shadow-primary/20 w-full sm:w-auto h-11">
-          <Plus className="w-4 h-4" /> Create Invoice
-        </Button>
+        <div className="flex items-center gap-3">
+          <Button variant="outline" onClick={() => setIsConnectOpen(true)} className="gap-2 font-black uppercase text-[10px] tracking-widest h-11 px-6 border-slate-200">
+            <UserPlus className="w-4 h-4" /> Connect Student
+          </Button>
+          <Button onClick={() => setIsInvoiceDialogOpen(true)} className="gap-2 font-black uppercase text-[10px] tracking-widest shadow-lg shadow-primary/20 h-11 px-6">
+            <Plus className="w-4 h-4" /> Create Invoice
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -131,10 +140,10 @@ export default function FinancePage() {
 
       <Tabs defaultValue="pof" className="w-full">
         <TabsList className="bg-transparent border-b rounded-none h-12 p-0 gap-4 sm:gap-8 mb-6 overflow-x-auto scrollbar-hide flex">
-          <TabsTrigger value="pof" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Student Funds</TabsTrigger>
+          <TabsTrigger value="pof" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Fund Verification</TabsTrigger>
           <TabsTrigger value="invoices" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Client Invoices</TabsTrigger>
           <TabsTrigger value="commmissions" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Partner Earnings</TabsTrigger>
-          <TabsTrigger value="rules" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Partner Agreements</TabsTrigger>
+          <TabsTrigger value="rules" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Agreements</TabsTrigger>
         </TabsList>
 
         <TabsContent value="pof" className="mt-0">
@@ -143,12 +152,12 @@ export default function FinancePage() {
               <Table className="min-w-[800px]">
                 <TableHeader>
                   <TableRow className="bg-muted/30">
-                    <TableHead className="text-[10px] font-black uppercase tracking-widest">Student Profile</TableHead>
-                    <TableHead className="text-[10px] font-black uppercase tracking-widest">Required Fund</TableHead>
-                    <TableHead className="text-[10px] font-black uppercase tracking-widest">Current Balance</TableHead>
-                    <TableHead className="text-[10px] font-black uppercase tracking-widest">Balance Gap</TableHead>
-                    <TableHead className="text-[10px] font-black uppercase tracking-widest text-center">Status</TableHead>
-                    <TableHead className="text-right text-[10px] font-black uppercase tracking-widest">Actions</TableHead>
+                    <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Student Profile</TableHead>
+                    <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Required Fund</TableHead>
+                    <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Current Balance</TableHead>
+                    <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Shortfall</TableHead>
+                    <TableHead className="text-[10px] font-black uppercase tracking-widest text-center h-14">Status</TableHead>
+                    <TableHead className="text-right text-[10px] font-black uppercase tracking-widest h-14">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -210,12 +219,12 @@ export default function FinancePage() {
               <Table className="min-w-[800px]">
                 <TableHeader>
                   <TableRow className="bg-muted/30">
-                    <TableHead className="text-[10px] font-black uppercase tracking-widest">Invoice ID</TableHead>
-                    <TableHead className="text-[10px] font-black uppercase tracking-widest">Student</TableHead>
-                    <TableHead className="text-[10px] font-black uppercase tracking-widest">Type</TableHead>
-                    <TableHead className="text-[10px] font-black uppercase tracking-widest">Amount</TableHead>
-                    <TableHead className="text-[10px] font-black uppercase tracking-widest text-center">Status</TableHead>
-                    <TableHead className="text-right text-[10px] font-black uppercase tracking-widest">Actions</TableHead>
+                    <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Invoice ID</TableHead>
+                    <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Student</TableHead>
+                    <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Type</TableHead>
+                    <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Amount</TableHead>
+                    <TableHead className="text-[10px] font-black uppercase tracking-widest text-center h-14">Status</TableHead>
+                    <TableHead className="text-right text-[10px] font-black uppercase tracking-widest h-14">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -251,12 +260,7 @@ export default function FinancePage() {
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
-                          {inv.status === 'Unpaid' && (
-                            <Button size="sm" variant="ghost" className="h-7 text-[8px] font-black uppercase text-green-600 hover:bg-green-600 hover:text-white" onClick={() => handleInvoiceStatus(inv.id, 'Paid')}>Mark Paid</Button>
-                          )}
-                          <Button size="sm" variant="ghost" className="h-7 text-[8px] font-black uppercase text-red-600 hover:bg-red-600 hover:text-white" onClick={() => deleteInvoice(inv.id)}>Delete</Button>
-                        </div>
+                        <Button size="sm" variant="ghost" className="h-7 text-[8px] font-black uppercase text-destructive hover:bg-destructive hover:text-white" onClick={() => deleteInvoice(inv.id)}>Delete</Button>
                       </TableCell>
                     </ContextMenuActionWrapper>
                   ))}
@@ -272,12 +276,12 @@ export default function FinancePage() {
               <Table className="min-w-[800px]">
                 <TableHeader>
                   <TableRow className="bg-muted/30">
-                    <TableHead className="text-[10px] font-black uppercase tracking-widest">Partner ID</TableHead>
-                    <TableHead className="text-[10px] font-black uppercase tracking-widest">Student</TableHead>
-                    <TableHead className="text-[10px] font-black uppercase tracking-widest">Amount</TableHead>
-                    <TableHead className="text-[10px] font-black uppercase tracking-widest">Generated</TableHead>
-                    <TableHead className="text-[10px] font-black uppercase tracking-widest text-center">Status</TableHead>
-                    <TableHead className="text-right text-[10px] font-black uppercase tracking-widest">Actions</TableHead>
+                    <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Partner ID</TableHead>
+                    <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Student</TableHead>
+                    <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Amount</TableHead>
+                    <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Generated</TableHead>
+                    <TableHead className="text-[10px] font-black uppercase tracking-widest text-center h-14">Status</TableHead>
+                    <TableHead className="text-right text-[10px] font-black uppercase tracking-widest h-14">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -313,36 +317,14 @@ export default function FinancePage() {
         </TabsContent>
 
         <TabsContent value="rules" className="mt-0">
-          <div className="bg-card border rounded-2xl shadow-sm overflow-hidden">
-            <div className="p-6 border-b bg-muted/10 flex justify-between items-center">
-              <h3 className="text-[10px] font-black uppercase tracking-widest text-slate-500">Partner Commission Agreements</h3>
-              <Button size="sm" variant="outline" className="h-8 gap-2 text-[9px] font-black uppercase border-slate-200">
-                <Plus className="w-3 h-3" /> New Agreement
-              </Button>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 p-6">
-              {rules.length === 0 ? (
-                <div className="col-span-full py-12 text-center border-2 border-dashed rounded-xl">
-                  <Percent className="w-10 h-10 mx-auto text-slate-100 mb-3" />
-                  <p className="text-[10px] font-black uppercase text-slate-400">No active agreements.</p>
-                </div>
-              ) : rules.map(rule => (
-                <Card key={rule.id} className="border-slate-100 shadow-sm hover:shadow-md transition-all">
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-xs font-black uppercase text-primary tracking-widest">{rule.agentTier} Tier</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold text-slate-400 uppercase">Yield Type</span>
-                      <span className="text-[10px] font-black uppercase">{rule.commissionType}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold text-slate-400 uppercase">Amount</span>
-                      <span className="text-lg font-black text-slate-900">{rule.commissionType === 'Percentage' ? `${rule.amount}%` : `£${rule.amount}`}</span>
-                    </div>
-                    <div className="pt-3 border-t border-dashed">
-                      <p className="text-[9px] text-slate-500 italic font-medium leading-relaxed">"{rule.conditions}"</p>
-                    </div>
+          <div className="bg-card border rounded-2xl shadow-sm overflow-hidden p-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {rules.map(rule => (
+                <Card key={rule.id} className="border-slate-100 shadow-sm">
+                  <CardHeader className="pb-2"><CardTitle className="text-xs font-black uppercase text-primary">{rule.agentTier} Tier</CardTitle></CardHeader>
+                  <CardContent className="space-y-2">
+                    <p className="text-[10px] font-black uppercase text-slate-400">Yield: {rule.commissionType} • {rule.amount}%</p>
+                    <p className="text-[9px] text-slate-500 italic leading-tight">"{rule.conditions}"</p>
                   </CardContent>
                 </Card>
               ))}
@@ -352,6 +334,7 @@ export default function FinancePage() {
       </Tabs>
 
       <AddInvoiceDialog open={isInvoiceDialogOpen} onOpenChange={setIsInvoiceDialogOpen} />
+      <ConnectExistingDialog open={isConnectOpen} onOpenChange={setIsConnectOpen} />
     </div>
   );
 }
