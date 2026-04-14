@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Suspense, useState, useEffect, useMemo } from "react";
@@ -41,6 +40,7 @@ import { StudentDocuments } from "@/components/students/StudentDocuments";
 import { StudentTasks } from "@/components/students/StudentTasks";
 import { StudentChat } from "@/components/students/StudentChat";
 import { StudentApplications } from "@/components/students/StudentApplications";
+import { DocumentChecklist } from "@/components/students/DocumentChecklist";
 import { formatDateSafe, cn } from "@/lib/utils";
 import {
   Select,
@@ -284,7 +284,7 @@ function StudentProfileContent() {
               </TabsTrigger>
               <TabsTrigger value="documents" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
                 <FileText className="w-3.5 h-3.5 mr-2" />
-                Files
+                Vault
               </TabsTrigger>
               <TabsTrigger value="notes" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
                 <StickyNote className="w-3.5 h-3.5 mr-2" />
@@ -399,7 +399,8 @@ function StudentProfileContent() {
               <StudentApplications student={student} />
             </TabsContent>
 
-            <TabsContent value="documents" className="mt-0">
+            <TabsContent value="documents" className="mt-0 space-y-8">
+              <DocumentChecklist />
               <StudentDocuments studentId={id} />
             </TabsContent>
 
