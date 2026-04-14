@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -14,16 +15,18 @@ import {
   User, 
   Clock,
   MoreVertical,
-  Filter,
-  AlertTriangle
+  Trash2,
+  UserPlus
 } from "lucide-react";
 import { formatDateSafe } from "@/lib/utils";
 import { AddTaskDialog } from "@/components/tasks/AddTaskDialog";
 import { cn } from "@/lib/utils";
+import { ContextMenuActionWrapper } from "@/components/ContextMenuActionWrapper";
+import { ContextMenuItem, ContextMenuSeparator, ContextMenuLabel } from "@/components/ui/context-menu";
 
 /**
- * Task Center Terminal
- * High-density operational directives node with clinical priority tiering.
+ * Task Management
+ * High-density list of operational tasks and directives.
  */
 export default function TasksPage() {
   const { tasks, loading, toggleTaskStatus, deleteTask } = useTasks();
@@ -45,15 +48,15 @@ export default function TasksPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-in fade-in duration-500">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black tracking-tighter text-foreground uppercase">Task Center</h1>
-          <p className="text-muted-foreground text-xs font-black uppercase tracking-widest mt-1">Personnel Execution & Operational Deadlines</p>
+          <h1 className="text-2xl font-black tracking-tighter text-foreground uppercase">Tasks</h1>
+          <p className="text-muted-foreground text-xs font-black uppercase tracking-widest mt-1">Operational Directives & Deadlines</p>
         </div>
         <Button onClick={() => setIsAddDialogOpen(true)} className="gap-2 w-full sm:w-auto justify-center font-black uppercase tracking-widest text-[10px] h-11 shadow-lg shadow-primary/20">
           <Plus className="w-4 h-4" />
-          Initialize Directive
+          Create Task
         </Button>
       </div>
 
@@ -76,86 +79,101 @@ export default function TasksPage() {
           <div className="h-32 flex items-center justify-center">
             <div className="flex items-center gap-3">
               <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
-              <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Accessing Queue...</span>
+              <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Loading Tasks...</span>
             </div>
           </div>
         ) : filteredTasks.length === 0 ? (
           <div className="h-64 border-2 border-dashed rounded-2xl flex flex-col items-center justify-center text-muted-foreground bg-muted/5">
             <CheckCircle2 className="w-12 h-12 mb-3 opacity-10" />
-            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">All nodes cleared in this segment.</p>
-            <Button variant="link" className="mt-2 text-primary font-black uppercase text-[10px]" onClick={() => setIsAddDialogOpen(true)}>Create first directive</Button>
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">All tasks completed.</p>
+            <Button variant="link" className="mt-2 text-primary font-black uppercase text-[10px]" onClick={() => setIsAddDialogOpen(true)}>Create a new task</Button>
           </div>
         ) : (
           filteredTasks.map((task) => (
-            <Card key={task.id} className={cn(
-              "group transition-all hover:shadow-xl border-none shadow-sm overflow-hidden relative",
-              task.status === 'completed' ? "bg-slate-50 opacity-70" : "bg-card"
-            )}>
-              {/* Priority Sidebar Indicator */}
-              <div className={cn(
-                "absolute left-0 top-0 bottom-0 w-1",
-                task.priority === 'high' ? 'bg-destructive' : task.priority === 'medium' ? 'bg-amber-500' : 'bg-slate-300'
-              )} />
+            <ContextMenuActionWrapper
+              key={task.id}
+              content={
+                <>
+                  <ContextMenuLabel className="text-[10px] font-black uppercase">Task Options</ContextMenuLabel>
+                  <ContextMenuItem onClick={() => toggleTaskStatus(task.id)}>
+                    <CheckCircle2 className="w-3.5 h-3.5 mr-2" /> Mark as {task.status === 'completed' ? 'Pending' : 'Completed'}
+                  </ContextMenuItem>
+                  <ContextMenuSeparator />
+                  <ContextMenuItem className="text-destructive" onClick={() => deleteTask(task.id)}>
+                    <Trash2 className="w-3.5 h-3.5 mr-2" /> Delete Task
+                  </ContextMenuItem>
+                </>
+              }
+            >
+              <Card className={cn(
+                "group transition-all hover:shadow-xl border-none shadow-sm overflow-hidden relative",
+                task.status === 'completed' ? "bg-slate-50 opacity-70" : "bg-card"
+              )}>
+                <div className={cn(
+                  "absolute left-0 top-0 bottom-0 w-1",
+                  task.priority === 'High' ? 'bg-destructive' : task.priority === 'Medium' ? 'bg-amber-500' : 'bg-slate-300'
+                )} />
 
-              <CardContent className="p-5 flex items-center gap-5">
-                <button 
-                  onClick={() => toggleTaskStatus(task.id)}
-                  className="shrink-0 text-slate-300 hover:text-primary transition-colors focus:outline-none"
-                >
-                  {task.status === 'completed' ? (
-                    <CheckCircle2 className="w-7 h-7 text-green-500" />
-                  ) : (
-                    <Circle className="w-7 h-7" />
-                  )}
-                </button>
-                
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-3 mb-1.5 flex-wrap">
-                    <h3 className={cn(
-                      "text-sm font-black uppercase tracking-tight truncate",
-                      task.status === 'completed' && "line-through text-slate-400"
-                    )}>
-                      {task.title}
-                    </h3>
-                    {isOverdue(task.dueDate) && (
-                      <Badge variant="destructive" className="h-4 text-[7px] font-black uppercase tracking-widest px-1.5 bg-red-600 animate-pulse">OVERDUE</Badge>
-                    )}
-                    <Badge variant="outline" className={cn(
-                      "text-[7px] font-black uppercase px-1.5 border-none",
-                      task.priority === 'high' ? 'bg-red-50 text-red-600' : task.priority === 'medium' ? 'bg-amber-50 text-amber-600' : 'bg-slate-100 text-slate-500'
-                    )}>
-                      {task.priority} Priority
-                    </Badge>
-                  </div>
-                  
-                  <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-                    <div className="flex items-center gap-2 text-[9px] font-black uppercase text-slate-400">
-                      <User className="w-3 h-3 text-primary/60" />
-                      <span className="text-slate-600 truncate max-w-[150px]">{getStudentName(task.studentId)}</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-[9px] font-black uppercase text-slate-400">
-                      <Calendar className="w-3 h-3" />
-                      {formatDateSafe(task.dueDate, 'MMM d, yyyy')}
-                    </div>
-                    <div className="flex items-center gap-2 text-[9px] font-black uppercase text-slate-400">
-                      <Clock className="w-3 h-3" />
-                      Assignee: {task.assignedTo}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <Button 
-                    variant="ghost" 
-                    size="icon" 
-                    className="h-9 w-9 text-slate-300 hover:text-destructive opacity-0 group-hover:opacity-100 transition-all"
-                    onClick={() => deleteTask(task.id)}
+                <CardContent className="p-5 flex items-center gap-5">
+                  <button 
+                    onClick={() => toggleTaskStatus(task.id)}
+                    className="shrink-0 text-slate-300 hover:text-primary transition-colors focus:outline-none"
                   >
-                    <MoreVertical className="w-4 h-4" />
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
+                    {task.status === 'completed' ? (
+                      <CheckCircle2 className="w-7 h-7 text-green-500" />
+                    ) : (
+                      <Circle className="w-7 h-7" />
+                    )}
+                  </button>
+                  
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-3 mb-1.5 flex-wrap">
+                      <h3 className={cn(
+                        "text-sm font-black uppercase tracking-tight truncate",
+                        task.status === 'completed' && "line-through text-slate-400"
+                      )}>
+                        {task.title}
+                      </h3>
+                      {isOverdue(task.dueDate) && (
+                        <Badge variant="destructive" className="h-4 text-[7px] font-black uppercase tracking-widest px-1.5 bg-red-600 animate-pulse">OVERDUE</Badge>
+                      )}
+                      <Badge variant="outline" className={cn(
+                        "text-[7px] font-black uppercase px-1.5 border-none",
+                        task.priority === 'High' ? 'bg-red-50 text-red-600' : task.priority === 'Medium' ? 'bg-amber-50 text-amber-600' : 'bg-slate-100 text-slate-500'
+                      )}>
+                        {task.priority} Priority
+                      </Badge>
+                    </div>
+                    
+                    <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+                      <div className="flex items-center gap-2 text-[9px] font-black uppercase text-slate-400">
+                        <User className="w-3 h-3 text-primary/60" />
+                        <span className="text-slate-600 truncate max-w-[150px]">{getStudentName(task.studentId)}</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-[9px] font-black uppercase text-slate-400">
+                        <Calendar className="w-3 h-3" />
+                        {formatDateSafe(task.dueDate, 'MMM d, yyyy')}
+                      </div>
+                      <div className="flex items-center gap-2 text-[9px] font-black uppercase text-slate-400">
+                        <Clock className="w-3 h-3" />
+                        Assignee: {task.assignedTo}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="h-9 w-9 text-slate-300 hover:text-destructive opacity-0 group-hover:opacity-100 transition-all"
+                      onClick={() => deleteTask(task.id)}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            </ContextMenuActionWrapper>
           ))
         )}
       </div>

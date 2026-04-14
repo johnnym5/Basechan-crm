@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, Suspense } from "react";
@@ -51,25 +52,24 @@ import { AddLeadDialog } from "@/components/leads/AddLeadDialog";
 import { ConvertLeadDialog } from "@/components/leads/ConvertLeadDialog";
 import { ContextMenuActionWrapper } from "@/components/ContextMenuActionWrapper";
 import Link from "next/link";
-import { Student, StudentStatus, Lead } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import { Student, Lead } from "@/lib/types";
 import { useAuth } from "@/context/AuthContext";
 import { collection, getDocs, query } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useToast } from "@/hooks/use-toast";
 
 /**
- * Student Management Hub
+ * Student Hub
+ * Unified management for students and leads.
  */
 function StudentHubContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const initialView = searchParams.get("view") === "leads" ? "leads" : "students";
   
-  const { students, loading: studentsLoading, deleteStudent, updateStudent } = useStudents();
+  const { students, loading: studentsLoading, deleteStudent } = useStudents();
   const { leads, loading: leadsLoading, deleteLead } = useLeads();
-  const { isAdmin, profile } = useAuth();
-  const { toast } = useToast();
+  const { isAdmin } = useAuth();
   
   const [activeTab, setActiveTab] = useState<string>(initialView);
   const [searchQuery, setSearchQuery] = useState("");
@@ -83,19 +83,10 @@ function StudentHubContent() {
   
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
-  const [branches, setBranches] = useState<string[]>([]);
-
-  useEffect(() => {
-    const fetchBranches = async () => {
-      const snap = await getDocs(query(collection(db, "branches")));
-      setBranches(Array.from(new Set(snap.docs.map(d => d.data().name))));
-    };
-    fetchBranches();
-  }, []);
 
   const handleTabChange = (val: string) => {
     setActiveTab(val);
-    const params = new URLSearchParams(searchParams);
+    const params = new URLSearchParams(searchParams.toString());
     params.set("view", val);
     router.replace(`?${params.toString()}`);
     setSearchQuery("");
@@ -137,9 +128,9 @@ function StudentHubContent() {
         <div>
           <h1 className="text-2xl font-black tracking-tighter text-foreground uppercase flex items-center gap-3">
             <Users className="w-7 h-7 text-primary" />
-            Student Management
+            Student Hub
           </h1>
-          <p className="text-muted-foreground text-xs font-black uppercase tracking-widest mt-1">Manage leads and enrolled students</p>
+          <p className="text-muted-foreground text-xs font-black uppercase tracking-widest mt-1">Manage leads and registered students</p>
         </div>
         <div className="flex items-center gap-2">
           {activeTab === 'students' ? (
@@ -157,7 +148,7 @@ function StudentHubContent() {
       <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
         <TabsList className="bg-transparent border-b rounded-none h-12 p-0 gap-8 mb-6 overflow-x-auto scrollbar-hide flex">
           <TabsTrigger value="students" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
-            Student List
+            Registered Students
             <Badge variant="secondary" className="ml-2 bg-slate-100 text-[8px] h-4 font-black">{students.length}</Badge>
           </TabsTrigger>
           <TabsTrigger value="leads" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
@@ -182,7 +173,7 @@ function StudentHubContent() {
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" className="flex items-center gap-2 w-full sm:w-auto justify-center font-black uppercase text-[10px] tracking-widest h-11 rounded-xl">
                   <Filter className="w-4 h-4" />
-                  Filters
+                  Filter Options
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
@@ -210,7 +201,7 @@ function StudentHubContent() {
                   <TableRow className="bg-muted/30">
                     <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Student Name</TableHead>
                     <TableHead className="text-[10px] font-black uppercase tracking-widest text-center h-14">Status</TableHead>
-                    <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Applied Course</TableHead>
+                    <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Target Course</TableHead>
                     <TableHead className="text-[10px] font-black uppercase tracking-widest text-center h-14">Branch</TableHead>
                     <TableHead className="text-right text-[10px] font-black uppercase tracking-widest h-14">Actions</TableHead>
                   </TableRow>
@@ -219,7 +210,7 @@ function StudentHubContent() {
                   {studentsLoading ? (
                     <TableRow><TableCell colSpan={5} className="h-32 text-center"><RefreshCw className="w-5 h-5 animate-spin mx-auto text-primary" /></TableCell></TableRow>
                   ) : filteredStudents.length === 0 ? (
-                    <TableRow><TableCell colSpan={5} className="h-32 text-center text-slate-400 font-black uppercase text-[10px]">No students found.</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={5} className="h-32 text-center text-slate-400 font-black uppercase text-[10px]">No students found in list.</TableCell></TableRow>
                   ) : filteredStudents.map((student) => (
                     <ContextMenuActionWrapper 
                       key={student.id} 
@@ -238,7 +229,7 @@ function StudentHubContent() {
                           </ContextMenuItem>
                           <ContextMenuSeparator />
                           <ContextMenuItem className="text-destructive flex items-center gap-2" onClick={() => deleteStudent(student.id)}>
-                            <Trash2 className="w-3.5 h-3.5" /> Delete Profile
+                            <Trash2 className="w-3.5 h-3.5" /> Remove Profile
                           </ContextMenuItem>
                         </>
                       }
@@ -302,7 +293,7 @@ function StudentHubContent() {
                   {leadsLoading ? (
                     <TableRow><TableCell colSpan={5} className="h-32 text-center"><RefreshCw className="w-5 h-5 animate-spin mx-auto text-primary" /></TableCell></TableRow>
                   ) : filteredLeads.filter(l => l.stage !== 'Converted').length === 0 ? (
-                    <TableRow><TableCell colSpan={5} className="h-32 text-center text-slate-400 font-black uppercase text-[10px]">No new leads.</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={5} className="h-32 text-center text-slate-400 font-black uppercase text-[10px]">No new leads identified.</TableCell></TableRow>
                   ) : filteredLeads.filter(l => l.stage !== 'Converted').map((lead) => (
                     <ContextMenuActionWrapper 
                       key={lead.id} 

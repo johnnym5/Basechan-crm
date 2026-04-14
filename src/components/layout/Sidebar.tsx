@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from 'next/link';
@@ -25,33 +26,33 @@ import { cn } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
 
 /**
- * Global Navigation Configuration
+ * Global Navigation
  */
 export const NAV_ITEMS = [
   { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, studentName: 'My Hub', agentName: 'Agent Portal' },
-  { name: 'Incoming Leads', href: '/dashboard/students/?view=leads', icon: Briefcase, agentName: 'Lead Pipeline', auth: ['admin', 'superadmin', 'counselor', 'agent', 'operations'] },
+  { name: 'Lead Queue', href: '/dashboard/students/?view=leads', icon: Briefcase, agentName: 'Lead Pipeline', auth: ['admin', 'superadmin', 'counselor', 'agent', 'operations'] },
   { name: 'Students', href: '/dashboard/students', icon: Users, agentName: 'My Students', auth: ['admin', 'superadmin', 'counselor', 'agent', 'operations', 'finance'] },
   { name: 'Universities', href: '/dashboard/institutions', icon: Building2, auth: ['admin', 'superadmin', 'operations', 'counselor'] },
   { name: 'Pipelines', href: '/dashboard/pipeline', icon: Kanban, auth: ['admin', 'superadmin', 'operations'] },
   { name: 'Tasks', href: '/dashboard/tasks', icon: CheckSquare, auth: ['admin', 'superadmin', 'counselor', 'operations', 'finance'] },
-  { name: 'Finance', href: '/dashboard/finance', icon: WalletCards, auth: ['admin', 'superadmin', 'finance'] },
-  { name: 'Analytics', href: '/dashboard/reports', icon: BarChart3, auth: ['admin', 'superadmin'] },
-  { name: 'Settings', href: '/dashboard/settings', icon: Settings, auth: ['admin', 'superadmin'] },
+  { name: 'Finances', href: '/dashboard/finance', icon: WalletCards, auth: ['admin', 'superadmin', 'finance'] },
+  { name: 'Reports', href: '/dashboard/reports', icon: BarChart3, auth: ['admin', 'superadmin'] },
+  { name: 'Admin Center', href: '/dashboard/settings', icon: Settings, auth: ['admin', 'superadmin'] },
   { name: 'Course Search', href: '/dashboard/programs', icon: Search },
   { name: 'My Applications', href: '/dashboard/applications', icon: FileText, auth: ['student'] },
-  { name: 'File Vault', href: '/dashboard/documents', icon: ShieldCheck, auth: ['student'] },
+  { name: 'My Files', href: '/dashboard/documents', icon: ShieldCheck, auth: ['student'] },
   { name: 'Student Support', href: '/dashboard/services', icon: Plane, auth: ['student'] },
   { name: 'Visa Tracker', href: '/dashboard/visa', icon: CreditCard, auth: ['admin', 'superadmin', 'operations', 'counselor'] },
-  { name: 'Chat', href: '/dashboard/messages', icon: MessageSquare, agentName: 'Inbox' },
-  { name: 'Commissions', href: '/dashboard/commissions', icon: CreditCard, auth: ['agent', 'sub-agent'] },
+  { name: 'Inbox', href: '/dashboard/messages', icon: MessageSquare, agentName: 'Messages' },
+  { name: 'Earnings', href: '/dashboard/commissions', icon: CreditCard, auth: ['agent', 'sub-agent'] },
 ];
 
 /**
- * BSIhub Navigation
+ * BSIhub Navigation Sidebar
  */
 export function Sidebar() {
   const pathname = usePathname();
-  const { profile, isAdmin, isStudent, isAgent } = useAuth();
+  const { profile, isStudent, isAgent } = useAuth();
 
   const filteredNavItems = NAV_ITEMS.filter(item => {
     if (!item.auth) return true;
@@ -68,7 +69,7 @@ export function Sidebar() {
         <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300 whitespace-nowrap overflow-hidden text-left">
           <h1 className="text-2xl font-black tracking-tighter text-white leading-none">BSIhub</h1>
           <p className="text-[9px] uppercase font-black tracking-[0.3em] text-[#D4AF37] mt-1 opacity-80">
-            {isStudent ? 'User Portal' : isAgent ? 'Agent Terminal' : 'Staff Hub'}
+            {isStudent ? 'User Portal' : isAgent ? 'Agent Terminal' : 'Staff Terminal'}
           </p>
         </div>
       </div>
@@ -108,11 +109,11 @@ export function Sidebar() {
             {(profile?.fullName || profile?.name || 'US').slice(0, 2).toUpperCase()}
           </div>
           <div className="min-w-0 flex-1 opacity-0 group-hover:opacity-100 transition-opacity duration-300 whitespace-nowrap hidden md:block">
-            <p className="text-[10px] font-black text-white uppercase tracking-wider truncate">{profile?.fullName || profile?.name || 'Authorized User'}</p>
+            <p className="text-[10px] font-black text-white uppercase tracking-wider truncate">{profile?.fullName || profile?.name || 'User'}</p>
             <div className="flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
               <p className="text-slate-500 text-[9px] truncate uppercase font-black tracking-tighter">
-                Online
+                Session Active
               </p>
             </div>
           </div>

@@ -10,12 +10,8 @@ import {
   Search, 
   Plus, 
   Globe, 
-  BookOpen, 
-  ExternalLink, 
-  MoreVertical,
-  GraduationCap,
-  MapPin,
-  Clock,
+  MoreVertical, 
+  GraduationCap, 
   Trash2,
   Settings2
 } from "lucide-react";
@@ -23,8 +19,7 @@ import {
   Card, 
   CardContent, 
   CardHeader, 
-  CardTitle,
-  CardDescription 
+  CardTitle 
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -36,12 +31,12 @@ import {
 import { AddSchoolDialog } from "@/components/institutions/AddSchoolDialog";
 import { EditSchoolDialog } from "@/components/institutions/EditSchoolDialog";
 import { useAuth } from "@/context/AuthContext";
-import { cn } from "@/lib/utils";
+import { ContextMenuActionWrapper } from "@/components/ContextMenuActionWrapper";
+import { ContextMenuItem, ContextMenuSeparator, ContextMenuLabel } from "@/components/ui/context-menu";
 
 /**
- * Institutional Registry Terminal
- * Comprehensive management suite for partner universities and program schemas.
- * Part of Phase 2: Knowledge Base implementation.
+ * University Directory
+ * Management suite for partner universities and courses.
  */
 export default function InstitutionsPage() {
   const { institutes, loading, deleteInstitute } = useInstitutes();
@@ -67,13 +62,13 @@ export default function InstitutionsPage() {
         <div>
           <h1 className="text-2xl md:text-3xl font-black tracking-tighter text-foreground uppercase flex items-center gap-3">
             <Building2 className="w-7 h-7 md:w-8 md:h-8 text-primary" />
-            Institutional Directory
+            Universities
           </h1>
-          <p className="text-muted-foreground text-xs md:text-sm font-bold uppercase tracking-widest mt-1">Manage partner universities and clinical program registries.</p>
+          <p className="text-muted-foreground text-xs md:text-sm font-bold uppercase tracking-widest mt-1">Manage partner universities and available courses</p>
         </div>
         {isAdmin && (
           <Button onClick={() => setIsAddOpen(true)} className="gap-2 font-black uppercase text-[10px] tracking-widest shadow-xl shadow-primary/20 h-11 px-6 rounded-xl">
-            <Plus className="w-4 h-4" /> Add Partner Node
+            <Plus className="w-4 h-4" /> Add University
           </Button>
         )}
       </div>
@@ -82,7 +77,7 @@ export default function InstitutionsPage() {
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <Input 
-            placeholder="Search by institution name or region..." 
+            placeholder="Search universities or regions..." 
             className="pl-12 h-12 bg-card border-none shadow-sm rounded-xl text-sm font-bold"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -94,89 +89,106 @@ export default function InstitutionsPage() {
         <div className="h-64 flex items-center justify-center">
           <div className="flex flex-col items-center gap-2">
             <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
-            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mt-4">Accessing Registry Terminal...</p>
+            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mt-4">Loading Universities...</p>
           </div>
         </div>
       ) : filteredInstitutes.length === 0 ? (
         <div className="h-64 border-2 border-dashed rounded-3xl flex flex-col items-center justify-center bg-card shadow-inner">
           <Building2 className="w-12 h-12 text-slate-200 mb-4" />
-          <p className="text-sm font-bold text-slate-400 uppercase tracking-widest">No matching nodes identified.</p>
+          <p className="text-sm font-bold text-slate-400 uppercase tracking-widest">No results identified.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredInstitutes.map((inst) => (
-            <Card key={inst.id} className="group hover:shadow-2xl transition-all duration-500 border-none shadow-sm overflow-hidden bg-card flex flex-col">
-              <div className="h-1.5 bg-slate-100 group-hover:bg-primary transition-colors duration-500"></div>
-              <CardHeader className="pb-4">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="w-12 h-12 rounded-2xl bg-primary/5 flex items-center justify-center shrink-0 border border-primary/10 group-hover:scale-110 transition-transform">
-                    <GraduationCap className="w-6 h-6 text-primary" />
-                  </div>
+            <ContextMenuActionWrapper
+              key={inst.id}
+              content={
+                <>
+                  <ContextMenuLabel className="text-[10px] font-black uppercase">University Actions</ContextMenuLabel>
+                  <ContextMenuItem onClick={() => handleEdit(inst)}>
+                    <Settings2 className="w-3.5 h-3.5 mr-2" /> Edit Details
+                  </ContextMenuItem>
                   {isAdmin && (
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-300 hover:text-primary rounded-lg">
-                          <MoreVertical className="w-4 h-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="w-48 p-2 rounded-xl border-none shadow-2xl">
-                        <DropdownMenuItem onClick={() => handleEdit(inst)} className="text-[10px] font-black uppercase tracking-widest rounded-lg cursor-pointer">
-                          <Settings2 className="w-3.5 h-3.5 mr-2" /> Edit Registry
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => deleteInstitute(inst.id)} className="text-[10px] font-black uppercase tracking-widest text-destructive focus:text-destructive rounded-lg cursor-pointer">
-                          <Trash2 className="w-3.5 h-3.5 mr-2" /> Purge Node
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                    <>
+                      <ContextMenuSeparator />
+                      <ContextMenuItem className="text-destructive" onClick={() => deleteInstitute(inst.id)}>
+                        <Trash2 className="w-3.5 h-3.5 mr-2" /> Remove University
+                      </ContextMenuItem>
+                    </>
                   )}
-                </div>
-                <div className="mt-4">
-                  <CardTitle className="text-lg font-black tracking-tight text-slate-900 group-hover:text-primary transition-colors uppercase leading-tight">
-                    {inst.name}
-                  </CardTitle>
-                  <div className="flex items-center gap-2 mt-1 text-slate-500">
-                    <Globe className="w-3.5 h-3.5 text-primary/60" />
-                    <span className="text-[10px] font-black uppercase tracking-[0.2em]">{inst.country}</span>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-6 flex-1 flex flex-col">
-                <div className="flex flex-wrap gap-2">
-                  <Badge variant="outline" className="text-[8px] font-black uppercase h-5 bg-slate-50 border-slate-200">
-                    {inst.intakeStatus || 'Open Intake'}
-                  </Badge>
-                  <Badge variant="outline" className="text-[8px] font-black uppercase h-5 bg-blue-50 border-blue-100 text-blue-600">
-                    {(inst.programmes || []).length} Programs Registered
-                  </Badge>
-                </div>
-
-                <div className="pt-4 border-t border-slate-50 flex-1">
-                  <p className="text-[9px] font-black uppercase text-slate-400 mb-3 tracking-widest">Active Paths</p>
-                  <div className="space-y-3">
-                    {(inst.programmes || []).slice(0, 3).map((prog: any, idx: number) => (
-                      <div key={idx} className="flex items-center justify-between text-[11px] font-bold group/item">
-                        <span className="text-slate-700 truncate max-w-[160px] group-hover/item:text-primary transition-colors">{prog.name}</span>
-                        <span className="text-[9px] font-black text-slate-400 whitespace-nowrap ml-2">{prog.tuition}</span>
-                      </div>
-                    ))}
-                    {(inst.programmes?.length || 0) > 3 && (
-                      <p className="text-[9px] font-black text-primary uppercase cursor-pointer hover:underline pt-1" onClick={() => handleEdit(inst)}>
-                        + {(inst.programmes?.length || 0) - 3} additional programs
-                      </p>
-                    )}
-                    {(!inst.programmes || inst.programmes.length === 0) && (
-                      <p className="text-[10px] italic text-slate-400 font-medium">No programs registered.</p>
+                </>
+              }
+            >
+              <Card className="group hover:shadow-2xl transition-all duration-500 border-none shadow-sm overflow-hidden bg-card flex flex-col h-full">
+                <div className="h-1.5 bg-slate-100 group-hover:bg-primary transition-colors duration-500"></div>
+                <CardHeader className="pb-4">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="w-12 h-12 rounded-2xl bg-primary/5 flex items-center justify-center shrink-0 border border-primary/10 group-hover:scale-110 transition-transform">
+                      <GraduationCap className="w-6 h-6 text-primary" />
+                    </div>
+                    {isAdmin && (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-300 hover:text-primary rounded-lg">
+                            <MoreVertical className="w-4 h-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-48 p-2 rounded-xl border-none shadow-2xl">
+                          <DropdownMenuItem onClick={() => handleEdit(inst)} className="text-[10px] font-black uppercase tracking-widest rounded-lg cursor-pointer">
+                            <Settings2 className="w-3.5 h-3.5 mr-2" /> Edit Details
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => deleteInstitute(inst.id)} className="text-[10px] font-black uppercase tracking-widest text-destructive focus:text-destructive rounded-lg cursor-pointer">
+                            <Trash2 className="w-3.5 h-3.5 mr-2" /> Delete
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     )}
                   </div>
-                </div>
+                  <div className="mt-4">
+                    <CardTitle className="text-lg font-black tracking-tight text-slate-900 group-hover:text-primary transition-colors uppercase leading-tight">
+                      {inst.name}
+                    </CardTitle>
+                    <div className="flex items-center gap-2 mt-1 text-slate-500">
+                      <Globe className="w-3.5 h-3.5 text-primary/60" />
+                      <span className="text-[10px] font-black uppercase tracking-[0.2em]">{inst.country}</span>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-6 flex-1 flex flex-col">
+                  <div className="flex flex-wrap gap-2">
+                    <Badge variant="outline" className="text-[8px] font-black uppercase h-5 bg-slate-50 border-slate-200">
+                      {inst.intakeStatus || 'Open Intake'}
+                    </Badge>
+                    <Badge variant="outline" className="text-[8px] font-black uppercase h-5 bg-blue-50 border-blue-100 text-blue-600">
+                      {(inst.programmes || []).length} Courses
+                    </Badge>
+                  </div>
 
-                <div className="pt-4 mt-auto">
-                  <Button variant="outline" size="sm" className="w-full text-[9px] font-black uppercase tracking-[0.2em] h-10 rounded-xl border-slate-200 hover:border-primary/30 transition-all" onClick={() => handleEdit(inst)}>
-                    Manage Institutional Dossier
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
+                  <div className="pt-4 border-t border-slate-50 flex-1">
+                    <p className="text-[9px] font-black uppercase text-slate-400 mb-3 tracking-widest">Available Courses</p>
+                    <div className="space-y-3">
+                      {(inst.programmes || []).slice(0, 3).map((prog: any, idx: number) => (
+                        <div key={idx} className="flex items-center justify-between text-[11px] font-bold group/item">
+                          <span className="text-slate-700 truncate max-w-[160px] group-hover/item:text-primary transition-colors">{prog.name}</span>
+                          <span className="text-[9px] font-black text-slate-400 whitespace-nowrap ml-2">{prog.tuition}</span>
+                        </div>
+                      ))}
+                      {(inst.programmes?.length || 0) > 3 && (
+                        <p className="text-[9px] font-black text-primary uppercase cursor-pointer hover:underline pt-1" onClick={() => handleEdit(inst)}>
+                          + {(inst.programmes?.length || 0) - 3} more courses
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="pt-4 mt-auto">
+                    <Button variant="outline" size="sm" className="w-full text-[9px] font-black uppercase tracking-[0.2em] h-10 rounded-xl border-slate-200 hover:border-primary/30 transition-all" onClick={() => handleEdit(inst)}>
+                      Manage Details
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            </ContextMenuActionWrapper>
           ))}
         </div>
       )}
