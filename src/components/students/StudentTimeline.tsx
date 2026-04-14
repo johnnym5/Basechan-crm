@@ -15,7 +15,8 @@ import {
   AlertCircle,
   CheckCircle2,
   MoreVertical,
-  UserCircle
+  UserCircle,
+  Activity as PulseIcon
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
