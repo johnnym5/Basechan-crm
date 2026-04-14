@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from 'next/link';
@@ -30,8 +31,8 @@ import { useAuth } from '@/context/AuthContext';
  */
 export const NAV_ITEMS = [
   { name: 'Overview', href: '/dashboard', icon: LayoutDashboard, studentName: 'My Hub', agentName: 'Agent Dashboard' },
-  { name: 'Leads', href: '/dashboard/leads', icon: Briefcase, agentName: 'Lead Pipeline', auth: ['admin', 'superadmin', 'counselor', 'agent', 'operations'] },
-  { name: 'Students', href: '/dashboard/students', icon: Users, agentName: 'My Students', auth: ['admin', 'superadmin', 'counselor', 'agent', 'operations', 'finance'] },
+  { name: 'Lead Inflow', href: '/dashboard/students/?view=leads', icon: Briefcase, agentName: 'Lead Pipeline', auth: ['admin', 'superadmin', 'counselor', 'agent', 'operations'] },
+  { name: 'Student Registry', href: '/dashboard/students', icon: Users, agentName: 'My Students', auth: ['admin', 'superadmin', 'counselor', 'agent', 'operations', 'finance'] },
   { name: 'University Repo', href: '/dashboard/institutions', icon: Building2, auth: ['admin', 'superadmin', 'operations', 'counselor'] },
   { name: 'Pipelines', href: '/dashboard/pipeline', icon: Kanban, auth: ['admin', 'superadmin', 'operations'] },
   { name: 'Task Center', href: '/dashboard/tasks', icon: CheckSquare, auth: ['admin', 'superadmin', 'counselor', 'operations', 'finance'] },
@@ -76,7 +77,7 @@ export function Sidebar() {
       
       <nav className="flex-1 px-4 py-8 space-y-1.5 overflow-y-auto scrollbar-hide">
         {filteredNavItems.map((item) => {
-          const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href));
+          const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href.split('?')[0]));
           const Icon = item.icon;
           const displayName = isStudent && item.studentName ? item.studentName : (isAgent && item.agentName ? item.agentName : item.name);
           
