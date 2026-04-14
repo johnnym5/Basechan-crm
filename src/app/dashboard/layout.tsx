@@ -1,10 +1,11 @@
+
 "use client";
 
 import { AppShell } from "@/components/layout/AppShell";
 import { useSync } from "@/hooks/useSync";
 import { useNotices } from "@/hooks/useNotices";
 import { Badge } from "@/components/ui/badge";
-import { Cloud, CloudOff, RefreshCcw, Activity, AlertTriangle, Loader2, Megaphone, X } from "lucide-react";
+import { Cloud, CloudOff, RefreshCcw, Activity, Loader2, Megaphone, X } from "lucide-react";
 import { useState, useEffect, useMemo } from "react";
 import { safeExecute } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
@@ -27,12 +28,15 @@ export default function DashboardLayout({
     return notices.find(n => n.type === 'critical');
   }, [notices]);
 
-  // Auth Guard: Optimized resilience against redirect-on-retry cycles
+  // Auth Guard: Hardened resilience against redirect-on-retry cycles
   useEffect(() => {
+    if (authLoading) return;
+
     const sessionUid = typeof window !== 'undefined' ? localStorage.getItem('bsihub_session_uid') : null;
     
-    // Only redirect if authentication is definitively finished and no session exists
-    if (!authLoading && !user && !sessionUid) {
+    // Only redirect if authentication is definitively finished, NO user is present, AND no session cookie exists.
+    // This allows the system to recover state after an error without dumping the user.
+    if (!user && !sessionUid) {
       router.push("/login");
     }
   }, [user, authLoading, router]);
@@ -53,7 +57,7 @@ export default function DashboardLayout({
       <div className="h-screen w-screen flex flex-col items-center justify-center bg-background">
         <Loader2 className="w-10 h-10 animate-spin text-primary mb-4" />
         <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground animate-pulse">
-          Authenticating Terminal Node...
+          Synchronizing Identity Node...
         </p>
       </div>
     );
@@ -88,7 +92,7 @@ export default function DashboardLayout({
           {isSyncing && (
             <Badge variant="secondary" className="bg-primary/10 backdrop-blur-xl shadow-2xl border-primary/20 text-primary gap-2 px-4 py-1.5 animate-in fade-in slide-in-from-bottom-2">
               <RefreshCcw className="w-3.5 h-3.5 animate-spin" />
-              <span className="text-[10px] font-black uppercase tracking-widest">Synchronizing Registry</span>
+              <span className="text-[10px] font-black uppercase tracking-widest">Updating Registry</span>
             </Badge>
           )}
           <Badge 

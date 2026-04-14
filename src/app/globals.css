@@ -1,3 +1,4 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -28,7 +29,7 @@
     --destructive-foreground: 210 40% 98%;
     
     --border: 214.3 31.8% 85%; 
-    --input: 214.3 31.8% 96%; /* Distinct input background */
+    --input: 210 40% 96.1%; /* Standard muted background for inputs */
     --ring: 221 83% 53%;
     --radius: 0.75rem;
   }
@@ -52,7 +53,7 @@
     --destructive: 0 62.8% 40%;
     --destructive-foreground: 0 0% 100%;
     --border: 217.2 32.6% 25%;
-    --input: 217.2 32.6% 15%; /* Distinct input background */
+    --input: 217.2 32.6% 10%; /* Distinctly darker than cards */
     --ring: 224.3 76.3% 48%;
   }
 
@@ -67,7 +68,7 @@
     --muted: 0 0% 10%;
     --muted-foreground: 0 0% 90%;
     --border: 0 0% 20%;
-    --input: 0 0% 12%;
+    --input: 0 0% 15%; /* Visible inputs on pure black */
     --primary: 221 83% 53%;
     --primary-foreground: 0 0% 100%;
   }

@@ -105,7 +105,7 @@ export default function FinancePage() {
           <p className="text-muted-foreground text-[10px] md:text-xs font-black uppercase tracking-widest mt-1">Revenue, Commissions, and Fund Verification</p>
         </div>
         <div className="flex items-center gap-3">
-          <Button variant="outline" onClick={() => setIsConnectOpen(true)} className="gap-2 font-black uppercase text-[10px] tracking-widest h-11 px-6 border-slate-200">
+          <Button variant="outline" onClick={() => setIsConnectOpen(true)} className="gap-2 font-black uppercase text-[10px] tracking-widest h-11 px-6 border-border bg-input">
             <UserPlus className="w-4 h-4" /> Connect Student
           </Button>
           <Button onClick={() => setIsInvoiceDialogOpen(true)} className="gap-2 font-black uppercase text-[10px] tracking-widest shadow-lg shadow-primary/20 h-11 px-6">
@@ -121,7 +121,7 @@ export default function FinancePage() {
           { title: "Pending Payouts", value: stats.pendingCommissions, icon: Landmark, color: "text-amber-500", bg: "bg-amber-50" },
           { title: "Total Invoiced", value: stats.totalInvoiced, icon: Receipt, color: "text-slate-600", bg: "bg-slate-50" },
         ].map((stat, i) => (
-          <Card key={i} className="border-none shadow-sm overflow-hidden">
+          <Card key={i} className="border-none shadow-sm overflow-hidden bg-card">
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0 bg-muted/10">
               <CardTitle className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground">{stat.title}</CardTitle>
               <stat.icon className={cn("w-4 h-4", stat.color)} />
@@ -131,7 +131,7 @@ export default function FinancePage() {
                 {typeof stat.value === 'number' ? `£${stat.value.toLocaleString()}` : stat.value}
               </div>
               <div className={cn("h-1 w-full rounded-full mt-3 bg-muted")}>
-                <div className={cn("h-full rounded-full", stat.bg.replace('bg-', 'bg-').replace('50', '500'))} style={{ width: i === 1 ? stat.value : '100%' }} />
+                <div className={cn("h-full rounded-full", stat.color.replace('text-', 'bg-'))} style={{ width: i === 1 ? stat.value : '100%' }} />
               </div>
             </CardContent>
           </Card>
@@ -187,8 +187,8 @@ export default function FinancePage() {
                           <p className="font-black text-foreground truncate max-w-[150px] uppercase text-xs">{student.name}</p>
                           <p className="text-[9px] font-black text-muted-foreground uppercase">{student.branch}</p>
                         </TableCell>
-                        <TableCell><Input type="number" defaultValue={student.pofRequired} className="h-8 w-24 text-xs font-black" onBlur={(e) => handleUpdateFund(student.id, 'pofRequired', e.target.value)} /></TableCell>
-                        <TableCell><Input type="number" defaultValue={student.pofCurrent} className="h-8 w-24 text-xs font-black" onBlur={(e) => handleUpdateFund(student.id, 'pofCurrent', e.target.value)} /></TableCell>
+                        <TableCell><Input type="number" defaultValue={student.pofRequired} className="h-8 w-24 text-xs font-black bg-input border-none" onBlur={(e) => handleUpdateFund(student.id, 'pofRequired', e.target.value)} /></TableCell>
+                        <TableCell><Input type="number" defaultValue={student.pofCurrent} className="h-8 w-24 text-xs font-black bg-input border-none" onBlur={(e) => handleUpdateFund(student.id, 'pofCurrent', e.target.value)} /></TableCell>
                         <TableCell>
                           <Badge className={cn("text-[8px] font-black uppercase border-none", deficit > 0 ? "bg-red-50 text-red-600" : "bg-green-50 text-green-600")}>
                             {deficit > 0 ? `£${deficit.toLocaleString()} GAP` : "CLEARED"}
@@ -320,7 +320,7 @@ export default function FinancePage() {
           <div className="bg-card border rounded-2xl shadow-sm overflow-hidden p-6">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {rules.map(rule => (
-                <Card key={rule.id} className="border-slate-100 shadow-sm">
+                <Card key={rule.id} className="border-slate-100 shadow-sm bg-input">
                   <CardHeader className="pb-2"><CardTitle className="text-xs font-black uppercase text-primary">{rule.agentTier} Tier</CardTitle></CardHeader>
                   <CardContent className="space-y-2">
                     <p className="text-[10px] font-black uppercase text-slate-400">Yield: {rule.commissionType} • {rule.amount}%</p>
