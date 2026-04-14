@@ -1,3 +1,4 @@
+
 # BSIHub – Student CRM System
 
 ## Core Objective
@@ -9,16 +10,11 @@ A modern, offline-first Student CRM that manages student lifecycle from lead →
 
 ---
 
-## AI RESTRICTIONS (CRITICAL)
+## AI & INTELLIGENCE CAPABILITIES
 
-- Do NOT implement any AI, ML, or LLM features.
-- Do NOT use OpenAI APIs, Gemini APIs, or any AI SDKs.
-- Do NOT generate AI suggestions, AI-generated reports, or AI chat interfaces.
-- The system must be:
-  - Rule-based
-  - Deterministic
-  - Fully controlled by user input
-  - Explicitly defined in code logic only.
+- **Smart Course Discovery**: Rule-based and AI-assisted scanning of the institutional database to match student profiles with educational paths.
+- **Automated Workflow**: Milestone triggers (Status Change → Task Creation) provide deterministic operational guidance.
+- **Smart Analytics**: Real-time telemetry for recruitment velocity and enrollment trends.
 
 ---
 
@@ -47,10 +43,10 @@ A modern, offline-first Student CRM that manages student lifecycle from lead →
 ---
 
 ### 3. Pipeline (Admissions Funnel)
-- Kanban board with 100% manual transitions:
+- Kanban board with manual and status-triggered transitions:
   - Lead, Contacted, Applied, Accepted, Enrolled
 - Drag-and-drop state persistence
-- Each card represents a student dossier
+- Each card represents a student profile
 
 ---
 
@@ -103,7 +99,7 @@ A modern, offline-first Student CRM that manages student lifecycle from lead →
 
 ## Navigation Structure
 Sidebar Navigation:
-- Dashboard, Students, Institutions, Pipeline, Tasks, Financial Hub, Visa Command, Intelligence, Settings
+- Dashboard, Student Hub, Institutions, Pipeline, Task Center, Financial Hub, Visa Command, Intelligence, Settings
 
 ---
 

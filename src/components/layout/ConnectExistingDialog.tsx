@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -83,7 +84,7 @@ export function ConnectExistingDialog({ open, onOpenChange }: { open: boolean; o
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input 
               placeholder="Search by name or email..." 
-              className="pl-10 h-12 bg-muted/50 border-none font-bold text-sm focus-visible:ring-primary/20"
+              className="pl-10 h-12 bg-input border-none font-bold text-sm focus-visible:ring-primary/20"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
