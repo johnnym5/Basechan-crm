@@ -1,9 +1,9 @@
 
 'use server';
 /**
- * @fileOverview Automatic Course Discovery Engine.
+ * @fileOverview Global Course & University Discovery Engine.
  * 
- * - discoverCourses - Analyzes student goals and scans the database for matching institutions.
+ * - discoverCourses - Performs a dual-layer scan: local database and global internet search.
  */
 
 import { ai } from '@/ai/genkit';
@@ -11,17 +11,20 @@ import { z } from 'zod';
 
 const DiscoveryInputSchema = z.object({
   query: z.string().describe('The user\'s natural language search or student goal.'),
-  availableSchools: z.array(z.any()).describe('Current list of schools and programs in the database.'),
+  availableSchools: z.array(z.any()).describe('Current list of schools and programs in the local registry.'),
 });
 
 const DiscoveryOutputSchema = z.object({
   recommendations: z.array(z.object({
     schoolName: z.string(),
     programTitle: z.string(),
-    reason: z.string().describe('Why this is a good match for the student.'),
+    reason: z.string().describe('Why this is a good match.'),
     matchScore: z.number().min(0).max(100),
+    source: z.enum(['Registry', 'Internet']).describe('Whether this was found in our database or via global discovery.'),
+    location: z.string().optional().describe('Country and City of the institution.'),
+    estimatedTuition: z.string().optional().describe('Estimated annual tuition fees.'),
   })),
-  summary: z.string().describe('A brief overview of the search results.'),
+  summary: z.string().describe('A brief overview of the search results and discovery path.'),
 });
 
 export type DiscoveryInput = z.infer<typeof DiscoveryInputSchema>;
@@ -31,17 +34,25 @@ const discoveryPrompt = ai.definePrompt({
   name: 'courseDiscoveryPrompt',
   input: { schema: DiscoveryInputSchema },
   output: { schema: DiscoveryOutputSchema },
-  prompt: `You are an expert Study Abroad Counselor for Basechan International.
+  prompt: `You are an expert Global Study Abroad Intelligence Agent for Basechan International.
   
-  Scan the following list of available schools and programs:
+  TASK:
+  Analyze the student goal: "{{{query}}}"
+  
+  SCANNING PROTOCOL:
+  1. FIRST, check the internal Registry for exact matches:
   {{#each availableSchools}}
   - School: {{{name}}} ({{{country}}})
     Programs: {{#each programmes}} {{{name}}} ({{{tuition}}}); {{/each}}
   {{/each}}
 
-  Based on the user request: "{{{query}}}", identify the top 3-5 best matches.
-  Provide a matchScore (0-100) and a clear reasoning for each recommendation.
-  If no good matches are found, suggest the closest alternatives or explain what is missing.`,
+  2. SECOND, perform a global discovery scan (internet search) to find institutions and courses that are NOT in our registry but match the student's requirements perfectly. 
+  
+  3. COMBINE the results. Prioritize high-quality matches.
+  
+  For each recommendation, clearly identify if it is from our 'Registry' or found via 'Internet' discovery.
+  Include estimated tuition and location for Internet results.
+  Provide a matchScore (0-100) and clear reasoning.`,
 });
 
 export async function discoverCourses(input: DiscoveryInput): Promise<DiscoveryOutput> {

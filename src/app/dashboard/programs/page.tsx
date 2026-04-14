@@ -22,7 +22,8 @@ import {
   ShieldCheck,
   Loader2,
   Zap,
-  Info
+  Info,
+  ExternalLink
 } from "lucide-react";
 import {
   Select,
@@ -37,8 +38,8 @@ import { cn } from "@/lib/utils";
 import { discoverCourses, type DiscoveryOutput } from "@/ai/flows/course-discovery-flow";
 
 /**
- * Course Search & Smart Discovery
- * High-fidelity course and university discovery engine.
+ * Global Course Finder & Discovery Terminal
+ * Performs local registry scans and internet-wide discovery for students.
  */
 export default function ProgramFinderPage() {
   const { institutes, loading } = useInstitutes();
@@ -103,6 +104,7 @@ export default function ProgramFinderPage() {
   const handleSmartDiscovery = async () => {
     if (!aiQuery.trim()) return;
     setIsAiLoading(true);
+    setAiResults(null);
     try {
       const results = await discoverCourses({
         query: aiQuery,
@@ -122,9 +124,9 @@ export default function ProgramFinderPage() {
         <div>
           <h1 className="text-3xl font-black tracking-tighter text-foreground uppercase flex items-center gap-3">
             <GraduationCap className="w-8 h-8 text-primary" />
-            Course Search
+            Global Discovery
           </h1>
-          <p className="text-muted-foreground text-xs md:text-sm font-bold uppercase tracking-widest mt-1">Discover global education opportunities aligned with your goals.</p>
+          <p className="text-muted-foreground text-xs md:text-sm font-bold uppercase tracking-widest mt-1">Identify educational paths from the registry and across the internet.</p>
         </div>
         <div className="flex items-center gap-2">
           <Button 
@@ -133,7 +135,7 @@ export default function ProgramFinderPage() {
             className="gap-2 font-black uppercase text-[10px] tracking-widest h-11 px-6 rounded-xl shadow-lg transition-all"
           >
             <Sparkles className={cn("w-4 h-4", isSmartMode ? "text-white" : "text-primary")} />
-            {isSmartMode ? "Manual Search" : "Smart Discovery"}
+            {isSmartMode ? "Database Search" : "Internet Scan"}
           </Button>
         </div>
       </div>
@@ -144,13 +146,13 @@ export default function ProgramFinderPage() {
           <CardContent className="p-8 space-y-6">
             <div className="flex items-center gap-3 mb-2">
               <Zap className="w-5 h-5 text-primary animate-pulse" />
-              <h2 className="text-lg font-black uppercase tracking-widest">Automatic Course Finder</h2>
+              <h2 className="text-lg font-black uppercase tracking-widest">Global Discovery Engine</h2>
             </div>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Type your student's goals below. I will scan our database for the most compatible matches.</p>
-            <div className="flex gap-3">
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Type student goals or requirements. I will scan our registry AND the internet for matches.</p>
+            <div className="flex flex-col sm:flex-row gap-3">
               <Input 
-                placeholder="e.g. Find cheap masters in Computer Science in the UK for a student with 3.0 GPA..." 
-                className="h-14 bg-white/5 border-white/10 text-white font-medium text-sm rounded-xl focus-visible:ring-primary"
+                placeholder="e.g. Find affordable Computer Science masters in Canada with 2.5 GPA requirement..." 
+                className="h-14 bg-white/5 border-white/10 text-white font-medium text-sm rounded-xl focus-visible:ring-primary flex-1"
                 value={aiQuery}
                 onChange={(e) => setAiQuery(e.target.value)}
                 onKeyPress={(e) => e.key === 'Enter' && handleSmartDiscovery()}
@@ -158,9 +160,14 @@ export default function ProgramFinderPage() {
               <Button 
                 onClick={handleSmartDiscovery} 
                 disabled={isAiLoading || !aiQuery.trim()}
-                className="h-14 px-8 font-black uppercase text-[10px] tracking-widest shadow-2xl shadow-primary/40 rounded-xl"
+                className="h-14 px-10 font-black uppercase text-[10px] tracking-widest shadow-2xl shadow-primary/40 rounded-xl bg-primary hover:bg-primary/90"
               >
-                {isAiLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : "Scan Database"}
+                {isAiLoading ? (
+                  <div className="flex items-center gap-2">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Scanning Internet...</span>
+                  </div>
+                ) : "Initiate Global Scan"}
               </Button>
             </div>
 
@@ -171,17 +178,50 @@ export default function ProgramFinderPage() {
                   <p className="text-xs font-medium text-slate-300 italic">"{aiResults.summary}"</p>
                 </div>
                 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {aiResults.recommendations.map((rec, i) => (
-                    <div key={i} className="p-5 rounded-2xl bg-white/5 border border-white/10 hover:border-primary/50 transition-all group">
-                      <div className="flex justify-between items-start mb-3">
-                        <Badge className="bg-primary/20 text-primary border-none font-black text-[8px] uppercase">{rec.matchScore}% Match</Badge>
-                        <Zap className="w-3.5 h-3.5 text-primary opacity-0 group-hover:opacity-100 transition-opacity" />
+                    <Card key={`ai-rec-${i}`} className="p-0 rounded-2xl bg-white/5 border border-white/10 hover:border-primary/50 transition-all group overflow-hidden">
+                      <div className="p-5 space-y-4">
+                        <div className="flex justify-between items-start">
+                          <div className="flex flex-wrap gap-2">
+                            <Badge className="bg-primary text-white border-none font-black text-[8px] uppercase">{rec.matchScore}% Match</Badge>
+                            <Badge variant="outline" className={cn(
+                              "font-black text-[8px] uppercase h-4 border-none",
+                              rec.source === 'Internet' ? "bg-amber-500/20 text-amber-400" : "bg-green-500/20 text-green-400"
+                            )}>
+                              {rec.source === 'Internet' ? 'Global Scan' : 'Registry Match'}
+                            </Badge>
+                          </div>
+                          <Zap className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
+                        </div>
+                        
+                        <div>
+                          <h4 className="text-md font-black uppercase text-white leading-tight">{rec.programTitle}</h4>
+                          <div className="flex items-center gap-2 mt-1 text-slate-400">
+                            <Globe className="w-3.5 h-3.5" />
+                            <p className="text-[10px] font-bold uppercase">{rec.schoolName} {rec.location && `• ${rec.location}`}</p>
+                          </div>
+                        </div>
+
+                        <p className="text-[11px] text-slate-400 leading-relaxed italic border-l-2 border-primary/20 pl-3">"{rec.reason}"</p>
+                        
+                        <div className="flex items-center justify-between pt-2">
+                          <div className="space-y-0.5">
+                            <p className="text-[8px] font-black uppercase text-slate-500">Estimated Cost</p>
+                            <p className="text-xs font-black text-white">{rec.estimatedTuition || "Inquiry Required"}</p>
+                          </div>
+                          {rec.source === 'Internet' ? (
+                            <Button size="sm" variant="ghost" className="text-[9px] font-black uppercase text-primary hover:text-primary hover:bg-primary/10 gap-2">
+                              External Details <ExternalLink className="w-3 h-3" />
+                            </Button>
+                          ) : (
+                            <Button size="sm" className="text-[9px] font-black uppercase gap-2 h-8 px-4">
+                              View Profile <ChevronRight className="w-3 h-3" />
+                            </Button>
+                          )}
+                        </div>
                       </div>
-                      <h4 className="text-sm font-black uppercase text-white">{rec.programTitle}</h4>
-                      <p className="text-[10px] font-bold text-slate-400 uppercase mt-1">{rec.schoolName}</p>
-                      <p className="text-[11px] text-slate-400 mt-4 leading-relaxed italic">"{rec.reason}"</p>
-                    </div>
+                    </Card>
                   ))}
                 </div>
               </div>
@@ -194,9 +234,9 @@ export default function ProgramFinderPage() {
           <CardContent className="p-6">
             <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
               <div className="md:col-span-5 relative">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input 
-                  placeholder="Search programs, keywords or universities..." 
+                  placeholder="Search local database programs..." 
                   className="pl-12 h-12 bg-input border-none text-sm font-bold rounded-xl"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
@@ -209,7 +249,7 @@ export default function ProgramFinderPage() {
                     <SelectValue placeholder="All Countries" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all" className="text-[10px] font-black uppercase">Global Search</SelectItem>
+                    <SelectItem value="all" className="text-[10px] font-black uppercase">Local Registry</SelectItem>
                     {countries.map(c => (
                       <SelectItem key={`country-${c}`} value={c} className="text-[10px] font-black uppercase">{c}</SelectItem>
                     ))}
@@ -253,19 +293,19 @@ export default function ProgramFinderPage() {
           <div className="lg:col-span-3 space-y-6">
             <div className="flex items-center justify-between px-2">
               <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">
-                Identifying {filteredPrograms.length} Academic Paths
+                Identifying {filteredPrograms.length} Registry Paths
               </p>
             </div>
 
             {loading ? (
               <div className="h-64 flex flex-col items-center justify-center gap-4">
                 <Loader2 className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin" />
-                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Scanning University Registries...</p>
+                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Scanning Local Registry...</p>
               </div>
             ) : filteredPrograms.length === 0 ? (
               <Card className="h-64 border-2 border-dashed flex flex-col items-center justify-center bg-muted/5 rounded-3xl">
                 <Search className="w-12 h-12 text-slate-200 mb-4" />
-                <p className="text-sm font-bold text-slate-400 uppercase tracking-widest">No matching programs identified.</p>
+                <p className="text-sm font-bold text-slate-400 uppercase tracking-widest">No matching programs in database.</p>
                 <Button variant="link" className="text-primary font-black text-[10px] uppercase mt-2" onClick={() => { setSearchQuery(""); setCountryFilter("all"); setLevelFilter("all"); }}>Reset Filters</Button>
               </Card>
             ) : (
