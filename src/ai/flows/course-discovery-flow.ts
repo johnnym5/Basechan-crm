@@ -57,18 +57,18 @@ const discoveryPrompt = ai.definePrompt({
   Provide a matchScore (0-100) and clear reasoning.`,
 });
 
-export async function discoverCourses(input: DiscoveryInput): Promise<DiscoveryOutput> {
-  const flow = ai.defineFlow(
-    {
-      name: 'courseDiscoveryFlow',
-      inputSchema: DiscoveryInputSchema,
-      outputSchema: DiscoveryOutputSchema,
-    },
-    async (input) => {
-      const { output } = await discoveryPrompt(input);
-      return output!;
-    }
-  );
+const courseDiscoveryFlow = ai.defineFlow(
+  {
+    name: 'courseDiscoveryFlow',
+    inputSchema: DiscoveryInputSchema,
+    outputSchema: DiscoveryOutputSchema,
+  },
+  async (input) => {
+    const { output } = await discoveryPrompt(input);
+    return output!;
+  }
+);
 
-  return flow(input);
+export async function discoverCourses(input: DiscoveryInput): Promise<DiscoveryOutput> {
+  return courseDiscoveryFlow(input);
 }
