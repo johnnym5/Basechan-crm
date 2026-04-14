@@ -23,7 +23,8 @@ import {
   Loader2,
   Zap,
   Info,
-  ExternalLink
+  ExternalLink,
+  PlusCircle
 } from "lucide-react";
 import {
   Select,
@@ -36,14 +37,16 @@ import { Slider } from "@/components/ui/slider";
 import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/lib/utils";
 import { discoverCourses, type DiscoveryOutput } from "@/ai/flows/course-discovery-flow";
+import { useToast } from "@/hooks/use-toast";
 
 /**
  * Global Course Finder & Discovery Terminal
- * Performs local registry scans and internet-wide discovery for students.
+ * Performs local database scans and internet-wide discovery for students.
  */
 export default function ProgramFinderPage() {
-  const { institutes, loading } = useInstitutes();
-  const { isStudent } = useAuth();
+  const { institutes, loading, addInstitute } = useInstitutes();
+  const { isStudent, isAdmin } = useAuth();
+  const { toast } = useToast();
   
   // Standard Filters
   const [searchQuery, setSearchQuery] = useState("");
@@ -92,12 +95,12 @@ export default function ProgramFinderPage() {
   }, [allPrograms, searchQuery, countryFilter, levelFilter, feeRange, sortBy]);
 
   const countries = useMemo(() => 
-    Array.from(new Set(institutes.map(i => i.country).filter(Boolean))).sort(),
+    Array.from(new Set(institutes.map(i => i.country).filter(c => !!c))).sort(),
     [institutes]
   );
   
   const levels = useMemo(() => 
-    Array.from(new Set(allPrograms.map(p => p.level).filter(Boolean))).sort(),
+    Array.from(new Set(allPrograms.map(p => p.level).filter(l => !!l))).sort(),
     [allPrograms]
   );
 
@@ -113,8 +116,54 @@ export default function ProgramFinderPage() {
       setAiResults(results);
     } catch (error) {
       console.error("Discovery error:", error);
+      toast({
+        variant: "destructive",
+        title: "Discovery Failed",
+        description: "Could not establish connection to the Global Search Node.",
+      });
     } finally {
       setIsAiLoading(false);
+    }
+  };
+
+  const handleAddToRegistry = async (rec: any) => {
+    try {
+      await addInstitute({
+        name: rec.schoolName,
+        country: rec.location?.split(',')?.pop()?.trim() || "International",
+        city: rec.location?.split(',')[0]?.trim() || "Various",
+        summary: rec.reason,
+        website: rec.website || "",
+        contactInfo: "Source: Global Discovery Scan",
+        intakeStatus: "Open",
+        programmes: [{
+          id: crypto.randomUUID(),
+          institutionId: "", // Will be assigned by hook
+          title: rec.programTitle,
+          level: "TBD",
+          subjectArea: "General",
+          intakeMonths: ["Various"],
+          tuitionFee: parseInt(rec.estimatedTuition?.replace(/[^0-9]/g, "")) || 0,
+          currency: "GBP",
+          applicationFee: 0,
+          entryRequirements: rec.reason,
+          scholarshipAvailable: false,
+          workPermitInfo: "Inquiry Required",
+          createdAt: Date.now(),
+          updatedAt: Date.now()
+        }]
+      });
+      
+      toast({
+        title: "Partner Node Initialized",
+        description: `${rec.schoolName} has been added to your Partner Database.`,
+      });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Registry Error",
+        description: "Could not ingest discovered institution.",
+      });
     }
   };
 
@@ -124,9 +173,9 @@ export default function ProgramFinderPage() {
         <div>
           <h1 className="text-3xl font-black tracking-tighter text-foreground uppercase flex items-center gap-3">
             <GraduationCap className="w-8 h-8 text-primary" />
-            Global Discovery
+            Global Search
           </h1>
-          <p className="text-muted-foreground text-xs md:text-sm font-bold uppercase tracking-widest mt-1">Identify educational paths from the registry and across the internet.</p>
+          <p className="text-muted-foreground text-xs md:text-sm font-bold uppercase tracking-widest mt-1">Identify educational paths from the database and across the internet.</p>
         </div>
         <div className="flex items-center gap-2">
           <Button 
@@ -135,7 +184,7 @@ export default function ProgramFinderPage() {
             className="gap-2 font-black uppercase text-[10px] tracking-widest h-11 px-6 rounded-xl shadow-lg transition-all"
           >
             <Sparkles className={cn("w-4 h-4", isSmartMode ? "text-white" : "text-primary")} />
-            {isSmartMode ? "Database Search" : "Internet Scan"}
+            {isSmartMode ? "Database Search" : "Global Discovery Scan"}
           </Button>
         </div>
       </div>
@@ -144,14 +193,17 @@ export default function ProgramFinderPage() {
         <Card className="border-none shadow-2xl bg-slate-900 text-white overflow-hidden animate-in zoom-in-95 duration-300">
           <div className="h-1 bg-primary"></div>
           <CardContent className="p-8 space-y-6">
-            <div className="flex items-center gap-3 mb-2">
-              <Zap className="w-5 h-5 text-primary animate-pulse" />
-              <h2 className="text-lg font-black uppercase tracking-widest">Global Discovery Engine</h2>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <Zap className="w-5 h-5 text-primary animate-pulse" />
+                <h2 className="text-lg font-black uppercase tracking-widest">Global Discovery Engine</h2>
+              </div>
+              <Badge variant="outline" className="border-primary/20 text-primary text-[8px] font-black uppercase h-5">Live Internet Scan Active</Badge>
             </div>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Type student goals or requirements. I will scan our registry AND the internet for matches.</p>
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Type student goals or requirements. I will scan our database AND the internet for all available courses.</p>
             <div className="flex flex-col sm:flex-row gap-3">
               <Input 
-                placeholder="e.g. Find affordable Computer Science masters in Canada with 2.5 GPA requirement..." 
+                placeholder="e.g. Find affordable masters in Canada with 2.5 GPA requirement..." 
                 className="h-14 bg-white/5 border-white/10 text-white font-medium text-sm rounded-xl focus-visible:ring-primary flex-1"
                 value={aiQuery}
                 onChange={(e) => setAiQuery(e.target.value)}
@@ -165,9 +217,9 @@ export default function ProgramFinderPage() {
                 {isAiLoading ? (
                   <div className="flex items-center gap-2">
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Scanning Internet...</span>
+                    <span>Searching Global Index...</span>
                   </div>
-                ) : "Initiate Global Scan"}
+                ) : "Initiate Global Search"}
               </Button>
             </div>
 
@@ -189,7 +241,7 @@ export default function ProgramFinderPage() {
                               "font-black text-[8px] uppercase h-4 border-none",
                               rec.source === 'Internet' ? "bg-amber-500/20 text-amber-400" : "bg-green-500/20 text-green-400"
                             )}>
-                              {rec.source === 'Internet' ? 'Global Scan' : 'Registry Match'}
+                              {rec.source === 'Internet' ? 'Global Scan' : 'Database Match'}
                             </Badge>
                           </div>
                           <Zap className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
@@ -210,15 +262,32 @@ export default function ProgramFinderPage() {
                             <p className="text-[8px] font-black uppercase text-slate-500">Estimated Cost</p>
                             <p className="text-xs font-black text-white">{rec.estimatedTuition || "Inquiry Required"}</p>
                           </div>
-                          {rec.source === 'Internet' ? (
-                            <Button size="sm" variant="ghost" className="text-[9px] font-black uppercase text-primary hover:text-primary hover:bg-primary/10 gap-2">
-                              External Details <ExternalLink className="w-3 h-3" />
-                            </Button>
-                          ) : (
-                            <Button size="sm" className="text-[9px] font-black uppercase gap-2 h-8 px-4">
-                              View Profile <ChevronRight className="w-3 h-3" />
-                            </Button>
-                          )}
+                          
+                          <div className="flex items-center gap-2">
+                            {rec.website && (
+                              <Button size="sm" variant="ghost" className="text-[9px] font-black uppercase text-primary hover:text-primary hover:bg-primary/10 gap-2" asChild>
+                                <a href={rec.website} target="_blank" rel="noopener noreferrer">
+                                  Link to School <ExternalLink className="w-3 h-3" />
+                                </a>
+                              </Button>
+                            )}
+                            
+                            {rec.source === 'Internet' && isAdmin && (
+                              <Button 
+                                size="sm" 
+                                className="text-[9px] font-black uppercase gap-2 h-8 px-4 bg-white/10 hover:bg-white/20 text-white border-none"
+                                onClick={() => handleAddToRegistry(rec)}
+                              >
+                                <PlusCircle className="w-3 h-3" /> Add to Database
+                              </Button>
+                            )}
+                            
+                            {rec.source === 'Registry' && (
+                              <Button size="sm" className="text-[9px] font-black uppercase gap-2 h-8 px-4">
+                                View Profile <ChevronRight className="w-3 h-3" />
+                              </Button>
+                            )}
+                          </div>
                         </div>
                       </div>
                     </Card>
@@ -249,7 +318,7 @@ export default function ProgramFinderPage() {
                     <SelectValue placeholder="All Countries" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all" className="text-[10px] font-black uppercase">Local Registry</SelectItem>
+                    <SelectItem value="all" className="text-[10px] font-black uppercase">Database List</SelectItem>
                     {countries.map(c => (
                       <SelectItem key={`country-${c}`} value={c} className="text-[10px] font-black uppercase">{c}</SelectItem>
                     ))}
@@ -293,14 +362,14 @@ export default function ProgramFinderPage() {
           <div className="lg:col-span-3 space-y-6">
             <div className="flex items-center justify-between px-2">
               <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">
-                Identifying {filteredPrograms.length} Registry Paths
+                Identifying {filteredPrograms.length} Database Paths
               </p>
             </div>
 
             {loading ? (
               <div className="h-64 flex flex-col items-center justify-center gap-4">
                 <Loader2 className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin" />
-                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Scanning Local Registry...</p>
+                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Scanning Database...</p>
               </div>
             ) : filteredPrograms.length === 0 ? (
               <Card className="h-64 border-2 border-dashed flex flex-col items-center justify-center bg-muted/5 rounded-3xl">
@@ -374,8 +443,8 @@ export default function ProgramFinderPage() {
                 <Filter className="w-32 h-32" />
               </div>
               <CardHeader className="relative z-10">
-                <CardTitle className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Advanced Protocols</CardTitle>
-                <CardDescription className="text-[9px] text-slate-400 uppercase font-bold">Refine discovery parameters</CardDescription>
+                <CardTitle className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Advanced Search</CardTitle>
+                <CardDescription className="text-[9px] text-slate-400 uppercase font-bold">Refine search parameters</CardDescription>
               </CardHeader>
               <CardContent className="space-y-8 relative z-10">
                 <div className="space-y-4">
@@ -419,7 +488,7 @@ export default function ProgramFinderPage() {
               <CardContent>
                 <div className="py-12 text-center border-2 border-dashed rounded-2xl bg-muted/5">
                   <Bookmark className="w-8 h-8 text-slate-200 mx-auto mb-2" />
-                  <p className="text-[9px] font-black uppercase text-slate-400">Registry Empty</p>
+                  <p className="text-[9px] font-black uppercase text-slate-400">Database Empty</p>
                 </div>
               </CardContent>
             </Card>

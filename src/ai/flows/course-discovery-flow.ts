@@ -23,6 +23,7 @@ const DiscoveryOutputSchema = z.object({
     source: z.enum(['Registry', 'Internet']).describe('Whether this was found in our database or via global discovery.'),
     location: z.string().optional().describe('Country and City of the institution.'),
     estimatedTuition: z.string().optional().describe('Estimated annual tuition fees.'),
+    website: z.string().optional().describe('Official website URL of the institution.'),
   })),
   summary: z.string().describe('A brief overview of the search results and discovery path.'),
 });
@@ -51,6 +52,7 @@ const discoveryPrompt = ai.definePrompt({
   3. COMBINE the results. Prioritize high-quality matches.
   
   For each recommendation, clearly identify if it is from our 'Registry' or found via 'Internet' discovery.
+  Include the official website URL for Internet results.
   Include estimated tuition and location for Internet results.
   Provide a matchScore (0-100) and clear reasoning.`,
 });
