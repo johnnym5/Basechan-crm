@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -46,7 +45,7 @@ import {
 import { NAV_ITEMS } from './Sidebar';
 
 /**
- * Global Topbar Terminal
+ * Global Topbar
  * Unified Command Node for Search, Notifications, and Quick Actions.
  */
 export function Topbar() {
@@ -79,7 +78,7 @@ export function Topbar() {
   }, []);
 
   return (
-    <header className="h-20 border-b bg-white/80 dark:bg-slate-950/80 backdrop-blur-md flex items-center justify-between px-4 md:px-10 sticky top-0 z-30 transition-bsi">
+    <header className="h-20 border-b bg-background/80 backdrop-blur-md flex items-center justify-between px-4 md:px-10 sticky top-0 z-30 transition-bsi">
       <div className="flex items-center gap-4">
         {/* Mobile Menu Trigger */}
         <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
@@ -120,10 +119,10 @@ export function Topbar() {
 
         {!isStudent && (
           <div className="relative w-full max-w-[450px] group hidden md:block" ref={searchRef}>
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input 
-              placeholder="Global Registry Search..." 
-              className="pl-12 h-11 bg-slate-50 dark:bg-slate-900 border-none rounded-2xl text-sm font-medium"
+              placeholder="Search database..." 
+              className="pl-12 h-11 bg-input border-none rounded-2xl text-sm font-medium"
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
@@ -132,17 +131,17 @@ export function Topbar() {
               onFocus={() => setShowResults(true)}
             />
             {showResults && filteredStudents.length > 0 && (
-              <div className="absolute top-full left-0 w-full mt-2 bg-white dark:bg-slate-950 border dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2">
+              <div className="absolute top-full left-0 w-full mt-2 bg-popover border rounded-2xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2">
                 {filteredStudents.map((student) => (
                   <Link 
                     key={student.id} 
                     href={`/dashboard/students/profile/?id=${student.id}`}
-                    className="flex items-center gap-3 p-3 hover:bg-slate-50 dark:hover:bg-slate-900 transition-colors border-b last:border-0"
+                    className="flex items-center gap-3 p-3 hover:bg-muted transition-colors border-b last:border-0"
                     onClick={() => setShowResults(false)}
                   >
                     <User className="w-4 h-4 text-primary" />
                     <div className="min-w-0">
-                      <p className="text-sm font-bold text-slate-900 dark:text-white truncate">{student.name}</p>
+                      <p className="text-sm font-bold text-foreground truncate">{student.name}</p>
                       <p className="text-[10px] text-muted-foreground uppercase font-bold">{student.status}</p>
                     </div>
                   </Link>
@@ -162,16 +161,16 @@ export function Topbar() {
               <DropdownMenuTrigger asChild>
                 <Button className="rounded-xl flex items-center gap-2.5 px-3 md:px-6 h-10 md:h-11 font-black uppercase text-[10px] tracking-widest shadow-lg shadow-primary/20">
                   <Zap className="w-4 h-4" />
-                  <span className="hidden sm:inline">Quick Command</span>
+                  <span className="hidden sm:inline">Quick Actions</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56 p-2 rounded-xl">
-                <DropdownMenuLabel className="text-[10px] font-black uppercase text-slate-400">Registry Actions</DropdownMenuLabel>
+                <DropdownMenuLabel className="text-[10px] font-black uppercase text-muted-foreground">Registry Actions</DropdownMenuLabel>
                 <DropdownMenuItem onClick={() => setIsAddDialogOpen(true)} className="gap-2 font-bold uppercase text-[10px] p-3 cursor-pointer">
-                  <UserPlus className="w-4 h-4 text-primary" /> Register New Student
+                  <UserPlus className="w-4 h-4 text-primary" /> New Student
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setIsConnectDialogOpen(true)} className="gap-2 font-bold uppercase text-[10px] p-3 cursor-pointer">
-                  <LinkIcon className="w-4 h-4 text-green-600" /> Connect Existing Student
+                  <LinkIcon className="w-4 h-4 text-green-600" /> Connect Existing
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -179,7 +178,7 @@ export function Topbar() {
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="relative h-10 w-10 md:h-11 md:w-11 rounded-xl p-0 overflow-hidden border border-slate-100 dark:border-slate-800 shadow-sm transition-bsi">
+              <Button variant="ghost" className="relative h-10 w-10 md:h-11 md:w-11 rounded-xl p-0 overflow-hidden border border-border shadow-sm transition-bsi">
                 <div className="w-full h-full bg-primary flex items-center justify-center text-white font-black text-xs">
                   {getInitials(profile?.fullName || 'User')}
                 </div>

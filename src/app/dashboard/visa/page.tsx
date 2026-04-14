@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useStudents } from "@/hooks/useStudents";
@@ -40,8 +39,8 @@ import { ConnectExistingDialog } from "@/components/layout/ConnectExistingDialog
 import Link from "next/link";
 
 /**
- * Visa Command Center
- * Tracks CAS, IHS, and Embassy milestones for students in the final recruitment stages.
+ * Visa Tracker
+ * Tracks immigration milestones for students in the final recruitment stages.
  */
 export default function VisaPage() {
   const { students, updateStudent, loading } = useStudents();
@@ -84,7 +83,7 @@ export default function VisaPage() {
     <div className="space-y-8 animate-in fade-in duration-500">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black tracking-tighter text-slate-900 flex items-center gap-3 uppercase">
+          <h1 className="text-2xl font-black tracking-tighter text-foreground flex items-center gap-3 uppercase">
             <Plane className="w-7 h-7 text-primary" />
             Visa Tracker
           </h1>
@@ -100,18 +99,18 @@ export default function VisaPage() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input 
             placeholder="Search student profiles..." 
-            className="w-full pl-10 h-11 rounded-xl border-none bg-white shadow-sm text-sm font-bold focus:ring-2 focus:ring-primary/20 outline-none"
+            className="w-full pl-10 h-11 rounded-xl border-none bg-input text-foreground shadow-sm text-sm font-bold focus:ring-2 focus:ring-primary/20 outline-none"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
         </div>
       </div>
 
-      <div className="bg-white border rounded-2xl shadow-sm overflow-hidden">
+      <div className="bg-card border rounded-2xl shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
-              <TableRow className="bg-slate-50/50">
+              <TableRow className="bg-muted/30">
                 <TableHead className="min-w-[200px] text-[10px] font-black uppercase tracking-widest h-14">Student Name</TableHead>
                 <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">CAS Status</TableHead>
                 <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">IHS Payment</TableHead>
@@ -126,12 +125,12 @@ export default function VisaPage() {
               ) : filteredStudents.length === 0 ? (
                 <TableRow><TableCell colSpan={6} className="h-32 text-center text-slate-400 font-black uppercase text-[10px]">No active profiles in tracker.</TableCell></TableRow>
               ) : filteredStudents.map((student) => (
-                <TableRow key={student.id} className="hover:bg-slate-50/50 transition-colors">
+                <TableRow key={student.id} className="hover:bg-muted/20 transition-colors">
                   <TableCell className="py-4">
-                    <p className="font-black text-slate-900 uppercase text-xs">{student.name}</p>
+                    <p className="font-black text-foreground uppercase text-xs">{student.name}</p>
                     <div className="flex items-center gap-2 mt-1">
                       <Badge variant="outline" className="text-[8px] font-black uppercase px-1.5 h-4 border-slate-200">{student.intake}</Badge>
-                      <span className="text-[9px] font-bold text-slate-400 uppercase truncate max-w-[100px]">{student.program}</span>
+                      <span className="text-[9px] font-bold text-muted-foreground uppercase truncate max-w-[100px]">{student.program}</span>
                     </div>
                   </TableCell>
                   <TableCell>
@@ -191,29 +190,29 @@ export default function VisaPage() {
           </div>
           <div>
             <p className="text-[10px] font-black uppercase text-primary/60 tracking-widest">CAS Clearance</p>
-            <p className="text-2xl font-black text-slate-900">
+            <p className="text-2xl font-black text-foreground">
               {Math.round((filteredStudents.filter(s => s.casStatus === 'Issued').length / (filteredStudents.length || 1)) * 100)}%
             </p>
           </div>
         </div>
-        <div className="p-6 bg-green-50 rounded-2xl border border-green-100 flex items-center gap-4">
+        <div className="p-6 bg-green-50 dark:bg-green-950/20 rounded-2xl border border-green-100 dark:border-green-900/30 flex items-center gap-4">
           <div className="w-12 h-12 bg-green-600 rounded-xl flex items-center justify-center text-white shadow-lg shrink-0">
             <CreditCard className="w-6 h-6" />
           </div>
           <div>
             <p className="text-[10px] font-black uppercase text-green-600/60 tracking-widest">IHS Settled</p>
-            <p className="text-2xl font-black text-slate-900">
+            <p className="text-2xl font-black text-foreground">
               {filteredStudents.filter(s => s.ihsStatus === 'Paid').length}
             </p>
           </div>
         </div>
-        <div className="p-6 bg-amber-50 rounded-2xl border border-amber-100 flex items-center gap-4">
+        <div className="p-6 bg-amber-50 dark:bg-amber-950/20 rounded-2xl border border-amber-100 dark:border-amber-900/30 flex items-center gap-4">
           <div className="w-12 h-12 bg-[#D4AF37] rounded-xl flex items-center justify-center text-white shadow-lg shrink-0">
             <Calendar className="w-6 h-6" />
           </div>
           <div>
             <p className="text-[10px] font-black uppercase text-[#D4AF37]/60 tracking-widest">Pending Biometrics</p>
-            <p className="text-2xl font-black text-slate-900">
+            <p className="text-2xl font-black text-foreground">
               {filteredStudents.filter(s => s.biometricsDate && s.biometricsDate >= Date.now()).length}
             </p>
           </div>

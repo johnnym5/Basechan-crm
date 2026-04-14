@@ -19,7 +19,7 @@
     --secondary-foreground: 222 47% 11%;
     
     --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 20%; /* Maximum Contrast for secondary text */
+    --muted-foreground: 215.4 16.3% 40%; /* Stronger contrast for secondary text */
     
     --accent: 210 40% 96.1%;
     --accent-foreground: 222.2 47.4% 11.2%;
@@ -27,8 +27,8 @@
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
     
-    --border: 214.3 31.8% 85%; /* More visible borders */
-    --input: 214.3 31.8% 85%;
+    --border: 214.3 31.8% 85%; 
+    --input: 214.3 31.8% 92%; /* Tinted input background */
     --ring: 221 83% 53%;
     --radius: 0.75rem;
   }
@@ -36,23 +36,23 @@
   .dark {
     /* BSIHub High Contrast Dark Theme */
     --background: 222 47% 4%; /* Near Pure Black */
-    --foreground: 0 0% 100%; /* Pure White Text */
+    --foreground: 0 0% 98%; /* Pure White Text */
     --card: 222 47% 6%;
-    --card-foreground: 0 0% 100%;
+    --card-foreground: 0 0% 98%;
     --popover: 222 47% 4%;
-    --popover-foreground: 0 0% 100%;
+    --popover-foreground: 0 0% 98%;
     --primary: 217.2 91.2% 59.8%;
     --primary-foreground: 222.2 47.4% 11.2%;
     --secondary: 46 64% 52%;
     --secondary-foreground: 0 0% 100%;
     --muted: 217.2 32.6% 12%;
-    --muted-foreground: 215 20.2% 95%; /* High Contrast */
+    --muted-foreground: 215 20.2% 80%; /* High Contrast */
     --accent: 217.2 32.6% 12%;
     --accent-foreground: 0 0% 100%;
     --destructive: 0 62.8% 40%;
     --destructive-foreground: 0 0% 100%;
-    --border: 217.2 32.6% 30%;
-    --input: 217.2 32.6% 12%;
+    --border: 217.2 32.6% 25%;
+    --input: 217.2 32.6% 15%; /* Distinct input background */
     --ring: 224.3 76.3% 48%;
   }
 
@@ -64,9 +64,10 @@
     --card-foreground: 0 0% 100%;
     --popover: 0 0% 0%;
     --popover-foreground: 0 0% 100%;
-    --muted: 0 0% 5%;
-    --muted-foreground: 0 0% 100%;
-    --border: 0 0% 25%;
+    --muted: 0 0% 10%;
+    --muted-foreground: 0 0% 90%;
+    --border: 0 0% 20%;
+    --input: 0 0% 12%;
     --primary: 221 83% 53%;
     --primary-foreground: 0 0% 100%;
   }

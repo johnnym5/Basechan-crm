@@ -18,7 +18,7 @@ export default function DashboardLayout({
 }) {
   const { isOnline, isSyncing } = useSync();
   const { notices } = useNotices();
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, profile } = useAuth();
   const router = useRouter();
   const [lastSync, setLastSync] = useState<string>("Just now");
   const [showCriticalBanner, setShowCriticalBanner] = useState(true);
@@ -27,9 +27,11 @@ export default function DashboardLayout({
     return notices.find(n => n.type === 'critical');
   }, [notices]);
 
-  // Auth Guard
+  // Auth Guard: Only redirect if loading is finished AND we're sure there's no user session
   useEffect(() => {
-    if (!authLoading && !user) {
+    const sessionUid = typeof window !== 'undefined' ? localStorage.getItem('bsihub_session_uid') : null;
+    
+    if (!authLoading && !user && !sessionUid) {
       router.push("/login");
     }
   }, [user, authLoading, router]);
@@ -45,7 +47,7 @@ export default function DashboardLayout({
     }
   }, [isSyncing]);
 
-  if (authLoading || !user) {
+  if (authLoading && !profile) {
     return (
       <div className="h-screen w-screen flex flex-col items-center justify-center bg-black">
         <Loader2 className="w-10 h-10 animate-spin text-primary mb-4" />
