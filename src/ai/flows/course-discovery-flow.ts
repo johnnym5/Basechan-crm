@@ -34,6 +34,7 @@ const discoveryPrompt = ai.definePrompt({
   name: 'courseDiscoveryPrompt',
   input: { schema: DiscoveryInputSchema },
   output: { schema: DiscoveryOutputSchema },
+  model: 'googleai/gemini-1.5-flash',
   prompt: `You are an expert Global Study Abroad Intelligence Agent for Basechan International.
   
   TASK:

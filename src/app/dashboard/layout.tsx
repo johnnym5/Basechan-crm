@@ -31,9 +31,10 @@ export default function DashboardLayout({
   useEffect(() => {
     if (authLoading) return;
 
+    // Verify local session storage before forcing a login redirect
     const sessionUid = typeof window !== 'undefined' ? localStorage.getItem('bsihub_session_uid') : null;
     
-    // Only redirect if authentication is definitively finished, NO user is present, AND no session uid exists in storage.
+    // Only redirect if authentication is definitively finished, NO user is present, AND no session uid exists.
     // This allows the system to recover state after an error without dumping the user to login.
     if (!user && !sessionUid) {
       router.push("/login");
@@ -51,6 +52,7 @@ export default function DashboardLayout({
     }
   }, [isSyncing]);
 
+  // Use theme-aware background for loading state
   if (authLoading && !profile) {
     return (
       <div className="h-screen w-screen flex flex-col items-center justify-center bg-background">

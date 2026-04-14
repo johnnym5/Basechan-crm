@@ -49,7 +49,7 @@ export function ConnectExistingDialog({ open, onOpenChange }: { open: boolean; o
     if (!selectedId) return;
     setLoading(true);
     try {
-      await updateStudent(selectedId, { status: 'Accepted' as any });
+      await updateStudent(selectedId, { status: 'Accepted' });
       toast({ title: "Visa Track Active", description: "Student has been added to the Visa Tracker." });
       onOpenChange(false);
       router.push('/dashboard/visa');
@@ -70,10 +70,10 @@ export function ConnectExistingDialog({ open, onOpenChange }: { open: boolean; o
         <DialogHeader>
           <DialogTitle className="text-lg font-black uppercase tracking-widest flex items-center gap-3">
             <LinkIcon className="w-5 h-5 text-primary" />
-            Connect Existing Student
+            Connect Student Profile
           </DialogTitle>
           <DialogDescription className="text-[10px] font-bold uppercase tracking-widest">
-            Search for a student profile to link with a specific task or invoice.
+            Search for an existing profile to link with a task, invoice, or visa milestone.
           </DialogDescription>
         </DialogHeader>
 
