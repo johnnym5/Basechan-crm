@@ -147,7 +147,7 @@ function StudentHubContent() {
       <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
         <TabsList className="bg-transparent border-b rounded-none h-12 p-0 gap-8 mb-6 overflow-x-auto scrollbar-hide flex">
           <TabsTrigger value="students" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
-            Registered Profiles
+            Student Profiles
             <Badge variant="secondary" className="ml-2 bg-muted text-[8px] h-4 font-black">{students.length}</Badge>
           </TabsTrigger>
           <TabsTrigger value="leads" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
@@ -160,8 +160,8 @@ function StudentHubContent() {
           <div className="relative flex-1 w-full">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input 
-              placeholder="Search by name, email, or school..." 
-              className="pl-10 w-full bg-muted/20 h-11 rounded-xl font-bold text-sm border-none focus-visible:ring-primary/20"
+              placeholder="Search database..." 
+              className="pl-10 w-full bg-input h-11 rounded-xl font-bold text-sm border-none focus-visible:ring-primary/20"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -228,7 +228,7 @@ function StudentHubContent() {
                           </ContextMenuItem>
                           <ContextMenuSeparator />
                           <ContextMenuItem className="text-destructive flex items-center gap-2" onClick={() => deleteStudent(student.id)}>
-                            <Trash2 className="w-3.5 h-3.5" /> Purge Profile
+                            <Trash2 className="w-3.5 h-3.5" /> Delete Profile
                           </ContextMenuItem>
                         </>
                       }

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useStudents } from "@/hooks/useStudents";
@@ -42,7 +41,7 @@ import { cn } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ContextMenuActionWrapper } from "@/components/ContextMenuActionWrapper";
 import { ContextMenuItem, ContextMenuSeparator, ContextMenuLabel } from "@/components/ui/context-menu";
-import Link from "next/link"; // Critical for profile navigation
+import Link from "next/link";
 
 /**
  * Financial Management Hub
@@ -178,7 +177,7 @@ export default function FinancePage() {
                             </ContextMenuItem>
                             <ContextMenuSeparator />
                             <ContextMenuItem asChild>
-                              <Link href={`/dashboard/students/profile/?id=${student.id}`}>View Record</Link>
+                              <Link href={`/dashboard/students/profile/?id=${student.id}`}>View Profile</Link>
                             </ContextMenuItem>
                           </>
                         }

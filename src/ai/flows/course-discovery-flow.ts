@@ -10,7 +10,7 @@ import { z } from 'zod';
 
 const DiscoveryInputSchema = z.object({
   query: z.string().describe('The user\'s natural language search or student goal.'),
-  availableSchools: z.array(z.any()).describe('Current list of schools and programs in the local registry.'),
+  availableSchools: z.array(z.any()).describe('Current list of schools and programs in the local database.'),
 });
 
 const DiscoveryOutputSchema = z.object({
@@ -46,7 +46,7 @@ const discoveryPrompt = ai.definePrompt({
     Programs: {{#each programmes}} {{{name}}} ({{{tuition}}}); {{/each}}
   {{/each}}
 
-  2. SECOND, perform a global discovery scan (internet search) to find institutions and courses that are NOT in our database but match the student's requirements perfectly. 
+  2. SECOND, perform a global discovery scan (using your internal knowledge of the web) to find institutions and courses that are NOT in our database but match the student's requirements perfectly. 
   
   3. COMBINE the results. Prioritize high-quality matches.
   
@@ -63,6 +63,7 @@ const courseDiscoveryFlow = ai.defineFlow(
     outputSchema: DiscoveryOutputSchema,
   },
   async (input) => {
+    // Explicitly use the model to avoid 404 path issues
     const { output } = await discoveryPrompt(input);
     return output!;
   }

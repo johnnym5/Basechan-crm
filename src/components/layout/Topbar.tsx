@@ -121,7 +121,7 @@ export function Topbar() {
           <div className="relative w-full max-w-[450px] group hidden md:block" ref={searchRef}>
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input 
-              placeholder="Search database..." 
+              placeholder="Search student database..." 
               className="pl-12 h-11 bg-input border-none rounded-2xl text-sm font-medium"
               value={searchQuery}
               onChange={(e) => {
@@ -165,9 +165,9 @@ export function Topbar() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56 p-2 rounded-xl">
-                <DropdownMenuLabel className="text-[10px] font-black uppercase text-muted-foreground">Registry Actions</DropdownMenuLabel>
+                <DropdownMenuLabel className="text-[10px] font-black uppercase text-muted-foreground">List Actions</DropdownMenuLabel>
                 <DropdownMenuItem onClick={() => setIsAddDialogOpen(true)} className="gap-2 font-bold uppercase text-[10px] p-3 cursor-pointer">
-                  <UserPlus className="w-4 h-4 text-primary" /> New Student
+                  <UserPlus className="w-4 h-4 text-primary" /> Register New Student
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setIsConnectDialogOpen(true)} className="gap-2 font-bold uppercase text-[10px] p-3 cursor-pointer">
                   <LinkIcon className="w-4 h-4 text-green-600" /> Connect Existing

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useAuth } from "@/context/AuthContext";
@@ -91,7 +90,7 @@ export default function DashboardPage() {
   }, [students, tasks]);
 
   const stats = [
-    { title: "Total Students", value: metrics.total, icon: Users, color: "text-blue-600", description: "Active records in system" },
+    { title: "Total Students", value: metrics.total, icon: Users, color: "text-blue-600", description: "Active student database" },
     { title: "Incoming Leads", value: metrics.activeLeads, icon: Target, color: "text-amber-500", description: "Potential candidates" },
     { title: "Success Rate", value: `${metrics.conversionRate}%`, icon: TrendingUp, color: "text-green-600", description: "Completed enrollments" },
     { title: "Team Velocity", value: `${metrics.pulseValue}%`, icon: Zap, color: "text-purple-600", description: "Task completion speed" },
@@ -318,7 +317,7 @@ export default function DashboardPage() {
                 <div className="space-y-4">
                   <div className="grid gap-4">
                     {studentInvoices.length === 0 ? (
-                      <div className="py-20 text-center border-2 border-dashed rounded-2xl bg-slate-50/50">
+                      <div className="py-16 text-center border-2 border-dashed rounded-2xl bg-slate-50/50">
                         <Receipt className="w-10 h-10 mx-auto text-slate-200 mb-3" />
                         <p className="text-sm font-bold text-slate-400 uppercase tracking-widest">No payment records.</p>
                       </div>
