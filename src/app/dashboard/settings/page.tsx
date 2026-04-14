@@ -15,7 +15,6 @@ import {
   Trash2,
   History,
   FileSpreadsheet,
-  MapPin,
   RefreshCw,
   ShieldAlert,
   UserCog,
@@ -27,17 +26,14 @@ import {
   AlertTriangle,
   Info,
   Power,
-  Key,
   Settings2,
-  ListTodo,
   Layers,
-  Activity as PulseIcon,
   Search
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { dbOps } from "@/lib/db";
-import { collection, query, getDocs, orderBy, limit, doc, Timestamp, setDoc, updateDoc, deleteDoc, where, onSnapshot } from "firebase/firestore";
+import { collection, query, orderBy, limit, doc, Timestamp, setDoc, updateDoc, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { format } from "date-fns";
 import { useAuth } from "@/context/AuthContext";
@@ -66,9 +62,7 @@ import {
 } from "@/components/ui/table";
 
 /**
- * Agency Control Center
- * Mission-critical governance terminal for personnel, branches, and audit logs.
- * Optimized for high-density mobile and desktop execution.
+ * Settings & Control Center
  */
 export default function SettingsPage() {
   const { toast } = useToast();
@@ -76,7 +70,6 @@ export default function SettingsPage() {
   const { addNotice, notices, deleteNotice } = useNotices();
   
   const [staff, setStaff] = useState<any[]>([]);
-  const [recoveryRequests, setRecoveryRequests] = useState<any[]>([]);
   const [branches, setBranches] = useState<any[]>([]);
   const [systemLogs, setSystemLogs] = useState<any[]>([]);
   const [logFilter, setLogFilter] = useState("");
@@ -84,9 +77,6 @@ export default function SettingsPage() {
   
   const [pipelineStages, setPipelineStages] = useState<string[]>(['Lead', 'Contacted', 'Applied', 'Reviewing', 'Accepted', 'Enrolled']);
   const [customFields, setCustomFields] = useState<any[]>([]);
-
-  const [newBranchName, setNewBranchName] = useState("");
-  const [newBranchLoc, setNewBranchLoc] = useState("");
 
   const [noticeTitle, setNoticeTitle] = useState("");
   const [noticeContent, setNoticeContent] = useState("");
@@ -100,34 +90,22 @@ export default function SettingsPage() {
   useEffect(() => {
     if (!isAdmin) return;
 
-    // Personnel Registry Listener
     const colRefUsers = collection(db, "users");
     const unsubStaff = onSnapshot(colRefUsers, (snap) => {
       const users = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       setStaff(users);
-      setRecoveryRequests(users.filter(u => u.emergencyAccessRequested));
-    }, async (err) => {
+    }, (err) => {
       errorEmitter.emit('permission-error', new FirestorePermissionError({ path: colRefUsers.path, operation: 'list' }));
     });
 
-    // Branch Node Listener
-    const colRefBranches = collection(db, "branches");
-    const unsubBranches = onSnapshot(colRefBranches, (snap) => {
-      setBranches(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-    }, async (err) => {
-      errorEmitter.emit('permission-error', new FirestorePermissionError({ path: colRefBranches.path, operation: 'list' }));
-    });
-
-    // System Log Listener (Clinical Audit)
     const colRefLogs = collection(db, "system_logs");
     const qLogs = query(colRefLogs, orderBy("createdAt", "desc"), limit(100));
     const unsubLogs = onSnapshot(qLogs, (snap) => {
       setSystemLogs(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-    }, async (err) => {
+    }, (err) => {
       errorEmitter.emit('permission-error', new FirestorePermissionError({ path: colRefLogs.path, operation: 'list' }));
     });
 
-    // Global Protocol Settings
     const docRefSettings = doc(db, "settings", "global_config");
     const unsubSettings = onSnapshot(docRefSettings, (snap) => {
       if (snap.exists()) {
@@ -135,13 +113,12 @@ export default function SettingsPage() {
         if (data.pipelineStages) setPipelineStages(data.pipelineStages);
         if (data.customFields) setCustomFields(data.customFields);
       }
-    }, async (err) => {
+    }, (err) => {
       errorEmitter.emit('permission-error', new FirestorePermissionError({ path: docRefSettings.path, operation: 'get' }));
     });
 
     return () => {
       unsubStaff();
-      unsubBranches();
       unsubLogs();
       unsubSettings();
     };
@@ -153,7 +130,7 @@ export default function SettingsPage() {
     (log.details || "").toLowerCase().includes(logFilter.toLowerCase())
   );
 
-  const handleUpdateSystemProtocol = async () => {
+  const handleUpdateProtocol = async () => {
     setLoading(true);
     try {
       await setDoc(doc(db, "settings", "global_config"), {
@@ -161,25 +138,12 @@ export default function SettingsPage() {
         customFields,
         updatedAt: Timestamp.now()
       }, { merge: true });
-      await logSystemAction("System Protocol Updated", "Global pipeline and field schema synchronized.", profile?.fullName || profile?.name || "Admin", "critical");
-      toast({ title: "Protocol Synchronized", description: "Global agency configuration updated." });
+      await logSystemAction("Settings Updated", "Global settings updated.", profile?.fullName || profile?.name || "Admin", "critical");
+      toast({ title: "Settings Saved", description: "Global configuration updated successfully." });
     } catch (e) {
-      toast({ variant: "destructive", title: "Sync Failed", description: "Protocol lock prevented changes." });
+      toast({ variant: "destructive", title: "Error", description: "Failed to save settings." });
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleGrantAccess = async (staffId: string, name: string) => {
-    try {
-      await updateDoc(doc(db, "users", staffId), {
-        emergencyAccessGranted: true,
-        updatedAt: Date.now()
-      });
-      await logSystemAction("Access Authorized", `Granted emergency bypass for: ${name}`, profile?.fullName || profile?.name || "Admin", "warning");
-      toast({ title: "Bypass Authorized", description: `One-time entry link deployed for ${name}.` });
-    } catch (e) {
-      toast({ variant: "destructive", title: "Authorization Failed", description: "Registry link could not be established." });
     }
   };
 
@@ -187,10 +151,9 @@ export default function SettingsPage() {
     try {
       const staffRef = doc(db, "users", staffId);
       await updateDoc(staffRef, { isActive: !currentStatus });
-      toast({ title: "Authorization Synchronized", description: `Dossier ${currentStatus ? 'deactivated' : 'activated'}.` });
-      await logSystemAction("Personnel Status Update", `Changed activation for ID: ${staffId}`, profile?.fullName || profile?.name || "Admin", currentStatus ? "critical" : "info");
+      toast({ title: "Updated", description: `Staff ${currentStatus ? 'deactivated' : 'activated'}.` });
     } catch (e) {
-      toast({ variant: "destructive", title: "Update Failed", description: "Registry lock prevented modification." });
+      toast({ variant: "destructive", title: "Error", description: "Failed to update status." });
     }
   };
 
@@ -198,35 +161,29 @@ export default function SettingsPage() {
     try {
       const students = await dbOps.getAll<any>("students");
       if (students.length === 0) {
-        toast({ title: "Export Aborted", description: "Registry is unpopulated." });
+        toast({ title: "Empty", description: "No data to export." });
         return;
       }
 
       const data = students.map(s => ({
-        "Dossier ID": s.id,
-        "Full Name": s.name,
+        "ID": s.id,
+        "Name": s.name,
         "Email": s.email,
         "Phone": s.phone,
         "University": s.university || "TBD",
-        "Program": s.program || s.course || "TBD",
-        "Intake": s.intake,
-        "Country": s.country,
-        "Branch": s.branch || "Head Office",
+        "Program": s.program || "TBD",
         "Status": s.status,
-        "POF Required": s.pofRequired || 0,
-        "POF Current": s.pofCurrent || 0,
-        "Visa Status": s.visaDecision || 'Pending'
+        "Branch": s.branch || "Head Office"
       }));
 
       const worksheet = XLSX.utils.json_to_sheet(data);
       const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, worksheet, "Student Registry");
-      XLSX.writeFile(workbook, `BSIhub_Registry_Export_${format(new Date(), 'yyyyMMdd')}.xlsx`);
+      XLSX.utils.book_append_sheet(workbook, worksheet, "Students");
+      XLSX.writeFile(workbook, `BSIhub_Export_${format(new Date(), 'yyyyMMdd')}.xlsx`);
       
-      toast({ title: "Manifest Generated", description: "Student registry exported to XLSX." });
-      await logSystemAction("Data Export", "Student registry exported to XLSX", profile?.fullName || profile?.name || "Admin");
+      toast({ title: "Success", description: "Data exported to Excel." });
     } catch (error) {
-      toast({ variant: "destructive", title: "Export Failed", description: "Data transmission interrupted." });
+      toast({ variant: "destructive", title: "Export Failed", description: "Could not export data." });
     }
   };
 
@@ -236,12 +193,12 @@ export default function SettingsPage() {
         <div className="w-20 h-20 bg-destructive/10 rounded-full flex items-center justify-center mb-2">
           <ShieldAlert className="w-10 h-10 text-destructive" />
         </div>
-        <h2 className="text-2xl font-black tracking-tighter uppercase">Unauthorized Node</h2>
+        <h2 className="text-2xl font-black tracking-tighter uppercase">Access Denied</h2>
         <p className="text-muted-foreground max-w-sm font-black uppercase text-[10px] tracking-widest leading-relaxed">
-          Access credentials insufficient for Agency Control. Attempts are recorded.
+          You are not authorized to view this page.
         </p>
         <Button asChild className="mt-4 font-black uppercase tracking-widest h-12 px-8">
-          <Link href="/dashboard">Return to Hub</Link>
+          <Link href="/dashboard">Back to Dashboard</Link>
         </Button>
       </div>
     );
@@ -251,14 +208,14 @@ export default function SettingsPage() {
     <div className="space-y-6 md:space-y-8 pb-20 animate-in fade-in duration-500">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl md:text-2xl font-black tracking-tighter text-foreground uppercase">Agency Control Center</h1>
-          <p className="text-muted-foreground text-[10px] md:text-xs font-black uppercase tracking-widest mt-1">Personnel Command & Operational Governance</p>
+          <h1 className="text-xl md:text-2xl font-black tracking-tighter text-foreground uppercase">Settings</h1>
+          <p className="text-muted-foreground text-[10px] md:text-xs font-black uppercase tracking-widest mt-1">System configuration and management</p>
         </div>
         {isSuperAdmin && (
           <div className="flex items-center gap-3 p-1 bg-muted rounded-xl border w-full sm:w-auto">
             <div className="flex items-center gap-2 px-3">
               <Eye className="w-3.5 h-3.5 text-slate-400" />
-              <span className="text-[9px] md:text-[10px] font-black uppercase text-slate-500">Simulate Role</span>
+              <span className="text-[9px] md:text-[10px] font-black uppercase text-slate-500">View As</span>
             </div>
             <Select value={viewAs || profile?.role} onValueChange={(val) => setViewAs(val === profile?.role ? null : val as any)}>
               <SelectTrigger className="h-8 flex-1 sm:w-32 text-[9px] font-black uppercase border-none bg-background shadow-sm">
@@ -269,7 +226,6 @@ export default function SettingsPage() {
                 <SelectItem value="admin" className="text-[9px] font-black uppercase">Admin</SelectItem>
                 <SelectItem value="counselor" className="text-[9px] font-black uppercase">Counselor</SelectItem>
                 <SelectItem value="finance" className="text-[9px] font-black uppercase">Finance</SelectItem>
-                <SelectItem value="operations" className="text-[9px] font-black uppercase">Operations</SelectItem>
                 <SelectItem value="student" className="text-[9px] font-black uppercase">Student</SelectItem>
               </SelectContent>
             </Select>
@@ -279,14 +235,11 @@ export default function SettingsPage() {
 
       <Tabs defaultValue="profile" className="w-full">
         <TabsList className="bg-transparent border-b rounded-none h-12 p-0 gap-4 sm:gap-8 mb-6 md:mb-8 overflow-x-auto scrollbar-hide flex">
-          <TabsTrigger value="profile" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">Organization</TabsTrigger>
-          <TabsTrigger value="protocol" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">Protocol</TabsTrigger>
-          <TabsTrigger value="broadcast" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">Broadcast</TabsTrigger>
-          <TabsTrigger value="security" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest flex items-center gap-2 whitespace-nowrap">
-            Personnel
-            {(staff.some(u => !u.isActive || u.emergencyAccessRequested)) && <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />}
-          </TabsTrigger>
-          <TabsTrigger value="data" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">Clinical Audit</TabsTrigger>
+          <TabsTrigger value="profile" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">General</TabsTrigger>
+          <TabsTrigger value="protocol" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">Workflow</TabsTrigger>
+          <TabsTrigger value="broadcast" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">Announcements</TabsTrigger>
+          <TabsTrigger value="security" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest flex items-center gap-2 whitespace-nowrap">Staff</TabsTrigger>
+          <TabsTrigger value="data" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">System Logs</TabsTrigger>
         </TabsList>
 
         <TabsContent value="profile" className="space-y-6 mt-0">
@@ -294,17 +247,17 @@ export default function SettingsPage() {
             <CardHeader className="bg-muted/30 rounded-t-lg">
               <CardTitle className="flex items-center gap-2 text-sm md:text-md font-black uppercase tracking-widest text-foreground">
                 <Building2 className="w-5 h-5 text-primary" />
-                Global Agency Metadata
+                Agency Info
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-6 pt-6 text-foreground">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <Label className="text-[10px] uppercase font-black tracking-widest text-muted-foreground">Agency Identity Name</Label>
-                  <Input defaultValue="Basechan International CRM" className="h-11 font-black bg-background" />
+                  <Label className="text-[10px] uppercase font-black tracking-widest text-muted-foreground">Agency Name</Label>
+                  <Input defaultValue="Basechan International" className="h-11 font-black bg-background" />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] uppercase font-black tracking-widest text-muted-foreground">Primary Governance Email</Label>
+                  <Label className="text-[10px] uppercase font-black tracking-widest text-muted-foreground">Contact Email</Label>
                   <Input defaultValue="admin@bsihub.com" className="h-11 font-black bg-background" />
                 </div>
               </div>
@@ -318,57 +271,20 @@ export default function SettingsPage() {
               <CardHeader className="bg-muted/30 border-b">
                 <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-3">
                   <Layers className="w-5 h-5 text-primary" />
-                  Pipeline Funnel Protocol
+                  Application Stages
                 </CardTitle>
               </CardHeader>
               <CardContent className="pt-6 space-y-4">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase text-slate-400">Comma-Separated Stages</Label>
+                  <Label className="text-[10px] font-black uppercase text-slate-400">Stages (comma separated)</Label>
                   <Input 
                     value={pipelineStages.join(', ')} 
                     onChange={(e) => setPipelineStages(e.target.value.split(',').map(s => s.trim()))} 
                     className="h-12 font-black"
                   />
                 </div>
-                <div className="p-4 bg-slate-50 border rounded-xl flex flex-wrap gap-2">
-                  {pipelineStages.map(s => (
-                    <Badge key={s} variant="outline" className="bg-white text-[9px] font-black uppercase px-2">{s}</Badge>
-                  ))}
-                </div>
-                <Button className="w-full h-11 font-black uppercase text-[10px] tracking-widest shadow-lg" onClick={handleUpdateSystemProtocol} disabled={loading}>
-                  Commit Funnel Schema
-                </Button>
-              </CardContent>
-            </Card>
-
-            <Card className="border-none shadow-sm bg-card">
-              <CardHeader className="bg-muted/30 border-b">
-                <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-3">
-                  <Settings2 className="w-5 h-5 text-primary" />
-                  Custom Field Registry
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="pt-6 space-y-4">
-                <div className="space-y-3">
-                  {customFields.map((field, idx) => (
-                    <div key={idx} className="flex items-center justify-between p-3 border rounded-xl bg-slate-50/50">
-                      <span className="text-[10px] font-black uppercase">{field.name} ({field.type})</span>
-                      <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => setCustomFields(customFields.filter((_, i) => i !== idx))}><Trash2 className="w-3.5 h-3.5" /></Button>
-                    </div>
-                  ))}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-                    <Input placeholder="Field Name" id="new-field-name" className="h-9 text-[10px] font-bold" />
-                    <Button size="sm" variant="outline" className="h-9 text-[9px] font-black uppercase" onClick={() => {
-                      const nameInput = document.getElementById('new-field-name') as HTMLInputElement;
-                      if (nameInput.value) {
-                        setCustomFields([...customFields, { name: nameInput.value, type: 'text' }]);
-                        nameInput.value = '';
-                      }
-                    }}><Plus className="w-3 h-3 mr-1" /> Add Field</Button>
-                  </div>
-                </div>
-                <Button className="w-full h-11 font-black uppercase text-[10px] tracking-widest bg-slate-900 text-white" onClick={handleUpdateSystemProtocol} disabled={loading}>
-                  Commit Field Registry
+                <Button className="w-full h-11 font-black uppercase text-[10px] tracking-widest shadow-lg" onClick={handleUpdateProtocol} disabled={loading}>
+                  Save Stages
                 </Button>
               </CardContent>
             </Card>
@@ -381,49 +297,25 @@ export default function SettingsPage() {
               <CardHeader className="bg-muted/30 border-b">
                 <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-foreground">
                   <Megaphone className="w-4 h-4 text-primary" />
-                  Issue Transmission
+                  Create Announcement
                 </CardTitle>
               </CardHeader>
               <CardContent className="pt-6 space-y-4 text-foreground">
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest">Headline</Label>
-                  <Input placeholder="System Alert..." className="font-black bg-background" value={noticeTitle} onChange={(e) => setNoticeTitle(e.target.value)} />
+                  <Input placeholder="Important update..." className="font-black bg-background" value={noticeTitle} onChange={(e) => setNoticeTitle(e.target.value)} />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest">Payload Content</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest">Message</Label>
                   <Textarea placeholder="Details..." className="h-32 bg-background font-medium" value={noticeContent} onChange={(e) => setNoticeContent(e.target.value)} />
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label className="text-[10px] font-black uppercase tracking-widest">Tier</Label>
-                    <Select value={noticeType} onValueChange={(val: any) => setNoticeType(val)}>
-                      <SelectTrigger className="text-[10px] font-black uppercase bg-background"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="info" className="text-[10px] font-black uppercase">Info</SelectItem>
-                        <SelectItem value="warning" className="text-[10px] font-black uppercase text-amber-600">Warning</SelectItem>
-                        <SelectItem value="critical" className="text-[10px] font-black uppercase text-red-600">Critical</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-[10px] font-black uppercase tracking-widest">Target Node</Label>
-                    <Select value={noticeTarget} onValueChange={(val: any) => setNoticeTarget(val)}>
-                      <SelectTrigger className="text-[10px] font-black uppercase bg-background"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all" className="text-[10px] font-black uppercase">Universal</SelectItem>
-                        <SelectItem value="staff" className="text-[10px] font-black uppercase">Staff Only</SelectItem>
-                        <SelectItem value="student" className="text-[10px] font-black uppercase">Students Only</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
                 </div>
                 <Button className="w-full h-12 font-black uppercase text-[10px] tracking-widest mt-4 shadow-lg shadow-primary/20" onClick={() => {
                   if (!noticeTitle.trim()) return;
                   addNotice({ title: noticeTitle, content: noticeContent, type: noticeType, target: noticeTarget });
                   setNoticeTitle(""); setNoticeContent("");
-                  toast({ title: "Broadcast Transmitted", description: "Notice deployed to authorized targets." });
+                  toast({ title: "Sent", description: "Announcement published." });
                 }} disabled={loading}>
-                  Deploy Broadcast
+                  Publish
                 </Button>
               </CardContent>
             </Card>
@@ -432,7 +324,7 @@ export default function SettingsPage() {
               <CardHeader className="bg-muted/30 border-b">
                 <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-foreground">
                   <Bell className="w-4 h-4 text-primary" />
-                  Active Transmissions
+                  Active Announcements
                 </CardTitle>
               </CardHeader>
               <CardContent className="pt-6 text-foreground">
@@ -440,11 +332,10 @@ export default function SettingsPage() {
                   {notices.map(notice => (
                     <div key={notice.id} className="p-4 border rounded-xl bg-background flex items-center justify-between group hover:border-primary/30 transition-all">
                       <div className="flex items-center gap-4">
-                        <div className={cn("w-2 h-8 rounded-full", notice.type === 'critical' ? 'bg-red-600' : notice.type === 'warning' ? 'bg-amber-50' : 'bg-primary')} />
+                        <div className={cn("w-2 h-8 rounded-full", notice.type === 'critical' ? 'bg-red-600' : 'bg-primary')} />
                         <div>
                           <p className="text-sm font-black text-foreground uppercase">{notice.title}</p>
                           <div className="flex items-center gap-2 mt-1">
-                            <Badge variant="outline" className="text-[7px] uppercase font-black border-border">{notice.target}</Badge>
                             <span className="text-[9px] font-black text-muted-foreground uppercase tracking-widest">{format(notice.createdAt, 'MMM d, h:mm a')}</span>
                           </div>
                         </div>
@@ -454,7 +345,7 @@ export default function SettingsPage() {
                       </Button>
                     </div>
                   ))}
-                  {notices.length === 0 && <p className="text-center py-12 text-[10px] font-black uppercase text-muted-foreground">No active transmissions identified.</p>}
+                  {notices.length === 0 && <p className="text-center py-12 text-[10px] font-black uppercase text-muted-foreground">No announcements.</p>}
                 </div>
               </CardContent>
             </Card>
@@ -467,11 +358,11 @@ export default function SettingsPage() {
               <div>
                 <CardTitle className="flex items-center gap-2 text-sm md:text-md font-black uppercase tracking-widest text-foreground">
                   <Shield className="w-5 h-5 text-primary" />
-                  Authorized Personnel Registry
+                  Staff List
                 </CardTitle>
               </div>
               <Button size="sm" className="w-full lg:w-auto gap-2 text-[10px] font-black uppercase tracking-widest h-9 px-4 shadow-md" onClick={() => setIsAddStaffOpen(true)}>
-                <UserPlus className="w-3.5 h-3.5" /> Register Identity
+                <UserPlus className="w-3.5 h-3.5" /> Register Staff
               </Button>
             </CardHeader>
             <CardContent className="pt-6 text-foreground">
@@ -479,20 +370,19 @@ export default function SettingsPage() {
                 {staff.map((user) => (
                   <div key={user.uid} className={cn(
                     "flex flex-col sm:flex-row sm:items-center justify-between p-4 border rounded-2xl transition-all shadow-sm gap-4", 
-                    user.isActive ? "bg-background" : "bg-red-50/50 dark:bg-red-900/5 border-red-500/20"
+                    user.isActive ? "bg-background" : "bg-red-50/50 border-red-500/20"
                   )}>
                     <div className="flex items-center gap-4">
                       <div className={cn(
                         "w-10 h-10 rounded-xl flex items-center justify-center font-black text-xs uppercase border shrink-0", 
-                        user.isActive ? "bg-primary/10 text-primary border-primary/10" : "bg-red-100 text-red-700 border-red-200"
+                        user.isActive ? "bg-primary/10 text-primary border-primary/10" : "bg-red-100 text-red-700"
                       )}>
                         {(user.fullName || user.name || 'ST').slice(0, 2).toUpperCase()}
                       </div>
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="text-sm font-black text-foreground">{user.fullName || user.name}</p>
-                          {!user.isActive && <Badge className="bg-red-600 text-white text-[7px] h-4 font-black uppercase">Deactivated</Badge>}
-                          {user.emergencyAccessRequested && <Badge className="bg-amber-500 text-white text-[7px] h-4 font-black uppercase animate-pulse">Bypass Requested</Badge>}
+                          {!user.isActive && <Badge className="bg-red-600 text-white text-[7px] h-4 font-black uppercase">Disabled</Badge>}
                         </div>
                         <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">@{user.username || 'unassigned'} • {user.role}</p>
                       </div>
@@ -520,7 +410,7 @@ export default function SettingsPage() {
             <CardHeader className="bg-muted/30 border-b flex flex-col md:flex-row md:items-center justify-between gap-4">
               <CardTitle className="text-[10px] font-black uppercase tracking-[0.3em] flex items-center gap-3 text-foreground">
                 <History className="w-5 h-5 text-primary" />
-                Clinical Audit Log Terminal
+                System Logs
               </CardTitle>
               <div className="relative w-full md:w-64">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
@@ -537,48 +427,39 @@ export default function SettingsPage() {
                 <Table className="min-w-[800px]">
                   <TableHeader>
                     <TableRow className="bg-muted/50">
-                      <TableHead className="text-[9px] font-black uppercase tracking-widest w-10 text-center">Tier</TableHead>
-                      <TableHead className="text-[9px] font-black uppercase tracking-widest">Operational Action</TableHead>
-                      <TableHead className="text-[9px] font-black uppercase tracking-widest">Personnel</TableHead>
-                      <TableHead className="text-[9px] font-black uppercase tracking-widest">Diagnostic Details</TableHead>
-                      <TableHead className="text-[9px] font-black uppercase tracking-widest text-right">Timestamp</TableHead>
+                      <TableHead className="text-[9px] font-black uppercase tracking-widest">Type</TableHead>
+                      <TableHead className="text-[9px] font-black uppercase tracking-widest">Action</TableHead>
+                      <TableHead className="text-[9px] font-black uppercase tracking-widest">Staff</TableHead>
+                      <TableHead className="text-[9px] font-black uppercase tracking-widest">Details</TableHead>
+                      <TableHead className="text-[9px] font-black uppercase tracking-widest text-right">Time</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {filteredLogs.map((log) => (
                       <TableRow key={log.id} className="border-b last:border-0 hover:bg-muted/20 transition-colors group">
-                        <TableCell className="p-3 text-center">
-                          <div className={cn(
-                            "w-8 h-8 rounded-lg mx-auto flex items-center justify-center",
-                            log.type === 'critical' ? 'bg-red-50' : log.type === 'warning' ? 'bg-amber-50' : 'bg-blue-50'
-                          )}>
-                            {log.type === 'critical' ? <AlertTriangle className="w-3.5 h-3.5 text-red-600" /> : log.type === 'warning' ? <ShieldAlert className="w-3.5 h-3.5 text-amber-600" /> : <Info className="w-3.5 h-3.5 text-primary" />}
-                          </div>
+                        <TableCell className="p-3">
+                          <Badge variant="outline" className={cn("text-[7px] font-black uppercase", log.type === 'critical' ? 'text-red-600' : 'text-primary')}>
+                            {log.type}
+                          </Badge>
                         </TableCell>
                         <TableCell className="p-3">
-                          <p className="text-[11px] font-black text-foreground uppercase tracking-tight">{log.action}</p>
+                          <p className="text-[11px] font-black text-foreground uppercase">{log.action}</p>
                         </TableCell>
                         <TableCell className="p-3">
-                          <div className="flex items-center gap-2">
-                            <div className="w-6 h-6 rounded bg-slate-100 flex items-center justify-center text-[8px] font-black uppercase text-slate-500">
-                              {(log.performedBy || 'SY').slice(0, 2)}
-                            </div>
-                            <span className="text-[10px] font-black uppercase text-muted-foreground">{log.performedBy}</span>
-                          </div>
+                          <span className="text-[10px] font-black uppercase text-muted-foreground">{log.performedBy}</span>
                         </TableCell>
                         <TableCell className="p-3">
-                          <p className="text-[10px] font-medium text-slate-500 leading-relaxed max-w-[300px] line-clamp-2 italic">
+                          <p className="text-[10px] font-medium text-slate-500 line-clamp-1 italic">
                             "{log.details}"
                           </p>
                         </TableCell>
                         <TableCell className="p-3 text-right">
-                          <p className="text-[10px] font-black uppercase text-slate-400 tracking-tighter">
-                            {formatDateSafe(log.createdAt?.toDate?.() || log.createdAt, 'MMM d, HH:mm:ss')}
+                          <p className="text-[10px] font-black uppercase text-slate-400">
+                            {formatDateSafe(log.createdAt?.toDate?.() || log.createdAt, 'MMM d, HH:mm')}
                           </p>
                         </TableCell>
                       </TableRow>
                     ))}
-                    {filteredLogs.length === 0 && <TableRow><TableCell colSpan={5} className="h-32 text-center text-[10px] font-black uppercase text-muted-foreground italic border-2 border-dashed">No log entries identified.</TableCell></TableRow>}
                   </TableBody>
                 </Table>
               </div>
@@ -589,14 +470,14 @@ export default function SettingsPage() {
             <Card className="border-none shadow-sm bg-card">
               <CardHeader className="bg-muted/30 border-b">
                 <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-3 text-foreground">
-                  <FileSpreadsheet className="w-5 h-5 text-primary" /> Data Manifest Export
+                  <FileSpreadsheet className="w-5 h-5 text-primary" /> Export Data
                 </CardTitle>
-                <CardDescription className="text-[9px] font-bold uppercase mt-1">Export full student registry to clinical XLSX format.</CardDescription>
+                <CardDescription className="text-[9px] font-bold uppercase mt-1">Export student data to Excel.</CardDescription>
               </CardHeader>
               <CardContent className="pt-6">
                 <Button className="w-full bg-primary font-black uppercase text-[10px] tracking-widest h-12 shadow-lg gap-3" onClick={handleExportXLSX}>
                   <Download className="w-4 h-4" />
-                  Generate Excel Dossier
+                  Download Excel
                 </Button>
               </CardContent>
             </Card>

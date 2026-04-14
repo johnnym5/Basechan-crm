@@ -53,8 +53,8 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
 /**
- * BSIhub Command Center
- * Role-aware dashboard with clinical telemetry and interaction tracking.
+ * BSIhub Dashboard
+ * Role-aware landing page with live updates and activity tracking.
  */
 export default function DashboardPage() {
   const { isStudent, profile } = useAuth();
@@ -68,7 +68,6 @@ export default function DashboardPage() {
     if (!isStudent || !profile) return null;
     const emailMatch = students.find(s => s.email.toLowerCase() === profile.email.toLowerCase());
     if (emailMatch) return emailMatch;
-    // Fallback to name match for simulated accounts
     return students.find(s => s.name.toLowerCase().includes((profile.fullName || profile.name || "").toLowerCase()));
   }, [isStudent, profile, students]);
 
@@ -83,7 +82,6 @@ export default function DashboardPage() {
     const activeLeads = students.filter(s => s.status === 'Lead' || s.status === 'Contacted').length;
     const conversionRate = total > 0 ? ((enrolled / total) * 100).toFixed(1) : "0.0";
     
-    // Operational Pulse: Task velocity
     const totalTasks = tasks.length;
     const completedTasks = tasks.filter(t => t.status === 'completed').length;
     const pulseValue = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 100;
@@ -92,10 +90,10 @@ export default function DashboardPage() {
   }, [students, tasks]);
 
   const stats = [
-    { title: "Total Students", value: metrics.total, icon: Users, color: "text-blue-600", description: "Dossiers in registry" },
-    { title: "Active Leads", value: metrics.activeLeads, icon: Target, color: "text-amber-500", description: "Prospects" },
-    { title: "Conversion", value: `${metrics.conversionRate}%`, icon: TrendingUp, color: "text-green-600", description: "Yield" },
-    { title: "Operational Pulse", value: `${metrics.pulseValue}%`, icon: Zap, color: "text-purple-600", description: "Task velocity" },
+    { title: "Total Students", value: metrics.total, icon: Users, color: "text-blue-600", description: "Active students in system" },
+    { title: "New Leads", value: metrics.activeLeads, icon: Target, color: "text-amber-500", description: "Interested candidates" },
+    { title: "Success Rate", value: `${metrics.conversionRate}%`, icon: TrendingUp, color: "text-green-600", description: "Successful enrollments" },
+    { title: "Task Velocity", value: `${metrics.pulseValue}%`, icon: Zap, color: "text-purple-600", description: "Completion rate" },
   ];
 
   const getActivityIcon = (type: string) => {
@@ -124,7 +122,7 @@ export default function DashboardPage() {
     switch (type) {
       case 'critical': return 'bg-destructive/10 border-destructive/20 text-destructive dark:text-red-400';
       case 'warning': return 'bg-amber-100 dark:bg-amber-900/20 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-400';
-      default: return 'bg-blue-100 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-400';
+      default: return 'bg-blue-100 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-amber-400';
     }
   };
 
@@ -132,7 +130,7 @@ export default function DashboardPage() {
     return (
       <div className="h-[70vh] flex flex-col items-center justify-center gap-4">
         <Loader2 className="w-10 h-10 animate-spin text-primary" />
-        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-400 animate-pulse">Initializing Command Pulse...</p>
+        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-400 animate-pulse">Loading Dashboard...</p>
       </div>
     );
   }
@@ -143,9 +141,9 @@ export default function DashboardPage() {
         <div className="h-[70vh] flex items-center justify-center text-center p-4 animate-in fade-in duration-500">
           <div className="max-w-md space-y-4">
             <Clock className="w-12 h-12 text-muted-foreground mx-auto mb-4 animate-pulse" />
-            <h2 className="text-xl font-bold text-foreground">Dossier Synchronization</h2>
-            <p className="text-sm text-muted-foreground font-medium uppercase tracking-widest text-[10px]">Your student profile is being synchronized with the agency registry. If you are a new applicant, ensure your counselor has established your record.</p>
-            <Button variant="outline" className="mt-4 font-black uppercase text-[10px] tracking-widest" onClick={() => window.location.reload()}>Retry Pulse</Button>
+            <h2 className="text-xl font-bold text-foreground">Syncing Profile</h2>
+            <p className="text-sm text-muted-foreground font-medium uppercase tracking-widest text-[10px]">Your student profile is being synchronized with the system. If you are a new applicant, please wait for counselor approval.</p>
+            <Button variant="outline" className="mt-4 font-black uppercase text-[10px] tracking-widest" onClick={() => window.location.reload()}>Refresh</Button>
           </div>
         </div>
       );
@@ -166,14 +164,13 @@ export default function DashboardPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-black tracking-tighter text-foreground">Welcome, {studentRecord.name}</h1>
-            <p className="text-muted-foreground text-xs font-medium uppercase tracking-widest mt-1">Authorized Student Hub • Basechan International</p>
+            <p className="text-muted-foreground text-xs font-medium uppercase tracking-widest mt-1">Student Portal • Basechan International</p>
           </div>
           <Badge variant="outline" className="w-fit gap-2 px-3 py-1 text-[9px] font-black uppercase tracking-widest bg-card text-primary border-primary/20">
-            <ShieldCheck className="w-3 h-3" /> Verified Dossier
+            <ShieldCheck className="w-3.5 h-3.5" /> Profile Verified
           </Badge>
         </div>
 
-        {/* Agency Broadcast Node (Student) */}
         {notices.length > 0 && (
           <div className="grid gap-4">
             {notices.map(notice => {
@@ -198,7 +195,7 @@ export default function DashboardPage() {
                 <GraduationCap className="w-24 h-24 md:w-32 md:h-32" />
               </div>
               <CardHeader className="pb-2">
-                <CardTitle className="text-[10px] font-black uppercase tracking-[0.2em] opacity-80">Application Roadmap</CardTitle>
+                <CardTitle className="text-[10px] font-black uppercase tracking-[0.2em] opacity-80">Application Progress</CardTitle>
               </CardHeader>
               <CardContent className="space-y-6">
                 <div>
@@ -212,14 +209,14 @@ export default function DashboardPage() {
                   <div className="flex items-center gap-2">
                     <GraduationCap className="w-4 h-4 opacity-60" />
                     <div>
-                      <p className="text-[8px] font-black uppercase opacity-60">Primary Program</p>
-                      <p className="text-xs font-black">{studentRecord.program || "Registry Unpopulated"}</p>
+                      <p className="text-[8px] font-black uppercase opacity-60">Program</p>
+                      <p className="text-xs font-black">{studentRecord.program || "TBD"}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
                     <Clock className="w-4 h-4 opacity-60" />
                     <div>
-                      <p className="text-[8px] font-black uppercase opacity-60">Target Intake</p>
+                      <p className="text-[8px] font-black uppercase opacity-60">Intake</p>
                       <p className="text-xs font-black">{studentRecord.intake || "TBD"}</p>
                     </div>
                   </div>
@@ -232,13 +229,13 @@ export default function DashboardPage() {
                 <CardHeader className="pb-3 border-b bg-muted/20">
                   <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
                     <WalletCards className="w-4 h-4 text-primary" />
-                    Financial Compliance
+                    Funds Verification
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="pt-4 space-y-4">
                   <div className="flex justify-between items-center">
                     <div>
-                      <p className="text-[10px] font-black text-muted-foreground uppercase">Coverage Pulse</p>
+                      <p className="text-[10px] font-black text-muted-foreground uppercase">Verified Coverage</p>
                       <p className="text-xl font-black">{pofCoverage}%</p>
                     </div>
                     <Badge variant="outline" className={cn(
@@ -266,14 +263,14 @@ export default function DashboardPage() {
                 <CardHeader className="pb-3 border-b bg-muted/20">
                   <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
                     <Plane className="w-4 h-4 text-primary" />
-                    Immigration Protocol
+                    Visa Status
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="pt-4 space-y-3">
                   <div className="flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-100">
                     <div className="flex items-center gap-2">
                       <FileCheck className="w-3.5 h-3.5 text-slate-400" />
-                      <span className="text-[10px] font-black uppercase text-slate-600">CAS Status</span>
+                      <span className="text-[10px] font-black uppercase text-slate-600">CAS Issued</span>
                     </div>
                     <Badge variant="secondary" className="text-[8px] font-black uppercase px-1.5 h-4">{studentRecord.casStatus || 'Pending'}</Badge>
                   </div>
@@ -299,11 +296,11 @@ export default function DashboardPage() {
               <TabsList className="w-full flex bg-transparent border-b rounded-none h-12 p-0 md:gap-8 overflow-x-auto scrollbar-hide">
                 <TabsTrigger value="timeline" className="flex-1 md:flex-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-4 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
                   <History className="w-3.5 h-3.5 mr-2" />
-                  Timeline
+                  Activity
                 </TabsTrigger>
                 <TabsTrigger value="documents" className="flex-1 md:flex-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-4 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
                   <FileText className="w-3.5 h-3.5 mr-2" />
-                  Documents
+                  Files
                 </TabsTrigger>
                 <TabsTrigger value="payments" className="flex-1 md:flex-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-4 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
                   <Banknote className="w-3.5 h-3.5 mr-2" />
@@ -322,7 +319,7 @@ export default function DashboardPage() {
                     {studentInvoices.length === 0 ? (
                       <div className="py-20 text-center border-2 border-dashed rounded-2xl bg-slate-50/50">
                         <Receipt className="w-10 h-10 mx-auto text-slate-200 mb-3" />
-                        <p className="text-sm font-bold text-slate-400 uppercase tracking-widest">No payment records identified.</p>
+                        <p className="text-sm font-bold text-slate-400 uppercase tracking-widest">No payment records.</p>
                       </div>
                     ) : studentInvoices.map(inv => (
                       <Card key={inv.id} className="border-none shadow-sm overflow-hidden bg-card">
@@ -358,7 +355,7 @@ export default function DashboardPage() {
           <div className="space-y-6">
             <Card className="border-border bg-card shadow-sm">
               <CardHeader className="border-b bg-muted/30 py-3 px-4">
-                <CardTitle className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Financial Obligations</CardTitle>
+                <CardTitle className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">My Payments</CardTitle>
               </CardHeader>
               <CardContent className="p-4 space-y-4">
                 {unpaidAmount > 0 ? (
@@ -368,36 +365,23 @@ export default function DashboardPage() {
                       <span className="text-[10px] font-black uppercase">Outstanding Balance</span>
                     </div>
                     <p className="text-2xl font-black text-amber-900">£{unpaidAmount.toLocaleString()}</p>
-                    <p className="text-[9px] font-bold text-amber-700 uppercase mt-1">Please coordinate with the Finance node.</p>
+                    <p className="text-[9px] font-bold text-amber-700 uppercase mt-1">Please coordinate with Finance.</p>
                   </div>
                 ) : (
                   <div className="p-4 bg-green-50 border border-green-100 rounded-xl flex items-center gap-3">
                     <CheckCircle2 className="w-5 h-5 text-green-600" />
                     <div>
-                      <p className="text-[10px] font-black text-green-800 uppercase">Account Cleared</p>
-                      <p className="text-[9px] font-bold text-green-600 uppercase">No pending vouchers detected.</p>
+                      <p className="text-[10px] font-black text-green-800 uppercase">All Paid</p>
+                      <p className="text-[9px] font-bold text-green-600 uppercase">No pending payments.</p>
                     </div>
                   </div>
                 )}
-                <div className="space-y-2">
-                  {studentInvoices.slice(0, 3).map(inv => (
-                    <div key={inv.id} className="flex items-center justify-between p-2 rounded-lg border bg-slate-50">
-                      <div>
-                        <p className="text-[10px] font-black text-slate-900 uppercase">{inv.type}</p>
-                        <p className="text-[8px] font-bold text-slate-400 uppercase">{formatDateSafe(inv.dueDate, 'MMM d')}</p>
-                      </div>
-                      <Badge variant={inv.status === 'Paid' ? 'secondary' : 'outline'} className="text-[8px] font-black uppercase">
-                        {inv.status}
-                      </Badge>
-                    </div>
-                  ))}
-                </div>
               </CardContent>
             </Card>
 
             <Card className="border-border bg-card shadow-sm">
               <CardHeader className="border-b bg-muted/30 py-3 px-4">
-                <CardTitle className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">My Action Items</CardTitle>
+                <CardTitle className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">My To-Do List</CardTitle>
               </CardHeader>
               <CardContent className="p-4 space-y-4">
                 {tasks.filter(t => t.studentId === studentRecord.id && t.status === 'pending').map(task => (
@@ -410,7 +394,7 @@ export default function DashboardPage() {
                   </div>
                 ))}
                 {tasks.filter(t => t.studentId === studentRecord.id && t.status === 'pending').length === 0 && (
-                  <p className="text-xs text-center py-4 text-muted-foreground italic font-medium">No urgent actions.</p>
+                  <p className="text-xs text-center py-4 text-muted-foreground italic font-medium">No tasks found.</p>
                 )}
               </CardContent>
             </Card>
@@ -423,11 +407,10 @@ export default function DashboardPage() {
   return (
     <div className="w-full space-y-6 md:space-y-8 animate-in fade-in duration-500">
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-black text-foreground tracking-tight uppercase">BSIHub Command Center</h1>
-        <p className="text-muted-foreground text-xs md:text-sm font-bold uppercase tracking-widest">Real-time recruitment telemetry and agency status.</p>
+        <h1 className="text-2xl font-black text-foreground tracking-tight uppercase">BSIHub Dashboard</h1>
+        <p className="text-muted-foreground text-xs md:text-sm font-bold uppercase tracking-widest">Real-time status and recruitment tracking.</p>
       </div>
 
-      {/* Agency Broadcast Node (Staff) */}
       {notices.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {notices.slice(0, 3).map(notice => {
@@ -465,9 +448,9 @@ export default function DashboardPage() {
           <CardHeader className="border-b bg-muted/30 py-3 md:py-4 px-4 md:px-6 flex flex-row items-center justify-between">
             <CardTitle className="text-[10px] md:text-xs font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
               <PulseIcon className="w-4 h-4 text-primary animate-pulse" />
-              Interaction Stream
+              Activity History
             </CardTitle>
-            <Badge variant="outline" className="text-[8px] font-black uppercase tracking-tighter bg-card border-border text-slate-400">Live Telemetry</Badge>
+            <Badge variant="outline" className="text-[8px] font-black uppercase tracking-tighter bg-card border-border text-slate-400">Live Updates</Badge>
           </CardHeader>
           <CardContent className="p-0">
             <div className="divide-y divide-slate-50">
@@ -494,7 +477,7 @@ export default function DashboardPage() {
               })}
               {activities.length === 0 && (
                 <div className="text-center py-24 text-muted-foreground text-xs font-bold uppercase border-2 border-dashed m-6 rounded-xl">
-                  No operational telemetry detected.
+                  No activity found.
                 </div>
               )}
             </div>
@@ -503,7 +486,7 @@ export default function DashboardPage() {
 
         <Card className="border-border bg-card shadow-sm h-fit w-full overflow-hidden">
           <CardHeader className="border-b bg-muted/30 py-3 md:py-4 px-4 md:px-6 flex items-center justify-between">
-            <CardTitle className="text-[10px] md:text-xs font-black uppercase tracking-widest text-muted-foreground">Critical Tasks</CardTitle>
+            <CardTitle className="text-[10px] md:text-xs font-black uppercase tracking-widest text-muted-foreground">Urgent Tasks</CardTitle>
             <Zap className="w-3 h-3 text-amber-500" />
           </CardHeader>
           <CardContent className="p-0">
@@ -530,7 +513,7 @@ export default function DashboardPage() {
               ))}
               {tasks.filter(t => t.status === 'pending').length === 0 && (
                 <div className="text-center py-24 text-muted-foreground font-bold uppercase italic border-2 border-dashed m-6 rounded-xl text-xs">
-                  No pending tasks identified.
+                  No pending tasks.
                 </div>
               )}
             </div>
