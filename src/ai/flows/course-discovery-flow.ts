@@ -19,7 +19,7 @@ const DiscoveryOutputSchema = z.object({
     programTitle: z.string(),
     reason: z.string().describe('Why this is a good match.'),
     matchScore: z.number().min(0).max(100),
-    source: z.enum(['Registry', 'Internet']).describe('Whether this was found in our database or via global discovery.'),
+    source: z.enum(['Database', 'Internet']).describe('Whether this was found in our records or via global discovery.'),
     location: z.string().optional().describe('Country and City of the institution.'),
     estimatedTuition: z.string().optional().describe('Estimated annual tuition fees.'),
     website: z.string().optional().describe('Official website URL of the institution.'),
@@ -30,12 +30,10 @@ const DiscoveryOutputSchema = z.object({
 export type DiscoveryInput = z.infer<typeof DiscoveryInputSchema>;
 export type DiscoveryOutput = z.infer<typeof DiscoveryOutputSchema>;
 
-// Define prompt with stable identifier
 const discoveryPrompt = ai.definePrompt({
   name: 'courseDiscoveryPrompt',
   input: { schema: DiscoveryInputSchema },
   output: { schema: DiscoveryOutputSchema },
-  model: 'gemini-1.5-flash',
   prompt: `You are an expert Global Study Abroad Intelligence Agent for Basechan International.
   
   TASK:
@@ -52,13 +50,12 @@ const discoveryPrompt = ai.definePrompt({
   
   3. COMBINE the results. Prioritize high-quality matches.
   
-  For each recommendation, clearly identify if it is from our 'Registry' or found via 'Internet' discovery.
+  For each recommendation, clearly identify if it is from our 'Database' or found via 'Internet' discovery.
   Include the official website URL for Internet results.
   Include estimated tuition and location for Internet results.
   Provide a matchScore (0-100) and clear reasoning.`,
 });
 
-// Define flow at top level for stability
 const courseDiscoveryFlow = ai.defineFlow(
   {
     name: 'courseDiscoveryFlow',
@@ -66,9 +63,16 @@ const courseDiscoveryFlow = ai.defineFlow(
     outputSchema: DiscoveryOutputSchema,
   },
   async (input) => {
-    // Execute prompt using the defined flow logic
-    const { output } = await discoveryPrompt(input);
-    return output!;
+    try {
+      const { output } = await discoveryPrompt(input);
+      return output!;
+    } catch (error) {
+      console.error("Discovery Flow Anomaly:", error);
+      return {
+        recommendations: [],
+        summary: "The Global Discovery Node encountered a connection fault. Please retry the scan."
+      };
+    }
   }
 );
 

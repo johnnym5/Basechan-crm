@@ -400,7 +400,7 @@ function StudentProfileContent() {
             </TabsContent>
 
             <TabsContent value="documents" className="mt-0 space-y-8">
-              <DocumentChecklist />
+              <DocumentChecklist studentName={student.name} />
               <StudentDocuments studentId={id} />
             </TabsContent>
 

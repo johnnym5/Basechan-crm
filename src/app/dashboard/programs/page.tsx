@@ -44,7 +44,7 @@ import { useToast } from "@/hooks/use-toast";
  */
 export default function ProgramFinderPage() {
   const { institutes, loading, addInstitute } = useInstitutes();
-  const { isStudent, isAdmin } = useAuth();
+  const { isAdmin } = useAuth();
   const { toast } = useToast();
   
   // Standard Filters
@@ -118,7 +118,7 @@ export default function ProgramFinderPage() {
       toast({
         variant: "destructive",
         title: "Discovery Failed",
-        description: "Could not establish connection to the Global Search Node.",
+        description: "The Intelligence Node encountered an error. Please try again.",
       });
     } finally {
       setIsAiLoading(false);
@@ -137,7 +137,7 @@ export default function ProgramFinderPage() {
         intakeStatus: "Open",
         programmes: [{
           id: crypto.randomUUID(),
-          institutionId: "", // Will be assigned by hook
+          institutionId: "", 
           title: rec.programTitle,
           level: "TBD",
           subjectArea: "General",
@@ -155,7 +155,7 @@ export default function ProgramFinderPage() {
       
       toast({
         title: "Database Updated",
-        description: `${rec.schoolName} has been added to your local list.`,
+        description: `${rec.schoolName} has been added to your records.`,
       });
     } catch (error) {
       toast({
@@ -216,7 +216,7 @@ export default function ProgramFinderPage() {
                 {isAiLoading ? (
                   <div className="flex items-center gap-2">
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Searching Index...</span>
+                    <span>Searching...</span>
                   </div>
                 ) : "Initiate Global Scan"}
               </Button>
@@ -240,7 +240,7 @@ export default function ProgramFinderPage() {
                               "font-black text-[8px] uppercase h-4 border-none",
                               rec.source === 'Internet' ? "bg-amber-500/20 text-amber-400" : "bg-green-500/20 text-green-400"
                             )}>
-                              {rec.source === 'Internet' ? 'Internet Discovery' : 'Registry Match'}
+                              {rec.source === 'Internet' ? 'Internet Discovery' : 'Database Match'}
                             </Badge>
                           </div>
                           <Zap className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
@@ -280,12 +280,6 @@ export default function ProgramFinderPage() {
                                 <PlusCircle className="w-3 h-3" /> Add to List
                               </Button>
                             )}
-                            
-                            {rec.source === 'Registry' && (
-                              <Button size="sm" className="text-[9px] font-black uppercase gap-2 h-8 px-4">
-                                View Record <ChevronRight className="w-3 h-3" />
-                              </Button>
-                            )}
                           </div>
                         </div>
                       </div>
@@ -304,7 +298,7 @@ export default function ProgramFinderPage() {
               <div className="md:col-span-5 relative">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input 
-                  placeholder="Search program database..." 
+                  placeholder="Search database..." 
                   className="pl-12 h-12 bg-input border-none text-sm font-bold rounded-xl"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
@@ -368,7 +362,7 @@ export default function ProgramFinderPage() {
             {loading ? (
               <div className="h-64 flex flex-col items-center justify-center gap-4">
                 <Loader2 className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin" />
-                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Scanning Database...</p>
+                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Scanning...</p>
               </div>
             ) : filteredPrograms.length === 0 ? (
               <Card className="h-64 border-2 border-dashed flex flex-col items-center justify-center bg-muted/5 rounded-3xl">
@@ -477,18 +471,6 @@ export default function ProgramFinderPage() {
                 <Button className="w-full bg-primary hover:bg-primary/90 font-black uppercase text-[10px] tracking-widest h-12 shadow-2xl shadow-primary/40 rounded-xl">
                   Update Results
                 </Button>
-              </CardContent>
-            </Card>
-
-            <Card className="border-none shadow-lg bg-card">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Recent Shortlist</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="py-12 text-center border-2 border-dashed rounded-2xl bg-muted/5">
-                  <Bookmark className="w-8 h-8 text-slate-200 mx-auto mb-2" />
-                  <p className="text-[9px] font-black uppercase text-slate-400">List Empty</p>
-                </div>
               </CardContent>
             </Card>
           </div>

@@ -10,7 +10,10 @@ import {
   Trash2, 
   FileUp,
   AlertCircle,
-  X
+  X,
+  Eye,
+  Download,
+  RefreshCw
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,7 +30,12 @@ interface DocumentItem {
   label: string;
   status: 'Pending' | 'Uploaded';
   fileName?: string;
+  fileBlobUrl?: string;
   type: 'fixed' | 'custom';
+}
+
+interface DocumentChecklistProps {
+  studentName?: string;
 }
 
 const INITIAL_DOCUMENTS: DocumentItem[] = [
@@ -43,9 +51,9 @@ const INITIAL_DOCUMENTS: DocumentItem[] = [
 
 /**
  * Required Documents Checklist Component
- * Manages mandatory and custom document requirements for student admissions.
+ * Manages mandatory and custom document requirements with automatic naming protocol.
  */
-export function DocumentChecklist() {
+export function DocumentChecklist({ studentName = "Student" }: DocumentChecklistProps) {
   const [items, setItems] = useState<DocumentItem[]>(INITIAL_DOCUMENTS);
   const [isAdding, setIsAdding] = useState(false);
   const [newLabel, setNewLabel] = useState("");
@@ -70,7 +78,7 @@ export function DocumentChecklist() {
     setItems(prev => prev.filter(item => item.id !== id));
   };
 
-  const handleFileUpload = (id: string, e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = (id: string, e: React.ChangeEvent<HTMLInputElement>, itemLabel: string) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -79,15 +87,34 @@ export function DocumentChecklist() {
       return;
     }
 
+    // MANDATORY NAMING PROTOCOL: [FullName] [DocName].pdf
+    const formattedName = `${studentName} ${itemLabel}.pdf`;
+    
+    // Create a local blob for viewing/downloading in this session
+    const blobUrl = URL.createObjectURL(file);
+
     setItems(prev => prev.map(item => 
-      item.id === id ? { ...item, status: 'Uploaded', fileName: file.name } : item
+      item.id === id ? { ...item, status: 'Uploaded', fileName: formattedName, fileBlobUrl: blobUrl } : item
     ));
 
-    toast({ title: "Asset Ingested", description: `Synchronized ${file.name} to vault.` });
+    toast({ title: "Asset Ingested", description: `Synchronized ${formattedName} to vault.` });
   };
 
   const triggerUpload = (id: string) => {
     fileInputRefs.current[id]?.click();
+  };
+
+  const handleView = (url?: string) => {
+    if (url) window.open(url, '_blank');
+  };
+
+  const handleDownload = (url: string, fileName: string) => {
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
   return (
@@ -98,10 +125,10 @@ export function DocumentChecklist() {
           <div>
             <CardTitle className="text-md font-black uppercase tracking-widest text-foreground flex items-center gap-2">
               <FileUp className="w-5 h-5 text-primary" />
-              Required Documents Checklist
+              Document Verification Node
             </CardTitle>
             <CardDescription className="text-[10px] font-bold uppercase tracking-widest mt-1">
-              Clinical validation of mandatory and case-specific credentials.
+              PROTOCOL: Files are automatically renamed to "[Student Name] [Requirement].pdf"
             </CardDescription>
           </div>
           <Button 
@@ -177,24 +204,45 @@ export function DocumentChecklist() {
                   accept=".pdf" 
                   className="hidden" 
                   ref={el => { fileInputRefs.current[item.id] = el; }}
-                  onChange={(e) => handleFileUpload(item.id, e)}
+                  onChange={(e) => handleFileUpload(item.id, e, item.label)}
                 />
                 
-                <Button 
-                  size="sm" 
-                  variant={item.status === 'Uploaded' ? "ghost" : "default"}
-                  onClick={() => triggerUpload(item.id)}
-                  className={cn(
-                    "h-9 font-black uppercase text-[9px] tracking-widest gap-2 min-w-[120px]",
-                    item.status === 'Uploaded' ? "text-green-700 hover:bg-green-100" : "shadow-lg shadow-primary/20"
-                  )}
-                >
-                  {item.status === 'Uploaded' ? (
-                    <><RefreshCw className="w-3 h-3" /> Re-upload PDF</>
-                  ) : (
-                    <><Upload className="w-3 h-3" /> Upload PDF</>
-                  )}
-                </Button>
+                {item.status === 'Uploaded' ? (
+                  <div className="flex items-center gap-1">
+                    <Button 
+                      size="sm" 
+                      variant="ghost"
+                      onClick={() => handleView(item.fileBlobUrl)}
+                      className="h-9 px-3 text-primary hover:bg-primary/10 font-black uppercase text-[9px] gap-2"
+                    >
+                      <Eye className="w-3.5 h-3.5" /> View
+                    </Button>
+                    <Button 
+                      size="sm" 
+                      variant="ghost"
+                      onClick={() => item.fileBlobUrl && handleDownload(item.fileBlobUrl, item.fileName || 'document.pdf')}
+                      className="h-9 px-3 text-green-600 hover:bg-green-50 font-black uppercase text-[9px] gap-2"
+                    >
+                      <Download className="w-3.5 h-3.5" /> Download
+                    </Button>
+                    <Button 
+                      size="sm" 
+                      variant="ghost"
+                      onClick={() => triggerUpload(item.id)}
+                      className="h-9 px-3 text-slate-400 hover:text-primary font-black uppercase text-[9px] gap-2"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" /> Replace
+                    </Button>
+                  </div>
+                ) : (
+                  <Button 
+                    size="sm" 
+                    onClick={() => triggerUpload(item.id)}
+                    className="h-9 font-black uppercase text-[9px] tracking-widest gap-2 min-w-[120px] shadow-lg shadow-primary/20"
+                  >
+                    <Upload className="w-3.5 h-3.5" /> Upload PDF
+                  </Button>
+                )}
 
                 {item.type === 'custom' && (
                   <Button 
@@ -214,12 +262,10 @@ export function DocumentChecklist() {
         <div className="p-4 rounded-xl bg-blue-50 border border-blue-100 flex gap-3">
           <AlertCircle className="w-5 h-5 text-blue-600 shrink-0" />
           <p className="text-[9px] text-blue-700 font-bold uppercase leading-relaxed">
-            All documents must be clear, legible PDF scans. Original physical documents may be requested during the final verification node at the embassy.
+            All documents must be clear, legible PDF scans. Files are renamed to match the authorized student identity node upon ingestion.
           </p>
         </div>
       </CardContent>
     </Card>
   );
 }
-
-import { RefreshCw } from "lucide-react";

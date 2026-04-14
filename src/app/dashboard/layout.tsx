@@ -8,7 +8,7 @@ import { Cloud, CloudOff, RefreshCcw, Activity, Loader2, Megaphone, X } from "lu
 import { useState, useEffect, useMemo } from "react";
 import { safeExecute } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 export default function DashboardLayout({
@@ -17,9 +17,10 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const { isOnline, isSyncing } = useSync();
-  const { notices } = useNotices();
-  const { user, loading: authLoading, profile } = useAuth();
+  const { notices = [] } = useNotices();
+  const { loading: authLoading, profile } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
   const [lastSync, setLastSync] = useState<string>("Just now");
   const [showCriticalBanner, setShowCriticalBanner] = useState(true);
 
@@ -27,18 +28,17 @@ export default function DashboardLayout({
     return notices.find(n => n.type === 'critical');
   }, [notices]);
 
-  // Hardened Auth Guard: Wait for session verification before redirecting
+  // Hardened Auth Guard: Prevent redirect loops during sync
   useEffect(() => {
     if (authLoading) return;
 
-    // Check local session store
     const sessionUid = typeof window !== 'undefined' ? localStorage.getItem('bsihub_session_uid') : null;
     
-    // Only redirect if authentication is finished, NO user is present, AND no local session exists.
-    if (!profile && !sessionUid) {
+    // Only redirect if auth is settled, no profile exists, AND no session key is found
+    if (!profile && !sessionUid && pathname !== '/login') {
       router.push("/login");
     }
-  }, [profile, authLoading, router]);
+  }, [profile, authLoading, router, pathname]);
 
   useEffect(() => {
     if (isSyncing) {
@@ -51,7 +51,6 @@ export default function DashboardLayout({
     }
   }, [isSyncing]);
 
-  // Use theme-aware background for loading state
   if (authLoading && !profile) {
     return (
       <div className="h-screen w-screen flex flex-col items-center justify-center bg-background">
@@ -65,7 +64,6 @@ export default function DashboardLayout({
 
   return (
     <AppShell>
-      {/* Sticky Critical Notice Banner */}
       {criticalNotice && showCriticalBanner && (
         <div className="fixed top-0 left-0 right-0 z-[100] bg-destructive text-destructive-foreground px-4 py-3 shadow-2xl animate-in slide-in-from-top duration-500">
           <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
@@ -86,7 +84,6 @@ export default function DashboardLayout({
         </div>
       )}
 
-      {/* Connectivity Telemetry */}
       <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-2">
         <div className="flex items-center gap-2">
           {isSyncing && (
