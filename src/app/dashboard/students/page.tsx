@@ -54,6 +54,7 @@ import Link from "next/link";
 import { Student, Lead } from "@/lib/types";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 
 /**
  * Student Hub
