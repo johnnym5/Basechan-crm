@@ -1,3 +1,4 @@
+
 import { 
   collection, 
   doc, 
@@ -15,7 +16,6 @@ import { errorEmitter, FirestorePermissionError } from '@/firebase';
 /**
  * BSIHub Synchronization Protocol
  * Manages bi-directional data flow between IndexedDB and Firestore.
- * Hardened with the FirestorePermissionError architecture for clinical debugging.
  */
 
 export async function processSyncQueue() {
@@ -33,7 +33,6 @@ export async function processSyncQueue() {
       
       if (op.action === 'save') {
         const firestoreData = { ...op.data };
-        // Map common timestamp fields to Firestore Timestamps
         ['updatedAt', 'timestamp', 'uploadedAt', 'dueDate', 'lastUpdated', 'createdAt'].forEach(field => {
           if (firestoreData[field] && typeof firestoreData[field] === 'number') {
             firestoreData[field] = Timestamp.fromMillis(firestoreData[field]);
@@ -47,7 +46,6 @@ export async function processSyncQueue() {
       
       await dbOps.removeFromSyncQueue(op.id);
     } catch (error: any) {
-      // Catch Firestore Permission Errors and emit for debugging
       if (error.code === 'permission-denied') {
         const permissionError = new FirestorePermissionError({
           path: `${op.store}/${op.data.id || 'unknown'}`,
@@ -65,7 +63,7 @@ export function setupRemoteListeners(profile?: any) {
   if (typeof window === 'undefined') return () => {};
 
   const isAdmin = profile?.role === 'admin' || profile?.role === 'superadmin';
-  const stores = ['users', 'students', 'tasks', 'activities', 'documents', 'settings', 'schools', 'invoices', 'notices', 'messages', 'branches'];
+  const stores = ['users', 'students', 'leads', 'tasks', 'activities', 'documents', 'settings', 'schools', 'invoices', 'notices', 'messages', 'branches'];
   
   if (isAdmin) {
     stores.push('system_logs');
@@ -83,7 +81,6 @@ export function setupRemoteListeners(profile?: any) {
         const idKey = storeName === 'users' ? 'uid' : 'id';
         const idbData: any = { ...data, [idKey]: change.doc.id };
 
-        // Convert incoming Timestamps back to Milliseconds for IndexedDB
         ['updatedAt', 'timestamp', 'uploadedAt', 'dueDate', 'lastUpdated', 'createdAt'].forEach(field => {
           if (idbData[field] instanceof Timestamp) {
             idbData[field] = idbData[field].toMillis();
@@ -97,7 +94,6 @@ export function setupRemoteListeners(profile?: any) {
           } else {
             const remoteTime = idbData.updatedAt || idbData.createdAt || 0;
             const localTime = local.updatedAt || local.createdAt || 0;
-            // Conflict Resolution: Last Write Wins
             if (remoteTime > localTime) {
               await dbOps.save(storeName, idbData, true);
             }
@@ -107,7 +103,6 @@ export function setupRemoteListeners(profile?: any) {
         }
       });
     }, async (serverError) => {
-      // Handle Snapshot Permission Denied
       if (serverError.code === 'permission-denied') {
         const permissionError = new FirestorePermissionError({
           path: colRef.path,
