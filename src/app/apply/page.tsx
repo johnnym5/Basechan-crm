@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -9,17 +8,17 @@ import {
   ArrowLeft, 
   ArrowRight, 
   CheckCircle2, 
-  ChevronRight, 
   MessageSquare, 
   FileText,
-  HelpCircle,
   Undo2,
-  Loader2
+  Loader2,
+  ArrowRight as ArrowForward,
+  ArrowLeft as ArrowBack
 } from "lucide-react";
 
 /**
  * High-Fidelity Application Portal
- * Multi-stage onboarding flow for Lead Capture.
+ * Multi-stage onboarding flow for Lead Capture based on company design guidelines.
  */
 export default function ApplyPage() {
   const { addLead } = useLeads();
@@ -30,19 +29,20 @@ export default function ApplyPage() {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  // Form State (Simplified for direct capture)
+  // Form State
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     phone: "",
     country: "",
     studyGoal: "",
-    source: "Public Portal",
     details: "",
+    type: "Study",
     accompaniedBy: "Alone",
     degreeLevel: "Masters",
     passportStatus: "No",
-    helpType: "Study"
+    englishProficiency: "IELTS/TOEFL Taken",
+    academicBackground: ""
   });
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
@@ -53,6 +53,8 @@ export default function ApplyPage() {
   const handleToggle = (field: string, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
+
+  const goToStage = (s: any) => setStage(s);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -67,20 +69,23 @@ export default function ApplyPage() {
         source: `Web Portal (${stage === 'inquiry' ? 'Inquiry' : 'Application'})`,
         stage: 'New',
         notes: `
-          Help Type: ${formData.helpType}
+          Category: ${formData.type}
           Accompanied: ${formData.accompaniedBy}
           Degree: ${formData.degreeLevel}
           Passport: ${formData.passportStatus}
-          Query: ${formData.details}
+          English: ${formData.englishProficiency}
+          Background: ${formData.academicBackground}
+          Details: ${formData.details}
         `.trim()
       });
       
       setIsSubmitted(true);
       toast({
         title: "Transmission Complete",
-        description: "Your data has been synchronized with our admissions team.",
+        description: "Your record has been successfully initialized in our admissions queue.",
       });
     } catch (error) {
+      console.error("Submission error:", error);
       toast({
         variant: "destructive",
         title: "Transmission Error",
@@ -99,7 +104,7 @@ export default function ApplyPage() {
         </div>
         <h1 className="text-3xl font-black tracking-tighter text-[#00288e] uppercase">Record Initialized</h1>
         <p className="text-slate-500 mt-4 max-w-md font-medium leading-relaxed">
-          Thank you for choosing Basechan International. Your details have been ingested into our primary recruitment queue. An authorized counselor will contact you shortly via the provided channels.
+          Thank you for choosing Basechan International. Your details have been ingested into our primary recruitment queue. An authorized counselor will contact you shortly.
         </p>
         <button 
           onClick={() => window.location.href = '/'}
@@ -113,10 +118,8 @@ export default function ApplyPage() {
 
   return (
     <div className="min-h-screen bg-[#f8f9ff] font-sans text-[#0b1c30]">
-      {/* Dynamic Font and Style Injection */}
       <style jsx global>{`
         @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap');
-        
         .font-headline { font-family: 'Plus Jakarta Sans', sans-serif; }
         .font-body { font-family: 'Inter', sans-serif; }
         .ambient-shadow { box-shadow: 0px 20px 40px rgba(11, 28, 48, 0.06); }
@@ -127,7 +130,6 @@ export default function ApplyPage() {
         }
       `}</style>
 
-      {/* Header */}
       <header className="sticky top-0 z-50 glass-header px-6 py-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="size-8 bg-[#00288e] text-white rounded-lg flex items-center justify-center">
@@ -138,21 +140,20 @@ export default function ApplyPage() {
         <div className="hidden md:flex items-center gap-6">
           <div className="flex items-center gap-2 text-slate-500 font-bold text-[10px] uppercase tracking-widest">
             <span className="size-2 rounded-full bg-[#0058be] animate-pulse"></span>
-            Onboarding Active
+            Onboarding Node Active
           </div>
         </div>
         <button className="text-[#00288e] font-bold text-sm hover:underline">Support Node</button>
       </header>
 
       <main className="max-w-5xl mx-auto px-6 py-8 md:py-16">
-        {/* Progress Tracker */}
         <div className="mb-12">
           <div className="flex items-center justify-between mb-4">
             <h3 className="font-headline font-semibold text-slate-500">
               Step <span id="current-step-label">{stage === 'inquiry' || stage === 'apply' ? 3 : stage}</span> of 3
             </h3>
             <span className="text-sm text-[#0058be] font-bold uppercase tracking-widest">
-              {stage === 1 ? 'Welcome' : stage === 2 ? 'Selection' : 'Data Entry'}
+              {stage === 1 ? 'Welcome' : stage === 2 ? 'Selection' : 'Details'}
             </span>
           </div>
           <div className="h-2 w-full bg-slate-200 rounded-full overflow-hidden">
@@ -164,11 +165,10 @@ export default function ApplyPage() {
         </div>
 
         <div className="relative min-h-[600px]">
-          {/* Stage 1: Welcome */}
           {stage === 1 && (
             <section className="animate-in fade-in slide-in-from-bottom-4 duration-500">
               <div className="grid lg:grid-cols-2 gap-12 items-center">
-                <div className="space-y-8 text-left">
+                <div className="space-y-8">
                   <h1 className="font-headline text-5xl md:text-6xl font-extrabold text-[#00288e] leading-tight tracking-tight">
                     Your Global <span className="text-[#0058be] italic">Ambition</span>, Managed.
                   </h1>
@@ -178,33 +178,23 @@ export default function ApplyPage() {
                   <div className="flex flex-col sm:flex-row gap-4 pt-4">
                     <button 
                       onClick={() => setStage(2)}
-                      className="px-10 py-4 bg-gradient-to-br from-[#00288e] to-[#1e40af] text-white rounded-xl font-bold text-lg shadow-2xl hover:scale-[1.02] transition-all flex items-center justify-center gap-2"
+                      className="px-10 py-4 bg-gradient-to-br from-[#00288e] to-[#1e40af] text-white rounded-xl font-bold text-lg shadow-2xl hover:scale-[1.02] transition-all"
                     >
-                      Begin Onboarding <ArrowRight className="w-5 h-5" />
+                      Begin Onboarding
                     </button>
                     <button className="px-10 py-4 bg-slate-100 text-[#00288e] rounded-xl font-bold text-lg hover:bg-slate-200 transition-colors">
                       Learn More
                     </button>
                   </div>
                 </div>
-                <div className="relative">
-                  <div className="absolute -top-4 -left-4 w-24 h-24 bg-blue-100 rounded-full mix-blend-multiply filter blur-xl opacity-70"></div>
-                  <div className="absolute -bottom-4 -right-4 w-32 h-32 bg-indigo-100 rounded-full mix-blend-multiply filter blur-xl opacity-70"></div>
-                  <div className="relative rounded-2xl overflow-hidden ambient-shadow h-[500px]">
-                    <img 
-                      src="https://picsum.photos/seed/edu/800/1000" 
-                      alt="Education" 
-                      className="w-full h-full object-cover grayscale-[20%]"
-                      data-ai-hint="university campus"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#00288e]/40 to-transparent"></div>
-                  </div>
+                <div className="relative rounded-2xl overflow-hidden ambient-shadow h-[500px]">
+                  <img src="https://picsum.photos/seed/edu/800/1000" alt="Education" className="w-full h-full object-cover" data-ai-hint="university campus" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#00288e]/40 to-transparent"></div>
                 </div>
               </div>
             </section>
           )}
 
-          {/* Stage 2: Selection */}
           {stage === 2 && (
             <section className="animate-in fade-in zoom-in-95 duration-500 text-center">
               <div className="max-w-2xl mx-auto mb-12">
@@ -219,11 +209,11 @@ export default function ApplyPage() {
                   <div className="size-16 rounded-xl bg-slate-50 text-[#0058be] flex items-center justify-center mb-6 group-hover:bg-[#0058be] group-hover:text-white transition-colors">
                     <MessageSquare className="w-8 h-8" />
                   </div>
-                  <h3 className="font-headline text-2xl font-bold text-[#00288e] mb-3">General Inquiry</h3>
-                  <p className="text-slate-500 mb-8 flex-grow leading-relaxed font-medium">Ask questions, get guidance, and explore academic options before committing to an application.</p>
-                  <div className="flex items-center text-[#0058be] font-bold group-hover:gap-3 transition-all">
-                    <span>Initiate Contact</span>
-                    <ArrowRight className="w-5 h-5" />
+                  <h3 className="font-headline text-2xl font-bold text-[#00288e] mb-3">Inquiry</h3>
+                  <p className="text-slate-500 mb-8 flex-grow leading-relaxed font-medium">Ask questions, get guidance, explore options before committing to an application.</p>
+                  <div className="flex items-center text-[#0058be] font-bold group-hover:gap-2 transition-all">
+                    <span>Get Started</span>
+                    <ArrowForward className="w-5 h-5" />
                   </div>
                 </button>
 
@@ -234,11 +224,11 @@ export default function ApplyPage() {
                   <div className="size-16 rounded-xl bg-slate-50 text-[#00288e] flex items-center justify-center mb-6 group-hover:bg-[#00288e] group-hover:text-white transition-colors">
                     <FileText className="w-8 h-8" />
                   </div>
-                  <h3 className="font-headline text-2xl font-bold text-[#00288e] mb-3">Apply Now</h3>
-                  <p className="text-slate-500 mb-8 flex-grow leading-relaxed font-medium">Start a formal application, submit personal details, and choose your university preferences.</p>
-                  <div className="flex items-center text-[#00288e] font-bold group-hover:gap-3 transition-all">
-                    <span>Launch Protocol</span>
-                    <ArrowRight className="w-5 h-5" />
+                  <h3 className="font-headline text-2xl font-bold text-[#00288e] mb-3">Apply</h3>
+                  <p className="text-slate-500 mb-8 flex-grow leading-relaxed font-medium">Start a formal application, submit personal details, choose country/university preferences.</p>
+                  <div className="flex items-center text-[#00288e] font-bold group-hover:gap-2 transition-all">
+                    <span>Launch Application</span>
+                    <ArrowForward className="w-5 h-5" />
                   </div>
                 </button>
               </div>
@@ -248,176 +238,186 @@ export default function ApplyPage() {
             </section>
           )}
 
-          {/* Stage 3: Forms */}
-          {(stage === 'inquiry' || stage === 'apply') && (
+          {stage === 'inquiry' && (
+            <section className="animate-in fade-in slide-in-from-right-4 duration-500">
+              <div className="max-w-3xl mx-auto">
+                <div className="flex items-center gap-4 mb-8">
+                  <button onClick={() => setStage(2)} className="size-10 rounded-full flex items-center justify-center hover:bg-slate-100 transition-colors">
+                    <ArrowBack className="w-5 h-5 text-[#00288e]" />
+                  </button>
+                  <h2 className="font-headline text-2xl font-black text-[#00288e] uppercase">General Inquiry</h2>
+                </div>
+                <div className="bg-white rounded-2xl p-8 ambient-shadow border-t-4 border-[#0058be]">
+                  <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="md:col-span-2">
+                      <label className="block text-sm font-bold text-slate-500 mb-2">Full Name</label>
+                      <input 
+                        name="name" required value={formData.name} onChange={handleInputChange}
+                        className="w-full bg-slate-50 border-none rounded-lg p-3 focus:ring-2 focus:ring-[#0058be] font-bold" 
+                        placeholder="Enter your full name" 
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-slate-500 mb-2">Phone</label>
+                      <input 
+                        name="phone" required value={formData.phone} onChange={handleInputChange}
+                        className="w-full bg-slate-50 border-none rounded-lg p-3 focus:ring-2 focus:ring-[#0058be] font-bold" 
+                        placeholder="+234..." 
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-slate-500 mb-2">Email Address</label>
+                      <input 
+                        name="email" required type="email" value={formData.email} onChange={handleInputChange}
+                        className="w-full bg-slate-50 border-none rounded-lg p-3 focus:ring-2 focus:ring-[#0058be] font-bold" 
+                        placeholder="email@example.com" 
+                      />
+                    </div>
+                    <div className="md:col-span-2">
+                      <label className="block text-sm font-bold text-slate-500 mb-2">What do you need help with?</label>
+                      <textarea 
+                        name="details" value={formData.details} onChange={handleInputChange}
+                        className="w-full bg-slate-50 border-none rounded-lg p-3 focus:ring-2 focus:ring-[#0058be] font-bold h-32" 
+                        placeholder="Describe your inquiry..."
+                      ></textarea>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-slate-500 mb-2">Alone or with spouse?</label>
+                      <select 
+                        name="accompaniedBy" value={formData.accompaniedBy} onChange={handleInputChange}
+                        className="w-full bg-slate-50 border-none rounded-lg p-3 focus:ring-2 focus:ring-[#0058be] font-bold"
+                      >
+                        <option>Individual</option>
+                        <option>With Spouse/Dependent</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-slate-500 mb-2">Preferred Country</label>
+                      <input 
+                        name="country" required value={formData.country} onChange={handleInputChange}
+                        className="w-full bg-slate-50 border-none rounded-lg p-3 focus:ring-2 focus:ring-[#0058be] font-bold" 
+                        placeholder="e.g. United Kingdom" 
+                      />
+                    </div>
+                    <div className="md:col-span-2 pt-6">
+                      <button 
+                        type="submit" disabled={loading}
+                        className="w-full py-4 bg-[#0058be] text-white rounded-lg font-bold text-lg shadow-xl hover:brightness-110 flex items-center justify-center gap-3 transition-all"
+                      >
+                        {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : "Submit Inquiry"}
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {stage === 'apply' && (
             <section className="animate-in fade-in slide-in-from-right-4 duration-500">
               <div className="max-w-4xl mx-auto">
                 <div className="flex items-center gap-4 mb-8">
-                  <button 
-                    onClick={() => setStage(2)}
-                    className="size-10 rounded-full flex items-center justify-center bg-white shadow-sm hover:bg-slate-50 transition-colors"
-                  >
-                    <ArrowLeft className="w-5 h-5 text-[#00288e]" />
+                  <button onClick={() => setStage(2)} className="size-10 rounded-full flex items-center justify-center hover:bg-slate-100 transition-colors">
+                    <ArrowBack className="w-5 h-5 text-[#00288e]" />
                   </button>
-                  <h2 className="font-headline text-2xl font-black text-[#00288e] uppercase tracking-tighter">
-                    {stage === 'inquiry' ? 'Clinical Inquiry' : 'Formal Admission Sequence'}
-                  </h2>
+                  <h2 className="font-headline text-2xl font-black text-[#00288e] uppercase">Formal Application</h2>
                 </div>
-
-                <div className={cn(
-                  "bg-white rounded-3xl p-8 md:p-12 ambient-shadow border-t-8",
-                  stage === 'inquiry' ? "border-[#0058be]" : "border-[#00288e]"
-                )}>
-                  <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                    {/* Section Header */}
-                    <div className="md:col-span-2 lg:col-span-3 pb-2 border-b border-slate-100">
-                      <h4 className="font-headline font-black text-[#00288e] uppercase text-xs tracking-widest">Personal Identification</h4>
+                <div className="bg-white rounded-2xl p-8 ambient-shadow border-t-4 border-[#00288e]">
+                  <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div className="md:col-span-2 lg:col-span-3 pb-2 border-b border-slate-50">
+                      <h4 className="font-headline font-bold text-[#00288e]">Personal & Contact Details</h4>
                     </div>
-
-                    <div className="lg:col-span-1 space-y-2">
-                      <label className="block text-[10px] font-black uppercase text-slate-400 tracking-widest">Full Legal Name</label>
+                    <div className="lg:col-span-1">
+                      <label className="block text-sm font-bold text-slate-500 mb-2">Full Name</label>
                       <input 
-                        name="name" required
-                        className="w-full bg-slate-50 border-none rounded-xl p-4 focus:ring-2 focus:ring-[#00288e] font-bold text-sm" 
-                        placeholder="John Doe" 
-                        value={formData.name} onChange={handleInputChange}
+                        name="name" required value={formData.name} onChange={handleInputChange}
+                        className="w-full bg-slate-50 border-none rounded-lg p-3 focus:ring-2 focus:ring-[#00288e] font-bold" 
+                        placeholder="Full legal name" 
                       />
                     </div>
-                    <div className="space-y-2">
-                      <label className="block text-[10px] font-black uppercase text-slate-400 tracking-widest">Phone Contact</label>
+                    <div>
+                      <label className="block text-sm font-bold text-slate-500 mb-2">Phone</label>
                       <input 
-                        name="phone" required
-                        className="w-full bg-slate-50 border-none rounded-xl p-4 focus:ring-2 focus:ring-[#00288e] font-bold text-sm" 
+                        name="phone" required value={formData.phone} onChange={handleInputChange}
+                        className="w-full bg-slate-50 border-none rounded-lg p-3 focus:ring-2 focus:ring-[#00288e] font-bold" 
                         placeholder="+234..." 
-                        value={formData.phone} onChange={handleInputChange}
                       />
                     </div>
-                    <div className="space-y-2">
-                      <label className="block text-[10px] font-black uppercase text-slate-400 tracking-widest">Authorized Email</label>
+                    <div>
+                      <label className="block text-sm font-bold text-slate-500 mb-2">Email Address</label>
                       <input 
-                        name="email" required type="email"
-                        className="w-full bg-slate-50 border-none rounded-xl p-4 focus:ring-2 focus:ring-[#00288e] font-bold text-sm" 
-                        placeholder="john@domain.com" 
-                        value={formData.email} onChange={handleInputChange}
+                        name="email" required type="email" value={formData.email} onChange={handleInputChange}
+                        className="w-full bg-slate-50 border-none rounded-lg p-3 focus:ring-2 focus:ring-[#00288e] font-bold" 
+                        placeholder="email@domain.com" 
                       />
                     </div>
 
-                    {/* Logistics Section */}
-                    <div className="md:col-span-2 lg:col-span-3 pb-2 pt-4 border-b border-slate-100">
-                      <h4 className="font-headline font-black text-[#00288e] uppercase text-xs tracking-widest">Preferences & Academic Path</h4>
+                    <div className="md:col-span-2 lg:col-span-3 pb-2 pt-4 border-b border-slate-50">
+                      <h4 className="font-headline font-bold text-[#00288e]">Preferences & Logistics</h4>
                     </div>
-
-                    <div className="space-y-2">
-                      <label className="block text-[10px] font-black uppercase text-slate-400 tracking-widest">Primary Objective</label>
-                      <div className="flex gap-2 p-1.5 bg-slate-100 rounded-xl">
+                    <div>
+                      <label className="block text-sm font-bold text-slate-500 mb-2">Type</label>
+                      <div className="flex gap-2 p-1 bg-slate-50 rounded-lg">
                         <button 
                           type="button"
-                          onClick={() => handleToggle('helpType', 'Study')}
-                          className={cn(
-                            "flex-1 py-2 text-[10px] font-black uppercase rounded-lg transition-all",
-                            formData.helpType === 'Study' ? "bg-white text-[#00288e] shadow-sm" : "text-slate-400"
-                          )}
+                          onClick={() => handleToggle('type', 'Study')}
+                          className={cn("flex-1 py-2 text-xs font-bold rounded transition-all", formData.type === 'Study' ? "bg-white text-[#00288e] shadow-sm" : "text-slate-400")}
                         >Study</button>
                         <button 
                           type="button"
-                          onClick={() => handleToggle('helpType', 'Travel')}
-                          className={cn(
-                            "flex-1 py-2 text-[10px] font-black uppercase rounded-lg transition-all",
-                            formData.helpType === 'Travel' ? "bg-white text-[#00288e] shadow-sm" : "text-slate-400"
-                          )}
+                          onClick={() => handleToggle('type', 'Travel')}
+                          className={cn("flex-1 py-2 text-xs font-bold rounded transition-all", formData.type === 'Travel' ? "bg-white text-[#00288e] shadow-sm" : "text-slate-400")}
                         >Travel</button>
                       </div>
                     </div>
-
-                    <div className="space-y-2">
-                      <label className="block text-[10px] font-black uppercase text-slate-400 tracking-widest">Accompanied By</label>
+                    <div>
+                      <label className="block text-sm font-bold text-slate-500 mb-2">Accompanied By</label>
                       <select 
-                        name="accompaniedBy"
-                        className="w-full bg-slate-50 border-none rounded-xl p-4 focus:ring-2 focus:ring-[#00288e] font-bold text-sm"
-                        value={formData.accompaniedBy} onChange={handleInputChange}
+                        name="accompaniedBy" value={formData.accompaniedBy} onChange={handleInputChange}
+                        className="w-full bg-slate-50 border-none rounded-lg p-3 focus:ring-2 focus:ring-[#00288e] font-bold"
                       >
                         <option>Alone</option>
                         <option>Spouse</option>
                         <option>Spouse & Children</option>
                       </select>
                     </div>
-
-                    <div className="space-y-2">
-                      <label className="block text-[10px] font-black uppercase text-slate-400 tracking-widest">Target Country</label>
+                    <div>
+                      <label className="block text-sm font-bold text-slate-500 mb-2">Preferred Country</label>
                       <input 
-                        name="country" required
-                        className="w-full bg-slate-50 border-none rounded-xl p-4 focus:ring-2 focus:ring-[#00288e] font-bold text-sm" 
-                        placeholder="e.g. United Kingdom" 
-                        value={formData.country} onChange={handleInputChange}
+                        name="country" required value={formData.country} onChange={handleInputChange}
+                        className="w-full bg-slate-50 border-none rounded-lg p-3 focus:ring-2 focus:ring-[#00288e] font-bold" 
+                        placeholder="Destination" 
                       />
                     </div>
-
-                    <div className="md:col-span-2 space-y-2">
-                      <label className="block text-[10px] font-black uppercase text-slate-400 tracking-widest">Major Field / Study Goal</label>
-                      <input 
-                        name="studyGoal" required
-                        className="w-full bg-slate-50 border-none rounded-xl p-4 focus:ring-2 focus:ring-[#00288e] font-bold text-sm" 
-                        placeholder="e.g. MSc Data Science" 
-                        value={formData.studyGoal} onChange={handleInputChange}
-                      />
-                    </div>
-
-                    <div className="space-y-2">
-                      <label className="block text-[10px] font-black uppercase text-slate-400 tracking-widest">Target Degree</label>
+                    <div>
+                      <label className="block text-sm font-bold text-slate-500 mb-2">Degree Level</label>
                       <select 
-                        name="degreeLevel"
-                        className="w-full bg-slate-50 border-none rounded-xl p-4 focus:ring-2 focus:ring-[#00288e] font-bold text-sm"
-                        value={formData.degreeLevel} onChange={handleInputChange}
+                        name="degreeLevel" value={formData.degreeLevel} onChange={handleInputChange}
+                        className="w-full bg-slate-50 border-none rounded-lg p-3 focus:ring-2 focus:ring-[#00288e] font-bold"
                       >
-                        <option>Bachelors</option>
-                        <option>Masters</option>
+                        <option>Undergraduate</option>
                         <option>Postgraduate</option>
-                        <option>PhD</option>
-                        <option>Diploma</option>
+                        <option>Doctorate</option>
                       </select>
                     </div>
-
-                    {/* Status Checks */}
-                    <div className="md:col-span-2 lg:col-span-3">
-                      <div className="flex items-center gap-4 p-6 bg-slate-50 rounded-2xl border border-slate-100">
-                        <div className="size-12 rounded-xl bg-white flex items-center justify-center text-[#00288e] shadow-sm">
-                          <CheckCircle2 className="w-6 h-6" />
-                        </div>
-                        <div className="flex-grow">
-                          <p className="font-black text-xs uppercase tracking-widest text-[#00288e]">Passport Status</p>
-                          <p className="text-[10px] text-slate-400 font-bold uppercase mt-0.5">Do you hold a valid international passport?</p>
-                        </div>
-                        <div className="flex gap-6">
-                          <label className="flex items-center gap-3 cursor-pointer group">
-                            <input 
-                              type="radio" name="passportStatus" value="Yes" 
-                              checked={formData.passportStatus === 'Yes'} onChange={handleInputChange}
-                              className="size-5 text-[#00288e] focus:ring-[#00288e]" 
-                            />
-                            <span className="text-sm font-black uppercase text-slate-600 group-hover:text-[#00288e]">Yes</span>
-                          </label>
-                          <label className="flex items-center gap-3 cursor-pointer group">
-                            <input 
-                              type="radio" name="passportStatus" value="No" 
-                              checked={formData.passportStatus === 'No'} onChange={handleInputChange}
-                              className="size-5 text-[#00288e] focus:ring-[#00288e]" 
-                            />
-                            <span className="text-sm font-black uppercase text-slate-600 group-hover:text-[#00288e]">No</span>
-                          </label>
-                        </div>
-                      </div>
+                    <div className="md:col-span-2">
+                      <label className="block text-sm font-bold text-slate-500 mb-2">Course of Interest</label>
+                      <input 
+                        name="studyGoal" required value={formData.studyGoal} onChange={handleInputChange}
+                        className="w-full bg-slate-50 border-none rounded-lg p-3 focus:ring-2 focus:ring-[#00288e] font-bold" 
+                        placeholder="Major field / academic goal" 
+                      />
                     </div>
 
                     <div className="md:col-span-2 lg:col-span-3 pt-6">
                       <button 
-                        type="submit" 
-                        disabled={loading}
-                        className="w-full py-5 bg-gradient-to-r from-[#00288e] to-[#1e40af] text-white rounded-2xl font-black uppercase tracking-[0.2em] text-sm shadow-2xl hover:brightness-110 active:scale-[0.98] transition-all flex items-center justify-center gap-3"
+                        type="submit" disabled={loading}
+                        className="w-full py-4 bg-gradient-to-r from-[#00288e] to-[#1e40af] text-white rounded-lg font-bold text-lg shadow-2xl hover:brightness-110 flex items-center justify-center gap-3 transition-all"
                       >
                         {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : "Transmit Application Profile"}
                       </button>
-                      <p className="text-center text-[9px] text-slate-400 font-black uppercase tracking-[0.3em] mt-6 italic">
-                        Authorized Onboarding Node • Basechan International CRM v1.0
+                      <p className="text-center text-xs text-slate-400 mt-4 italic font-medium">
+                        By submitting, you agree to the Basechan International data protection protocol.
                       </p>
                     </div>
                   </form>
@@ -428,10 +428,8 @@ export default function ApplyPage() {
         </div>
       </main>
 
-      <footer className="mt-auto py-10 border-t border-slate-100 text-center px-6">
-        <p className="text-slate-400 text-[10px] font-black uppercase tracking-[0.4em]">
-          © 2024 Basechan International. Registered Education & Admissions Node.
-        </p>
+      <footer className="mt-auto py-8 border-t border-slate-100 text-center px-6">
+        <p className="text-slate-400 text-sm font-medium">© 2024 Basechan International CRM. Registered Education Node.</p>
       </footer>
     </div>
   );

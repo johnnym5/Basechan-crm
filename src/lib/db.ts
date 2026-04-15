@@ -1,7 +1,7 @@
 import { openDB, IDBPDatabase } from 'idb';
 
 const DB_NAME = 'BSIHub_Production_DB';
-const DB_VERSION = 12;
+const DB_VERSION = 13;
 
 /**
  * BSIHub Offline-First Persistence Hub
@@ -27,7 +27,13 @@ export const getDB = () => {
           { name: 'messages', key: 'id' },
           { name: 'branches', key: 'id' },
           { name: 'system_logs', key: 'id' },
-          { name: 'sync_queue', key: 'id' }
+          { name: 'sync_queue', key: 'id' },
+          { name: 'leads', key: 'id' },
+          { name: 'documentRequests', key: 'id' },
+          { name: 'serviceRequests', key: 'id' },
+          { name: 'commissionRules', key: 'id' },
+          { name: 'commissionRecords', key: 'id' },
+          { name: 'payments', key: 'id' }
         ];
 
         stores.forEach(s => {
@@ -45,7 +51,12 @@ export const dbOps = {
   async getAll<T>(storeName: string): Promise<T[]> {
     const db = await getDB();
     if (!db) return [];
-    return db.getAll(storeName);
+    try {
+      return await db.getAll(storeName);
+    } catch (e) {
+      console.error(`Store error: ${storeName}`, e);
+      return [];
+    }
   },
   
   async getById<T>(storeName: string, id: string): Promise<T | undefined> {
