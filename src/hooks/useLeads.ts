@@ -3,7 +3,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { dbOps } from '@/lib/db';
-import { Lead, Activity } from '@/lib/types';
+import { Lead, Activity, Notice } from '@/lib/types';
 import { useAuth } from '@/context/AuthContext';
 
 /**
@@ -32,10 +32,24 @@ export function useLeads() {
         updatedAt: now,
       };
       await dbOps.save('leads', newLead);
+
+      // TRIGGER GLOBAL NOTIFICATION FOR STAFF
+      const newNotice: Notice = {
+        id: crypto.randomUUID(),
+        title: 'New Lead Captured',
+        content: `Candidate ${newLead.name} just submitted interest via the ${newLead.source}.`,
+        type: 'info',
+        target: 'staff',
+        author: 'System Automation',
+        createdAt: now
+      };
+      await dbOps.save('notices', newNotice);
+
       return newLead;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['leads'] });
+      queryClient.invalidateQueries({ queryKey: ['notices'] });
     },
   });
 

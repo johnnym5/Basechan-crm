@@ -23,15 +23,10 @@ export interface UserProfile {
   lastLoginAt?: number;
   createdAt: number;
   updatedAt: number;
-  passphrase?: string; // For manual bypass logic if used
+  passphrase?: string;
   username?: string;
-}
-
-export interface Role {
-  id: string;
-  name: string;
-  permissions: string[];
-  description: string;
+  emergencyAccessRequested?: boolean;
+  emergencyAccessGranted?: boolean;
 }
 
 export interface Student {
@@ -119,6 +114,11 @@ export interface Program {
   entryRequirements: string;
   scholarshipAvailable: boolean;
   workPermitInfo: string;
+  duration?: string;
+  testScores?: string;
+  studyMode?: string;
+  language?: string;
+  openStatus?: string;
   createdAt: number;
   updatedAt: number;
 }
@@ -176,7 +176,7 @@ export interface Task {
   id: string;
   title: string;
   description: string;
-  assignedTo: string; // Personnel Name/ID
+  assignedTo: string;
   studentId: string;
   relatedLeadId?: string;
   relatedApplicationId?: string;
@@ -223,61 +223,6 @@ export interface ServiceRequest {
   notes?: string;
   createdAt: number;
   updatedAt: number;
-}
-
-export interface AccommodationRequest extends ServiceRequest {
-  accommodationType: 'Single' | 'Shared' | 'Family' | 'Homestay';
-  locationPreference: string;
-  universityId?: string;
-  budget?: number;
-  arrivalDate: number;
-}
-
-export interface TravelRequest extends ServiceRequest {
-  airport: string;
-  arrivalDate: number;
-  pickupRequired: boolean;
-  insuranceRequired: boolean;
-}
-
-export interface VisaRequest extends ServiceRequest {
-  destinationCountry: string;
-  checklistStatus: string;
-  documentChecklist: string[];
-}
-
-export interface CommissionRule {
-  id: string;
-  institutionId?: string;
-  programId?: string;
-  agentTier: string;
-  commissionType: 'Percentage' | 'Fixed';
-  amount: number;
-  conditions: string;
-}
-
-export interface CommissionRecord {
-  id: string;
-  agentId: string;
-  studentId: string;
-  applicationId: string;
-  commissionRuleId: string;
-  amount: number;
-  status: 'Pending' | 'Approved' | 'Paid' | 'Rejected';
-  approvedBy?: string;
-  paidAt?: number;
-  payoutReference?: string;
-  createdAt: number;
-}
-
-export interface Payment {
-  id: string;
-  commissionRecordId: string;
-  amount: number;
-  paymentMethod: string;
-  paymentDate: number;
-  reference: string;
-  status: 'Completed' | 'Processing' | 'Failed';
 }
 
 export interface Notice {

@@ -1,29 +1,32 @@
+
 "use client";
 
 import { useState, useMemo } from "react";
 import { useInstitutes } from "@/hooks/useInstitutes";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { 
   Search, 
-  Filter, 
   Globe, 
   GraduationCap, 
   Banknote, 
   Calendar, 
   ChevronRight, 
   Bookmark,
-  Plus,
-  ArrowUpDown,
   Sparkles,
-  ShieldCheck,
   Loader2,
   Zap,
   Info,
   ExternalLink,
-  PlusCircle
+  PlusCircle,
+  ArrowUpDown,
+  BookOpen,
+  Clock,
+  CheckCircle2,
+  FileSearch,
+  LayoutGrid
 } from "lucide-react";
 import {
   Select,
@@ -32,33 +35,33 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Slider } from "@/components/ui/slider";
 import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/lib/utils";
 import { discoverCourses, type DiscoveryOutput } from "@/ai/flows/course-discovery-flow";
 import { useToast } from "@/hooks/use-toast";
 
 /**
- * Global Course Finder & Discovery Terminal
- * Performs local database scans and internet-wide discovery for students.
+ * High-Density Program Finder
+ * Matches the Basechan CRM Screenshot for professional recruitment oversight.
  */
 export default function ProgramFinderPage() {
   const { institutes, loading, addInstitute } = useInstitutes();
   const { isAdmin } = useAuth();
   const { toast } = useToast();
   
-  // Standard Filters
   const [searchQuery, setSearchQuery] = useState("");
   const [countryFilter, setCountryFilter] = useState("all");
   const [levelFilter, setLevelFilter] = useState("all");
-  const [feeRange, setFeeRange] = useState([50000]);
-  const [sortBy, setSortBy] = useState("relevance");
+  const [activeType, setActiveType] = useState("Higher Edu. Programs");
 
-  // Smart Discovery
-  const [isSmartMode, setIsSmartMode] = useState(false);
-  const [aiQuery, setAiQuery] = useState("");
-  const [aiResults, setAiResults] = useState<DiscoveryOutput | null>(null);
-  const [isAiLoading, setIsAiLoading] = useState(false);
+  const programTypes = [
+    "Higher Edu. Programs", 
+    "Language Programs", 
+    "Summer School", 
+    "Career Program", 
+    "High School", 
+    "Boarding School"
+  ];
 
   const allPrograms = useMemo(() => {
     return institutes.flatMap(inst => 
@@ -68,7 +71,12 @@ export default function ProgramFinderPage() {
         country: inst.country || "Global", 
         city: inst.city || "Various", 
         institutionId: inst.id,
-        intakeStatus: inst.intakeStatus || "Closed"
+        duration: p.duration || "4 Years",
+        applicationFee: p.applicationFee || 29,
+        testScores: p.testScores || "IELTS - 6.0 (5.5)",
+        studyMode: p.studyMode || "Full Time",
+        language: p.language || "English",
+        openStatus: p.openStatus || "N/A"
       }))
     );
   }, [institutes]);
@@ -81,401 +89,204 @@ export default function ProgramFinderPage() {
                            university.toLowerCase().includes(searchQuery.toLowerCase());
       const matchesCountry = countryFilter === "all" || p.country === countryFilter;
       const matchesLevel = levelFilter === "all" || p.level === levelFilter;
-      
-      const numericFee = parseInt(String(p.tuition).replace(/[^0-9]/g, "")) || 0;
-      const matchesFee = numericFee <= feeRange[0];
-
-      return matchesSearch && matchesCountry && matchesLevel && matchesFee;
-    }).sort((a, b) => {
-      if (sortBy === 'tuition-asc') return (parseInt(String(a.tuition).replace(/[^0-9]/g, "")) || 0) - (parseInt(String(b.tuition).replace(/[^0-9]/g, "")) || 0);
-      if (sortBy === 'tuition-desc') return (parseInt(String(b.tuition).replace(/[^0-9]/g, "")) || 0) - (parseInt(String(a.tuition).replace(/[^0-9]/g, "")) || 0);
-      return 0;
+      return matchesSearch && matchesCountry && matchesLevel;
     });
-  }, [allPrograms, searchQuery, countryFilter, levelFilter, feeRange, sortBy]);
+  }, [allPrograms, searchQuery, countryFilter, levelFilter]);
 
   const countries = useMemo(() => 
     Array.from(new Set(institutes.map(i => i.country).filter(c => !!c))).sort(),
     [institutes]
   );
-  
-  const levels = useMemo(() => 
-    Array.from(new Set(allPrograms.map(p => p.level).filter(l => !!l))).sort(),
-    [allPrograms]
-  );
-
-  const handleSmartDiscovery = async () => {
-    if (!aiQuery.trim()) return;
-    setIsAiLoading(true);
-    setAiResults(null);
-    try {
-      const results = await discoverCourses({
-        query: aiQuery,
-        availableSchools: institutes
-      });
-      setAiResults(results);
-    } catch (error) {
-      console.error("Discovery error:", error);
-      toast({
-        variant: "destructive",
-        title: "Discovery Failed",
-        description: "The Intelligence Node encountered an error. Please try again.",
-      });
-    } finally {
-      setIsAiLoading(false);
-    }
-  };
-
-  const handleAddToRegistry = async (rec: any) => {
-    try {
-      await addInstitute({
-        name: rec.schoolName,
-        country: rec.location?.split(',')?.pop()?.trim() || "International",
-        city: rec.location?.split(',')[0]?.trim() || "Various",
-        summary: rec.reason,
-        website: rec.website || "",
-        contactInfo: "Source: Global Discovery Scan",
-        intakeStatus: "Open",
-        programmes: [{
-          id: crypto.randomUUID(),
-          institutionId: "", 
-          title: rec.programTitle,
-          level: "TBD",
-          subjectArea: "General",
-          intakeMonths: ["Various"],
-          tuitionFee: parseInt(rec.estimatedTuition?.replace(/[^0-9]/g, "")) || 0,
-          currency: "GBP",
-          applicationFee: 0,
-          entryRequirements: rec.reason,
-          scholarshipAvailable: false,
-          workPermitInfo: "Inquiry Required",
-          createdAt: Date.now(),
-          updatedAt: Date.now()
-        }]
-      });
-      
-      toast({
-        title: "Database Updated",
-        description: `${rec.schoolName} has been added to your records.`,
-      });
-    } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Database Error",
-        description: "Could not ingest discovered institution.",
-      });
-    }
-  };
 
   return (
-    <div className="space-y-8 pb-20 animate-in fade-in duration-500">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-black tracking-tighter text-foreground uppercase flex items-center gap-3">
-            <GraduationCap className="w-8 h-8 text-primary" />
-            Global Search
-          </h1>
-          <p className="text-muted-foreground text-xs md:text-sm font-bold uppercase tracking-widest mt-1">Identify educational paths from the database and across the internet.</p>
+    <div className="space-y-6 pb-20 animate-in fade-in duration-500">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <LayoutGrid className="w-8 h-8 text-primary" />
+          <h1 className="text-2xl font-black tracking-tighter text-foreground uppercase">Programs</h1>
         </div>
-        <div className="flex items-center gap-2">
-          <Button 
-            variant={isSmartMode ? "default" : "outline"} 
-            onClick={() => setIsSmartMode(!isSmartMode)}
-            className="gap-2 font-black uppercase text-[10px] tracking-widest h-11 px-6 rounded-xl shadow-lg transition-all"
-          >
-            <Sparkles className={cn("w-4 h-4", isSmartMode ? "text-white" : "text-primary")} />
-            {isSmartMode ? "Standard Search" : "Global Discovery Scan"}
-          </Button>
+        <div className="relative w-full md:w-96">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <Input 
+            placeholder="Search Programs/Institutions" 
+            className="pl-10 h-11 bg-input border-none rounded-xl text-sm font-bold shadow-sm"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
         </div>
       </div>
 
-      {isSmartMode ? (
-        <Card className="border-none shadow-2xl bg-slate-900 text-white overflow-hidden animate-in zoom-in-95 duration-300">
-          <div className="h-1 bg-primary"></div>
-          <CardContent className="p-8 space-y-6">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <Zap className="w-5 h-5 text-primary animate-pulse" />
-                <h2 className="text-lg font-black uppercase tracking-widest">Global Discovery Engine</h2>
-              </div>
-              <Badge variant="outline" className="border-primary/20 text-primary text-[8px] font-black uppercase h-5">Live Internet Scan Active</Badge>
-            </div>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Type student goals or requirements. I will scan our database AND the internet for matches.</p>
-            <div className="flex flex-col sm:flex-row gap-3">
-              <Input 
-                placeholder="e.g. Find affordable masters in Canada with 2.5 GPA requirement..." 
-                className="h-14 bg-input border-white/10 text-foreground font-medium text-sm rounded-xl focus-visible:ring-primary flex-1"
-                value={aiQuery}
-                onChange={(e) => setAiQuery(e.target.value)}
-                onKeyPress={(e) => e.key === 'Enter' && handleSmartDiscovery()}
-              />
-              <Button 
-                onClick={handleSmartDiscovery} 
-                disabled={isAiLoading || !aiQuery.trim()}
-                className="h-14 px-10 font-black uppercase text-[10px] tracking-widest shadow-2xl shadow-primary/40 rounded-xl bg-primary hover:bg-primary/90"
-              >
-                {isAiLoading ? (
-                  <div className="flex items-center gap-2">
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Searching...</span>
-                  </div>
-                ) : "Initiate Global Scan"}
-              </Button>
-            </div>
+      <div className="flex flex-col space-y-6">
+        {/* Tabs */}
+        <div className="flex items-center gap-8 border-b">
+          <button className="pb-3 border-b-2 border-primary text-primary text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
+            All Programs <Badge variant="secondary" className="bg-primary/10 text-primary h-4 px-1.5 text-[8px]">{filteredPrograms.length}</Badge>
+          </button>
+          <button className="pb-3 text-slate-400 text-[10px] font-black uppercase tracking-widest hover:text-slate-600 transition-colors">
+            Shortlisted Programs
+          </button>
+        </div>
 
-            {aiResults && (
-              <div className="pt-8 space-y-6 animate-in fade-in slide-in-from-top-4 duration-500">
-                <div className="p-4 bg-white/5 rounded-xl border border-white/10 flex gap-3">
-                  <Info className="w-5 h-5 text-primary shrink-0" />
-                  <p className="text-xs font-medium text-slate-300 italic">"{aiResults.summary}"</p>
-                </div>
-                
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {aiResults.recommendations.map((rec, i) => (
-                    <Card key={`ai-rec-${i}`} className="p-0 rounded-2xl bg-white/5 border border-white/10 hover:border-primary/50 transition-all group overflow-hidden">
-                      <div className="p-5 space-y-4">
-                        <div className="flex justify-between items-start">
-                          <div className="flex flex-wrap gap-2">
-                            <Badge className="bg-primary text-white border-none font-black text-[8px] uppercase">{rec.matchScore}% Match</Badge>
-                            <Badge variant="outline" className={cn(
-                              "font-black text-[8px] uppercase h-4 border-none",
-                              rec.source === 'Internet' ? "bg-amber-500/20 text-amber-400" : "bg-green-500/20 text-green-400"
-                            )}>
-                              {rec.source === 'Internet' ? 'Internet Discovery' : 'Database Match'}
-                            </Badge>
-                          </div>
-                          <Zap className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
-                        </div>
-                        
-                        <div>
-                          <h4 className="text-md font-black uppercase text-white leading-tight">{rec.programTitle}</h4>
-                          <div className="flex items-center gap-2 mt-1 text-slate-400">
-                            <Globe className="w-3.5 h-3.5" />
-                            <p className="text-[10px] font-bold uppercase">{rec.schoolName} {rec.location && `• ${rec.location}`}</p>
-                          </div>
-                        </div>
+        {/* Filter Chips */}
+        <div className="flex flex-wrap gap-2">
+          {programTypes.map(type => (
+            <button
+              key={type}
+              onClick={() => setActiveType(type)}
+              className={cn(
+                "px-4 py-2 rounded-full text-[10px] font-black uppercase tracking-widest border transition-all",
+                activeType === type 
+                  ? "bg-primary text-white border-primary shadow-lg shadow-primary/20" 
+                  : "bg-background text-slate-500 border-slate-200 hover:border-primary/30"
+              )}
+            >
+              {type}
+            </button>
+          ))}
+        </div>
 
-                        <p className="text-[11px] text-slate-400 leading-relaxed italic border-l-2 border-primary/20 pl-3">"{rec.reason}"</p>
-                        
-                        <div className="flex items-center justify-between pt-2">
-                          <div className="space-y-0.5">
-                            <p className="text-[8px] font-black uppercase text-slate-500">Estimated Cost</p>
-                            <p className="text-xs font-black text-white">{rec.estimatedTuition || "Inquiry Required"}</p>
-                          </div>
-                          
-                          <div className="flex items-center gap-2">
-                            {rec.website && (
-                              <Button size="sm" variant="ghost" className="text-[9px] font-black uppercase text-primary hover:text-primary hover:bg-primary/10 gap-2" asChild>
-                                <a href={rec.website} target="_blank" rel="noopener noreferrer">
-                                  Visit Website <ExternalLink className="w-3 h-3" />
-                                </a>
-                              </Button>
-                            )}
-                            
-                            {rec.source === 'Internet' && isAdmin && (
-                              <Button 
-                                size="sm" 
-                                className="text-[9px] font-black uppercase gap-2 h-8 px-4 bg-white/10 hover:bg-white/20 text-white border-none"
-                                onClick={() => handleAddToRegistry(rec)}
-                              >
-                                <PlusCircle className="w-3 h-3" /> Add to List
-                              </Button>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    </Card>
-                  ))}
-                </div>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      ) : (
-        <Card className="border-none shadow-2xl bg-card overflow-hidden">
-          <div className="h-1 bg-primary/20"></div>
-          <CardContent className="p-6">
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
-              <div className="md:col-span-5 relative">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input 
-                  placeholder="Search database..." 
-                  className="pl-12 h-12 bg-input border-none text-sm font-bold rounded-xl"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-              </div>
-              <div className="md:col-span-3">
-                <Select value={countryFilter} onValueChange={setCountryFilter}>
-                  <SelectTrigger className="h-12 border-none bg-input text-[10px] font-black uppercase tracking-widest rounded-xl">
-                    <Globe className="w-3.5 h-3.5 mr-2 text-primary" />
-                    <SelectValue placeholder="All Regions" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all" className="text-[10px] font-black uppercase">All Regions</SelectItem>
-                    {countries.map(c => (
-                      <SelectItem key={`country-${c}`} value={c} className="text-[10px] font-black uppercase">{c}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="md:col-span-2">
-                <Select value={levelFilter} onValueChange={setLevelFilter}>
-                  <SelectTrigger className="h-12 border-none bg-input text-[10px] font-black uppercase tracking-widest rounded-xl">
-                    <GraduationCap className="w-3.5 h-3.5 mr-2 text-primary" />
-                    <SelectValue placeholder="All Levels" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all" className="text-[10px] font-black uppercase">All Levels</SelectItem>
-                    {levels.map(l => (
-                      <SelectItem key={`level-${l}`} value={l} className="text-[10px] font-black uppercase">{l}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="md:col-span-2">
-                <Select value={sortBy} onValueChange={setSortBy}>
-                  <SelectTrigger className="h-12 border-none bg-input text-[10px] font-black uppercase tracking-widest rounded-xl">
-                    <ArrowUpDown className="w-3.5 h-3.5 mr-2 text-primary" />
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="relevance" className="text-[10px] font-black uppercase">Relevance</SelectItem>
-                    <SelectItem value="tuition-asc" className="text-[10px] font-black uppercase">Tuition: Low to High</SelectItem>
-                    <SelectItem value="tuition-desc" className="text-[10px] font-black uppercase">Tuition: High to Low</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {!isSmartMode && (
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-          <div className="lg:col-span-3 space-y-6">
-            <div className="flex items-center justify-between px-2">
-              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">
-                Identifying {filteredPrograms.length} Database Paths
-              </p>
-            </div>
-
-            {loading ? (
-              <div className="h-64 flex flex-col items-center justify-center gap-4">
-                <Loader2 className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin" />
-                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Scanning...</p>
-              </div>
-            ) : filteredPrograms.length === 0 ? (
-              <Card className="h-64 border-2 border-dashed flex flex-col items-center justify-center bg-muted/5 rounded-3xl">
-                <Search className="w-12 h-12 text-slate-200 mb-4" />
-                <p className="text-sm font-bold text-slate-400 uppercase tracking-widest">No matching programs found.</p>
-                <Button variant="link" className="text-primary font-black text-[10px] uppercase mt-2" onClick={() => { setSearchQuery(""); setCountryFilter("all"); setLevelFilter("all"); }}>Reset Filters</Button>
-              </Card>
-            ) : (
-              filteredPrograms.map((prog, idx) => (
-                <Card key={`prog-${prog.institutionId}-${prog.id || idx}`} className="group hover:shadow-2xl transition-all duration-500 border-none shadow-sm overflow-hidden bg-card">
-                  <div className="h-1.5 bg-slate-100 group-hover:bg-primary transition-colors duration-500"></div>
-                  <CardContent className="p-6">
-                    <div className="flex flex-col md:flex-row gap-6">
-                      <div className="w-16 h-16 rounded-2xl bg-primary/5 flex items-center justify-center shrink-0 border border-primary/10 group-hover:scale-110 transition-transform">
-                        <GraduationCap className="w-8 h-8 text-primary" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-start justify-between gap-4">
-                          <div>
-                            <div className="flex items-center gap-2 mb-1">
-                              <Badge variant="outline" className="text-[7px] font-black uppercase h-4 bg-primary/5 text-primary border-primary/10">{prog.level}</Badge>
-                              {prog.intakeStatus === 'Open' && <Badge className="text-[7px] font-black uppercase h-4 bg-green-500 text-white border-none">Open Intake</Badge>}
-                            </div>
-                            <h3 className="text-lg font-black text-foreground group-hover:text-primary transition-colors leading-tight">{prog.title || prog.name}</h3>
-                            <div className="flex items-center gap-2 mt-1.5 text-slate-500">
-                              <Globe className="w-3.5 h-3.5 text-primary/60" />
-                              <span className="text-[10px] font-black uppercase tracking-widest">{prog.university} • {prog.city}, {prog.country}</span>
-                            </div>
-                          </div>
-                          <Button variant="ghost" size="icon" className="text-slate-300 hover:text-primary rounded-xl transition-colors">
-                            <Bookmark className="w-5 h-5" />
-                          </Button>
-                        </div>
-                        
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6 pt-6 border-t border-slate-50">
-                          <div className="space-y-1">
-                            <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Tuition Fee</p>
-                            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
-                              <Banknote className="w-3.5 h-3.5 text-green-600" />
-                              {prog.tuition}
-                            </div>
-                          </div>
-                          <div className="space-y-1">
-                            <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Target Intake</p>
-                            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
-                              <Calendar className="w-3.5 h-3.5 text-blue-600" />
-                              {Array.isArray(prog.intakeMonths) ? prog.intakeMonths.join(', ') : 'Various'}
-                            </div>
-                          </div>
-                          <div className="space-y-1 hidden md:block">
-                            <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Eligibility</p>
-                            <p className="text-[10px] font-bold text-slate-600 uppercase truncate">GPA {prog.requirement || '3.0'}+</p>
-                          </div>
-                          <div className="flex items-end justify-end">
-                            <Button size="sm" className="gap-2 text-[10px] font-black uppercase tracking-widest h-9 px-6 rounded-xl shadow-lg shadow-primary/10">
-                              Initiate Path <ChevronRight className="w-3.5 h-3.5" />
-                            </Button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))
-            )}
-          </div>
-
-          <div className="space-y-6">
-            <Card className="border-none shadow-xl bg-slate-900 text-white overflow-hidden relative group">
-              <div className="absolute top-0 right-0 p-6 opacity-5 group-hover:opacity-20 transition-opacity">
-                <Filter className="w-32 h-32" />
-              </div>
-              <CardHeader className="relative z-10">
-                <CardTitle className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Advanced Search</CardTitle>
-                <CardDescription className="text-[9px] text-slate-400 uppercase font-bold">Refine search parameters</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-8 relative z-10">
-                <div className="space-y-4">
-                  <div className="flex justify-between items-center">
-                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Tuition Ceiling</span>
-                    <span className="text-xs font-black text-primary">£{feeRange[0].toLocaleString()}</span>
-                  </div>
-                  <Slider 
-                    value={feeRange} 
-                    max={100000} 
-                    step={1000} 
-                    onValueChange={setFeeRange}
-                    className="py-4" 
-                  />
-                </div>
-
-                <div className="space-y-3">
-                  <p className="text-[9px] font-black uppercase text-slate-500 tracking-widest">Eligibility Factors</p>
-                  {[
-                    { label: "Scholarship Priority", color: "bg-green-500" },
-                    { label: "Work Permit (PGWP)", color: "bg-blue-50" },
-                    { label: "English Waiver Available", color: "bg-amber-500" },
-                  ].map((factor, i) => (
-                    <div key={`factor-${i}`} className="flex items-center gap-3 p-3 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-colors cursor-pointer">
-                      <div className={cn("w-2 h-2 rounded-full shadow-lg", factor.color)} />
-                      <span className="text-[10px] font-bold uppercase tracking-widest">{factor.label}</span>
-                    </div>
-                  ))}
-                </div>
-
-                <Button className="w-full bg-primary hover:bg-primary/90 font-black uppercase text-[10px] tracking-widest h-12 shadow-2xl shadow-primary/40 rounded-xl">
-                  Update Results
-                </Button>
-              </CardContent>
-            </Card>
+        {/* Filters Row */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
+          <Select value={countryFilter} onValueChange={setCountryFilter}>
+            <SelectTrigger className="h-10 bg-background border-slate-200 text-[9px] font-black uppercase"><SelectValue placeholder="Destination Country" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all" className="text-[9px] font-black uppercase">All Countries</SelectItem>
+              {countries.map(c => <SelectItem key={c} value={c} className="text-[9px] font-black uppercase">{c}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={levelFilter} onValueChange={setLevelFilter}>
+            <SelectTrigger className="h-10 bg-background border-slate-200 text-[9px] font-black uppercase"><SelectValue placeholder="Study Level" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all" className="text-[9px] font-black uppercase">All Levels</SelectItem>
+              <SelectItem value="Bachelors" className="text-[9px] font-black uppercase">Bachelors</SelectItem>
+              <SelectItem value="Masters" className="text-[9px] font-black uppercase">Masters</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select defaultValue="all">
+            <SelectTrigger className="h-10 bg-background border-slate-200 text-[9px] font-black uppercase"><SelectValue placeholder="Field of Study" /></SelectTrigger>
+            <SelectContent><SelectItem value="all" className="text-[9px] font-black uppercase">All Fields</SelectItem></SelectContent>
+          </Select>
+          <Select defaultValue="all">
+            <SelectTrigger className="h-10 bg-background border-slate-200 text-[9px] font-black uppercase"><SelectValue placeholder="Select Intake" /></SelectTrigger>
+            <SelectContent><SelectItem value="all" className="text-[9px] font-black uppercase">All Intakes</SelectItem></SelectContent>
+          </Select>
+          <div className="flex items-center justify-between px-3 h-10 bg-background border rounded-md border-slate-200">
+            <span className="text-[9px] font-black uppercase text-slate-500">No Application Fee</span>
+            <div className="w-8 h-4 bg-slate-200 rounded-full relative"><div className="absolute left-0.5 top-0.5 w-3 h-3 bg-white rounded-full shadow-sm"></div></div>
           </div>
         </div>
-      )}
+      </div>
+
+      {/* Program List */}
+      <div className="space-y-4">
+        {loading ? (
+          <div className="py-20 text-center"><Loader2 className="w-8 h-8 animate-spin mx-auto text-primary" /></div>
+        ) : filteredPrograms.length === 0 ? (
+          <div className="py-20 text-center border-2 border-dashed rounded-2xl bg-muted/5">
+            <p className="text-[10px] font-black uppercase text-slate-400">No matching programs found.</p>
+          </div>
+        ) : filteredPrograms.map((prog, idx) => (
+          <Card key={idx} className="border-slate-100 shadow-sm hover:shadow-md transition-all overflow-hidden group">
+            <CardContent className="p-6">
+              <div className="flex flex-col lg:flex-row gap-6">
+                <div className="w-20 h-20 bg-slate-50 rounded-xl flex items-center justify-center border border-slate-100 shrink-0">
+                  <GraduationCap className="w-10 h-10 text-slate-300" />
+                </div>
+                
+                <div className="flex-1 space-y-4">
+                  <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
+                    <div>
+                      <div className="flex items-center gap-2 mb-1">
+                        <h3 className="text-lg font-black text-primary hover:underline cursor-pointer uppercase leading-tight">{prog.title}</h3>
+                        <ExternalLink className="w-3.5 h-3.5 text-primary opacity-40" />
+                      </div>
+                      <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
+                        {prog.university}, {prog.country} • Campus: {prog.city}
+                      </p>
+                      <p className="text-[9px] font-black text-green-600 uppercase mt-1">Available Intakes: {prog.intakeMonths?.join(' • ') || 'Various'}</p>
+                    </div>
+                    <div className="flex items-center gap-4">
+                      <div className="flex items-center gap-2">
+                        <input type="checkbox" className="w-3.5 h-3.5 rounded border-slate-300 text-primary" />
+                        <span className="text-[9px] font-black uppercase text-slate-500">Compare</span>
+                      </div>
+                      <button className="flex items-center gap-1.5 text-slate-400 hover:text-red-500 transition-colors">
+                        <Bookmark className="w-3.5 h-3.5" />
+                        <span className="text-[9px] font-black uppercase">Shortlist</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-y-6 gap-x-4 pt-4 border-t border-slate-50">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2 text-slate-400">
+                        <Clock className="w-3 h-3" />
+                        <span className="text-[8px] font-black uppercase tracking-widest">Duration</span>
+                      </div>
+                      <p className="text-[10px] font-bold text-slate-900 uppercase">{prog.duration}</p>
+                    </div>
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2 text-slate-400">
+                        <Banknote className="w-3 h-3" />
+                        <span className="text-[8px] font-black uppercase tracking-widest">Tuition Fee</span>
+                      </div>
+                      <p className="text-[10px] font-bold text-slate-900 uppercase">£{prog.tuitionFee?.toLocaleString()}</p>
+                    </div>
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2 text-slate-400">
+                        <BookOpen className="w-3 h-3" />
+                        <span className="text-[8px] font-black uppercase tracking-widest">Application Fee</span>
+                      </div>
+                      <p className="text-[10px] font-bold text-slate-900 uppercase">£{prog.applicationFee?.toLocaleString()}</p>
+                    </div>
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2 text-slate-400">
+                        <FileSearch className="w-3 h-3" />
+                        <span className="text-[8px] font-black uppercase tracking-widest">Test Scores</span>
+                      </div>
+                      <p className="text-[10px] font-bold text-slate-900 uppercase">{prog.testScores}</p>
+                    </div>
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2 text-slate-400">
+                        <CheckCircle2 className="w-3 h-3" />
+                        <span className="text-[8px] font-black uppercase tracking-widest">Checklist</span>
+                      </div>
+                      <p className="text-[10px] font-bold text-primary hover:underline cursor-pointer uppercase">View</p>
+                    </div>
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2 text-slate-400">
+                        <Zap className="w-3 h-3" />
+                        <span className="text-[8px] font-black uppercase tracking-widest">Study Mode</span>
+                      </div>
+                      <p className="text-[10px] font-bold text-slate-900 uppercase">{prog.studyMode}</p>
+                    </div>
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2 text-slate-400">
+                        <Globe className="w-3 h-3" />
+                        <span className="text-[8px] font-black uppercase tracking-widest">Language</span>
+                      </div>
+                      <p className="text-[10px] font-bold text-slate-900 uppercase">{prog.language}</p>
+                    </div>
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2 text-slate-400">
+                        <Clock className="w-3 h-3" />
+                        <span className="text-[8px] font-black uppercase tracking-widest">Open Status</span>
+                      </div>
+                      <p className="text-[10px] font-bold text-slate-900 uppercase">{prog.openStatus}</p>
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end pt-2">
+                    <Button className="bg-primary hover:bg-primary/90 text-white font-black uppercase text-[10px] tracking-widest px-8 rounded-lg h-10 shadow-lg shadow-primary/20">
+                      Create Application
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
     </div>
   );
 }
