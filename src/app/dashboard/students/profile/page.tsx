@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Suspense, useState, useEffect, useMemo } from "react";
@@ -31,7 +32,9 @@ import {
   UserCircle,
   WalletCards,
   MessageSquare,
-  LayoutGrid
+  LayoutGrid,
+  X,
+  Briefcase
 } from "lucide-react";
 import Link from "next/link";
 import { StudentTimeline } from "@/components/students/StudentTimeline";
@@ -49,6 +52,25 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+
+const AGENCY_SERVICES = [
+  "Application Service Charge",
+  "Proof of Funds (POF)",
+  "Statement of Purpose (SOP)",
+  "Visa Application Charge",
+  "Accommodation",
+  "Airport Pickup",
+  "Pre-generated Files for Import",
+  "Lead Generation"
+];
 
 /**
  * Student Profile View
@@ -85,6 +107,20 @@ function StudentProfileContent() {
     await updateStudent(id, { status: newStatus as any });
   };
 
+  const handleAddService = async (service: string) => {
+    if (!student || !id) return;
+    const tags = student.tags || [];
+    if (tags.includes(service)) return;
+    
+    await updateStudent(id, { tags: [...tags, service] });
+  };
+
+  const handleRemoveService = async (service: string) => {
+    if (!student || !id) return;
+    const tags = (student.tags || []).filter((t: string) => t !== service);
+    await updateStudent(id, { tags });
+  };
+
   if (!id) {
     return (
       <div className="h-[80vh] flex flex-col items-center justify-center gap-4">
@@ -111,14 +147,14 @@ function StudentProfileContent() {
   return (
     <div className="space-y-6 pb-20">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" asChild className="rounded-full shrink-0">
+        <div className="flex items-start gap-4">
+          <Button variant="ghost" size="icon" asChild className="rounded-full shrink-0 mt-1">
             <Link href="/dashboard/students">
               <ArrowLeft className="w-5 h-5" />
             </Link>
           </Button>
           <div className="min-w-0">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <h1 className="text-2xl font-black tracking-tighter text-foreground truncate">{student.name}</h1>
               <Select value={student.status} onValueChange={handleStatusChange}>
                 <SelectTrigger className="h-7 w-32 text-[9px] font-black uppercase bg-primary/10 text-primary border-none shadow-none focus:ring-0">
@@ -130,11 +166,55 @@ function StudentProfileContent() {
                   ))}
                 </SelectContent>
               </Select>
+              <div className="flex items-center gap-2">
+                <span className="text-[9px] text-muted-foreground font-black uppercase tracking-widest">ID: {student.id.slice(0, 8)}</span>
+              </div>
             </div>
-            <p className="text-[9px] text-muted-foreground font-black uppercase tracking-widest mt-0.5">ID: {student.id.slice(0, 8)}</p>
+            
+            {/* Services Offering Terminal */}
+            <div className="flex flex-wrap items-center gap-2 mt-3">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="sm" className="h-7 gap-2 text-[9px] font-black uppercase border-slate-200 bg-background shadow-sm hover:border-primary/30">
+                    <Briefcase className="w-3 h-3 text-primary" />
+                    Assign Service
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-64 p-2 rounded-xl border-none shadow-2xl">
+                  <DropdownMenuLabel className="text-[10px] font-black uppercase text-muted-foreground">Available Services</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  {AGENCY_SERVICES.map(service => (
+                    <DropdownMenuItem 
+                      key={service} 
+                      className="text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer"
+                      onClick={() => handleAddService(service)}
+                    >
+                      {service}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              <div className="flex flex-wrap gap-1.5">
+                {(student.tags || []).map((tag: string) => (
+                  <Badge key={tag} variant="secondary" className="text-[8px] font-black uppercase h-7 px-2.5 bg-blue-50 text-blue-700 border-blue-100 flex items-center gap-1.5">
+                    {tag}
+                    <button 
+                      onClick={() => handleRemoveService(tag)}
+                      className="hover:text-red-600 transition-colors"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </Badge>
+                ))}
+                {(student.tags?.length === 0 || !student.tags) && (
+                  <span className="text-[9px] font-bold text-slate-300 italic uppercase">No services identified</span>
+                )}
+              </div>
+            </div>
           </div>
         </div>
-        <div className="flex items-center gap-2 w-full sm:w-auto">
+        <div className="flex items-center gap-2 w-full sm:w-auto self-start">
           <Button variant="outline" className="flex-1 sm:flex-none gap-2 text-[9px] font-black uppercase tracking-widest h-10 border-slate-200" asChild>
             <a href={`mailto:${student.email}`}>
               <Mail className="w-3.5 h-3.5" />
