@@ -30,6 +30,8 @@ export interface UserProfile {
   username?: string;
 }
 
+export type StudentStatus = 'Inquiry' | 'Application' | 'Review' | 'Accepted' | 'Enrolled' | 'Withdrawn';
+
 export interface Student {
   id: string;
   userId: string;
@@ -43,14 +45,25 @@ export interface Student {
   parentId?: string;
   currentGrade?: string;
   academicYear?: string;
-  status: 'Inquiry' | 'Application' | 'Review' | 'Accepted' | 'Enrolled' | 'Withdrawn';
+  status: StudentStatus;
   stage: string;
   tags: string[];
   branch?: string;
   assignedStaffId?: string;
+  counselorId?: string;
+  counselorName?: string;
+  university?: string;
+  program?: string;
+  course?: string;
+  intake?: string;
   pofRequired?: number;
   pofCurrent?: number;
   pofStatus?: 'Pending' | 'Verified' | 'Rejected';
+  casStatus?: string;
+  ihsStatus?: string;
+  biometricsDate?: number;
+  visaDecision?: string;
+  applications?: any[];
   createdAt: number;
   updatedAt: number;
   sortOrder?: number;
@@ -60,11 +73,12 @@ export interface AttendanceRecord {
   id: string;
   schoolId: string;
   studentId: string;
-  date: number;
+  date: number; // Start of day timestamp
   status: 'Present' | 'Absent' | 'Late' | 'Excused';
   markedById: string;
   notes?: string;
   createdAt: number;
+  updatedAt: number;
 }
 
 export interface Invoice {
@@ -73,7 +87,7 @@ export interface Invoice {
   studentId: string;
   amount: number;
   currency: string;
-  type: 'Tuition' | 'Service Fee' | 'Exam' | 'Other';
+  type: 'Tuition' | 'Service Fee' | 'Exam' | 'Other' | 'Application Service Charge' | 'Proof of Funds (POF)' | 'Statement of Purpose (SOP)' | 'Visa Application Charge' | 'Accommodation' | 'Airport Pickup' | 'Pre-generated Files for Import' | 'Lead Generation';
   status: 'Paid' | 'Partial' | 'Unpaid';
   dueDate: number;
   paidAmount: number;
@@ -89,7 +103,10 @@ export interface School {
   city: string;
   type: 'University' | 'College' | 'High School';
   academicCalendar?: string;
+  programmes: any[];
+  intakeStatus?: string;
   lastUpdated: number;
+  updatedAt: number;
 }
 
 export interface SyncOperation {
@@ -102,11 +119,132 @@ export interface SyncOperation {
 
 export interface Notice {
   id: string;
-  schoolId: string;
+  schoolId?: string;
   title: string;
   content: string;
   type: 'info' | 'warning' | 'critical';
   target: 'all' | 'staff' | 'student' | 'parent';
   author: string;
   createdAt: number;
+}
+
+export type ActivityType = 'call' | 'email' | 'meeting' | 'status_change' | 'task_created' | 'document_uploaded' | 'note';
+
+export interface Activity {
+  id: string;
+  studentId: string;
+  type: ActivityType;
+  title: string;
+  description: string;
+  createdBy: string;
+  createdAt: number;
+}
+
+export interface Task {
+  id: string;
+  studentId: string;
+  title: string;
+  description: string;
+  assignedTo: string;
+  priority: 'Low' | 'Medium' | 'High';
+  status: 'pending' | 'completed';
+  dueDate: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface AgencySettings {
+  id: string;
+  pipelineStages: string[];
+  customFields: any[];
+  updatedAt?: number;
+}
+
+export interface Lead {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  country: string;
+  studyGoal: string;
+  source: string;
+  stage: 'New' | 'Contacted' | 'Qualified' | 'Nurturing' | 'Converted';
+  notes?: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface DocumentRequest {
+  id: string;
+  studentId: string;
+  documentType: string;
+  dueDate: number;
+  status: 'Pending' | 'Submitted' | 'Received' | 'Overdue';
+  requestedBy: string;
+  createdAt: number;
+}
+
+export interface DocumentAsset {
+  id: string;
+  studentId: string;
+  fileName: string;
+  fileUrl: string;
+  fileSize: string;
+  documentType: 'Passport' | 'Transcript' | 'SOP' | 'CV' | 'LOR' | 'POF' | 'TB' | 'English' | 'Other';
+  status: 'Uploaded' | 'Verified' | 'Rejected';
+  version: string;
+  uploadedBy: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface ServiceRequest {
+  id: string;
+  studentId: string;
+  type: 'Accommodation' | 'Travel' | 'Visa';
+  status: 'New' | 'In Progress' | 'Fulfilled' | 'Cancelled';
+  createdAt: number;
+  updatedAt: number;
+  [key: string]: any;
+}
+
+export interface CommissionRule {
+  id: string;
+  agentTier: string;
+  commissionType: string;
+  amount: number;
+  conditions: string;
+  createdAt: number;
+}
+
+export interface CommissionRecord {
+  id: string;
+  agentId: string;
+  studentId: string;
+  amount: number;
+  status: 'Pending' | 'Approved' | 'Paid';
+  payoutReference?: string;
+  approvedBy?: string;
+  paidAt?: number;
+  createdAt: number;
+}
+
+export interface Branch {
+  id: string;
+  name: string;
+  location: string;
+}
+
+export interface Message {
+  id: string;
+  studentId?: string;
+  text: string;
+  senderId: string;
+  senderName: string;
+  senderRole: string;
+  type: 'student-staff' | 'staff-internal';
+  channel: 'In-App' | 'WhatsApp' | 'Email';
+  status: 'Sent' | 'Delivered' | 'Read' | 'Failed';
+  timestamp: number;
+  updatedAt: number;
 }

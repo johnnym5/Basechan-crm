@@ -7,18 +7,19 @@ BSIhub v2.0 is a re-engineered, offline-first SIS/CRM built for horizontal scale
 - **Finance** = Ledger Core (Invoice, Multi-status, Ledger)
 - **Services** = Data Layer abstraction (BaseService Protocol)
 
-## Phase 1: Modular Foundation (ACTIVE)
+## Phase 1: Modular Foundation (COMPLETE)
 - [x] Standardize folder structure.
 - [x] Implement Zustand state nodes (Auth, UI).
 - [x] Establish Service Layer (`src/services/firebase`).
 - [x] Refactor Types for school-wide SIS data.
 
-## Phase 2: Admissions & SIS (UPCOMING)
-- [ ] Refactor Pipeline component to use `admissionService`.
+## Phase 2: Admissions & SIS (ACTIVE)
+- [x] Refactor Pipeline component to use `admissionService`.
+- [x] Align pipeline stages to Inquiry → Application → Review → Accepted → Enrolled.
+- [x] Implement SIS Attendance Service and Ledger UI.
 - [ ] Implement Parent-Student linking metadata.
-- [ ] Build Bulk Attendance Marking UI.
 
-## Phase 3: Finance Ledger
+## Phase 3: Finance Ledger (UPCOMING)
 - [ ] Implement Fee Structure definitions.
 - [ ] Build Invoice Ledger with Partial Payment tracking.
 - [ ] Abstract Paystack Integration hooks.
