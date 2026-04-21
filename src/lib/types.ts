@@ -6,6 +6,7 @@ export type UserRole =
   | 'accountant' 
   | 'counselor' 
   | 'agent' 
+  | 'sub-agent'
   | 'student' 
   | 'parent'
   | 'operations';
@@ -32,7 +33,7 @@ export interface UserProfile {
   emergencyAccessGranted?: boolean;
 }
 
-export type StudentStatus = 'Inquiry' | 'Application' | 'Review' | 'Accepted' | 'Enrolled' | 'Withdrawn';
+export type StudentStatus = 'Lead' | 'Contacted' | 'Applied' | 'Reviewing' | 'Accepted' | 'Enrolled' | 'Withdrawn';
 
 export interface Student {
   id: string;
@@ -54,6 +55,7 @@ export interface Student {
   assignedStaffId?: string;
   counselorId?: string;
   counselorName?: string;
+  assignedAgentId?: string;
   university?: string;
   program?: string;
   course?: string;

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -260,6 +261,8 @@ export default function SettingsPage() {
                 <SelectItem value="admin" className="text-[9px] font-black uppercase">Admin</SelectItem>
                 <SelectItem value="counselor" className="text-[9px] font-black uppercase">Counselor</SelectItem>
                 <SelectItem value="finance" className="text-[9px] font-black uppercase">Finance</SelectItem>
+                <SelectItem value="agent" className="text-[9px] font-black uppercase">Agent</SelectItem>
+                <SelectItem value="sub-agent" className="text-[9px] font-black uppercase">Sub-Agent</SelectItem>
                 <SelectItem value="student" className="text-[9px] font-black uppercase">Student</SelectItem>
               </SelectContent>
             </Select>
@@ -273,7 +276,7 @@ export default function SettingsPage() {
           <TabsTrigger value="hubs" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">Regional Hubs</TabsTrigger>
           <TabsTrigger value="protocol" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">Workflow</TabsTrigger>
           <TabsTrigger value="broadcast" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">Announcements</TabsTrigger>
-          <TabsTrigger value="security" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest flex items-center gap-2 whitespace-nowrap">Staff</TabsTrigger>
+          <TabsTrigger value="security" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest flex items-center gap-2 whitespace-nowrap">Personnel</TabsTrigger>
           <TabsTrigger value="data" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">Audit Trail</TabsTrigger>
         </TabsList>
 
@@ -466,7 +469,7 @@ export default function SettingsPage() {
                 </CardTitle>
               </div>
               <Button size="sm" className="w-full lg:w-auto gap-2 text-[10px] font-black uppercase tracking-widest h-9 px-4 shadow-md" onClick={() => setIsAddStaffOpen(true)}>
-                <UserPlus className="w-3.5 h-3.5" /> Register Staff
+                <UserPlus className="w-3.5 h-3.5" /> Register Staff/Partner
               </Button>
             </CardHeader>
             <CardContent className="pt-6 text-foreground">

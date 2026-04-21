@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -9,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Building2, ArrowRight, Loader2, GraduationCap, Briefcase, Clock } from "lucide-react";
+import { Building2, ArrowRight, Loader2, GraduationCap, Briefcase, Clock, Handshake } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
@@ -22,7 +23,7 @@ export default function SignupPage() {
   const [phoneNumber, setPhoneNumber] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [role, setRole] = useState<"student" | "staff">("student");
+  const [role, setRole] = useState<"student" | "staff" | "agent">("student");
   const [loading, setLoading] = useState(false);
   const [isPendingApproval, setIsPendingApproval] = useState(false);
   const router = useRouter();
@@ -80,14 +81,15 @@ export default function SignupPage() {
         email: email.trim().toLowerCase(),
         phoneNumber: phoneNumber.trim(),
         passphrase: password, 
-        role: role, 
+        role: role === 'staff' ? 'counselor' : role, 
         isActive: false, 
         createdAt: Timestamp.now(),
+        updatedAt: Timestamp.now(),
         permissions: {
-          showCRM: role === 'staff',
+          showCRM: role !== 'student',
           showPOF: false,
           showAnalytics: false,
-          canAdd: false,
+          canAdd: role !== 'student',
           canEdit: false,
           canDelete: false,
           canViewAllData: role === 'staff'
@@ -164,20 +166,24 @@ export default function SignupPage() {
         </CardHeader>
         <CardContent>
           <Tabs defaultValue="student" className="w-full mb-8" onValueChange={(v) => setRole(v as any)}>
-            <TabsList className="grid w-full grid-cols-2 h-14 bg-slate-100 p-1.5 rounded-xl">
-              <TabsTrigger value="student" className="rounded-lg gap-2 font-black uppercase text-[10px] tracking-widest data-[state=active]:bg-white data-[state=active]:shadow-sm">
-                <GraduationCap className="w-4 h-4" />
-                Student Portal
+            <TabsList className="grid w-full grid-cols-3 h-14 bg-slate-100 p-1.5 rounded-xl">
+              <TabsTrigger value="student" className="rounded-lg gap-2 font-black uppercase text-[9px] tracking-widest data-[state=active]:bg-white data-[state=active]:shadow-sm">
+                <GraduationCap className="w-3.5 h-3.5" />
+                Student
               </TabsTrigger>
-              <TabsTrigger value="staff" className="rounded-lg gap-2 font-black uppercase text-[10px] tracking-widest data-[state=active]:bg-white data-[state=active]:shadow-sm">
-                <Briefcase className="w-4 h-4" />
-                Staff Terminal
+              <TabsTrigger value="staff" className="rounded-lg gap-2 font-black uppercase text-[9px] tracking-widest data-[state=active]:bg-white data-[state=active]:shadow-sm">
+                <Briefcase className="w-3.5 h-3.5" />
+                Staff
+              </TabsTrigger>
+              <TabsTrigger value="agent" className="rounded-lg gap-2 font-black uppercase text-[9px] tracking-widest data-[state=active]:bg-white data-[state=active]:shadow-sm">
+                <Handshake className="w-3.5 h-3.5" />
+                Partner
               </TabsTrigger>
             </TabsList>
             
             <div className="mt-6 p-4 rounded-xl border border-dashed border-primary/20 bg-primary/5 text-center">
               <p className="text-[10px] font-black uppercase tracking-widest text-primary">
-                {role === 'student' ? 'Authorized Application Node' : 'Operational Counselor Terminal'}
+                {role === 'student' ? 'Authorized Application Node' : role === 'staff' ? 'Operational Counselor Terminal' : 'Recruitment Partner Portal'}
               </p>
             </div>
           </Tabs>

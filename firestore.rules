@@ -1,3 +1,4 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -22,6 +23,10 @@ service cloud.firestore {
       return hasRole('counselor') || hasRole('operations');
     }
 
+    function isAgent() {
+      return hasRole('agent') || hasRole('sub-agent');
+    }
+
     function isOwner(userIdField) {
       return isSignedIn() && (request.auth.uid == userIdField || request.auth.uid == resource.data[userIdField]);
     }
@@ -34,12 +39,13 @@ service cloud.firestore {
     }
 
     match /students/{studentId} {
-      allow read: if isAdmin() || isCounselor() || isOwner('userId');
+      // Agents can read students assigned to them
+      allow read: if isAdmin() || isCounselor() || isOwner('userId') || (isAgent() && request.auth.uid == resource.data.assignedAgentId);
       allow write: if isAdmin() || isCounselor();
     }
 
     match /leads/{leadId} {
-      allow read: if isAdmin() || isCounselor();
+      allow read: if isAdmin() || isCounselor() || (isAgent() && request.auth.uid == resource.data.assignedAgentId);
       allow create: if true; // ALLOW PUBLIC LEAD SUBMISSIONS
       allow update, delete: if isAdmin() || isCounselor();
     }
@@ -76,7 +82,17 @@ service cloud.firestore {
       allow create: if true; // Allow system notifications triggered by public leads
     }
 
+    match /commissionRecords/{recordId} {
+      allow read: if isAdmin() || hasRole('finance') || request.auth.uid == resource.data.agentId;
+      allow write: if isAdmin() || hasRole('finance');
+    }
+
     match /schools/{schoolId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /branches/{branchId} {
       allow read: if isSignedIn();
       allow write: if isAdmin();
     }

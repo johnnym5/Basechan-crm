@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -37,7 +38,7 @@ const formSchema = z.object({
   name: z.string().min(2, "Full legal name is required"),
   username: z.string().min(2, "Terminal username is required"),
   email: z.string().email("Authorized email is required"),
-  role: z.enum(["admin", "counselor", "finance", "staff", "student"]),
+  role: z.enum(["admin", "counselor", "finance", "staff", "student", "agent", "sub-agent"]),
   password: z.string().min(6, "Initial password must be at least 6 characters"),
 });
 
@@ -80,13 +81,13 @@ export function AddStaffDialog({ open, onOpenChange, onRefresh }: AddStaffDialog
         createdAt: Timestamp.now(),
         updatedAt: Timestamp.now(),
         permissions: {
-          showCRM: values.role !== 'student',
+          showCRM: !['student'].includes(values.role),
           showPOF: ['admin', 'finance', 'superadmin'].includes(values.role),
           showAnalytics: ['admin', 'superadmin'].includes(values.role),
-          canAdd: true,
-          canEdit: true,
+          canAdd: !['student'].includes(values.role),
+          canEdit: !['student', 'agent', 'sub-agent'].includes(values.role),
           canDelete: values.role === 'admin',
-          canViewAllData: true
+          canViewAllData: ['admin', 'superadmin', 'counselor'].includes(values.role)
         }
       });
       
@@ -181,7 +182,9 @@ export function AddStaffDialog({ open, onOpenChange, onRefresh }: AddStaffDialog
                       <SelectContent>
                         <SelectItem value="admin" className="text-[10px] font-black uppercase">Admin</SelectItem>
                         <SelectItem value="counselor" className="text-[10px] font-black uppercase">Counselor</SelectItem>
-                        <SelectItem value="finance" className="text-[10px] font-black uppercase">Finance</SelectItem>
+                        <SelectItem value="finance" className="text-[10px) font-black uppercase">Finance</SelectItem>
+                        <SelectItem value="agent" className="text-[10px] font-black uppercase">Agent</SelectItem>
+                        <SelectItem value="sub-agent" className="text-[10px] font-black uppercase">Sub-Agent</SelectItem>
                         <SelectItem value="staff" className="text-[10px] font-black uppercase">Staff</SelectItem>
                         <SelectItem value="student" className="text-[10px] font-black uppercase">Student</SelectItem>
                       </SelectContent>
