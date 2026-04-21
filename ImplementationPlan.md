@@ -35,6 +35,12 @@ BSIhub v2.0 is a re-engineered, offline-first SIS/CRM built for horizontal scale
 - [x] Refine Communication Hub with threading logic.
 - [x] Implement Automated Broadcast triggers (e.g., Payment Due, Enrollment Welcome).
 
+## Phase 6: Logistical Security & Smart Discovery (COMPLETE)
+- [x] Harden Firestore Security Rules with RBAC (Role-Based Access Control).
+- [x] Implement AI Course Matcher in Student Profile using Genkit.
+- [x] Enforce mandatory clinical naming protocol for document vault assets.
+- [x] Implement Source-Aware tracking for social media leads.
+
 ## Data Pipeline
 1. **Mutation**: User triggers action (e.g., Save Student).
 2. **Local Commit**: Action saved to IndexedDB immediately.

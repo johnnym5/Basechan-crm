@@ -1,17 +1,92 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    /**
-     * UNRESTRICTED ACCESS PROTOCOL
-     * 
-     * As per operational directives, security is now managed exclusively 
-     * within the application logic (RBAC engine and service-layer validation).
-     * 
-     * This ruleset allows all read and write operations across all collections
-     * for both authenticated and unauthenticated requests.
-     */
+    // Utility functions for RBAC
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function hasRole(role) {
+      return isSignedIn() && getUserData().role == role;
+    }
+
+    function isAdmin() {
+      return hasRole('admin') || hasRole('superadmin');
+    }
+
+    function isCounselor() {
+      return hasRole('counselor') || hasRole('operations');
+    }
+
+    function isOwner(userIdField) {
+      return isSignedIn() && (request.auth.uid == userIdField || request.auth.uid == resource.data[userIdField]);
+    }
+
+    // Root Collections Protocol
+    
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin() || request.auth.uid == userId;
+    }
+
+    match /students/{studentId} {
+      allow read: if isAdmin() || isCounselor() || isOwner('userId');
+      allow write: if isAdmin() || isCounselor();
+    }
+
+    match /leads/{leadId} {
+      allow read, write: if isAdmin() || isCounselor();
+    }
+
+    match /tasks/{taskId} {
+      allow read: if isAdmin() || isCounselor() || isOwner('studentId');
+      allow write: if isAdmin() || isCounselor();
+    }
+
+    match /activities/{activityId} {
+      allow read: if isAdmin() || isCounselor() || isOwner('studentId');
+      allow write: if isAdmin() || isCounselor();
+    }
+
+    match /documents/{docId} {
+      allow read: if isAdmin() || isCounselor() || isOwner('studentId');
+      allow write: if isSignedIn();
+    }
+
+    match /invoices/{invoiceId} {
+      allow read: if isAdmin() || hasRole('finance') || isOwner('studentId');
+      allow write: if isAdmin() || hasRole('finance');
+    }
+
+    match /messages/{messageId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update, delete: if isAdmin();
+    }
+
+    match /notices/{noticeId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /schools/{schoolId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /settings/{settingId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // Catch-all for other logistical collections
     match /{document=**} {
-      allow read, write: if true;
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
     }
   }
 }

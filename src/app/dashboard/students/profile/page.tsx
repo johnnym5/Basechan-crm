@@ -7,8 +7,9 @@ import { useStudents } from "@/hooks/useStudents";
 import { useActivities } from "@/hooks/useActivities";
 import { useTasks } from "@/hooks/useTasks";
 import { useSettings } from "@/hooks/useSettings";
+import { useInstitutes } from "@/hooks/useInstitutes";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -34,7 +35,11 @@ import {
   MessageSquare,
   LayoutGrid,
   X,
-  Briefcase
+  Briefcase,
+  Sparkles,
+  Loader2,
+  ExternalLink,
+  Target
 } from "lucide-react";
 import Link from "next/link";
 import { StudentTimeline } from "@/components/students/StudentTimeline";
@@ -45,6 +50,8 @@ import { StudentChat } from "@/components/students/StudentChat";
 import { StudentApplications } from "@/components/students/StudentApplications";
 import { DocumentChecklist } from "@/components/students/DocumentChecklist";
 import { formatDateSafe, cn } from "@/lib/utils";
+import { discoverCourses, type DiscoveryOutput } from "@/ai/flows/course-discovery-flow";
+import { useToast } from "@/hooks/use-toast";
 import {
   Select,
   SelectContent,
@@ -81,10 +88,15 @@ function StudentProfileContent() {
   const id = searchParams.get("id");
   
   const { students, updateStudent, loading: studentLoading } = useStudents();
+  const { institutes: schools } = useInstitutes();
   const { pipelineStages } = useSettings();
   const { activities, logActivity } = useActivities(id || "");
   const { tasks } = useTasks(id || "");
+  const { toast } = useToast();
+  
   const [student, setStudent] = useState<any>(null);
+  const [isScanning, setIsScanning] = useState(false);
+  const [recommendations, setRecommendations] = useState<DiscoveryOutput['recommendations']>([]);
 
   useEffect(() => {
     if (id && students.length > 0) {
@@ -113,12 +125,40 @@ function StudentProfileContent() {
     if (tags.includes(service)) return;
     
     await updateStudent(id, { tags: [...tags, service] });
+    toast({ title: "Service Assigned", description: `${service} has been added to the profile.` });
   };
 
   const handleRemoveService = async (service: string) => {
     if (!student || !id) return;
     const tags = (student.tags || []).filter((t: string) => t !== service);
     await updateStudent(id, { tags });
+  };
+
+  const handleAISmartScan = async () => {
+    if (!student) return;
+    setIsScanning(true);
+    try {
+      const query = `Find the best master's or bachelor's programs for ${student.name} who is interested in ${student.program || 'academic studies'}. Their target country is ${student.country}. Consider their background: ${student.notes || 'standard background'}.`;
+      
+      const result = await discoverCourses({
+        query,
+        availableSchools: schools
+      });
+      
+      setRecommendations(result.recommendations);
+      toast({
+        title: "Scan Complete",
+        description: `Found ${result.recommendations.length} optimal academic matches.`,
+      });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Intelligence Fault",
+        description: "Could not establish connection to the discovery node.",
+      });
+    } finally {
+      setIsScanning(false);
+    }
   };
 
   if (!id) {
@@ -155,7 +195,7 @@ function StudentProfileContent() {
           </Button>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-2xl font-black tracking-tighter text-foreground truncate">{student.name}</h1>
+              <h1 className="text-2xl font-black tracking-tighter text-foreground truncate uppercase">{student.name}</h1>
               <Select value={student.status} onValueChange={handleStatusChange}>
                 <SelectTrigger className="h-7 w-32 text-[9px] font-black uppercase bg-primary/10 text-primary border-none shadow-none focus:ring-0">
                   <SelectValue />
@@ -171,7 +211,6 @@ function StudentProfileContent() {
               </div>
             </div>
             
-            {/* Services Offering Terminal */}
             <div className="flex flex-wrap items-center gap-2 mt-3">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -311,7 +350,7 @@ function StudentProfileContent() {
                   <Building2 className="w-4 h-4" />
                   <span className="text-[10px] font-black uppercase tracking-widest">Selected Path</span>
                 </div>
-                <p className="text-sm font-black mt-1">{student.program || "TBD"}</p>
+                <p className="text-sm font-black mt-1 uppercase">{student.program || "TBD"}</p>
                 <p className="text-[10px] text-muted-foreground font-bold mt-0.5 uppercase">Intake: {student.intake}</p>
               </div>
             </CardContent>
@@ -330,7 +369,7 @@ function StudentProfileContent() {
                   <div key={task.id} className="p-3 rounded-xl border bg-slate-50/50 flex gap-3 items-start group hover:border-primary/30 transition-colors">
                     <div className={cn("w-1 h-8 rounded-full mt-0.5", task.priority === 'High' ? 'bg-red-500' : 'bg-primary/40')} />
                     <div>
-                      <p className="text-xs font-bold text-slate-900 leading-none">{task.title}</p>
+                      <p className="text-xs font-bold text-slate-900 leading-none uppercase">{task.title}</p>
                       <p className="text-[9px] font-black uppercase text-slate-400 mt-1.5 flex items-center gap-1.5">
                         <Calendar className="w-2.5 h-2.5" />
                         Due: {formatDateSafe(task.dueDate, 'MMM d')}
@@ -354,6 +393,10 @@ function StudentProfileContent() {
               <TabsTrigger value="timeline" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
                 <History className="w-3.5 h-3.5 mr-2" />
                 History
+              </TabsTrigger>
+              <TabsTrigger value="intelligence" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
+                <Sparkles className="w-3.5 h-3.5 mr-2 text-primary" />
+                Intelligence
               </TabsTrigger>
               <TabsTrigger value="overview" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
                 Details
@@ -387,6 +430,63 @@ function StudentProfileContent() {
               />
             </TabsContent>
 
+            <TabsContent value="intelligence" className="mt-0 space-y-6">
+              <Card className="border-none shadow-xl bg-slate-900 text-white overflow-hidden relative">
+                <div className="absolute top-0 right-0 p-8 opacity-10"><Sparkles className="w-24 h-24" /></div>
+                <CardHeader>
+                  <div className="flex items-center justify-between gap-4">
+                    <div>
+                      <CardTitle className="text-lg font-black uppercase tracking-widest text-primary">Smart Course Discovery</CardTitle>
+                      <CardDescription className="text-slate-400 text-[10px] font-bold uppercase mt-1">AI-assisted mapping of student profile to institutional database.</CardDescription>
+                    </div>
+                    <Button 
+                      onClick={handleAISmartScan} 
+                      disabled={isScanning}
+                      className="bg-primary hover:bg-primary/90 font-black uppercase text-[10px] tracking-widest h-11 px-6 shadow-lg shadow-primary/20"
+                    >
+                      {isScanning ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Sparkles className="w-4 h-4 mr-2" />}
+                      {isScanning ? "Scanning Database..." : "Initiate Smart Scan"}
+                    </Button>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {recommendations.length > 0 ? recommendations.map((rec, i) => (
+                      <div key={i} className="p-5 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 transition-all group">
+                        <div className="flex items-center justify-between mb-3">
+                          <Badge className="bg-primary/20 text-primary border-none text-[8px] font-black uppercase h-5">{rec.source}</Badge>
+                          <div className="flex items-center gap-2">
+                            <span className="text-[10px] font-black text-slate-400">Match:</span>
+                            <span className="text-sm font-black text-green-400">{rec.matchScore}%</span>
+                          </div>
+                        </div>
+                        <h4 className="text-sm font-black uppercase text-white group-hover:text-primary transition-colors">{rec.programTitle}</h4>
+                        <p className="text-[10px] font-bold text-slate-400 uppercase mt-1">{rec.schoolName}</p>
+                        <p className="text-[11px] text-slate-300 mt-4 leading-relaxed line-clamp-3 italic">"{rec.reason}"</p>
+                        <div className="flex items-center justify-between mt-6 pt-4 border-t border-white/5">
+                          <div className="flex items-center gap-2">
+                            <Building2 className="w-3.5 h-3.5 text-slate-500" />
+                            <span className="text-[9px] font-black uppercase text-slate-400">{rec.location}</span>
+                          </div>
+                          {rec.website && (
+                            <a href={rec.website} target="_blank" className="text-primary hover:underline text-[9px] font-black uppercase flex items-center gap-1">
+                              View Site <ExternalLink className="w-2.5 h-2.5" />
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    )) : (
+                      <div className="col-span-2 py-20 text-center border-2 border-dashed border-white/10 rounded-3xl">
+                        <Target className="w-12 h-12 text-white/5 mx-auto mb-4" />
+                        <p className="text-xs font-black uppercase text-slate-500 tracking-[0.2em]">Ready for intelligence scan</p>
+                        <p className="text-[9px] text-slate-600 uppercase font-bold mt-2">Analyze candidate profile for optimal academic alignment.</p>
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
             <TabsContent value="overview" className="mt-0 space-y-6 animate-in fade-in slide-in-from-bottom-2">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <Card className="border-none shadow-sm bg-card overflow-hidden">
@@ -412,7 +512,7 @@ function StudentProfileContent() {
                       <p className="text-[8px] font-black text-slate-400 uppercase tracking-[0.2em]">Nationality</p>
                       <div className="flex items-center gap-3">
                         <Globe className="w-4 h-4 text-primary" />
-                        <span className="text-sm font-bold text-slate-900">{student.country}</span>
+                        <span className="text-sm font-bold text-slate-900 uppercase">{student.country}</span>
                       </div>
                     </div>
                   </CardContent>
@@ -455,7 +555,7 @@ function StudentProfileContent() {
                             </div>
                             <div>
                               <p className="text-xs font-black text-slate-900 uppercase">{app.university}</p>
-                              <p className="text-[10px] font-medium text-slate-500">{app.program}</p>
+                              <p className="text-[10px] font-medium text-slate-500 uppercase">{app.program}</p>
                             </div>
                           </div>
                           <Badge variant="outline" className={cn(
