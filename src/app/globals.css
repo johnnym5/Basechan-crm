@@ -28,7 +28,7 @@
     --destructive-foreground: 210 40% 98%;
     
     --border: 214.3 31.8% 85%; 
-    --input: 210 40% 94%; /* High contrast background for inputs */
+    --input: 210 40% 94%;
     --ring: 221 83% 53%;
     --radius: 0.75rem;
   }
@@ -52,24 +52,8 @@
     --destructive: 0 62.8% 40%;
     --destructive-foreground: 0 0% 100%;
     --border: 217.2 32.6% 25%;
-    --input: 217.2 32.6% 18%; /* Lighter visible background for inputs */
+    --input: 217.2 32.6% 18%;
     --ring: 224.3 76.3% 48%;
-  }
-
-  .amoled {
-    /* Pure Contrast AMOLED Mode */
-    --background: 0 0% 0%;
-    --foreground: 0 0% 100%;
-    --card: 0 0% 0%;
-    --card-foreground: 0 0% 100%;
-    --popover: 0 0% 0%;
-    --popover-foreground: 0 0% 100%;
-    --muted: 0 0% 10%;
-    --muted-foreground: 0 0% 90%;
-    --border: 0 0% 20%;
-    --input: 0 0% 15%; /* Distinct from black background */
-    --primary: 221 83% 53%;
-    --primary-foreground: 0 0% 100%;
   }
 }
 
@@ -78,7 +62,7 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
   }
 }
 
@@ -87,18 +71,25 @@
   color: #FFFFFF;
 }
 
-.sidebar-item-active {
-  @apply bg-primary text-primary-foreground shadow-lg border border-white/20;
-}
-
-.transition-bsi {
-  @apply transition-all duration-200 ease-in-out;
-}
-
 .scrollbar-hide::-webkit-scrollbar {
   display: none;
 }
 .scrollbar-hide {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* Custom Responsive Utilities */
+@layer utilities {
+  .responsive-container {
+    @apply px-4 sm:px-6 md:px-8 lg:px-12 w-full max-w-[1600px] mx-auto;
+  }
+  
+  .registry-table-container {
+    @apply overflow-x-auto relative rounded-2xl border bg-card shadow-sm;
+  }
+
+  .registry-card {
+    @apply rounded-2xl border border-border bg-card shadow-sm transition-all hover:shadow-md;
+  }
 }

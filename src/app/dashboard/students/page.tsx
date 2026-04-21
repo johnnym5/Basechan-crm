@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, Suspense } from "react";
@@ -63,7 +62,7 @@ import { cn } from "@/lib/utils";
 /**
  * Student Hub
  * Unified management for Student Profiles and Incoming Leads.
- * System Wide B2B/B2C Implementation.
+ * Optimized for testing phase with responsive adaptation.
  */
 function StudentHubContent() {
   const searchParams = useSearchParams();
@@ -129,12 +128,12 @@ function StudentHubContent() {
     navigator.clipboard.writeText(link);
     toast({
       title: `${source} Link Copied`,
-      description: `Transmission link configured for ${source} tracking is now in your clipboard.`,
+      description: `Submission link for ${source} is now in your clipboard.`,
     });
   };
 
   const getModelBadge = (model: string | undefined) => {
-    const label = model === 'B2B' ? 'Partner (B2B)' : 'Direct (B2C)';
+    const label = model === 'B2B' ? 'Partner' : 'Direct';
     return (
       <Badge variant="outline" className={cn(
         "text-[7px] font-black uppercase px-1.5 h-3.5 border-none",
@@ -151,7 +150,7 @@ function StudentHubContent() {
       case 'Contacted': return <Badge className="bg-blue-600 text-white font-black uppercase text-[8px]">Active</Badge>;
       case 'Applied': return <Badge className="bg-amber-500 text-white font-black uppercase text-[8px]">Processing</Badge>;
       case 'Accepted': return <Badge className="bg-green-600 text-white font-black uppercase text-[8px]">Accepted</Badge>;
-      case 'Enrolled': return <Badge className="bg-purple-600 text-white font-black uppercase text-[8px]">Completed</Badge>;
+      case 'Enrolled': return <Badge className="bg-purple-600 text-white font-black uppercase text-[8px]">Enrolled</Badge>;
       default: return <Badge variant="secondary" className="font-black uppercase text-[8px]">{status}</Badge>;
     }
   };
@@ -164,46 +163,35 @@ function StudentHubContent() {
             <Users className="w-7 h-7 text-primary" />
             Student Hub
           </h1>
-          <p className="text-muted-foreground text-xs font-black uppercase tracking-widest mt-1">Unified B2B & B2C Registry Center</p>
+          <p className="text-muted-foreground text-xs font-black uppercase tracking-widest mt-1">Unified Registry Center</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
           {activeTab === 'leads' && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" className="gap-2 font-black uppercase text-[10px] tracking-widest h-11 border-border">
+                <Button variant="outline" className="gap-2 font-black uppercase text-[10px] tracking-widest h-11 border-border flex-1 sm:flex-none">
                   <Share2 className="w-4 h-4 text-primary" /> 
-                  Share Interest Link
+                  Share Link
                   <ChevronDown className="w-3.5 h-3.5 opacity-40" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56 p-2 rounded-xl">
-                <DropdownMenuLabel className="text-[10px] font-black uppercase text-muted-foreground">Select Tracking Source</DropdownMenuLabel>
+                <DropdownMenuLabel className="text-[10px] font-black uppercase text-muted-foreground">Select Source</DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => copyPublicLink("Instagram")} className="text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer">
-                  Instagram Link
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => copyPublicLink("WhatsApp")} className="text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer">
-                  WhatsApp Link
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => copyPublicLink("Facebook")} className="text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer">
-                  Facebook Link
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => copyPublicLink("Twitter")} className="text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer">
-                  Twitter / X Link
-                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => copyPublicLink("Instagram")} className="text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer">Instagram</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => copyPublicLink("WhatsApp")} className="text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer">WhatsApp</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => copyPublicLink("Facebook")} className="text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer">Facebook</DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => copyPublicLink("Direct Share")} className="text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer">
-                  Generic Share Link
-                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => copyPublicLink("Direct Share")} className="text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer">Generic Link</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           )}
           {activeTab === 'students' ? (
-            <Button onClick={() => setIsAddStudentOpen(true)} className="gap-2 font-black uppercase text-[10px] tracking-widest h-11 shadow-lg shadow-primary/20">
-              <Plus className="w-4 h-4" /> Register Profile
+            <Button onClick={() => setIsAddStudentOpen(true)} className="gap-2 font-black uppercase text-[10px] tracking-widest h-11 shadow-lg flex-1 sm:flex-none">
+              <Plus className="w-4 h-4" /> Add Profile
             </Button>
           ) : (
-            <Button onClick={() => setIsAddLeadOpen(true)} className="gap-2 font-black uppercase text-[10px] tracking-widest h-11 shadow-lg shadow-primary/20">
+            <Button onClick={() => setIsAddLeadOpen(true)} className="gap-2 font-black uppercase text-[10px] tracking-widest h-11 shadow-lg flex-1 sm:flex-none">
               <Plus className="w-4 h-4" /> Add Lead
             </Button>
           )}
@@ -226,8 +214,8 @@ function StudentHubContent() {
           <div className="relative flex-1 w-full">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input 
-              placeholder="Search student database..." 
-              className="pl-10 w-full bg-input h-11 rounded-xl font-bold text-sm border-none focus-visible:ring-primary/20"
+              placeholder="Search registry database..." 
+              className="pl-10 w-full bg-input h-11 rounded-xl font-bold text-sm border-none"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -242,7 +230,7 @@ function StudentHubContent() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuLabel className="text-[10px] font-black uppercase">Status Filter</DropdownMenuLabel>
+                <DropdownMenuLabel className="text-[10px] font-black uppercase">Filter Status</DropdownMenuLabel>
                 {['Lead', 'Contacted', 'Applied', 'Reviewing', 'Accepted', 'Enrolled'].map(status => (
                   <DropdownMenuCheckboxItem 
                     key={status} 
@@ -262,8 +250,8 @@ function StudentHubContent() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all" className="text-[10px] font-black uppercase">All Models</SelectItem>
-                <SelectItem value="B2C" className="text-[10px] font-black uppercase text-slate-600">B2C (Direct)</SelectItem>
-                <SelectItem value="B2B" className="text-[10px] font-black uppercase text-blue-600">B2B (Partner)</SelectItem>
+                <SelectItem value="B2C" className="text-[10px] font-black uppercase">Direct (B2C)</SelectItem>
+                <SelectItem value="B2B" className="text-[10px] font-black uppercase text-blue-600">Partner (B2B)</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -271,22 +259,22 @@ function StudentHubContent() {
 
         <TabsContent value="students" className="mt-0">
           <div className="bg-card rounded-2xl border shadow-sm overflow-hidden">
-            <div className="overflow-x-auto">
-              <Table>
+            <div className="overflow-x-auto relative">
+              <Table className="min-w-[800px]">
                 <TableHeader>
                   <TableRow className="bg-muted/30">
                     <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Full Name</TableHead>
                     <TableHead className="text-[10px] font-black uppercase tracking-widest text-center h-14">Status</TableHead>
                     <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Academic Path</TableHead>
-                    <TableHead className="text-[10px] font-black uppercase tracking-widest text-center h-14">Hub</TableHead>
-                    <TableHead className="text-right text-[10px] font-black uppercase tracking-widest h-14">Action</TableHead>
+                    <TableHead className="text-[10px] font-black uppercase tracking-widest text-center h-14">Branch</TableHead>
+                    <TableHead className="text-right text-[10px] font-black uppercase tracking-widest h-14">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {studentsLoading ? (
                     <TableRow><TableCell colSpan={5} className="h-32 text-center"><RefreshCw className="w-5 h-5 animate-spin mx-auto text-primary" /></TableCell></TableRow>
                   ) : filteredStudents.length === 0 ? (
-                    <TableRow><TableCell colSpan={5} className="h-32 text-center text-muted-foreground font-black uppercase text-[10px]">No records identified.</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={5} className="h-32 text-center text-muted-foreground font-black uppercase text-[10px]">No registry records found.</TableCell></TableRow>
                   ) : filteredStudents.map((student) => (
                     <ContextMenuActionWrapper 
                       key={student.id} 
@@ -330,7 +318,7 @@ function StudentHubContent() {
                       <TableCell>
                         <div className="flex items-center gap-2">
                           <Building2 className="w-3 h-3 text-primary/60" />
-                          <span className="text-xs font-bold text-foreground uppercase">{student.university || "TBD"}</span>
+                          <span className="text-xs font-bold text-foreground uppercase truncate max-w-[200px]">{student.university || "TBD"}</span>
                         </div>
                         <p className="text-[10px] font-bold text-muted-foreground uppercase truncate max-w-[150px] mt-0.5">{student.program}</p>
                       </TableCell>
@@ -364,15 +352,15 @@ function StudentHubContent() {
 
         <TabsContent value="leads" className="mt-0">
           <div className="bg-card rounded-2xl border shadow-sm overflow-hidden">
-            <div className="overflow-x-auto">
-              <Table>
+            <div className="overflow-x-auto relative">
+              <Table className="min-w-[800px]">
                 <TableHeader>
                   <TableRow className="bg-muted/30">
                     <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Candidate</TableHead>
                     <TableHead className="text-[10px] font-black uppercase tracking-widest text-center h-14">Status</TableHead>
                     <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Interest Area</TableHead>
                     <TableHead className="text-[10px] font-black uppercase tracking-widest text-center h-14">Source</TableHead>
-                    <TableHead className="text-right text-[10px] font-black uppercase tracking-widest h-14">Action</TableHead>
+                    <TableHead className="text-right text-[10px] font-black uppercase tracking-widest h-14">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -387,15 +375,12 @@ function StudentHubContent() {
                       className="hover:bg-muted/20 border-b last:border-0 group"
                       content={
                         <>
-                          <DropdownMenuLabel className="text-[10px] font-black uppercase px-2 py-1">Lead Protocol</DropdownMenuLabel>
+                          <DropdownMenuLabel className="text-[10px] font-black uppercase px-2 py-1">Lead Review</DropdownMenuLabel>
                           <ContextMenuItem onClick={() => { setSelectedLead(lead); setIsViewLeadOpen(true); }} className="flex items-center gap-2">
                             <Eye className="w-3.5 h-3.5" /> View Details
                           </ContextMenuItem>
                           <ContextMenuItem onClick={() => { setSelectedLead(lead); setIsConvertLeadOpen(true); }} className="flex items-center gap-2 text-green-600 font-bold">
-                            <Target className="w-3.5 h-3.5" /> Finalize Conversion
-                          </ContextMenuItem>
-                          <ContextMenuItem className="flex items-center gap-2">
-                            <MessageSquare className="w-3.5 h-3.5" /> Send Message
+                            <Target className="w-3.5 h-3.5" /> Convert to Student
                           </ContextMenuItem>
                           <ContextMenuSeparator />
                           <ContextMenuItem className="text-destructive flex items-center gap-2" onClick={() => deleteLead(lead.id)}>
@@ -428,14 +413,11 @@ function StudentHubContent() {
                         <p className="text-[9px] font-bold text-muted-foreground uppercase mt-1 truncate max-w-[150px]">{lead.studyGoal}</p>
                       </TableCell>
                       <TableCell className="text-center">
-                        <Badge variant="outline" className={cn(
-                          "text-[8px] font-black uppercase border-border",
-                          lead.source === 'Social Media Portal' || lead.source === 'Instagram' || lead.source === 'WhatsApp' ? "bg-primary/5 text-primary border-primary/20" : "bg-muted/50"
-                        )}>{lead.source}</Badge>
+                        <Badge variant="outline" className="text-[8px] font-black uppercase border-border bg-muted/50">{lead.source}</Badge>
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-2">
-                          <Button size="sm" variant="ghost" className="h-8 px-3 text-[9px] font-black uppercase gap-2" onClick={() => { setSelectedLead(lead); setIsViewLeadOpen(true); }}>
+                          <Button size="sm" variant="ghost" className="h-8 px-3 text-[9px] font-black uppercase gap-2 hidden sm:flex" onClick={() => { setSelectedLead(lead); setIsViewLeadOpen(true); }}>
                             <Eye className="w-3.5 h-3.5" /> Details
                           </Button>
                           <Button size="sm" className="h-8 px-3 text-[9px] font-black uppercase bg-green-600 hover:bg-green-700 gap-2 shadow-lg" onClick={() => { setSelectedLead(lead); setIsConvertLeadOpen(true); }}>

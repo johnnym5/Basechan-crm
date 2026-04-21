@@ -41,6 +41,7 @@ import Link from "next/link";
 /**
  * Visa Tracker
  * Tracks immigration milestones for students in the final recruitment stages.
+ * Optimized for testing phase with responsive adaptation.
  */
 export default function VisaPage() {
   const { students, updateStudent, loading } = useStudents();
@@ -51,7 +52,6 @@ export default function VisaPage() {
   const filteredStudents = students.filter(s => {
     const matchesSearch = s.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
                          s.email.toLowerCase().includes(searchQuery.toLowerCase());
-    // In Visa Tracker, we show students who are Accepted/Enrolled OR already have visa data
     const isRelevant = ['Accepted', 'Enrolled'].includes(s.status) || s.casStatus || s.visaDecision;
     return matchesSearch && isRelevant;
   });
@@ -60,7 +60,7 @@ export default function VisaPage() {
     await updateStudent(studentId, { [field]: value });
     toast({
       title: "Update Successful",
-      description: `Visa field updated in system.`,
+      description: `Visa field updated in registry.`,
     });
   };
 
@@ -85,12 +85,12 @@ export default function VisaPage() {
         <div>
           <h1 className="text-2xl font-black tracking-tighter text-foreground flex items-center gap-3 uppercase">
             <Plane className="w-7 h-7 text-primary" />
-            Visa Tracker
+            Visa Center
           </h1>
-          <p className="text-muted-foreground text-[10px] font-black uppercase tracking-widest mt-1">CAS Status, IHS Payments, and Embassy Appointments</p>
+          <p className="text-muted-foreground text-[10px] font-black uppercase tracking-widest mt-1">Immigration Status and Appointments</p>
         </div>
-        <Button onClick={() => setIsConnectOpen(true)} className="gap-2 font-black uppercase text-[10px] tracking-widest h-11 px-6 shadow-lg shadow-primary/20">
-          <UserPlus className="w-4 h-4" /> Add Student to Tracker
+        <Button onClick={() => setIsConnectOpen(true)} className="gap-2 font-black uppercase text-[10px] tracking-widest h-11 px-6 shadow-lg w-full sm:w-auto">
+          <UserPlus className="w-4 h-4" /> Link Profile
         </Button>
       </div>
 
@@ -98,7 +98,7 @@ export default function VisaPage() {
         <div className="relative flex-1 w-full max-w-sm">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input 
-            placeholder="Search student profiles..." 
+            placeholder="Search profiles..." 
             className="w-full pl-10 h-11 rounded-xl border-none bg-input text-foreground shadow-sm text-sm font-bold focus:ring-2 focus:ring-primary/20 outline-none"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -107,8 +107,8 @@ export default function VisaPage() {
       </div>
 
       <div className="bg-card border rounded-2xl shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <Table>
+        <div className="overflow-x-auto relative">
+          <Table className="min-w-[900px]">
             <TableHeader>
               <TableRow className="bg-muted/30">
                 <TableHead className="min-w-[200px] text-[10px] font-black uppercase tracking-widest h-14">Student Name</TableHead>
@@ -116,18 +116,18 @@ export default function VisaPage() {
                 <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">IHS Payment</TableHead>
                 <TableHead className="min-w-[150px] text-[10px] font-black uppercase tracking-widest h-14">Biometrics</TableHead>
                 <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Decision</TableHead>
-                <TableHead className="text-right text-[10px] font-black uppercase tracking-widest h-14">Action</TableHead>
+                <TableHead className="text-right text-[10px] font-black uppercase tracking-widest h-14">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading ? (
                 <TableRow><TableCell colSpan={6} className="h-32 text-center"><RefreshCw className="w-5 h-5 animate-spin mx-auto text-primary" /></TableCell></TableRow>
               ) : filteredStudents.length === 0 ? (
-                <TableRow><TableCell colSpan={6} className="h-32 text-center text-slate-400 font-black uppercase text-[10px]">No active profiles in tracker.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={6} className="h-32 text-center text-slate-400 font-black uppercase text-[10px]">No active profiles found.</TableCell></TableRow>
               ) : filteredStudents.map((student) => (
                 <TableRow key={student.id} className="hover:bg-muted/20 transition-colors">
                   <TableCell className="py-4">
-                    <p className="font-black text-foreground uppercase text-xs">{student.name}</p>
+                    <p className="font-black text-foreground uppercase text-xs truncate max-w-[180px]">{student.name}</p>
                     <div className="flex items-center gap-2 mt-1">
                       <Badge variant="outline" className="text-[8px] font-black uppercase px-1.5 h-4 border-slate-200">{student.intake}</Badge>
                       <span className="text-[9px] font-bold text-muted-foreground uppercase truncate max-w-[100px]">{student.program}</span>
@@ -173,7 +173,7 @@ export default function VisaPage() {
                   </TableCell>
                   <TableCell className="text-right">
                     <Button variant="ghost" size="sm" className="h-8 text-[9px] font-black uppercase hover:text-primary" asChild>
-                      <Link href={`/dashboard/students/profile/?id=${student.id}`}>View Profile</Link>
+                      <Link href={`/dashboard/students/profile/?id=${student.id}`}>Profile</Link>
                     </Button>
                   </TableCell>
                 </TableRow>
@@ -183,7 +183,7 @@ export default function VisaPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         <div className="p-6 bg-primary/5 rounded-2xl border border-primary/10 flex items-center gap-4">
           <div className="w-12 h-12 bg-primary rounded-xl flex items-center justify-center text-white shadow-lg shrink-0">
             <CheckCircle2 className="w-6 h-6" />
@@ -206,12 +206,12 @@ export default function VisaPage() {
             </p>
           </div>
         </div>
-        <div className="p-6 bg-amber-50 dark:bg-amber-950/20 rounded-2xl border border-amber-100 dark:border-amber-900/30 flex items-center gap-4">
+        <div className="p-6 bg-amber-50 dark:bg-amber-950/20 rounded-2xl border border-amber-100 dark:border-amber-900/30 flex items-center gap-4 sm:col-span-2 lg:col-span-1">
           <div className="w-12 h-12 bg-[#D4AF37] rounded-xl flex items-center justify-center text-white shadow-lg shrink-0">
             <Calendar className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-[10px] font-black uppercase text-[#D4AF37]/60 tracking-widest">Pending Biometrics</p>
+            <p className="text-[10px] font-black uppercase text-[#D4AF37]/60 tracking-widest">Upcoming Appts</p>
             <p className="text-2xl font-black text-foreground">
               {filteredStudents.filter(s => s.biometricsDate && s.biometricsDate >= Date.now()).length}
             </p>

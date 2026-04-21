@@ -45,6 +45,7 @@ import { financeService } from "@/services/firebase/financeService";
 /**
  * Financial Management Hub
  * Terminal for revenue tracking, partner earnings, and student funds.
+ * Optimized for testing phase with responsive adaptation.
  */
 export default function FinancePage() {
   const { students, updateStudent, loading: studentsLoading } = useStudents();
@@ -62,7 +63,6 @@ export default function FinancePage() {
 
   const stats = useMemo(() => {
     const totalInvoiced = invoices.reduce((sum, inv) => sum + inv.amount, 0);
-    // Revenue collected now includes partial amounts
     const revenueCollected = invoices.reduce((sum, inv) => sum + (inv.paidAmount || 0), 0);
     const pendingCommissions = records.filter(r => r.status === 'Pending').reduce((sum, r) => sum + r.amount, 0);
     const collectionRate = totalInvoiced > 0 ? Math.round((revenueCollected / totalInvoiced) * 100) : 0;
@@ -83,7 +83,7 @@ export default function FinancePage() {
 
   const handleInvoiceStatus = async (id: string, status: any) => {
     await updateInvoice(id, { status });
-    toast({ title: "Invoice Updated", description: `Status set to: ${status}.` });
+    toast({ title: "Voucher Updated", description: `Status set to: ${status}.` });
   };
 
   const handleRecordPayment = async (id: string) => {
@@ -95,15 +95,15 @@ export default function FinancePage() {
     try {
       await financeService.recordPayment(id, num);
       await refreshInvoices();
-      toast({ title: "Payment Recorded", description: `Settlement of ${num} processed successfully.` });
+      toast({ title: "Payment Saved", description: `Settlement of ${num} processed successfully.` });
     } catch (e) {
-      toast({ variant: "destructive", title: "Ledger Fault", description: "Could not record payment." });
+      toast({ variant: "destructive", title: "Registry Error", description: "Could not record payment." });
     }
   };
 
   const handleRecordAction = async (id: string, status: any) => {
     await updateRecordStatus({ id, status });
-    toast({ title: "Payment Processed", description: `Commission updated to ${status}.` });
+    toast({ title: "Payout Processed", description: `Commission updated to ${status}.` });
   };
 
   const getStudentName = (id: string) => students.find(s => s.id === id)?.name || "Unknown Student";
@@ -116,14 +116,14 @@ export default function FinancePage() {
             <WalletCards className="w-6 h-6 md:w-7 md:h-7 text-primary" />
             Financial Hub
           </h1>
-          <p className="text-muted-foreground text-[10px] md:text-xs font-black uppercase tracking-widest mt-1">Revenue, Commissions, and Fund Verification</p>
+          <p className="text-muted-foreground text-[10px] md:text-xs font-black uppercase tracking-widest mt-1">Revenue, Payouts, and Fund Status</p>
         </div>
-        <div className="flex items-center gap-3">
-          <Button variant="outline" onClick={() => setIsConnectOpen(true)} className="gap-2 font-black uppercase text-[10px] tracking-widest h-11 px-6 border-border bg-input">
-            <UserPlus className="w-4 h-4" /> Connect Student
+        <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+          <Button variant="outline" onClick={() => setIsConnectOpen(true)} className="gap-2 font-black uppercase text-[10px] tracking-widest h-11 px-6 border-border bg-input flex-1 sm:flex-none">
+            <UserPlus className="w-4 h-4" /> Link Profile
           </Button>
-          <Button onClick={() => setIsInvoiceDialogOpen(true)} className="gap-2 font-black uppercase text-[10px] tracking-widest shadow-lg shadow-primary/20 h-11 px-6">
-            <Plus className="w-4 h-4" /> Create Invoice
+          <Button onClick={() => setIsInvoiceDialogOpen(true)} className="gap-2 font-black uppercase text-[10px] tracking-widest shadow-lg h-11 px-6 flex-1 sm:flex-none">
+            <Plus className="w-4 h-4" /> New Voucher
           </Button>
         </div>
       </div>
@@ -133,7 +133,7 @@ export default function FinancePage() {
           { title: "Revenue Collected", value: stats.revenueCollected, icon: TrendingUp, color: "text-blue-600", bg: "bg-blue-50" },
           { title: "Collection Rate", value: `${stats.collectionRate}%`, icon: ShieldCheck, color: "text-green-600", bg: "bg-green-50" },
           { title: "Pending Payouts", value: stats.pendingCommissions, icon: Landmark, color: "text-amber-500", bg: "bg-amber-50" },
-          { title: "Total Invoiced", value: stats.totalInvoiced, icon: Receipt, color: "text-slate-600", bg: "bg-slate-50" },
+          { title: "Total Vouchers", value: stats.totalInvoiced, icon: Receipt, color: "text-slate-600", bg: "bg-slate-50" },
         ].map((stat, i) => (
           <Card key={i} className="border-none shadow-sm overflow-hidden bg-card">
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0 bg-muted/10">
@@ -156,8 +156,8 @@ export default function FinancePage() {
 
       <Tabs defaultValue="invoices" className="w-full">
         <TabsList className="bg-transparent border-b rounded-none h-12 p-0 gap-4 sm:gap-8 mb-6 overflow-x-auto scrollbar-hide flex">
-          <TabsTrigger value="invoices" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Invoice Ledger</TabsTrigger>
-          <TabsTrigger value="pof" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Fund Verification</TabsTrigger>
+          <TabsTrigger value="invoices" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Voucher Registry</TabsTrigger>
+          <TabsTrigger value="pof" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Fund Status</TabsTrigger>
           <TabsTrigger value="commmissions" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Partner Earnings</TabsTrigger>
           <TabsTrigger value="rules" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Agreements</TabsTrigger>
         </TabsList>
@@ -168,7 +168,7 @@ export default function FinancePage() {
               <Table className="min-w-[800px]">
                 <TableHeader>
                   <TableRow className="bg-muted/30">
-                    <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Invoice ID</TableHead>
+                    <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Voucher ID</TableHead>
                     <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Student Profile</TableHead>
                     <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Type</TableHead>
                     <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Total Amount</TableHead>
@@ -187,7 +187,7 @@ export default function FinancePage() {
                       className="hover:bg-muted/20 border-b last:border-0"
                       content={
                         <>
-                          <ContextMenuLabel className="text-[10px] font-black uppercase">Ledger Control</ContextMenuLabel>
+                          <ContextMenuLabel className="text-[10px] font-black uppercase">Voucher Control</ContextMenuLabel>
                           <ContextMenuItem onClick={() => handleRecordPayment(inv.id)}>
                             <Banknote className="w-3.5 h-3.5 mr-2" /> Record Payment
                           </ContextMenuItem>
@@ -198,7 +198,7 @@ export default function FinancePage() {
                           )}
                           <ContextMenuSeparator />
                           <ContextMenuItem className="text-destructive" onClick={() => deleteInvoice(inv.id)}>
-                            <Trash2 className="w-3.5 h-3.5 mr-2" /> Purge Invoice
+                            <Trash2 className="w-3.5 h-3.5 mr-2" /> Delete Voucher
                           </ContextMenuItem>
                         </>
                       }
@@ -219,7 +219,7 @@ export default function FinancePage() {
                       </TableCell>
                       <TableCell className="text-right">
                         <Button size="sm" variant="ghost" className="h-7 text-[8px] font-black uppercase gap-1" onClick={() => handleRecordPayment(inv.id)}>
-                          <Plus className="w-3 h-3" /> Payment
+                          <Plus className="w-3 h-3" /> Save
                         </Button>
                       </TableCell>
                     </ContextMenuActionWrapper>
@@ -306,7 +306,7 @@ export default function FinancePage() {
                     <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Partner ID</TableHead>
                     <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Student</TableHead>
                     <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Amount</TableHead>
-                    <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Generated</TableHead>
+                    <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Created</TableHead>
                     <TableHead className="text-[10px] font-black uppercase tracking-widest text-center h-14">Status</TableHead>
                     <TableHead className="text-right text-[10px] font-black uppercase tracking-widest h-14">Actions</TableHead>
                   </TableRow>
@@ -315,7 +315,7 @@ export default function FinancePage() {
                   {commissionsLoading ? (
                     <TableRow><TableCell colSpan={6} className="h-32 text-center"><RefreshCw className="w-5 h-5 animate-spin mx-auto text-primary" /></TableCell></TableRow>
                   ) : records.length === 0 ? (
-                    <TableRow><TableCell colSpan={6} className="h-32 text-center text-[10px] font-black uppercase text-muted-foreground">No earnings recorded.</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={6} className="h-32 text-center text-[10px] font-black uppercase text-muted-foreground">No records identified.</TableCell></TableRow>
                   ) : records.map((rec) => (
                     <TableRow key={rec.id} className="hover:bg-muted/20 border-b last:border-0">
                       <TableCell className="font-black text-slate-900 uppercase text-xs">ID: {rec.agentId.slice(0, 8)}</TableCell>
@@ -332,7 +332,7 @@ export default function FinancePage() {
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
                           {rec.status === 'Pending' && <Button size="sm" className="h-7 text-[8px] font-black uppercase bg-blue-600 hover:bg-blue-700" onClick={() => handleRecordAction(rec.id, 'Approved')}>Approve</Button>}
-                          {rec.status === 'Approved' && <Button size="sm" className="h-7 text-[8px] font-black uppercase bg-green-600 hover:bg-green-700" onClick={() => handleRecordAction(rec.id, 'Paid')}>Send Payout</Button>}
+                          {rec.status === 'Approved' && <Button size="sm" className="h-7 text-[8px] font-black uppercase bg-green-600 hover:bg-green-700" onClick={() => handleRecordAction(rec.id, 'Paid')}>Payout</Button>}
                         </div>
                       </TableCell>
                     </TableRow>
