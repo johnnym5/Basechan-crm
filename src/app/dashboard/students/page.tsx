@@ -167,7 +167,7 @@ function StudentHubContent() {
                 <DropdownMenuItem onClick={() => copyPublicLink("WhatsApp")} className="text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer">
                   WhatsApp Link
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => copyPublicLink("Facebook")} className="text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer">
+                <DropdownMenuItem onClick={() => copyPublicLink("Facebook")} className="text-[10px) font-black uppercase p-3 rounded-lg cursor-pointer">
                   Facebook Link
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => copyPublicLink("Twitter")} className="text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer">
@@ -281,10 +281,17 @@ function StudentHubContent() {
                         </>
                       }
                     >
-                      <TableCell>
+                      <TableCell className="py-4">
                         <Link href={`/dashboard/students/profile/?id=${student.id}`} className="group">
-                          <p className="font-black text-foreground text-sm group-hover:text-primary transition-colors uppercase">{student.name}</p>
-                          <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest">{student.email}</p>
+                          <div className="flex items-center gap-4 hover:bg-muted/50 p-2 rounded-xl transition-all">
+                            <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center text-primary font-black text-xs shrink-0">
+                              {student.name.slice(0, 2).toUpperCase()}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="font-black text-foreground text-sm group-hover:text-primary transition-colors uppercase truncate">{student.name}</p>
+                              <p className="text-[10px] text-muted-foreground font-bold truncate">{student.email}</p>
+                            </div>
+                          </div>
                         </Link>
                       </TableCell>
                       <TableCell className="text-center">{getStatusBadge(student.status)}</TableCell>
@@ -429,7 +436,11 @@ function StudentHubContent() {
 
 export default function StudentHubPage() {
   return (
-    <Suspense fallback={<div className="h-64 flex items-center justify-center"><RefreshCw className="w-8 h-8 animate-spin text-primary" /></div>}>
+    <Suspense fallback={
+      <div className="h-64 flex items-center justify-center">
+        <RefreshCw className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    }>
       <StudentHubContent />
     </Suspense>
   );
