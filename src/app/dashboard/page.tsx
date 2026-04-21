@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useAuth } from "@/context/AuthContext";
@@ -56,8 +55,6 @@ import { Button } from "@/components/ui/button";
 
 /**
  * BSIhub Dashboard
- * Role-aware landing page with live updates and activity tracking.
- * System-wide B2B/B2C Implementation.
  */
 export default function DashboardPage() {
   const { isStudent, profile } = useAuth();
@@ -87,19 +84,19 @@ export default function DashboardPage() {
     
     const totalTasks = tasks.length;
     const completedTasks = tasks.filter(t => t.status === 'completed').length;
-    const pulseValue = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 100;
+    const completionValue = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 100;
 
     const b2bCount = students.filter(s => s.businessModel === 'B2B').length;
     const b2cCount = students.filter(s => s.businessModel === 'B2C' || !s.businessModel).length;
 
-    return { total, enrolled, activeLeads, conversionRate, pulseValue, b2bCount, b2cCount };
+    return { total, enrolled, activeLeads, conversionRate, completionValue, b2bCount, b2cCount };
   }, [students, tasks]);
 
   const stats = [
-    { title: "Total Students", value: metrics.total, icon: Users, color: "text-blue-600", description: "Active student database" },
+    { title: "Total Students", value: metrics.total, icon: Users, color: "text-blue-600", description: "All active students" },
     { title: "Incoming Leads", value: metrics.activeLeads, icon: Target, color: "text-amber-500", description: "Potential candidates" },
-    { title: "Success Rate", value: `${metrics.conversionRate}%`, icon: TrendingUp, color: "text-green-600", description: "Completed enrollments" },
-    { title: "Team Velocity", value: `${metrics.pulseValue}%`, icon: Zap, color: "text-purple-600", description: "Task completion speed" },
+    { title: "Success Rate", value: `${metrics.conversionRate}%`, icon: TrendingUp, color: "text-green-600", description: "Enrolled students" },
+    { title: "Team Progress", value: `${metrics.completionValue}%`, icon: Zap, color: "text-purple-600", description: "Task completion" },
   ];
 
   const getActivityIcon = (type: string) => {
@@ -113,7 +110,7 @@ export default function DashboardPage() {
   };
 
   const getStudentName = (id: string) => {
-    return students.find(s => s.id === id)?.name || "Unknown Student";
+    return students.find(s => s.id === id)?.name || "Student";
   };
 
   const getNoticeIcon = (type: string) => {
@@ -136,7 +133,7 @@ export default function DashboardPage() {
     return (
       <div className="h-[70vh] flex flex-col items-center justify-center gap-4">
         <Loader2 className="w-10 h-10 animate-spin text-primary" />
-        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-400 animate-pulse">Loading Dashboard...</p>
+        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-400 animate-pulse">Loading...</p>
       </div>
     );
   }
@@ -146,9 +143,9 @@ export default function DashboardPage() {
       return (
         <div className="h-[70vh] flex items-center justify-center text-center p-4 animate-in fade-in duration-500">
           <div className="max-w-md space-y-4">
-            <Clock className="w-12 h-12 text-muted-foreground mx-auto mb-4 animate-pulse" />
+            <Clock className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
             <h2 className="text-xl font-bold text-foreground">Syncing Profile</h2>
-            <p className="text-sm text-muted-foreground font-medium uppercase tracking-widest text-[10px]">Your personal profile is being synchronized. If you recently applied, please wait for counselor approval.</p>
+            <p className="text-sm text-muted-foreground font-medium uppercase tracking-widest text-[10px]">Your information is being updated. Please wait a moment.</p>
             <Button variant="outline" className="mt-4 font-black uppercase text-[10px] tracking-widest" onClick={() => window.location.reload()}>Refresh</Button>
           </div>
         </div>
@@ -170,10 +167,10 @@ export default function DashboardPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-black tracking-tighter text-foreground">Welcome, {studentRecord.name}</h1>
-            <p className="text-muted-foreground text-xs font-medium uppercase tracking-widest mt-1">Student Portal • Basechan International</p>
+            <p className="text-muted-foreground text-xs font-medium uppercase tracking-widest mt-1">Student Portal</p>
           </div>
           <Badge variant="outline" className="w-fit gap-2 px-3 py-1 text-[9px] font-black uppercase tracking-widest bg-card text-primary border-primary/20">
-            <ShieldCheck className="w-3.5 h-3.5" /> Profile Verified
+            <ShieldCheck className="w-3.5 h-3.5" /> Verified Profile
           </Badge>
         </div>
 
@@ -201,7 +198,7 @@ export default function DashboardPage() {
                 <GraduationCap className="w-24 h-24 md:w-32 md:h-32" />
               </div>
               <CardHeader className="pb-2">
-                <CardTitle className="text-[10px] font-black uppercase tracking-[0.2em] opacity-80">Application Progress</CardTitle>
+                <CardTitle className="text-[10px] font-black uppercase tracking-[0.2em] opacity-80">Progress Status</CardTitle>
               </CardHeader>
               <CardContent className="space-y-6">
                 <div>
@@ -241,7 +238,7 @@ export default function DashboardPage() {
                 <CardContent className="pt-4 space-y-4">
                   <div className="flex justify-between items-center">
                     <div>
-                      <p className="text-[10px] font-black text-muted-foreground uppercase">Verified Coverage</p>
+                      <p className="text-[10px] font-black text-muted-foreground uppercase">Verified Status</p>
                       <p className="text-xl font-black">{pofCoverage}%</p>
                     </div>
                     <Badge variant="outline" className={cn(
@@ -269,7 +266,7 @@ export default function DashboardPage() {
                 <CardHeader className="pb-3 border-b bg-muted/20">
                   <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
                     <Plane className="w-4 h-4 text-primary" />
-                    Visa Status
+                    Visa Progress
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="pt-4 space-y-3">
@@ -283,14 +280,14 @@ export default function DashboardPage() {
                   <div className="flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-100">
                     <div className="flex items-center gap-2">
                       <CreditCard className="w-3.5 h-3.5 text-slate-400" />
-                      <span className="text-[10px] font-black uppercase text-slate-600">IHS Payment</span>
+                      <span className="text-[10px] font-black uppercase text-slate-600">IHS Paid</span>
                     </div>
                     <Badge variant="secondary" className="text-[8px] font-black uppercase px-1.5 h-4">{studentRecord.ihsStatus || 'Pending'}</Badge>
                   </div>
                   <div className="flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-100">
                     <div className="flex items-center gap-2">
                       <Clock className="w-3.5 h-3.5 text-slate-400" />
-                      <span className="text-[10px] font-black uppercase text-slate-600">Biometrics</span>
+                      <span className="text-[10px] font-black uppercase text-slate-600">Appt Date</span>
                     </div>
                     <span className="text-[10px] font-black text-slate-900">{studentRecord.biometricsDate ? formatDateSafe(studentRecord.biometricsDate, 'MMM d, yyyy') : 'TBD'}</span>
                   </div>
@@ -302,11 +299,11 @@ export default function DashboardPage() {
               <TabsList className="w-full flex bg-transparent border-b rounded-none h-12 p-0 md:gap-8 overflow-x-auto scrollbar-hide">
                 <TabsTrigger value="timeline" className="flex-1 md:flex-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-4 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
                   <History className="w-3.5 h-3.5 mr-2" />
-                  Activity
+                  Activities
                 </TabsTrigger>
                 <TabsTrigger value="documents" className="flex-1 md:flex-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-4 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
                   <FileText className="w-3.5 h-3.5 mr-2" />
-                  Files
+                  Vault
                 </TabsTrigger>
                 <TabsTrigger value="payments" className="flex-1 md:flex-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-4 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
                   <Banknote className="w-3.5 h-3.5 mr-2" />
@@ -361,7 +358,7 @@ export default function DashboardPage() {
           <div className="space-y-6">
             <Card className="border-border bg-card shadow-sm">
               <CardHeader className="border-b bg-muted/30 py-3 px-4">
-                <CardTitle className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">My Payments</CardTitle>
+                <CardTitle className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Recent Payments</CardTitle>
               </CardHeader>
               <CardContent className="p-4 space-y-4">
                 {unpaidAmount > 0 ? (
@@ -371,14 +368,13 @@ export default function DashboardPage() {
                       <span className="text-[10px] font-black uppercase">Outstanding Balance</span>
                     </div>
                     <p className="text-2xl font-black text-amber-900">£{unpaidAmount.toLocaleString()}</p>
-                    <p className="text-[9px] font-bold text-amber-700 uppercase mt-1">Please coordinate with Finance.</p>
                   </div>
                 ) : (
                   <div className="p-4 bg-green-50 border border-green-100 rounded-xl flex items-center gap-3">
                     <CheckCircle2 className="w-5 h-5 text-green-600" />
                     <div>
-                      <p className="text-[10px] font-black text-green-800 uppercase">All Paid</p>
-                      <p className="text-[9px] font-bold text-green-600 uppercase">No pending payments.</p>
+                      <p className="text-[10px] font-black text-green-800 uppercase">Paid In Full</p>
+                      <p className="text-[9px] font-bold text-green-600 uppercase">No pending items.</p>
                     </div>
                   </div>
                 )}
@@ -387,7 +383,7 @@ export default function DashboardPage() {
 
             <Card className="border-border bg-card shadow-sm">
               <CardHeader className="border-b bg-muted/30 py-3 px-4">
-                <CardTitle className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">My To-Do List</CardTitle>
+                <CardTitle className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Tasks List</CardTitle>
               </CardHeader>
               <CardContent className="p-4 space-y-4">
                 {tasks.filter(t => t.studentId === studentRecord.id && t.status === 'pending').map(task => (
@@ -414,7 +410,7 @@ export default function DashboardPage() {
     <div className="w-full space-y-6 md:space-y-8 animate-in fade-in duration-500">
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-black text-foreground tracking-tight uppercase">Dashboard</h1>
-        <p className="text-muted-foreground text-xs md:text-sm font-bold uppercase tracking-widest">Real-time team activity and recruitment speed.</p>
+        <p className="text-muted-foreground text-xs md:text-sm font-bold uppercase tracking-widest">Real-time status and recruitment activities.</p>
       </div>
 
       {notices.length > 0 && (

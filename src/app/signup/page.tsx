@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -30,7 +29,6 @@ export default function SignupPage() {
   const { toast } = useToast();
   const { profile, loading: authLoading } = useAuth();
 
-  // Redirect if already logged in and active
   useEffect(() => {
     if (!authLoading && profile) {
       router.push("/dashboard");
@@ -44,8 +42,8 @@ export default function SignupPage() {
     if (password !== confirmPassword) {
       toast({
         variant: "destructive",
-        title: "Sync Error",
-        description: "Security passwords do not match.",
+        title: "Error",
+        description: "Passwords do not match.",
       });
       return;
     }
@@ -53,7 +51,7 @@ export default function SignupPage() {
     if (password.length < 4) {
       toast({
         variant: "destructive",
-        title: "Complexity Error",
+        title: "Error",
         description: "Password must be at least 4 characters.",
       });
       return;
@@ -61,18 +59,16 @@ export default function SignupPage() {
 
     setLoading(true);
     try {
-      // 1. Check Username Uniqueness
       const usernameClean = username.trim().toLowerCase();
       const usernameQuery = query(collection(db, "users"), where("username", "==", usernameClean));
       const usernameSnap = await getDocs(usernameQuery);
       
       if (!usernameSnap.empty) {
-        throw new Error("Username already registered in terminal registry.");
+        throw new Error("Username already taken.");
       }
 
       const uid = crypto.randomUUID();
 
-      // 3. Provision Dossier in Firestore (Inactive by Default)
       await setDoc(doc(db, "users", uid), {
         uid: uid,
         id: uid,
@@ -98,16 +94,16 @@ export default function SignupPage() {
 
       setIsPendingApproval(true);
       toast({
-        title: "Access Request Transmitted",
-        description: "Your dossier is now awaiting administrative verification.",
+        title: "Request Sent",
+        description: "Your account request is now awaiting approval.",
       });
       
     } catch (error: any) {
       console.error("Signup Failure:", error);
       toast({
         variant: "destructive",
-        title: "Provisioning Failed",
-        description: error.message || "Could not establish access node.",
+        title: "Registration Failed",
+        description: error.message || "Could not create account.",
       });
     } finally {
       setLoading(false);
@@ -130,16 +126,16 @@ export default function SignupPage() {
             <div className="mx-auto w-20 h-20 bg-amber-100 rounded-full flex items-center justify-center mb-2">
               <Clock className="w-10 h-10 text-amber-600 animate-pulse" />
             </div>
-            <CardTitle className="text-2xl font-bold text-slate-900">Awaiting Authorization</CardTitle>
-            <CardDescription className="text-slate-500 font-medium uppercase text-[10px] tracking-widest">Your access request has been logged</CardDescription>
+            <CardTitle className="text-2xl font-bold text-slate-900">Awaiting Approval</CardTitle>
+            <CardDescription className="text-slate-500 font-medium uppercase text-[10px] tracking-widest">Account request submitted</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <p className="text-sm text-slate-600 leading-relaxed">
-              Welcome, <span className="font-bold text-slate-900">{name}</span>. Your {role} dossier has been transmitted to the BSIHub Security Terminal.
+              Welcome, <span className="font-bold text-slate-900">{name}</span>. Your {role} account request has been sent to our administrators.
             </p>
             <div className="p-4 bg-slate-50 rounded-xl border border-dashed border-slate-200">
               <p className="text-[10px] font-black uppercase text-slate-400">Next Steps</p>
-              <p className="text-xs text-slate-500 mt-1">An administrator will review your credentials and activate your account. You will be able to sign in once authorized.</p>
+              <p className="text-xs text-slate-500 mt-1">An admin will review and activate your account soon.</p>
             </div>
           </CardContent>
           <CardFooter>
@@ -160,8 +156,8 @@ export default function SignupPage() {
             <Building2 className="text-primary-foreground w-10 h-10" />
           </div>
           <div>
-            <CardTitle className="text-3xl font-bold text-slate-900">Provision Access</CardTitle>
-            <CardDescription className="text-slate-500 font-medium uppercase text-[10px] tracking-widest">Establish your identity in the BSIhub Terminal</CardDescription>
+            <CardTitle className="text-3xl font-bold text-slate-900">Request Access</CardTitle>
+            <CardDescription className="text-slate-500 font-medium uppercase text-[10px] tracking-widest">Register your profile in the system</CardDescription>
           </div>
         </CardHeader>
         <CardContent>
@@ -183,14 +179,14 @@ export default function SignupPage() {
             
             <div className="mt-6 p-4 rounded-xl border border-dashed border-primary/20 bg-primary/5 text-center">
               <p className="text-[10px] font-black uppercase tracking-widest text-primary">
-                {role === 'student' ? 'Authorized Application Node' : role === 'staff' ? 'Operational Counselor Terminal' : 'Recruitment Partner Portal'}
+                {role === 'student' ? 'Student Portal' : role === 'staff' ? 'Staff Portal' : 'Recruitment Partner Portal'}
               </p>
             </div>
           </Tabs>
 
           <form onSubmit={handleSignup} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="name" className="text-[10px] font-black uppercase tracking-widest">Full Legal Name</Label>
+              <Label htmlFor="name" className="text-[10px] font-black uppercase tracking-widest">Full Name</Label>
               <Input 
                 id="name" 
                 placeholder="John Doe" 
@@ -204,7 +200,7 @@ export default function SignupPage() {
             
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="username" className="text-[10px] font-black uppercase tracking-widest">Terminal Username</Label>
+                <Label htmlFor="username" className="text-[10px] font-black uppercase tracking-widest">Username</Label>
                 <Input 
                   id="username" 
                   placeholder="jdoe88" 
@@ -216,7 +212,7 @@ export default function SignupPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="phone" className="text-[10px] font-black uppercase tracking-widest">Phone Contact</Label>
+                <Label htmlFor="phone" className="text-[10px] font-black uppercase tracking-widest">Phone Number</Label>
                 <Input 
                   id="phone" 
                   placeholder="+234..." 
@@ -245,7 +241,7 @@ export default function SignupPage() {
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="password" className="text-[10px] font-black uppercase tracking-widest">Security Password</Label>
+                <Label htmlFor="password" className="text-[10px] font-black uppercase tracking-widest">Password</Label>
                 <Input 
                   id="password" 
                   type="password" 
@@ -281,11 +277,11 @@ export default function SignupPage() {
               {loading ? (
                 <>
                   <Loader2 className="mr-2 w-5 h-5 animate-spin" />
-                  Provisioning Node...
+                  Creating Account...
                 </>
               ) : (
                 <>
-                  Establish Access Node
+                  Submit Request
                   <ArrowRight className="ml-2 w-5 h-5" />
                 </>
               )}
@@ -294,14 +290,14 @@ export default function SignupPage() {
         </CardContent>
         <CardFooter className="flex flex-col gap-4 text-center">
           <p className="text-xs text-slate-500 font-medium">
-            Already authorized?{" "}
+            Already have an account?{" "}
             <Link href="/login" className="text-primary font-bold hover:underline">
-              Initiate Session
+              Sign In
             </Link>
           </p>
           <div className="pt-4 border-t w-full">
             <p className="text-[9px] text-slate-400 font-black uppercase tracking-[0.3em]">
-              BSIhub Terminal Security Protocols Active
+              BSIhub Security Protected
             </p>
           </div>
         </CardFooter>

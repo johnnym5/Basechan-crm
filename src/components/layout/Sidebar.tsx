@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from 'next/link';
@@ -29,12 +28,11 @@ import { cn } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
 
 /**
- * Global Navigation simplified for production.
- * Separated Admissions Inflow (Leads) from Student Hub (Registry).
+ * Global Navigation
  */
 export const NAV_ITEMS = [
-  { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, studentName: 'My Hub', agentName: 'Agent Portal' },
-  { name: 'Admissions Inflow', href: '/dashboard/students/?view=leads', icon: Target, agentName: 'Inflow Queue', auth: ['admin', 'superadmin', 'counselor', 'agent', 'operations'] },
+  { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, studentName: 'My Portal', agentName: 'Agent Portal' },
+  { name: 'Admissions Inflow', href: '/dashboard/students/?view=leads', icon: Target, agentName: 'Leads Queue', auth: ['admin', 'superadmin', 'counselor', 'agent', 'operations'] },
   { name: 'Student Hub', href: '/dashboard/students', icon: Users, agentName: 'My Students', auth: ['admin', 'superadmin', 'counselor', 'agent', 'operations', 'finance'] },
   { name: 'Discovery', href: '/dashboard/discovery', icon: Globe, auth: ['admin', 'superadmin', 'counselor', 'operations'] },
   { name: 'Attendance', href: '/dashboard/attendance', icon: CheckCircle2, auth: ['admin', 'superadmin', 'teacher', 'operations', 'counselor'] },
@@ -53,10 +51,6 @@ export const NAV_ITEMS = [
   { name: 'Earnings', href: '/dashboard/commissions', icon: CreditCard, auth: ['agent', 'sub-agent'] },
 ];
 
-/**
- * BSIhub Navigation Sidebar
- * Distinguishes between recruitment inflow and established student registries.
- */
 export function Sidebar() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -77,28 +71,23 @@ export function Sidebar() {
         <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300 whitespace-nowrap overflow-hidden text-left">
           <h1 className="text-2xl font-black tracking-tighter text-white leading-none">BSIhub</h1>
           <p className="text-[9px] uppercase font-black tracking-[0.3em] text-[#D4AF37] mt-1 opacity-80">
-            {isStudent ? 'User Portal' : isAgent ? 'Agent Terminal' : 'Staff Terminal'}
+            {isStudent ? 'User Portal' : isAgent ? 'Agent Portal' : 'Staff Portal'}
           </p>
         </div>
       </div>
       
       <nav className="flex-1 px-4 py-8 space-y-1.5 overflow-y-auto scrollbar-hide">
         {filteredNavItems.map((item) => {
-          // Precise Active State Logic for Inflow vs Hub
           const [itemPath, itemQuery] = item.href.split('?');
           const itemView = itemQuery?.split('=')[1];
           const currentView = searchParams.get('view');
 
           let isActive = false;
           if (itemView) {
-            // Case: Link has a specific view (e.g., Admissions Inflow)
             isActive = pathname === itemPath && currentView === itemView;
           } else if (itemPath === '/dashboard') {
-            // Case: Dashboard Home
             isActive = pathname === '/dashboard';
           } else {
-            // Case: Standard link (e.g., Student Hub)
-            // Active if base path matches AND not currently in a sub-view like 'leads'
             isActive = pathname.startsWith(itemPath) && currentView !== 'leads';
           }
 
@@ -138,7 +127,7 @@ export function Sidebar() {
             <div className="flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
               <p className="text-slate-500 text-[9px] truncate uppercase font-black tracking-tighter">
-                Session Active
+                Online
               </p>
             </div>
           </div>

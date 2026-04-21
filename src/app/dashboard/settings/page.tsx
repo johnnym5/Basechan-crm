@@ -64,8 +64,7 @@ import {
 } from "@/components/ui/table";
 
 /**
- * Settings & Control Center (Enterprise Edition)
- * Central management for agency protocols, regional hubs, and data ingestion.
+ * Settings & Control Center
  */
 export default function SettingsPage() {
   const { toast } = useToast();
@@ -90,7 +89,6 @@ export default function SettingsPage() {
   const [isAddStaffOpen, setIsAddStaffOpen] = useState(false);
   const [selectedStaff, setSelectedStaff] = useState<any>(null);
 
-  // Branch Management State
   const [newBranchName, setNewBranchName] = useState("");
   const [newBranchLoc, setNewBranchLoc] = useState("");
 
@@ -153,16 +151,16 @@ export default function SettingsPage() {
         createdAt: Timestamp.now()
       });
       setNewBranchName(""); setNewBranchLoc("");
-      toast({ title: "Branch Initialized", description: `${newBranchName} added to the agency network.` });
+      toast({ title: "Branch Added", description: `${newBranchName} added to the agency network.` });
     } finally {
       setLoading(false);
     }
   };
 
   const handleDeleteBranch = async (id: string) => {
-    if (!confirm("Decommission this regional hub?")) return;
+    if (!confirm("Remove this branch?")) return;
     await deleteDoc(doc(db, "branches", id));
-    toast({ variant: "destructive", title: "Hub Purged", description: "Branch record removed from registry." });
+    toast({ variant: "destructive", title: "Branch Removed", description: "Branch record deleted." });
   };
 
   const handleUpdateProtocol = async () => {
@@ -196,7 +194,7 @@ export default function SettingsPage() {
     try {
       const students = await dbOps.getAll<any>("students");
       if (students.length === 0) {
-        toast({ title: "Empty", description: "No data to export." });
+        toast({ title: "No Data", description: "No students to export." });
         return;
       }
 
@@ -216,9 +214,9 @@ export default function SettingsPage() {
       XLSX.utils.book_append_sheet(workbook, worksheet, "Students");
       XLSX.writeFile(workbook, `BSIhub_Export_${format(new Date(), 'yyyyMMdd')}.xlsx`);
       
-      toast({ title: "Success", description: "Data exported to Excel." });
+      toast({ title: "Export Success", description: "Data exported to Excel file." });
     } catch (error) {
-      toast({ variant: "destructive", title: "Export Failed", description: "Could not export data." });
+      toast({ variant: "destructive", title: "Export Failed", description: "Could not generate export." });
     }
   };
 
@@ -233,7 +231,7 @@ export default function SettingsPage() {
           You are not authorized to view this page.
         </p>
         <Button asChild className="mt-4 font-black uppercase tracking-widest h-12 px-8">
-          <Link href="/dashboard">Back to Dashboard</Link>
+          <Link href="/dashboard">Back to Home</Link>
         </Button>
       </div>
     );
@@ -244,13 +242,13 @@ export default function SettingsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl md:text-2xl font-black tracking-tighter text-foreground uppercase">Settings</h1>
-          <p className="text-muted-foreground text-[10px] md:text-xs font-black uppercase tracking-widest mt-1">Enterprise Registry & System Protocols</p>
+          <p className="text-muted-foreground text-[10px] md:text-xs font-black uppercase tracking-widest mt-1">Agency Configuration & Protocols</p>
         </div>
         {isSuperAdmin && (
           <div className="flex items-center gap-3 p-1 bg-muted rounded-xl border w-full sm:w-auto">
             <div className="flex items-center gap-2 px-3">
               <Eye className="w-3.5 h-3.5 text-slate-400" />
-              <span className="text-[9px] md:text-[10px] font-black uppercase text-slate-500">View As</span>
+              <span className="text-[9px] md:text-[10px] font-black uppercase text-slate-500">Preview As</span>
             </div>
             <Select value={viewAs || profile?.role} onValueChange={(val) => setViewAs(val === profile?.role ? null : val as any)}>
               <SelectTrigger className="h-8 flex-1 sm:w-32 text-[9px] font-black uppercase border-none bg-background shadow-sm">
@@ -272,12 +270,12 @@ export default function SettingsPage() {
 
       <Tabs defaultValue="profile" className="w-full">
         <TabsList className="bg-transparent border-b rounded-none h-12 p-0 gap-4 sm:gap-8 mb-6 md:mb-8 overflow-x-auto scrollbar-hide flex">
-          <TabsTrigger value="profile" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">General</TabsTrigger>
-          <TabsTrigger value="hubs" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">Regional Hubs</TabsTrigger>
+          <TabsTrigger value="profile" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">Agency Info</TabsTrigger>
+          <TabsTrigger value="hubs" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">Branches</TabsTrigger>
           <TabsTrigger value="protocol" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">Workflow</TabsTrigger>
-          <TabsTrigger value="broadcast" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">Announcements</TabsTrigger>
-          <TabsTrigger value="security" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest flex items-center gap-2 whitespace-nowrap">Personnel</TabsTrigger>
-          <TabsTrigger value="data" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">Data Mgmt</TabsTrigger>
+          <TabsTrigger value="broadcast" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">Broadcasts</TabsTrigger>
+          <TabsTrigger value="security" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest flex items-center gap-2 whitespace-nowrap">Staff List</TabsTrigger>
+          <TabsTrigger value="data" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">Data Management</TabsTrigger>
         </TabsList>
 
         <TabsContent value="profile" className="space-y-6 mt-0">
@@ -285,18 +283,18 @@ export default function SettingsPage() {
             <CardHeader className="bg-muted/30 rounded-t-lg">
               <CardTitle className="flex items-center gap-2 text-sm md:text-md font-black uppercase tracking-widest text-foreground">
                 <Building2 className="w-5 h-5 text-primary" />
-                Agency Meta-Info
+                Agency Profile
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-6 pt-6 text-foreground">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <Label className="text-[10px] uppercase font-black tracking-widest text-muted-foreground">Agency Network Name</Label>
+                  <Label className="text-[10px] uppercase font-black tracking-widest text-muted-foreground">Agency Name</Label>
                   <Input defaultValue="Basechan International" className="h-11 font-black bg-background" />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] uppercase font-black tracking-widest text-muted-foreground">Command Email</Label>
-                  <Input defaultValue="admin@bsihub.com" className="h-11 font-black bg-background" />
+                  <Label className="text-[10px] uppercase font-black tracking-widest text-muted-foreground">Support Email</Label>
+                  <Input defaultValue="support@bsihub.com" className="h-11 font-black bg-background" />
                 </div>
               </div>
             </CardContent>
@@ -309,20 +307,20 @@ export default function SettingsPage() {
               <CardHeader className="bg-muted/30 border-b">
                 <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
                   <MapPin className="w-4 h-4 text-primary" />
-                  Initialize Regional Hub
+                  Add Branch
                 </CardTitle>
               </CardHeader>
               <CardContent className="pt-6 space-y-4">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest">Hub Name</Label>
-                  <Input placeholder="e.g. Abuja North" className="font-bold" value={newBranchName} onChange={(e) => setNewBranchName(e.target.value)} />
+                  <Label className="text-[10px] font-black uppercase tracking-widest">Branch Name</Label>
+                  <Input placeholder="e.g. Lagos Office" className="font-bold" value={newBranchName} onChange={(e) => setNewBranchName(e.target.value)} />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest">Location / Region</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest">Location</Label>
                   <Input placeholder="e.g. Nigeria" className="font-bold" value={newBranchLoc} onChange={(e) => setNewBranchLoc(e.target.value)} />
                 </div>
                 <Button className="w-full font-black uppercase text-[10px] tracking-widest h-11" onClick={handleAddBranch} disabled={loading || !newBranchName}>
-                  Register Hub
+                  Save Branch
                 </Button>
               </CardContent>
             </Card>
@@ -331,7 +329,7 @@ export default function SettingsPage() {
               <CardHeader className="bg-muted/30 border-b">
                 <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
                   <Globe className="w-4 h-4 text-primary" />
-                  Active Agency Network
+                  Active Branches
                 </CardTitle>
               </CardHeader>
               <CardContent className="pt-6">
@@ -352,7 +350,7 @@ export default function SettingsPage() {
                       </Button>
                     </div>
                   ))}
-                  {branches.length === 0 && <p className="text-center py-12 text-[10px] font-black uppercase text-muted-foreground">No regional hubs identified.</p>}
+                  {branches.length === 0 && <p className="text-center py-12 text-[10px] font-black uppercase text-muted-foreground">No branches added yet.</p>}
                 </div>
               </CardContent>
             </Card>
@@ -365,12 +363,12 @@ export default function SettingsPage() {
               <CardHeader className="bg-muted/30 border-b">
                 <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-3">
                   <Layers className="w-5 h-5 text-primary" />
-                  Clinical Application Stages
+                  Application Pipeline Stages
                 </CardTitle>
               </CardHeader>
               <CardContent className="pt-6 space-y-4">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase text-slate-400">Stages (comma separated)</Label>
+                  <Label className="text-[10px] font-black uppercase text-slate-400">Pipeline Stages (comma separated)</Label>
                   <Input 
                     value={pipelineStages.join(', ')} 
                     onChange={(e) => setPipelineStages(e.target.value.split(',').map(s => s.trim()))} 
@@ -378,7 +376,7 @@ export default function SettingsPage() {
                   />
                 </div>
                 <Button className="w-full h-11 font-black uppercase text-[10px] tracking-widest shadow-lg" onClick={handleUpdateProtocol} disabled={loading}>
-                  Save Protocol
+                  Save Pipeline
                 </Button>
               </CardContent>
             </Card>
@@ -391,17 +389,17 @@ export default function SettingsPage() {
               <CardHeader className="bg-muted/30 border-b">
                 <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-foreground">
                   <Megaphone className="w-4 h-4 text-primary" />
-                  Transmit Announcement
+                  New Broadcast
                 </CardTitle>
               </CardHeader>
               <CardContent className="pt-6 space-y-4 text-foreground">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest">Headline</Label>
-                  <Input placeholder="Priority transmission..." className="font-black bg-background" value={noticeTitle} onChange={(e) => setNoticeTitle(e.target.value)} />
+                  <Label className="text-[10px] font-black uppercase tracking-widest">Title</Label>
+                  <Input placeholder="Enter title..." className="font-black bg-background" value={noticeTitle} onChange={(e) => setNoticeTitle(e.target.value)} />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest">Message Content</Label>
-                  <Textarea placeholder="Details..." className="h-32 bg-background font-medium" value={noticeContent} onChange={(e) => setNoticeContent(e.target.value)} />
+                  <Label className="text-[10px] font-black uppercase tracking-widest">Message</Label>
+                  <Textarea placeholder="Enter message..." className="h-32 bg-background font-medium" value={noticeContent} onChange={(e) => setNoticeContent(e.target.value)} />
                 </div>
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest">Target Audience</Label>
@@ -410,8 +408,8 @@ export default function SettingsPage() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all" className="text-[10px] font-black uppercase">All Personnel & Users</SelectItem>
-                      <SelectItem value="staff" className="text-[10px] font-black uppercase">Authorized Staff Only</SelectItem>
+                      <SelectItem value="all" className="text-[10px] font-black uppercase">Everyone</SelectItem>
+                      <SelectItem value="staff" className="text-[10px] font-black uppercase">Staff Only</SelectItem>
                       <SelectItem value="student" className="text-[10px] font-black uppercase">Students Only</SelectItem>
                     </SelectContent>
                   </Select>
@@ -420,9 +418,9 @@ export default function SettingsPage() {
                   if (!noticeTitle.trim()) return;
                   addNotice({ title: noticeTitle, content: noticeContent, type: noticeType, target: noticeTarget });
                   setNoticeTitle(""); setNoticeContent("");
-                  toast({ title: "Sent", description: "System notice published." });
+                  toast({ title: "Broadcast Sent", description: "Message published to dashboard." });
                 }} disabled={loading}>
-                  Execute Transmission
+                  Send Broadcast
                 </Button>
               </CardContent>
             </Card>
@@ -431,7 +429,7 @@ export default function SettingsPage() {
               <CardHeader className="bg-muted/30 border-b">
                 <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-foreground">
                   <Bell className="w-4 h-4 text-primary" />
-                  Active System Notices
+                  Active Broadcasts
                 </CardTitle>
               </CardHeader>
               <CardContent className="pt-6 text-foreground">
@@ -452,7 +450,7 @@ export default function SettingsPage() {
                       </Button>
                     </div>
                   ))}
-                  {notices.length === 0 && <p className="text-center py-12 text-[10px] font-black uppercase text-muted-foreground">No active announcements.</p>}
+                  {notices.length === 0 && <p className="text-center py-12 text-[10px] font-black uppercase text-muted-foreground">No active broadcasts.</p>}
                 </div>
               </CardContent>
             </Card>
@@ -465,11 +463,11 @@ export default function SettingsPage() {
               <div>
                 <CardTitle className="flex items-center gap-2 text-sm md:text-md font-black uppercase tracking-widest text-foreground">
                   <Shield className="w-5 h-5 text-primary" />
-                  Personnel Registry
+                  Staff Registry
                 </CardTitle>
               </div>
               <Button size="sm" className="w-full lg:w-auto gap-2 text-[10px] font-black uppercase tracking-widest h-9 px-4 shadow-md" onClick={() => setIsAddStaffOpen(true)}>
-                <UserPlus className="w-3.5 h-3.5" /> Register Staff/Partner
+                <UserPlus className="w-3.5 h-3.5" /> Add Staff Member
               </Button>
             </CardHeader>
             <CardContent className="pt-6 text-foreground">
@@ -489,9 +487,9 @@ export default function SettingsPage() {
                       <div className="min-w-0">
                         <div className="flex wrap items-center gap-2">
                           <p className="text-sm font-black text-foreground">{user.fullName || user.name}</p>
-                          {!user.isActive && <Badge className="bg-red-600 text-white text-[7px] h-4 font-black uppercase">Disabled</Badge>}
+                          {!user.isActive && <Badge className="bg-red-600 text-white text-[7px] h-4 font-black uppercase">Inactive</Badge>}
                         </div>
-                        <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">@{user.username || 'unassigned'} • {user.role} • {user.branch || 'Head Office'}</p>
+                        <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">@{user.username || 'user'} • {user.role} • {user.branch || 'Head Office'}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2 ml-auto sm:ml-0">
@@ -519,14 +517,14 @@ export default function SettingsPage() {
             <Card className="border-none shadow-sm bg-card">
               <CardHeader className="bg-muted/30 border-b">
                 <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-3 text-foreground">
-                  <FileSpreadsheet className="w-5 h-5 text-primary" /> Dossier Export
+                  <FileSpreadsheet className="w-5 h-5 text-primary" /> Data Export
                 </CardTitle>
-                <CardDescription className="text-[9px] font-bold uppercase mt-1">Export full student registry to Excel for offline audit.</CardDescription>
+                <CardDescription className="text-[9px] font-bold uppercase mt-1">Export student registry to Excel for reporting.</CardDescription>
               </CardHeader>
               <CardContent className="pt-6">
                 <Button className="w-full bg-primary font-black uppercase text-[10px] tracking-widest h-12 shadow-lg gap-3" onClick={handleExportXLSX}>
                   <Download className="w-4 h-4" />
-                  Download Manifest
+                  Download Students List
                 </Button>
               </CardContent>
             </Card>
@@ -536,7 +534,7 @@ export default function SettingsPage() {
             <CardHeader className="bg-muted/30 border-b flex flex-col md:flex-row md:items-center justify-between gap-4">
               <CardTitle className="text-[10px] font-black uppercase tracking-[0.3em] flex items-center gap-3 text-foreground">
                 <History className="w-5 h-5 text-primary" />
-                Registry Audit Trail
+                Registry Activity Logs
               </CardTitle>
               <div className="relative w-full md:w-64">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
@@ -555,8 +553,8 @@ export default function SettingsPage() {
                     <TableRow className="bg-muted/50">
                       <TableHead className="text-[9px] font-black uppercase tracking-widest">Type</TableHead>
                       <TableHead className="text-[9px] font-black uppercase tracking-widest">Action</TableHead>
-                      <TableHead className="text-[9px] font-black uppercase tracking-widest">Personnel</TableHead>
-                      <TableHead className="text-[9px] font-black uppercase tracking-widest">Metadata</TableHead>
+                      <TableHead className="text-[9px] font-black uppercase tracking-widest">User</TableHead>
+                      <TableHead className="text-[9px] font-black uppercase tracking-widest">Details</TableHead>
                       <TableHead className="text-[9px] font-black uppercase tracking-widest text-right">Timestamp</TableHead>
                     </TableRow>
                   </TableHeader>

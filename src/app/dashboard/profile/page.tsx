@@ -27,8 +27,7 @@ import { cn } from "@/lib/utils";
 import { logSystemAction } from "@/lib/logger";
 
 /**
- * Personal Authorized Profile Node
- * Manages user identity, appearance preferences, and security protocols.
+ * User Profile Page
  */
 export default function ProfilePage() {
   const { profile, theme, setTheme } = useAuth();
@@ -62,20 +61,20 @@ export default function ProfilePage() {
       });
 
       await logSystemAction(
-        "Identity Protocol Updated", 
-        `User modified personal dossier metadata.`, 
+        "Profile Updated", 
+        `User updated personal profile info.`, 
         profile.fullName || (profile as any).name || "User"
       );
 
       toast({
-        title: "Dossier Updated",
-        description: "Your terminal identity has been synchronized.",
+        title: "Profile Updated",
+        description: "Your changes have been saved.",
       });
     } catch (error) {
       toast({
         variant: "destructive",
-        title: "Update Failed",
-        description: "Could not synchronize identity changes.",
+        title: "Error",
+        description: "Could not save profile changes.",
       });
     } finally {
       setLoading(false);
@@ -86,31 +85,30 @@ export default function ProfilePage() {
     <div className="max-w-4xl mx-auto space-y-8 pb-20 animate-in fade-in duration-500">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-black tracking-tighter text-slate-900 dark:text-white">Authorized Profile</h1>
-          <p className="text-muted-foreground text-sm font-medium uppercase tracking-widest mt-1">Personnel Metadata & Environment Config</p>
+          <h1 className="text-3xl font-black tracking-tighter text-slate-900 dark:text-white">Profile Settings</h1>
+          <p className="text-muted-foreground text-sm font-medium uppercase tracking-widest mt-1">Manage your account and preferences</p>
         </div>
         <Badge variant="outline" className="px-4 py-1.5 gap-2 bg-white dark:bg-slate-900 border-primary/20 text-primary">
           <ShieldCheck className="w-4 h-4" />
-          <span className="text-[10px] font-black uppercase tracking-widest">Security Level: {profile?.role}</span>
+          <span className="text-[10px] font-black uppercase tracking-widest">Role: {profile?.role}</span>
         </Badge>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-        {/* Left Column: Identity & Security */}
         <div className="md:col-span-2 space-y-8">
           <Card className="border-none shadow-xl overflow-hidden">
             <div className="h-2 bg-primary"></div>
             <CardHeader className="bg-slate-50/50 dark:bg-slate-900/50">
               <CardTitle className="text-md font-black uppercase tracking-widest flex items-center gap-3">
                 <User className="w-5 h-5 text-primary" />
-                Terminal Identity
+                Account Info
               </CardTitle>
-              <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Update your visible name and terminal credentials.</CardDescription>
+              <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Update your name and login credentials.</CardDescription>
             </CardHeader>
             <CardContent className="pt-6 space-y-6">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Full Legal Name</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Full Name</Label>
                   <Input 
                     value={name} 
                     onChange={(e) => setName(e.target.value)} 
@@ -118,7 +116,7 @@ export default function ProfilePage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Terminal Username</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Username</Label>
                   <Input 
                     value={username} 
                     onChange={(e) => setUsername(e.target.value.replace(/\s/g, ""))} 
@@ -127,7 +125,7 @@ export default function ProfilePage() {
                 </div>
               </div>
               <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Security Passphrase</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Password</Label>
                 <div className="relative">
                   <Input 
                     type={showPass ? "text" : "password"}
@@ -145,7 +143,7 @@ export default function ProfilePage() {
                 </div>
               </div>
               <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Authorized Email (Read-Only)</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Email (Read-Only)</Label>
                 <Input value={profile?.email || ""} disabled className="h-12 bg-slate-50 dark:bg-slate-900 border-dashed opacity-60 font-bold" />
               </div>
               <Button 
@@ -153,7 +151,7 @@ export default function ProfilePage() {
                 disabled={loading}
                 className="w-full h-12 font-black uppercase tracking-widest shadow-lg shadow-primary/20"
               >
-                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Commit Changes"}
+                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save Changes"}
               </Button>
             </CardContent>
           </Card>
@@ -162,7 +160,7 @@ export default function ProfilePage() {
             <CardHeader className="bg-slate-50/50 dark:bg-slate-900/50">
               <CardTitle className="text-md font-black uppercase tracking-widest flex items-center gap-3">
                 <Lock className="w-5 h-5 text-primary" />
-                Security Protocols
+                Security Status
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-6 space-y-4">
@@ -172,36 +170,28 @@ export default function ProfilePage() {
                     <Key className="w-5 h-5" />
                   </div>
                   <div>
-                    <p className="text-sm font-bold dark:text-white">Active Session</p>
-                    <p className="text-[10px] text-slate-500 uppercase font-medium">Terminal Node Synchronized</p>
+                    <p className="text-sm font-bold dark:text-white">Session Active</p>
+                    <p className="text-[10px] text-slate-500 uppercase font-medium">Logged in via terminal</p>
                   </div>
                 </div>
-              </div>
-
-              <div className="p-4 bg-amber-50 border border-amber-100 rounded-xl">
-                <p className="text-[10px] font-black uppercase text-amber-800">Security Warning</p>
-                <p className="text-[9px] text-amber-700 font-medium uppercase mt-1 leading-relaxed">
-                  Always use a strong, unique passphrase to protect your counselor terminal. Identity theft within the registry is logged and audited.
-                </p>
               </div>
             </CardContent>
           </Card>
         </div>
 
-        {/* Right Column: Appearance & Roadmap */}
         <div className="space-y-8">
           <Card className="border-none shadow-xl">
             <CardHeader className="bg-slate-50/50 dark:bg-slate-900/50">
               <CardTitle className="text-md font-black uppercase tracking-widest flex items-center gap-3">
                 <Eye className="w-5 h-5 text-primary" />
-                Interface Config
+                Appearance
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-6 space-y-3">
               {[
-                { id: 'light', name: 'Light Terminal', icon: Sun, color: 'text-amber-500' },
-                { id: 'dark', name: 'Dark Ops', icon: Moon, color: 'text-indigo-400' },
-                { id: 'amoled', name: 'AMOLED (Pure Black)', icon: Smartphone, color: 'text-slate-900 dark:text-white' },
+                { id: 'light', name: 'Light Mode', icon: Sun, color: 'text-amber-500' },
+                { id: 'dark', name: 'Dark Mode', icon: Moon, color: 'text-indigo-400' },
+                { id: 'amoled', name: 'AMOLED Mode', icon: Smartphone, color: 'text-slate-900 dark:text-white' },
               ].map((t) => {
                 const Icon = t.icon;
                 const isActive = theme === t.id;
@@ -234,14 +224,14 @@ export default function ProfilePage() {
               <Activity className="w-24 h-24" />
             </div>
             <CardHeader>
-              <CardTitle className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Terminal Roadmap</CardTitle>
-              <CardDescription className="text-[9px] text-slate-400 uppercase font-bold">Planned Features</CardDescription>
+              <CardTitle className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">System Roadmap</CardTitle>
+              <CardDescription className="text-[9px] text-slate-400 uppercase font-bold">Coming Soon</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4 pt-2">
               {[
-                { name: 'Custom Signatures', desc: 'Counselor-specific branding.' },
-                { name: 'Browser Push', desc: 'Real-time application alerts.' },
-                { name: 'Device Log', desc: 'Audit active sessions.' },
+                { name: 'Email Signatures', desc: 'Custom branding for outreach.' },
+                { name: 'Browser Alerts', desc: 'Instant application updates.' },
+                { name: 'Session History', desc: 'Track your login activity.' },
               ].map((f, i) => (
                 <div key={i} className="flex gap-3 items-start group">
                   <div className="w-1 h-8 bg-primary/40 rounded-full group-hover:bg-primary transition-colors" />

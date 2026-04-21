@@ -45,7 +45,7 @@ import {
 import { SchoolReviewDrawer } from "@/components/discovery/SchoolReviewDrawer";
 
 /**
- * Intelligent School Discovery Terminal
+ * Intelligent School Search Center
  */
 export default function DiscoveryPage() {
   const { profile, isAdmin, isCounselor } = useAuth();
@@ -83,21 +83,21 @@ export default function DiscoveryPage() {
     if (!profile) return;
     
     setIsSearching(true);
-    setCurrentPage(1); // Reset to first page
+    setCurrentPage(1);
     try {
       const result = await schoolDiscoveryService.performSearch(searchParams, profile.uid);
       setResults(result.schools);
       setSummary(result.summary);
       refreshLogs();
       toast({
-        title: "Scan Sequence Complete",
-        description: `Discovery node identified ${result.schools.length} institutions.`,
+        title: "Search Complete",
+        description: `Found ${result.schools.length} schools.`,
       });
     } catch (error) {
       toast({
         variant: "destructive",
-        title: "Discovery Fault",
-        description: "Could not establish connection to the search agent.",
+        title: "Search Error",
+        description: "Could not connect to the search agent. Please try again.",
       });
     } finally {
       setIsSearching(false);
@@ -113,7 +113,6 @@ export default function DiscoveryPage() {
     }
   };
 
-  // Pagination Logic
   const totalPages = Math.ceil(results.length / itemsPerPage);
   const paginatedResults = useMemo(() => {
     const startIndex = (currentPage - 1) * itemsPerPage;
@@ -126,20 +125,20 @@ export default function DiscoveryPage() {
         <div>
           <h1 className="text-2xl md:text-3xl font-black tracking-tighter text-foreground uppercase flex items-center gap-3">
             <Globe className="w-8 h-8 text-primary" />
-            Institution Discovery
+            School Search
           </h1>
-          <p className="text-muted-foreground text-xs md:text-sm font-bold uppercase tracking-widest mt-1">Smart web-scan for recruitment intake and availability.</p>
+          <p className="text-muted-foreground text-xs md:text-sm font-bold uppercase tracking-widest mt-1">Intelligent web search for schools and courses.</p>
         </div>
         <Badge variant="outline" className="w-fit bg-primary/5 text-primary border-primary/20 py-1.5 px-4 gap-2">
           <Zap className="w-3.5 h-3.5" />
-          <span className="text-[10px] font-black uppercase tracking-widest">Intelligence Agent Active</span>
+          <span className="text-[10px] font-black uppercase tracking-widest">Search Active</span>
         </Badge>
       </div>
 
       <Tabs defaultValue="search" className="w-full">
         <TabsList className="bg-transparent border-b rounded-none h-12 p-0 gap-8 mb-8">
-          <TabsTrigger value="search" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest">Search Node</TabsTrigger>
-          <TabsTrigger value="history" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest">Protocol Logs</TabsTrigger>
+          <TabsTrigger value="search" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest">Find Schools</TabsTrigger>
+          <TabsTrigger value="history" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest">Search Logs</TabsTrigger>
         </TabsList>
 
         <TabsContent value="search" className="space-y-8 mt-0">
@@ -151,15 +150,15 @@ export default function DiscoveryPage() {
                   <Sparkles className="w-5 h-5" />
                 </div>
                 <div>
-                  <CardTitle className="text-md font-black uppercase tracking-widest">Discovery Protocol</CardTitle>
-                  <CardDescription className="text-[10px] font-bold uppercase">Define search parameters for the intelligence agent.</CardDescription>
+                  <CardTitle className="text-md font-black uppercase tracking-widest">Search Parameters</CardTitle>
+                  <CardDescription className="text-[10px] font-bold uppercase">Define filters for the search agent.</CardDescription>
                 </div>
               </div>
             </CardHeader>
             <CardContent className="pt-6">
               <form onSubmit={handleSearch} className="grid grid-cols-1 md:grid-cols-4 gap-6">
                 <div className="md:col-span-2 space-y-2">
-                  <Label className="text-[10px] font-black uppercase text-slate-400">Target Institution / Name</Label>
+                  <Label className="text-[10px] font-black uppercase text-slate-400">School Name</Label>
                   <Input 
                     placeholder="e.g. University of Toronto" 
                     className="h-12 bg-input border-none font-bold"
@@ -195,7 +194,7 @@ export default function DiscoveryPage() {
                 </div>
                 <div className="md:col-span-4 flex items-center gap-4 pt-2">
                   <Input 
-                    placeholder="Extra Context (e.g. 'intake sept 2025', 'scholarship available')" 
+                    placeholder="Additional Keywords (e.g. 'scholarship', 'intake')" 
                     className="h-11 bg-input border-none font-medium italic text-xs"
                     value={searchParams.keywords}
                     onChange={(e) => setSearchParams(prev => ({ ...prev, keywords: e.target.value }))}
@@ -206,7 +205,7 @@ export default function DiscoveryPage() {
                     className="h-11 px-8 font-black uppercase text-[10px] tracking-widest gap-2 shadow-lg shadow-primary/20"
                   >
                     {isSearching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
-                    Initialize Scan
+                    Search
                   </Button>
                 </div>
               </form>
@@ -217,7 +216,7 @@ export default function DiscoveryPage() {
             <div className="p-4 bg-primary/5 border border-primary/10 rounded-2xl flex gap-3 animate-in fade-in slide-in-from-top-1">
               <Info className="w-5 h-5 text-primary shrink-0 mt-0.5" />
               <div>
-                <p className="text-[10px] font-black uppercase text-primary tracking-widest">Protocol Status: Analysis Complete</p>
+                <p className="text-[10px] font-black uppercase text-primary tracking-widest">Search Summary</p>
                 <p className="text-[11px] text-slate-600 font-medium mt-1 leading-relaxed">{summary}</p>
               </div>
             </div>
@@ -225,7 +224,7 @@ export default function DiscoveryPage() {
 
           <div className="space-y-6">
             <div className="flex items-center justify-between">
-              <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">Extracted Results</h3>
+              <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">Search Results</h3>
               <Badge variant="secondary" className="bg-slate-100 text-slate-600 text-[8px] font-black uppercase">{results.length} Found</Badge>
             </div>
 
@@ -277,7 +276,7 @@ export default function DiscoveryPage() {
                               </div>
                             ))}
                             {school.programmes.length > 3 && (
-                              <p className="text-[7px] font-black text-primary uppercase">... +{school.programmes.length - 3} More Courses</p>
+                              <p className="text-[7px] font-black text-primary uppercase">... +{school.programmes.length - 3} More</p>
                             )}
                           </div>
                         </div>
@@ -299,7 +298,7 @@ export default function DiscoveryPage() {
                         className="flex-1 text-[9px] font-black uppercase h-9 rounded-xl border-slate-200"
                         asChild
                       >
-                        <a href={school.website} target="_blank"><ExternalLink className="w-3 h-3 mr-1.5" /> Site</a>
+                        <a href={school.website} target="_blank"><ExternalLink className="w-3 h-3 mr-1.5" /> Website</a>
                       </Button>
                       <Button 
                         size="sm" 
@@ -316,13 +315,12 @@ export default function DiscoveryPage() {
               {results.length === 0 && !isSearching && (
                 <div className="col-span-full py-24 text-center border-2 border-dashed rounded-3xl bg-slate-50/50">
                   <Search className="w-12 h-12 text-slate-200 mx-auto mb-4" />
-                  <p className="text-sm font-black text-slate-400 uppercase tracking-widest">Discovery Node Idle</p>
-                  <p className="text-[10px] text-slate-300 uppercase font-bold mt-2">Initialize a scan sequence to identify institutions.</p>
+                  <p className="text-sm font-black text-slate-400 uppercase tracking-widest">Search Ready</p>
+                  <p className="text-[10px] text-slate-300 uppercase font-bold mt-2">Enter parameters above to find schools.</p>
                 </div>
               )}
             </div>
 
-            {/* Pagination Controls */}
             {totalPages > 1 && (
               <div className="flex items-center justify-center gap-4 pt-8">
                 <Button 
@@ -332,7 +330,7 @@ export default function DiscoveryPage() {
                   onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                   disabled={currentPage === 1}
                 >
-                  <ChevronLeft className="w-4 h-4 mr-1" /> Prev
+                  <ChevronLeft className="w-4 h-4 mr-1" /> Previous
                 </Button>
                 <div className="flex items-center gap-2">
                   {[...Array(totalPages)].map((_, i) => (
@@ -369,7 +367,7 @@ export default function DiscoveryPage() {
             <CardHeader className="bg-muted/30 border-b">
               <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
                 <History className="w-4 h-4 text-primary" />
-                Audit Trail: Intelligence Logs
+                Audit Log: School Searches
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
@@ -386,13 +384,13 @@ export default function DiscoveryPage() {
                       <div>
                         <p className="text-sm font-black text-foreground uppercase truncate max-w-[300px]">{log.query}</p>
                         <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest">
-                          {formatDateSafe(log.searchedAt, 'MMM d, HH:mm')} • Agent: {log.searchedBy.slice(0, 8)}
+                          {formatDateSafe(log.searchedAt, 'MMM d, HH:mm')} • Searcher: {log.searchedBy.slice(0, 8)}
                         </p>
                       </div>
                     </div>
                     <div className="flex items-center gap-4">
                       <div className="text-right hidden sm:block">
-                        <p className="text-[10px] font-black uppercase text-slate-400">Filters Active</p>
+                        <p className="text-[10px] font-black uppercase text-slate-400">Active Filters</p>
                         <p className="text-[8px] font-bold text-slate-500 uppercase">{log.filters?.type || 'Any'} • {log.filters?.city || 'Global'}</p>
                       </div>
                       <Button variant="ghost" size="icon" className="text-slate-300 hover:text-primary opacity-0 group-hover:opacity-100">
@@ -403,7 +401,7 @@ export default function DiscoveryPage() {
                 ))}
                 {logs.length === 0 && (
                   <div className="py-20 text-center text-slate-300 uppercase text-[10px] font-black tracking-widest">
-                    No search logs identified.
+                    No search logs found.
                   </div>
                 )}
               </div>

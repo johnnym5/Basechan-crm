@@ -19,23 +19,19 @@ import {
 } from "lucide-react";
 
 /**
- * BSIhub Social Lead Capture Portal
- * Supports source tracking via URL parameters.
+ * BSIhub Student Interest Portal
  */
 function ApplyPageContent() {
   const { addLead } = useLeads();
   const { toast } = useToast();
   const searchParams = useSearchParams();
   
-  // Capture source from URL (e.g., ?source=Instagram)
-  const urlSource = searchParams.get('source') || "Social Media Portal";
+  const urlSource = searchParams.get('source') || "Social Media";
   
-  // Navigation State
   const [stage, setStage] = useState<1 | 2 | 'inquiry' | 'apply'>(1);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  // Form State
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -65,7 +61,6 @@ function ApplyPageContent() {
     e.preventDefault();
     setLoading(true);
     try {
-      // 1. Save Lead to Local Database
       await addLead({
         name: formData.name,
         email: formData.email,
@@ -83,27 +78,26 @@ function ApplyPageContent() {
           Passport: ${formData.passportStatus}
           English: ${formData.englishProficiency}
           Background: ${formData.academicBackground}
-          Inquiry Details: ${formData.details}
+          Details: ${formData.details}
           Entry Origin: ${urlSource}
         `.trim()
       });
       
-      // 2. Trigger Immediate Cloud Sync Pulse
       if (typeof window !== 'undefined' && navigator.onLine) {
         await processSyncQueue();
       }
 
       setIsSubmitted(true);
       toast({
-        title: "Transmission Complete",
-        description: "Your record has been successfully initialized in our admissions queue.",
+        title: "Registration Complete",
+        description: "Your information has been received by our admissions team.",
       });
     } catch (error) {
       console.error("Submission error:", error);
       toast({
         variant: "destructive",
-        title: "Transmission Error",
-        description: "The connection to our terminal was interrupted. Please retry.",
+        title: "Error",
+        description: "There was a problem sending your information. Please try again.",
       });
     } finally {
       setLoading(false);
@@ -116,15 +110,15 @@ function ApplyPageContent() {
         <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mb-6 animate-in zoom-in duration-700">
           <CheckCircle2 className="w-12 h-12 text-green-600" />
         </div>
-        <h1 className="text-3xl font-black tracking-tighter text-[#00288e] uppercase">Profile Initialized</h1>
+        <h1 className="text-3xl font-black tracking-tighter text-[#00288e] uppercase">Application Received</h1>
         <p className="text-slate-500 mt-4 max-w-md font-medium leading-relaxed">
-          Thank you for choosing Basechan International. Your details have been ingested into our primary recruitment database. An authorized counselor will contact you shortly.
+          Thank you for choosing Basechan International. Your details have been added to our database. A counselor will contact you shortly.
         </p>
         <button 
           onClick={() => window.location.href = '/'}
           className="mt-8 px-10 py-4 bg-[#00288e] text-white rounded-xl font-bold uppercase tracking-widest shadow-xl hover:bg-[#1e40af] transition-all"
         >
-          Return to Portal
+          Return to Home
         </button>
       </div>
     );
@@ -142,17 +136,17 @@ function ApplyPageContent() {
         <div className="hidden md:flex items-center gap-6">
           <div className="flex items-center gap-2 text-slate-500 font-bold text-[10px] uppercase tracking-widest">
             <span className="size-2 rounded-full bg-[#0058be] animate-pulse"></span>
-            Onboarding Node Active
+            System Online
           </div>
         </div>
-        <button className="text-[#00288e] font-bold text-sm hover:underline">Support Node</button>
+        <button className="text-[#00288e] font-bold text-sm hover:underline">Support</button>
       </header>
 
       <main className="max-w-5xl mx-auto px-6 py-8 md:py-16">
         <div className="mb-12">
           <div className="flex items-center justify-between mb-4">
             <h3 className="font-semibold text-slate-500">
-              Step <span id="current-step-label">{stage === 'inquiry' || stage === 'apply' ? 3 : stage}</span> of 3
+              Step <span>{stage === 'inquiry' || stage === 'apply' ? 3 : stage}</span> of 3
             </h3>
             <span className="text-sm text-[#0058be] font-bold uppercase tracking-widest">
               {stage === 1 ? 'Welcome' : stage === 2 ? 'Selection' : (stage === 'inquiry' ? 'Inquiry' : 'Application')}
@@ -175,14 +169,14 @@ function ApplyPageContent() {
                     Your Global <span className="text-[#0058be] italic">Ambition</span>, Managed.
                   </h1>
                   <p className="text-slate-500 text-lg leading-relaxed max-w-md font-medium">
-                    Welcome to Basechan International. We help students move from interest to action with elite admissions support and personalized roadmaps.
+                    Welcome to Basechan International. We help students move from interest to action with admissions support and personalized roadmaps.
                   </p>
                   <div className="flex flex-col sm:flex-row gap-4 pt-4">
                     <button 
                       onClick={() => setStage(2)}
                       className="px-10 py-4 bg-gradient-to-br from-[#00288e] to-[#1e40af] text-white rounded-xl font-bold text-lg shadow-2xl hover:scale-[1.02] transition-all"
                     >
-                      Begin Onboarding
+                      Get Started
                     </button>
                     <button className="px-10 py-4 bg-slate-100 text-[#00288e] rounded-xl font-bold text-lg hover:bg-slate-200 transition-colors">
                       Learn More
@@ -201,7 +195,7 @@ function ApplyPageContent() {
             <section className="animate-in fade-in zoom-in-95 duration-500 text-center">
               <div className="max-w-2xl mx-auto mb-12">
                 <h2 className="text-3xl md:text-4xl font-black text-[#0b1c30] mb-4 uppercase tracking-tighter">How can we help you?</h2>
-                <p className="text-slate-500 font-medium">Select the path that matches your current goal. We'll tailor the next steps to your specific needs.</p>
+                <p className="text-slate-500 font-medium">Select the path that matches your current goal.</p>
               </div>
               <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
                 <button 
@@ -212,9 +206,9 @@ function ApplyPageContent() {
                     <MessageSquare className="w-8 h-8" />
                   </div>
                   <h3 className="text-2xl font-bold text-[#00288e] mb-3">Inquiry</h3>
-                  <p className="text-slate-500 mb-8 flex-grow leading-relaxed font-medium">Ask questions, get guidance, explore options before committing to an application.</p>
+                  <p className="text-slate-500 mb-8 flex-grow leading-relaxed font-medium">Ask questions, get guidance, and explore options.</p>
                   <div className="flex items-center text-[#0058be] font-bold group-hover:gap-2 transition-all">
-                    <span>Get Started</span>
+                    <span>Next</span>
                     <ArrowRight className="w-5 h-5" />
                   </div>
                 </button>
@@ -227,15 +221,15 @@ function ApplyPageContent() {
                     <FileText className="w-8 h-8" />
                   </div>
                   <h3 className="text-2xl font-bold text-[#00288e] mb-3">Apply</h3>
-                  <p className="text-slate-500 mb-8 flex-grow leading-relaxed font-medium">Start a formal application, submit personal details, choose country/university preferences.</p>
-                  <div className="flex items-center text-[#00288e] font-bold group-hover:gap-2 transition-all">
-                    <span>Launch Application</span>
+                  <p className="text-slate-500 mb-8 flex-grow leading-relaxed font-medium">Start a formal application and submit your details.</p>
+                  <div className="flex items-center text-[#0058be] font-bold group-hover:gap-2 transition-all">
+                    <span>Next</span>
                     <ArrowRight className="w-5 h-5" />
                   </div>
                 </button>
               </div>
               <button onClick={() => setStage(1)} className="mt-12 text-slate-400 font-bold uppercase text-[10px] tracking-widest hover:text-[#00288e] flex items-center gap-2 mx-auto">
-                <Undo2 className="w-3.5 h-3.5" /> Back to Start
+                <Undo2 className="w-3.5 h-3.5" /> Back
               </button>
             </section>
           )}
@@ -255,14 +249,14 @@ function ApplyPageContent() {
                 <div className="bg-white rounded-2xl p-8 shadow-2xl border-t-4 border-[#00288e]">
                   <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     <div className="md:col-span-2 lg:col-span-3 pb-2 border-b border-slate-50">
-                      <h4 className="font-bold text-[#00288e]">Personal & Contact Details</h4>
+                      <h4 className="font-bold text-[#00288e]">Personal Details</h4>
                     </div>
                     <div className="lg:col-span-1">
                       <label className="block text-[10px] font-black uppercase text-slate-400 mb-2">Full Name</label>
                       <input 
                         name="name" required value={formData.name} onChange={handleInputChange}
                         className="w-full bg-slate-50 border-none rounded-lg p-3 focus:ring-2 focus:ring-[#00288e] font-bold text-sm" 
-                        placeholder="Full legal name" 
+                        placeholder="Legal name" 
                       />
                     </div>
                     <div>
@@ -270,7 +264,7 @@ function ApplyPageContent() {
                       <input 
                         name="phone" required value={formData.phone} onChange={handleInputChange}
                         className="w-full bg-slate-50 border-none rounded-lg p-3 focus:ring-2 focus:ring-[#00288e] font-bold text-sm" 
-                        placeholder="+234..." 
+                        placeholder="Contact number" 
                       />
                     </div>
                     <div>
@@ -278,15 +272,15 @@ function ApplyPageContent() {
                       <input 
                         name="email" required type="email" value={formData.email} onChange={handleInputChange}
                         className="w-full bg-slate-50 border-none rounded-lg p-3 focus:ring-2 focus:ring-[#00288e] font-bold text-sm" 
-                        placeholder="email@domain.com" 
+                        placeholder="email@example.com" 
                       />
                     </div>
 
                     <div className="md:col-span-2 lg:col-span-3 pb-2 pt-4 border-b border-slate-50">
-                      <h4 className="font-bold text-[#00288e]">Preferences & Logistics</h4>
+                      <h4 className="font-bold text-[#00288e]">Preferences</h4>
                     </div>
                     <div>
-                      <label className="block text-[10px] font-black uppercase text-slate-400 mb-2">Application Category</label>
+                      <label className="block text-[10px] font-black uppercase text-slate-400 mb-2">Category</label>
                       <div className="flex gap-2 p-1 bg-slate-50 rounded-lg">
                         <button 
                           type="button"
@@ -301,7 +295,7 @@ function ApplyPageContent() {
                       </div>
                     </div>
                     <div>
-                      <label className="block text-[10px] font-black uppercase text-slate-400 mb-2">Accompanied By</label>
+                      <label className="block text-[10px] font-black uppercase text-slate-400 mb-2">Travel Group</label>
                       <select 
                         name="accompaniedBy" value={formData.accompaniedBy} onChange={handleInputChange}
                         className="w-full bg-slate-50 border-none rounded-lg p-3 focus:ring-2 focus:ring-[#00288e] font-bold text-sm"
@@ -312,7 +306,7 @@ function ApplyPageContent() {
                       </select>
                     </div>
                     <div>
-                      <label className="block text-[10px] font-black uppercase text-slate-400 mb-2">Preferred Destination</label>
+                      <label className="block text-[10px] font-black uppercase text-slate-400 mb-2">Destination</label>
                       <input 
                         name="country" required value={formData.country} onChange={handleInputChange}
                         className="w-full bg-slate-50 border-none rounded-lg p-3 focus:ring-2 focus:ring-[#00288e] font-bold text-sm" 
@@ -323,15 +317,15 @@ function ApplyPageContent() {
                     {stage === 'apply' && (
                       <>
                         <div>
-                          <label className="block text-[10px] font-black uppercase text-slate-400 mb-2">Preferred University</label>
+                          <label className="block text-[10px] font-black uppercase text-slate-400 mb-2">University Choice</label>
                           <input 
                             name="universityPreference" value={formData.universityPreference} onChange={handleInputChange}
                             className="w-full bg-slate-50 border-none rounded-lg p-3 focus:ring-2 focus:ring-[#00288e] font-bold text-sm" 
-                            placeholder="Institution name" 
+                            placeholder="Preferred school" 
                           />
                         </div>
                         <div>
-                          <label className="block text-[10px] font-black uppercase text-slate-400 mb-2">Degree Level</label>
+                          <label className="block text-[10px] font-black uppercase text-slate-400 mb-2">Level</label>
                           <select 
                             name="degreeLevel" value={formData.degreeLevel} onChange={handleInputChange}
                             className="w-full bg-slate-50 border-none rounded-lg p-3 focus:ring-2 focus:ring-[#00288e] font-bold text-sm"
@@ -343,30 +337,30 @@ function ApplyPageContent() {
                           </select>
                         </div>
                         <div>
-                          <label className="block text-[10px] font-black uppercase text-slate-400 mb-2">Course of Interest</label>
+                          <label className="block text-[10px] font-black uppercase text-slate-400 mb-2">Course</label>
                           <input 
                             name="studyGoal" required value={formData.studyGoal} onChange={handleInputChange}
                             className="w-full bg-slate-50 border-none rounded-lg p-3 focus:ring-2 focus:ring-[#00288e] font-bold text-sm" 
-                            placeholder="Major field" 
+                            placeholder="Study area" 
                           />
                         </div>
                         <div className="lg:col-span-2">
-                          <label className="block text-[10px] font-black uppercase text-slate-400 mb-2">Academic Background</label>
+                          <label className="block text-[10px] font-black uppercase text-slate-400 mb-2">Education Background</label>
                           <input 
                             name="academicBackground" value={formData.academicBackground} onChange={handleInputChange}
                             className="w-full bg-slate-50 border-none rounded-lg p-3 focus:ring-2 focus:ring-[#00288e] font-bold text-sm" 
-                            placeholder="Highest degree earned & Institution" 
+                            placeholder="Previous degree and school" 
                           />
                         </div>
                         <div>
-                          <label className="block text-[10px] font-black uppercase text-slate-400 mb-2">English Proficiency</label>
+                          <label className="block text-[10px] font-black uppercase text-slate-400 mb-2">English Test</label>
                           <select 
                             name="englishProficiency" value={formData.englishProficiency} onChange={handleInputChange}
                             className="w-full bg-slate-50 border-none rounded-lg p-3 focus:ring-2 focus:ring-[#00288e] font-bold text-sm"
                           >
                             <option value="IELTS/TOEFL Taken">IELTS/TOEFL Taken</option>
                             <option value="Booking soon">Booking soon</option>
-                            <option value="WAEC/NECO (No test)">WAEC/NECO (No test)</option>
+                            <option value="No test taken">No test taken</option>
                             <option value="Other">Other</option>
                           </select>
                         </div>
@@ -376,16 +370,16 @@ function ApplyPageContent() {
                               <ShieldCheck className="w-5 h-5" />
                             </div>
                             <div className="flex-grow">
-                              <p className="font-bold text-sm">International Passport</p>
-                              <p className="text-[10px] text-slate-400 font-bold uppercase">Do you currently hold a valid passport?</p>
+                              <p className="font-bold text-sm">Valid Passport</p>
+                              <p className="text-[10px] text-slate-400 font-bold uppercase">Do you have a current passport?</p>
                             </div>
                             <div className="flex gap-4">
                               <label className="flex items-center gap-2 cursor-pointer">
-                                <input type="radio" name="passportStatus" value="Yes" checked={formData.passportStatus === 'Yes'} onChange={handleInputChange} className="text-[#00288e] focus:ring-[#00288e]" />
+                                <input type="radio" name="passportStatus" value="Yes" checked={formData.passportStatus === 'Yes'} onChange={handleInputChange} className="text-[#00288e]" />
                                 <span className="text-sm font-black uppercase">Yes</span>
                               </label>
                               <label className="flex items-center gap-2 cursor-pointer">
-                                <input type="radio" name="passportStatus" value="No" checked={formData.passportStatus === 'No'} onChange={handleInputChange} className="text-[#00288e] focus:ring-[#00288e]" />
+                                <input type="radio" name="passportStatus" value="No" checked={formData.passportStatus === 'No'} onChange={handleInputChange} className="text-[#00288e]" />
                                 <span className="text-sm font-black uppercase">No</span>
                               </label>
                             </div>
@@ -396,11 +390,11 @@ function ApplyPageContent() {
 
                     {stage === 'inquiry' && (
                       <div className="md:col-span-2 lg:col-span-3">
-                        <label className="block text-[10px] font-black uppercase text-slate-400 mb-2">Inquiry Details</label>
+                        <label className="block text-[10px] font-black uppercase text-slate-400 mb-2">Details</label>
                         <textarea 
                           name="details" value={formData.details} onChange={handleInputChange}
                           className="w-full bg-slate-50 border-none rounded-lg p-3 focus:ring-2 focus:ring-[#00288e] font-bold text-sm h-32" 
-                          placeholder="Describe how we can assist you..."
+                          placeholder="Tell us how we can help you..."
                         ></textarea>
                       </div>
                     )}
@@ -410,11 +404,8 @@ function ApplyPageContent() {
                         type="submit" disabled={loading}
                         className="w-full py-4 bg-gradient-to-r from-[#00288e] to-[#1e40af] text-white rounded-lg font-bold text-lg shadow-2xl hover:brightness-110 flex items-center justify-center gap-3 transition-all"
                       >
-                        {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : (stage === 'inquiry' ? "Submit Inquiry" : "Launch Application Profile")}
+                        {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : (stage === 'inquiry' ? "Submit Inquiry" : "Send Application")}
                       </button>
-                      <p className="text-center text-[10px] text-slate-400 mt-4 italic font-medium uppercase tracking-widest">
-                        By submitting, you agree to the Basechan International data protection protocol.
-                      </p>
                     </div>
                   </form>
                 </div>
@@ -425,7 +416,7 @@ function ApplyPageContent() {
       </main>
 
       <footer className="mt-auto py-8 border-t border-slate-100 text-center px-6">
-        <p className="text-slate-400 text-[10px] font-black uppercase tracking-[0.2em]">© 2024 Basechan International CRM. Registered Recruitment Node.</p>
+        <p className="text-slate-400 text-[10px] font-black uppercase tracking-[0.2em]">© 2024 Basechan International CRM. All Rights Reserved.</p>
       </footer>
     </div>
   );

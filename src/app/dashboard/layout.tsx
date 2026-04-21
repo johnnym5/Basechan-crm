@@ -28,13 +28,11 @@ export default function DashboardLayout({
     return notices.find(n => n.type === 'critical');
   }, [notices]);
 
-  // Hardened Auth Guard: Prevent redirect loops during sync
   useEffect(() => {
     if (authLoading) return;
 
     const sessionUid = typeof window !== 'undefined' ? localStorage.getItem('bsihub_session_uid') : null;
     
-    // Only redirect if auth is settled, no profile exists, AND no session key is found
     if (!profile && !sessionUid && pathname !== '/login') {
       router.push("/login");
     }
@@ -56,7 +54,7 @@ export default function DashboardLayout({
       <div className="h-screen w-screen flex flex-col items-center justify-center bg-background">
         <Loader2 className="w-10 h-10 animate-spin text-primary mb-4" />
         <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground animate-pulse">
-          Synchronizing Terminal...
+          Starting CRM...
         </p>
       </div>
     );
@@ -89,7 +87,7 @@ export default function DashboardLayout({
           {isSyncing && (
             <Badge variant="secondary" className="bg-primary/10 backdrop-blur-xl shadow-2xl border-primary/20 text-primary gap-2 px-4 py-1.5 animate-in fade-in slide-in-from-bottom-2">
               <RefreshCcw className="w-3.5 h-3.5 animate-spin" />
-              <span className="text-[10px] font-black uppercase tracking-widest">Syncing Data</span>
+              <span className="text-[10px] font-black uppercase tracking-widest">Syncing</span>
             </Badge>
           )}
           <Badge 
@@ -108,7 +106,7 @@ export default function DashboardLayout({
         <div className="bg-background/80 backdrop-blur border rounded-full px-3 py-1 flex items-center gap-2 shadow-sm border-border">
           <Activity className="w-3 h-3 text-muted-foreground" />
           <span className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest">
-            Last Pulse: {lastSync}
+            Last Update: {lastSync}
           </span>
         </div>
       </div>
