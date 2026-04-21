@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useRef } from "react";
@@ -42,6 +41,10 @@ const CRM_FIELDS = [
   { label: "Lead Source", value: "source" },
 ];
 
+/**
+ * Universal Data Migration Terminal
+ * Supports Excel and CSV ingestion with a clinical mapping protocol.
+ */
 export function CSVImportWizard() {
   const [file, setFile] = useState<File | null>(null);
   const [headers, setHeaders] = useState<string[]>([]);
@@ -93,6 +96,7 @@ export function CSVImportWizard() {
   const initializeMappings = (headersList: string[]) => {
     const initialMappings = headersList.map(header => {
       const normalized = header.toLowerCase();
+      // Intelligent auto-mapping attempts
       const match = CRM_FIELDS.find(f => 
         normalized.includes(f.value.toLowerCase()) || 
         normalized.includes(f.label.toLowerCase()) ||
@@ -117,6 +121,7 @@ export function CSVImportWizard() {
         const leadData: any = {
           stage: "New",
           source: "Bulk Import",
+          businessModel: "B2C", // Default for imports
           createdAt: Date.now(),
           updatedAt: Date.now(),
         };
@@ -127,6 +132,7 @@ export function CSVImportWizard() {
           }
         });
 
+        // Basic clinical validation
         if (leadData.name && leadData.email) {
           await addLead(leadData);
           importedCount++;
@@ -141,7 +147,7 @@ export function CSVImportWizard() {
     await logSystemAction(
       "Lead Manifest Ingested",
       `Imported ${importedCount} leads from ${file?.name}. Errors: ${errorCount}`,
-      profile?.name || "Admin"
+      profile?.fullName || "Admin"
     );
 
     toast({
@@ -183,15 +189,15 @@ export function CSVImportWizard() {
   };
 
   return (
-    <Card className="border-none shadow-sm overflow-hidden">
-      <CardHeader className="bg-slate-50/50 border-b">
+    <Card className="border-none shadow-sm overflow-hidden bg-card">
+      <CardHeader className="bg-muted/20 border-b">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
             <FileUp className="w-5 h-5" />
           </div>
           <div>
-            <CardTitle className="text-md font-black uppercase tracking-widest text-foreground">External Lead Ingestion Node</CardTitle>
-            <CardDescription className="text-[10px] font-bold uppercase tracking-widest">Universal lead migration terminal (CSV & Excel)</CardDescription>
+            <CardTitle className="text-md font-black uppercase tracking-widest text-foreground">CRM Migration Node</CardTitle>
+            <CardDescription className="text-[10px] font-bold uppercase tracking-widest">Universal migration terminal for CSV and Excel manifests.</CardDescription>
           </div>
         </div>
       </CardHeader>
@@ -208,20 +214,20 @@ export function CSVImportWizard() {
               accept=".csv, .xlsx, .xls" 
               className="hidden" 
             />
-            <div className="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
+            <div className="w-16 h-16 bg-muted/50 rounded-2xl flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
               <FileSpreadsheet className="w-8 h-8 text-slate-400 group-hover:text-primary" />
             </div>
             <h4 className="text-sm font-black uppercase tracking-widest text-slate-900">Select Source Manifest</h4>
-            <p className="text-[10px] text-slate-500 uppercase font-bold mt-1">Accepts .xlsx, .xls, and .csv lead data</p>
+            <p className="text-[10px] text-slate-500 uppercase font-bold mt-1">Authorized formats: .xlsx, .xls, .csv</p>
           </div>
         ) : (
           <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2">
             <div className="flex items-center justify-between p-4 bg-slate-50 rounded-xl border">
-              <div className="flex items-center gap-3">
-                <Table className="w-5 h-5 text-primary" />
-                <div>
-                  <p className="text-xs font-black uppercase text-slate-900">{file.name}</p>
-                  <p className="text-[9px] font-bold text-slate-500 uppercase">Payload: {(file.size / 1024).toFixed(1)} KB • {headers.length} Headers Identified</p>
+              <div className="flex items-center gap-3 min-w-0">
+                <Table className="w-5 h-5 text-primary shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-xs font-black uppercase text-slate-900 truncate">{file.name}</p>
+                  <p className="text-[9px] font-bold text-slate-500 uppercase">Size: {(file.size / 1024).toFixed(1)} KB • {headers.length} Headers Identified</p>
                 </div>
               </div>
               <Button variant="ghost" size="sm" className="h-8 text-[9px] font-black uppercase" onClick={() => { setFile(null); setHeaders([]); }}>Discard</Button>
@@ -253,10 +259,10 @@ export function CSVImportWizard() {
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="skip" className="text-[9px] font-black uppercase">Ignore</SelectItem>
+                          <SelectItem value="skip" className="text-[9px] font-black uppercase">Ignore Field</SelectItem>
                           {CRM_FIELDS.map(field => (
                             <SelectItem key={field.value} value={field.value} className="text-[9px] font-black uppercase">
-                              Map: {field.label}
+                              Map to: {field.label}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -271,8 +277,8 @@ export function CSVImportWizard() {
               <AlertCircle className="w-5 h-5 text-amber-600 shrink-0" />
               <div>
                 <p className="text-[10px] font-black uppercase text-amber-900">Inflow Validation</p>
-                <p className="text-[9px] font-bold text-amber-700 uppercase mt-0.5">
-                  Metadata mapping must include Name and Email. All nodes will be initialized in the 'New' stage of the Lead Pipeline.
+                <p className="text-[9px] font-bold text-amber-700 uppercase mt-0.5 leading-relaxed">
+                  Mapping must include 'Full Name' and 'Email Address'. All imported dossiers will be initialized as B2C leads in the 'New' stage.
                 </p>
               </div>
             </div>
@@ -285,7 +291,7 @@ export function CSVImportWizard() {
               {importing ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Processing Inflow...
+                  Synchronizing Dossiers...
                 </>
               ) : (
                 <>

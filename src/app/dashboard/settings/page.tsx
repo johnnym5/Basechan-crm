@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -66,6 +65,7 @@ import {
 
 /**
  * Settings & Control Center (Enterprise Edition)
+ * Central management for agency protocols, regional hubs, and data ingestion.
  */
 export default function SettingsPage() {
   const { toast } = useToast();
@@ -277,7 +277,7 @@ export default function SettingsPage() {
           <TabsTrigger value="protocol" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">Workflow</TabsTrigger>
           <TabsTrigger value="broadcast" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">Announcements</TabsTrigger>
           <TabsTrigger value="security" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest flex items-center gap-2 whitespace-nowrap">Personnel</TabsTrigger>
-          <TabsTrigger value="data" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">Audit Trail</TabsTrigger>
+          <TabsTrigger value="data" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">Data Mgmt</TabsTrigger>
         </TabsList>
 
         <TabsContent value="profile" className="space-y-6 mt-0">
@@ -513,6 +513,25 @@ export default function SettingsPage() {
         </TabsContent>
 
         <TabsContent value="data" className="space-y-8 mt-0">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <CSVImportWizard />
+            
+            <Card className="border-none shadow-sm bg-card">
+              <CardHeader className="bg-muted/30 border-b">
+                <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-3 text-foreground">
+                  <FileSpreadsheet className="w-5 h-5 text-primary" /> Dossier Export
+                </CardTitle>
+                <CardDescription className="text-[9px] font-bold uppercase mt-1">Export full student registry to Excel for offline audit.</CardDescription>
+              </CardHeader>
+              <CardContent className="pt-6">
+                <Button className="w-full bg-primary font-black uppercase text-[10px] tracking-widest h-12 shadow-lg gap-3" onClick={handleExportXLSX}>
+                  <Download className="w-4 h-4" />
+                  Download Manifest
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+
           <Card className="border-none shadow-sm bg-card overflow-hidden">
             <CardHeader className="bg-muted/30 border-b flex flex-col md:flex-row md:items-center justify-between gap-4">
               <CardTitle className="text-[10px] font-black uppercase tracking-[0.3em] flex items-center gap-3 text-foreground">
@@ -572,24 +591,6 @@ export default function SettingsPage() {
               </div>
             </CardContent>
           </Card>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card className="border-none shadow-sm bg-card">
-              <CardHeader className="bg-muted/30 border-b">
-                <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-3 text-foreground">
-                  <FileSpreadsheet className="w-5 h-5 text-primary" /> Dossier Export
-                </CardTitle>
-                <CardDescription className="text-[9px] font-bold uppercase mt-1">Export full student registry to Excel for offline audit.</CardDescription>
-              </CardHeader>
-              <CardContent className="pt-6">
-                <Button className="w-full bg-primary font-black uppercase text-[10px] tracking-widest h-12 shadow-lg gap-3" onClick={handleExportXLSX}>
-                  <Download className="w-4 h-4" />
-                  Download Manifest
-                </Button>
-              </CardContent>
-            </Card>
-            <CSVImportWizard />
-          </div>
         </TabsContent>
       </Tabs>
 
