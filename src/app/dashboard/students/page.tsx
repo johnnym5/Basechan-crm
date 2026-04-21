@@ -20,7 +20,8 @@ import {
   Eye,
   Calendar,
   MessageSquare,
-  Share2
+  Share2,
+  ChevronDown
 } from "lucide-react";
 import {
   Table,
@@ -107,12 +108,13 @@ function StudentHubContent() {
       lead.country.toLowerCase().includes(queryLower);
   });
 
-  const copyPublicLink = () => {
-    const link = `${window.location.origin}/apply/`;
+  const copyPublicLink = (source: string) => {
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    const link = `${origin}/apply?source=${encodeURIComponent(source)}`;
     navigator.clipboard.writeText(link);
     toast({
-      title: "Lead Link Copied",
-      description: "Share this link on your social media to capture leads automatically.",
+      title: `${source} Link Copied`,
+      description: `Transmission link configured for ${source} tracking is now in your clipboard.`,
     });
   };
 
@@ -139,9 +141,35 @@ function StudentHubContent() {
         </div>
         <div className="flex items-center gap-2">
           {activeTab === 'leads' && (
-            <Button variant="outline" onClick={copyPublicLink} className="gap-2 font-black uppercase text-[10px] tracking-widest h-11 border-border">
-              <Share2 className="w-4 h-4 text-primary" /> Share Interest Link
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="gap-2 font-black uppercase text-[10px] tracking-widest h-11 border-border">
+                  <Share2 className="w-4 h-4 text-primary" /> 
+                  Share Interest Link
+                  <ChevronDown className="w-3.5 h-3.5 opacity-40" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56 p-2 rounded-xl">
+                <DropdownMenuLabel className="text-[10px] font-black uppercase text-muted-foreground">Select Tracking Source</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => copyPublicLink("Instagram")} className="text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer">
+                  Instagram Link
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => copyPublicLink("WhatsApp")} className="text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer">
+                  WhatsApp Link
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => copyPublicLink("Facebook")} className="text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer">
+                  Facebook Link
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => copyPublicLink("Twitter")} className="text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer">
+                  Twitter / X Link
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => copyPublicLink("Direct Share")} className="text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer">
+                  Generic Share Link
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
           {activeTab === 'students' ? (
             <Button onClick={() => setIsAddStudentOpen(true)} className="gap-2 font-black uppercase text-[10px] tracking-widest h-11 shadow-lg shadow-primary/20">
@@ -348,7 +376,7 @@ function StudentHubContent() {
                       <TableCell className="text-center">
                         <Badge variant="outline" className={cn(
                           "text-[8px] font-black uppercase border-border",
-                          lead.source === 'Social Media Portal' ? "bg-primary/5 text-primary border-primary/20" : "bg-muted/50"
+                          lead.source === 'Social Media Portal' || lead.source === 'Instagram' || lead.source === 'WhatsApp' ? "bg-primary/5 text-primary border-primary/20" : "bg-muted/50"
                         )}>{lead.source}</Badge>
                       </TableCell>
                       <TableCell className="text-right">
