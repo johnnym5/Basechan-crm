@@ -28,12 +28,14 @@ import {
   Power,
   Settings2,
   Layers,
-  Search
+  Search,
+  MapPin,
+  Globe
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { dbOps } from "@/lib/db";
-import { collection, query, orderBy, limit, doc, Timestamp, setDoc, updateDoc, onSnapshot } from "firebase/firestore";
+import { collection, query, orderBy, limit, doc, Timestamp, setDoc, updateDoc, onSnapshot, addDoc, deleteDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { format } from "date-fns";
 import { useAuth } from "@/context/AuthContext";
@@ -62,7 +64,7 @@ import {
 } from "@/components/ui/table";
 
 /**
- * Settings & Control Center
+ * Settings & Control Center (Enterprise Edition)
  */
 export default function SettingsPage() {
   const { toast } = useToast();
@@ -87,6 +89,10 @@ export default function SettingsPage() {
   const [isAddStaffOpen, setIsAddStaffOpen] = useState(false);
   const [selectedStaff, setSelectedStaff] = useState<any>(null);
 
+  // Branch Management State
+  const [newBranchName, setNewBranchName] = useState("");
+  const [newBranchLoc, setNewBranchLoc] = useState("");
+
   useEffect(() => {
     if (!isAdmin) return;
 
@@ -96,6 +102,11 @@ export default function SettingsPage() {
       setStaff(users);
     }, (err) => {
       errorEmitter.emit('permission-error', new FirestorePermissionError({ path: colRefUsers.path, operation: 'list' }));
+    });
+
+    const colRefBranches = collection(db, "branches");
+    const unsubBranches = onSnapshot(colRefBranches, (snap) => {
+      setBranches(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
     });
 
     const colRefLogs = collection(db, "system_logs");
@@ -119,6 +130,7 @@ export default function SettingsPage() {
 
     return () => {
       unsubStaff();
+      unsubBranches();
       unsubLogs();
       unsubSettings();
     };
@@ -129,6 +141,28 @@ export default function SettingsPage() {
     log.performedBy.toLowerCase().includes(logFilter.toLowerCase()) ||
     (log.details || "").toLowerCase().includes(logFilter.toLowerCase())
   );
+
+  const handleAddBranch = async () => {
+    if (!newBranchName || !newBranchLoc) return;
+    setLoading(true);
+    try {
+      await addDoc(collection(db, "branches"), {
+        name: newBranchName,
+        location: newBranchLoc,
+        createdAt: Timestamp.now()
+      });
+      setNewBranchName(""); setNewBranchLoc("");
+      toast({ title: "Branch Initialized", description: `${newBranchName} added to the agency network.` });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDeleteBranch = async (id: string) => {
+    if (!confirm("Decommission this regional hub?")) return;
+    await deleteDoc(doc(db, "branches", id));
+    toast({ variant: "destructive", title: "Hub Purged", description: "Branch record removed from registry." });
+  };
 
   const handleUpdateProtocol = async () => {
     setLoading(true);
@@ -209,7 +243,7 @@ export default function SettingsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl md:text-2xl font-black tracking-tighter text-foreground uppercase">Settings</h1>
-          <p className="text-muted-foreground text-[10px] md:text-xs font-black uppercase tracking-widest mt-1">System configuration and management</p>
+          <p className="text-muted-foreground text-[10px] md:text-xs font-black uppercase tracking-widest mt-1">Enterprise Registry & System Protocols</p>
         </div>
         {isSuperAdmin && (
           <div className="flex items-center gap-3 p-1 bg-muted rounded-xl border w-full sm:w-auto">
@@ -236,10 +270,11 @@ export default function SettingsPage() {
       <Tabs defaultValue="profile" className="w-full">
         <TabsList className="bg-transparent border-b rounded-none h-12 p-0 gap-4 sm:gap-8 mb-6 md:mb-8 overflow-x-auto scrollbar-hide flex">
           <TabsTrigger value="profile" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">General</TabsTrigger>
+          <TabsTrigger value="hubs" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">Regional Hubs</TabsTrigger>
           <TabsTrigger value="protocol" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">Workflow</TabsTrigger>
           <TabsTrigger value="broadcast" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">Announcements</TabsTrigger>
           <TabsTrigger value="security" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest flex items-center gap-2 whitespace-nowrap">Staff</TabsTrigger>
-          <TabsTrigger value="data" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">System Logs</TabsTrigger>
+          <TabsTrigger value="data" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">Audit Trail</TabsTrigger>
         </TabsList>
 
         <TabsContent value="profile" className="space-y-6 mt-0">
@@ -247,22 +282,78 @@ export default function SettingsPage() {
             <CardHeader className="bg-muted/30 rounded-t-lg">
               <CardTitle className="flex items-center gap-2 text-sm md:text-md font-black uppercase tracking-widest text-foreground">
                 <Building2 className="w-5 h-5 text-primary" />
-                Agency Info
+                Agency Meta-Info
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-6 pt-6 text-foreground">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <Label className="text-[10px] uppercase font-black tracking-widest text-muted-foreground">Agency Name</Label>
+                  <Label className="text-[10px] uppercase font-black tracking-widest text-muted-foreground">Agency Network Name</Label>
                   <Input defaultValue="Basechan International" className="h-11 font-black bg-background" />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] uppercase font-black tracking-widest text-muted-foreground">Contact Email</Label>
+                  <Label className="text-[10px] uppercase font-black tracking-widest text-muted-foreground">Command Email</Label>
                   <Input defaultValue="admin@bsihub.com" className="h-11 font-black bg-background" />
                 </div>
               </div>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="hubs" className="space-y-6 mt-0">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <Card className="lg:col-span-1 border-none shadow-sm bg-card h-fit">
+              <CardHeader className="bg-muted/30 border-b">
+                <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
+                  <MapPin className="w-4 h-4 text-primary" />
+                  Initialize Regional Hub
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-6 space-y-4">
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase tracking-widest">Hub Name</Label>
+                  <Input placeholder="e.g. Abuja North" className="font-bold" value={newBranchName} onChange={(e) => setNewBranchName(e.target.value)} />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase tracking-widest">Location / Region</Label>
+                  <Input placeholder="e.g. Nigeria" className="font-bold" value={newBranchLoc} onChange={(e) => setNewBranchLoc(e.target.value)} />
+                </div>
+                <Button className="w-full font-black uppercase text-[10px] tracking-widest h-11" onClick={handleAddBranch} disabled={loading || !newBranchName}>
+                  Register Hub
+                </Button>
+              </CardContent>
+            </Card>
+
+            <Card className="lg:col-span-2 border-none shadow-sm bg-card">
+              <CardHeader className="bg-muted/30 border-b">
+                <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
+                  <Globe className="w-4 h-4 text-primary" />
+                  Active Agency Network
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-6">
+                <div className="space-y-3">
+                  {branches.map(hub => (
+                    <div key={hub.id} className="p-4 border rounded-2xl flex items-center justify-between group hover:border-primary/30 transition-all">
+                      <div className="flex items-center gap-4">
+                        <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center text-primary">
+                          <Building2 className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <p className="text-sm font-black text-foreground uppercase">{hub.name}</p>
+                          <p className="text-[10px] font-bold text-muted-foreground uppercase">{hub.location}</p>
+                        </div>
+                      </div>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive opacity-0 group-hover:opacity-100" onClick={() => handleDeleteBranch(hub.id)}>
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  ))}
+                  {branches.length === 0 && <p className="text-center py-12 text-[10px] font-black uppercase text-muted-foreground">No regional hubs identified.</p>}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         </TabsContent>
 
         <TabsContent value="protocol" className="space-y-6 mt-0">
@@ -271,7 +362,7 @@ export default function SettingsPage() {
               <CardHeader className="bg-muted/30 border-b">
                 <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-3">
                   <Layers className="w-5 h-5 text-primary" />
-                  Application Stages
+                  Clinical Application Stages
                 </CardTitle>
               </CardHeader>
               <CardContent className="pt-6 space-y-4">
@@ -284,7 +375,7 @@ export default function SettingsPage() {
                   />
                 </div>
                 <Button className="w-full h-11 font-black uppercase text-[10px] tracking-widest shadow-lg" onClick={handleUpdateProtocol} disabled={loading}>
-                  Save Stages
+                  Save Protocol
                 </Button>
               </CardContent>
             </Card>
@@ -297,25 +388,38 @@ export default function SettingsPage() {
               <CardHeader className="bg-muted/30 border-b">
                 <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-foreground">
                   <Megaphone className="w-4 h-4 text-primary" />
-                  Create Announcement
+                  Transmit Announcement
                 </CardTitle>
               </CardHeader>
               <CardContent className="pt-6 space-y-4 text-foreground">
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest">Headline</Label>
-                  <Input placeholder="Important update..." className="font-black bg-background" value={noticeTitle} onChange={(e) => setNoticeTitle(e.target.value)} />
+                  <Input placeholder="Priority transmission..." className="font-black bg-background" value={noticeTitle} onChange={(e) => setNoticeTitle(e.target.value)} />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest">Message</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest">Message Content</Label>
                   <Textarea placeholder="Details..." className="h-32 bg-background font-medium" value={noticeContent} onChange={(e) => setNoticeContent(e.target.value)} />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase tracking-widest">Target Audience</Label>
+                  <Select value={noticeTarget} onValueChange={(v: any) => setNoticeTarget(v)}>
+                    <SelectTrigger className="h-10 text-[10px] font-black uppercase">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all" className="text-[10px] font-black uppercase">All Personnel & Users</SelectItem>
+                      <SelectItem value="staff" className="text-[10px] font-black uppercase">Authorized Staff Only</SelectItem>
+                      <SelectItem value="student" className="text-[10px] font-black uppercase">Students Only</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
                 <Button className="w-full h-12 font-black uppercase text-[10px] tracking-widest mt-4 shadow-lg shadow-primary/20" onClick={() => {
                   if (!noticeTitle.trim()) return;
                   addNotice({ title: noticeTitle, content: noticeContent, type: noticeType, target: noticeTarget });
                   setNoticeTitle(""); setNoticeContent("");
-                  toast({ title: "Sent", description: "Announcement published." });
+                  toast({ title: "Sent", description: "System notice published." });
                 }} disabled={loading}>
-                  Publish
+                  Execute Transmission
                 </Button>
               </CardContent>
             </Card>
@@ -324,7 +428,7 @@ export default function SettingsPage() {
               <CardHeader className="bg-muted/30 border-b">
                 <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-foreground">
                   <Bell className="w-4 h-4 text-primary" />
-                  Active Announcements
+                  Active System Notices
                 </CardTitle>
               </CardHeader>
               <CardContent className="pt-6 text-foreground">
@@ -336,7 +440,7 @@ export default function SettingsPage() {
                         <div>
                           <p className="text-sm font-black text-foreground uppercase">{notice.title}</p>
                           <div className="flex items-center gap-2 mt-1">
-                            <span className="text-[9px] font-black text-muted-foreground uppercase tracking-widest">{format(notice.createdAt, 'MMM d, h:mm a')}</span>
+                            <span className="text-[9px] font-black text-muted-foreground uppercase tracking-widest">{format(notice.createdAt, 'MMM d, h:mm a')} • Target: {notice.target}</span>
                           </div>
                         </div>
                       </div>
@@ -345,7 +449,7 @@ export default function SettingsPage() {
                       </Button>
                     </div>
                   ))}
-                  {notices.length === 0 && <p className="text-center py-12 text-[10px] font-black uppercase text-muted-foreground">No announcements.</p>}
+                  {notices.length === 0 && <p className="text-center py-12 text-[10px] font-black uppercase text-muted-foreground">No active announcements.</p>}
                 </div>
               </CardContent>
             </Card>
@@ -358,7 +462,7 @@ export default function SettingsPage() {
               <div>
                 <CardTitle className="flex items-center gap-2 text-sm md:text-md font-black uppercase tracking-widest text-foreground">
                   <Shield className="w-5 h-5 text-primary" />
-                  Staff List
+                  Personnel Registry
                 </CardTitle>
               </div>
               <Button size="sm" className="w-full lg:w-auto gap-2 text-[10px] font-black uppercase tracking-widest h-9 px-4 shadow-md" onClick={() => setIsAddStaffOpen(true)}>
@@ -380,11 +484,11 @@ export default function SettingsPage() {
                         {(user.fullName || user.name || 'ST').slice(0, 2).toUpperCase()}
                       </div>
                       <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex wrap items-center gap-2">
                           <p className="text-sm font-black text-foreground">{user.fullName || user.name}</p>
                           {!user.isActive && <Badge className="bg-red-600 text-white text-[7px] h-4 font-black uppercase">Disabled</Badge>}
                         </div>
-                        <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">@{user.username || 'unassigned'} • {user.role}</p>
+                        <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">@{user.username || 'unassigned'} • {user.role} • {user.branch || 'Head Office'}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2 ml-auto sm:ml-0">
@@ -410,7 +514,7 @@ export default function SettingsPage() {
             <CardHeader className="bg-muted/30 border-b flex flex-col md:flex-row md:items-center justify-between gap-4">
               <CardTitle className="text-[10px] font-black uppercase tracking-[0.3em] flex items-center gap-3 text-foreground">
                 <History className="w-5 h-5 text-primary" />
-                System Logs
+                Registry Audit Trail
               </CardTitle>
               <div className="relative w-full md:w-64">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
@@ -429,9 +533,9 @@ export default function SettingsPage() {
                     <TableRow className="bg-muted/50">
                       <TableHead className="text-[9px] font-black uppercase tracking-widest">Type</TableHead>
                       <TableHead className="text-[9px] font-black uppercase tracking-widest">Action</TableHead>
-                      <TableHead className="text-[9px] font-black uppercase tracking-widest">Staff</TableHead>
-                      <TableHead className="text-[9px] font-black uppercase tracking-widest">Details</TableHead>
-                      <TableHead className="text-[9px] font-black uppercase tracking-widest text-right">Time</TableHead>
+                      <TableHead className="text-[9px] font-black uppercase tracking-widest">Personnel</TableHead>
+                      <TableHead className="text-[9px] font-black uppercase tracking-widest">Metadata</TableHead>
+                      <TableHead className="text-[9px] font-black uppercase tracking-widest text-right">Timestamp</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -470,14 +574,14 @@ export default function SettingsPage() {
             <Card className="border-none shadow-sm bg-card">
               <CardHeader className="bg-muted/30 border-b">
                 <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-3 text-foreground">
-                  <FileSpreadsheet className="w-5 h-5 text-primary" /> Export Data
+                  <FileSpreadsheet className="w-5 h-5 text-primary" /> Dossier Export
                 </CardTitle>
-                <CardDescription className="text-[9px] font-bold uppercase mt-1">Export student data to Excel.</CardDescription>
+                <CardDescription className="text-[9px] font-bold uppercase mt-1">Export full student registry to Excel for offline audit.</CardDescription>
               </CardHeader>
               <CardContent className="pt-6">
                 <Button className="w-full bg-primary font-black uppercase text-[10px] tracking-widest h-12 shadow-lg gap-3" onClick={handleExportXLSX}>
                   <Download className="w-4 h-4" />
-                  Download Excel
+                  Download Manifest
                 </Button>
               </CardContent>
             </Card>

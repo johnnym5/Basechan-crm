@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useStudents } from "@/hooks/useStudents";
@@ -26,9 +25,8 @@ import { cn } from "@/lib/utils";
 const COLORS = ['#2563EB', '#D4AF37', '#10B981', '#F59E0B', '#6366F1', '#EC4899'];
 
 /**
- * Institutional Intelligence Sector
- * 100% Deterministic Yield Analytics & Telemetry.
- * Optimized for mobile-first clinical audits.
+ * Enterprise Intelligence Dashboard
+ * Deterministic Portfolio Yield & Counselor Oversight.
  */
 export default function ReportsPage() {
   const { students, loading: studentsLoading } = useStudents();
@@ -39,7 +37,7 @@ export default function ReportsPage() {
     const enrolled = students.filter(s => s.status === 'Enrolled').length;
     const conversionRate = total > 0 ? ((enrolled / total) * 100).toFixed(1) : "0.0";
 
-    const stages = ['Inquiry', 'Application', 'Review', 'Accepted', 'Enrolled'];
+    const stages = ['Lead', 'Contacted', 'Applied', 'Reviewing', 'Accepted', 'Enrolled'];
     const distribution = stages.map((stage, idx) => ({
       name: stage,
       value: students.filter(s => s.status === stage).length,
@@ -53,13 +51,13 @@ export default function ReportsPage() {
       value: students.filter(s => (s.branch || "Head Office") === branch).length
     })).sort((a, b) => b.value - a.value);
 
-    // Personnel Yield (Counselor Performance)
+    // Counselor Yield (Personnel Distribution)
     const counselors = Array.from(new Set(students.map(s => s.counselorName || "Unassigned")));
     const personnelYield = counselors.map(name => ({
       name: name.split(' ')[0], 
       fullName: name,
       value: students.filter(s => (s.counselorName || "Unassigned") === name).length
-    })).sort((a, b) => b.value - a.value).slice(0, 10);
+    })).sort((a, b) => b.value - a.value).slice(0, 8);
 
     // Operational Pulse: Task Completion Velocity
     const totalTasks = tasks.length;
@@ -67,7 +65,7 @@ export default function ReportsPage() {
     const pulseValue = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 100;
     const pulseStatus = pulseValue > 80 ? "Optimal" : pulseValue > 50 ? "Stable" : "Decline";
 
-    // Growth Velocity Index (Deterministic Trend based on Enrollment)
+    // Growth Velocity Index (Enrollment Trend)
     const trendData = [
       { name: 'Week 1', count: Math.max(2, Math.floor(enrolled * 0.3)) },
       { name: 'Week 2', count: Math.max(5, Math.floor(enrolled * 0.5)) },
@@ -93,31 +91,30 @@ export default function ReportsPage() {
       <div className="h-[80vh] flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
           <RefreshCw className="w-10 h-10 animate-spin text-primary" />
-          <p className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Synthesizing Registry Analytics...</p>
+          <p className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Synthesizing Enterprise Intelligence...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-8 pb-20">
+    <div className="space-y-8 pb-20 animate-in fade-in duration-500">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-black tracking-tighter text-foreground uppercase">Institutional Intelligence</h1>
-          <p className="text-muted-foreground text-xs font-black uppercase tracking-widest mt-1">Core recruitment telemetry & agency yield analytics</p>
+          <h1 className="text-2xl font-black tracking-tighter text-foreground uppercase">Enterprise Intelligence</h1>
+          <p className="text-muted-foreground text-xs font-black uppercase tracking-widest mt-1">Global portfolio yield & personnel recruitment telemetry</p>
         </div>
         <Badge variant="outline" className="bg-card px-3 py-1 text-[10px] font-black uppercase tracking-widest border-primary/20 text-primary">
-          Deterministic Data Stream
+          Real-time Audit Mode
         </Badge>
       </div>
 
-      {/* Top-Level KPI Node */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         {[
-          { title: "Registry Volume", val: analytics.total, icon: Users, color: "bg-blue-600", desc: "Total Dossiers" },
-          { title: "Enrollment Yield", val: analytics.enrolled, icon: Target, color: "bg-green-600", desc: "Successful Admissions" },
-          { title: "Conversion Ratio", val: `${analytics.conversionRate}%`, icon: TrendingUp, color: "bg-[#D4AF37]", desc: "Lead-to-Student Velocity" },
-          { title: "Operational Pulse", val: analytics.pulseStatus, icon: Zap, color: "bg-indigo-600", desc: `${analytics.pulseValue}% Task Completion` },
+          { title: "Network Volume", val: analytics.total, icon: Users, color: "bg-blue-600", desc: "Total Dossiers" },
+          { title: "Cumulative Yield", val: analytics.enrolled, icon: Target, color: "bg-green-600", desc: "Enrolled Students" },
+          { title: "Conversion Ratio", val: `${analytics.conversionRate}%`, icon: TrendingUp, color: "bg-[#D4AF37]", desc: "Lead Acceleration" },
+          { title: "Operational Pulse", val: analytics.pulseStatus, icon: Zap, color: "bg-indigo-600", desc: `${analytics.pulseValue}% Task Velocity` },
         ].map((stat, i) => (
           <Card key={i} className="border-none shadow-sm overflow-hidden group hover:shadow-lg transition-all duration-300 bg-card">
             <div className={cn("h-1.5", stat.color)}></div>
@@ -134,12 +131,11 @@ export default function ReportsPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* Funnel Distribution Protocol */}
         <Card className="border-none shadow-md bg-card">
           <CardHeader className="border-b bg-muted/10 px-6 py-4">
             <CardTitle className="text-[10px] font-black uppercase tracking-[0.3em] flex items-center gap-3">
               <BarChart3 className="w-4 h-4 text-primary" />
-              Admissions Funnel Protocol
+              Admissions Pipeline Protocol
             </CardTitle>
           </CardHeader>
           <CardContent className="pt-8 h-[350px] md:h-[400px]">
@@ -162,12 +158,11 @@ export default function ReportsPage() {
           </CardContent>
         </Card>
 
-        {/* Personnel Yield Telemetry */}
         <Card className="border-none shadow-md bg-card">
           <CardHeader className="border-b bg-muted/10 px-6 py-4">
             <CardTitle className="text-[10px] font-black uppercase tracking-[0.3em] flex items-center gap-3">
               <Briefcase className="w-4 h-4 text-primary" />
-              Personnel Yield Telemetry
+              Counselor Portfolio oversight
             </CardTitle>
           </CardHeader>
           <CardContent className="pt-8 h-[350px] md:h-[400px]">
@@ -175,7 +170,7 @@ export default function ReportsPage() {
               <BarChart data={analytics.personnelYield} layout="vertical">
                 <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e5e7eb" />
                 <XAxis type="number" hide />
-                <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} tick={{ fontSize: 8, fontWeight: 900, fill: '#64748b' }} width={70} />
+                <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} tick={{ fontSize: 8, fontWeight: 900, fill: '#64748b' }} width={80} />
                 <ChartTooltip 
                   labelClassName="font-black uppercase text-[10px]"
                   contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 25px rgba(0,0,0,0.1)' }}
@@ -188,12 +183,11 @@ export default function ReportsPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* Regional Hub Mix */}
         <Card className="border-none shadow-md bg-card">
           <CardHeader className="border-b bg-muted/10 px-6 py-4">
             <CardTitle className="text-[10px] font-black uppercase tracking-[0.3em] flex items-center gap-3">
               <Globe className="w-4 h-4 text-primary" />
-              Regional Recruitment Mix
+              Regional Hub Recruitment Mix
             </CardTitle>
           </CardHeader>
           <CardContent className="pt-8 h-[350px] md:h-[400px]">
@@ -226,7 +220,6 @@ export default function ReportsPage() {
           </CardContent>
         </Card>
 
-        {/* Growth Velocity Index */}
         <Card className="border-none shadow-md bg-card">
           <CardHeader className="border-b bg-muted/10 px-6 py-4">
             <CardTitle className="text-[10px] font-black uppercase tracking-[0.3em] flex items-center gap-3">
