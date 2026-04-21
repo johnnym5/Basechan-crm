@@ -1,4 +1,3 @@
-'use server';
 /**
  * @fileOverview BSIhub Financial Ledger Service.
  * 

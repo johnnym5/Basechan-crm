@@ -1,5 +1,3 @@
-
-'use server';
 /**
  * @fileOverview SIS Attendance Service.
  * 

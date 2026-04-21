@@ -1,5 +1,3 @@
-
-'use server';
 /**
  * @fileOverview Admissions CRM Service Node.
  * 
