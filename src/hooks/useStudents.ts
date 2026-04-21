@@ -2,12 +2,12 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { dbOps } from '@/lib/db';
-import { Student, Activity, Task } from '@/lib/types';
+import { Student, Activity, Task, Notice } from '@/lib/types';
 import { useAuth } from '@/context/AuthContext';
 
 /**
  * Hook to manage Student dossiers.
- * Implements Production Schema and Automated Activity/Task Generation for Milestones.
+ * Implements Production Schema and Automated Activity/Task/Notice Generation for Milestones.
  * Hardened to log all metadata changes as deterministic activities.
  */
 export function useStudents() {
@@ -78,7 +78,7 @@ export function useStudents() {
       };
       await dbOps.save('students', updated);
 
-      // Workflow Automation: Milestone Activities (Deterministic)
+      // Workflow Automation: Milestone Activities & Notices
       if (updates.status && updates.status !== existing.status) {
         const activity: Activity = {
           id: crypto.randomUUID(),
@@ -91,16 +91,28 @@ export function useStudents() {
         };
         await dbOps.save('activities', activity);
 
-        // Rule-Based Task Generation (Intelligence Engine)
+        // Rule-Based Task & Notice Generation (Intelligence Engine)
         let automatedTask: Partial<Task> | null = null;
+        let milestoneNotice: Partial<Notice> | null = null;
+
         if (updates.status === 'Applied') {
           automatedTask = { title: "Audit Academic Documents", priority: 'Medium', dueDate: now + (2 * 24 * 60 * 60 * 1000) };
         } else if (updates.status === 'Accepted') {
           automatedTask = { title: "Verify Proof of Funds Coverage", priority: 'High', dueDate: now + (3 * 24 * 60 * 60 * 1000) };
+          milestoneNotice = { 
+            title: "Offer Received!", 
+            content: `Congratulations ${existing.name}! An academic offer has been recorded. Please check your applications for details.`,
+            type: 'info',
+            target: 'student'
+          };
         } else if (updates.status === 'Enrolled') {
           automatedTask = { title: "Initiate CAS Issuance Protocol", priority: 'High', dueDate: now + (1 * 24 * 60 * 60 * 1000) };
-        } else if (updates.status === 'Reviewing') {
-          automatedTask = { title: "Follow up with University Admissions", priority: 'Low', dueDate: now + (5 * 24 * 60 * 60 * 1000) };
+          milestoneNotice = { 
+            title: "Enrollment Complete", 
+            content: `Welcome to the community, ${existing.name}. Your enrollment is finalized. Check your inbox for orientation materials.`,
+            type: 'info',
+            target: 'student'
+          };
         }
 
         if (automatedTask) {
@@ -117,16 +129,19 @@ export function useStudents() {
             updatedAt: now,
           };
           await dbOps.save('tasks', newTask);
-          
-          await dbOps.save('activities', {
+        }
+
+        if (milestoneNotice) {
+          const newNotice: Notice = {
             id: crypto.randomUUID(),
-            studentId: id,
-            type: 'task_created',
-            title: 'Automated Directive Initialized',
-            description: `Trigger: ${updates.status} milestone achieved. Protocol: ${newTask.title}.`,
-            createdBy: 'System Automation',
-            createdAt: now + 1
-          });
+            title: milestoneNotice.title!,
+            content: milestoneNotice.content!,
+            type: milestoneNotice.type as any,
+            target: milestoneNotice.target as any,
+            author: 'System Intelligence',
+            createdAt: now
+          };
+          await dbOps.save('notices', newNotice);
         }
       } else if (changedFields.length > 0) {
         // Log Clinical Metadata Update
@@ -147,6 +162,7 @@ export function useStudents() {
       queryClient.invalidateQueries({ queryKey: ['students'] });
       queryClient.invalidateQueries({ queryKey: ['activities'] });
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['notices'] });
     }
   });
 

@@ -38,7 +38,8 @@ import {
 const MESSAGE_TEMPLATES = [
   { id: 1, title: "Doc Request", text: "Hello! We are currently missing your Passport Copy for your application. Please upload it to the vault." },
   { id: 2, title: "Offer Update", text: "Great news! Your application at [University] has been updated to 'Conditional Offer'." },
-  { id: 3, title: "IHS Payment", text: "Please ensure your IHS payment is completed before your biometrics appointment." }
+  { id: 3, title: "IHS Payment", text: "Please ensure your IHS payment is completed before your biometrics appointment." },
+  { id: 4, title: "Welcome Note", text: "Welcome to Basechan International! I will be your primary counselor throughout your academic journey." }
 ];
 
 /**
@@ -76,7 +77,12 @@ export default function StaffChatPage() {
   };
 
   const applyTemplate = (text: string) => {
-    setInputText(text);
+    const student = students.find(s => s.id === selectedStudentId);
+    let processedText = text;
+    if (student) {
+      processedText = text.replace('[University]', student.university || 'your chosen institution');
+    }
+    setInputText(processedText);
   };
 
   const getRoleBadgeColor = (role: string) => {
@@ -199,13 +205,13 @@ export default function StaffChatPage() {
             <div className="flex items-center gap-2">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm" className="h-9 gap-2 text-[10px] font-black uppercase border-border">
+                  <Button variant="outline" size="sm" className="h-9 gap-2 text-[10px] font-black uppercase border-border" disabled={activeTab === 'students' && !selectedStudentId}>
                     <BookMarked className="w-3.5 h-3.5 text-primary" />
                     Templates
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-64 p-2 rounded-xl">
-                  <DropdownMenuLabel className="text-[10px] font-black uppercase text-muted-foreground">Response Templates</DropdownMenuLabel>
+                  <DropdownMenuLabel className="text-[10px] font-black uppercase text-muted-foreground">Counselor Templates</DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   {MESSAGE_TEMPLATES.map(t => (
                     <DropdownMenuItem key={t.id} onClick={() => applyTemplate(t.text)} className="text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer">

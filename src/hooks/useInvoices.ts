@@ -1,12 +1,13 @@
-
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { dbOps } from '@/lib/db';
-import { Invoice } from '@/lib/types';
+import { Invoice, Activity } from '@/lib/types';
+import { useAuth } from '@/context/AuthContext';
 
 export function useInvoices(studentId?: string) {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   const { data: invoices = [], isLoading: loading, refetch: refresh } = useQuery({
     queryKey: ['invoices', studentId],
@@ -31,10 +32,24 @@ export function useInvoices(studentId?: string) {
         updatedAt: now,
       };
       await dbOps.save('invoices', newInvoice);
+
+      // Automated Activity: Financial Voucher Initialized
+      const activity: Activity = {
+        id: crypto.randomUUID(),
+        studentId: newInvoice.studentId,
+        type: 'status_change',
+        title: 'Financial Voucher Generated',
+        description: `New invoice for ${newInvoice.type} initialized. Magnitude: ${newInvoice.currency}${newInvoice.amount.toLocaleString()}.`,
+        createdBy: profile?.name || 'System',
+        createdAt: now
+      };
+      await dbOps.save('activities', activity);
+
       return newInvoice;
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['invoices'] });
+      queryClient.invalidateQueries({ queryKey: ['activities'] });
     },
   });
 

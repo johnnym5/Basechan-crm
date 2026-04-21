@@ -30,10 +30,10 @@ BSIhub v2.0 is a re-engineered, offline-first SIS/CRM built for horizontal scale
 - [x] Refine Intelligence module with deterministic yield telemetry.
 - [x] Establish Fee Registry in Financial Hub.
 
-## Phase 5: Communication & Broadcasting (ACTIVE)
+## Phase 5: Communication & Broadcasting (COMPLETE)
 - [x] Implement Admin Broadcast Creation terminal.
-- [ ] Refine Communication Hub with threading logic.
-- [ ] Implement Automated Broadcast triggers (e.g., Payment Due).
+- [x] Refine Communication Hub with threading logic.
+- [x] Implement Automated Broadcast triggers (e.g., Payment Due, Enrollment Welcome).
 
 ## Data Pipeline
 1. **Mutation**: User triggers action (e.g., Save Student).
