@@ -50,6 +50,7 @@ import { AddStudentDialog } from "@/components/students/AddStudentDialog";
 import { EditStudentDialog } from "@/components/students/EditStudentDialog";
 import { AddLeadDialog } from "@/components/leads/AddLeadDialog";
 import { ConvertLeadDialog } from "@/components/leads/ConvertLeadDialog";
+import { ViewLeadDialog } from "@/components/leads/ViewLeadDialog";
 import { ContextMenuActionWrapper } from "@/components/ContextMenuActionWrapper";
 import Link from "next/link";
 import { Student, Lead } from "@/lib/types";
@@ -78,6 +79,7 @@ function StudentHubContent() {
   const [isEditStudentOpen, setIsEditStudentOpen] = useState(false);
   const [isAddLeadOpen, setIsAddLeadOpen] = useState(false);
   const [isConvertLeadOpen, setIsConvertLeadOpen] = useState(false);
+  const [isViewLeadOpen, setIsViewLeadOpen] = useState(false);
   
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
@@ -347,6 +349,9 @@ function StudentHubContent() {
                       content={
                         <>
                           <DropdownMenuLabel className="text-[10px] font-black uppercase px-2 py-1">Lead Protocol</DropdownMenuLabel>
+                          <ContextMenuItem onClick={() => { setSelectedLead(lead); setIsViewLeadOpen(true); }} className="flex items-center gap-2">
+                            <Eye className="w-3.5 h-3.5" /> View Details
+                          </ContextMenuItem>
                           <ContextMenuItem onClick={() => { setSelectedLead(lead); setIsConvertLeadOpen(true); }} className="flex items-center gap-2 text-green-600 font-bold">
                             <Target className="w-3.5 h-3.5" /> Finalize Conversion
                           </ContextMenuItem>
@@ -360,8 +365,8 @@ function StudentHubContent() {
                         </>
                       }
                     >
-                      <TableCell className="py-4">
-                        <div className="flex items-center gap-4">
+                      <TableCell className="py-4" onClick={() => { setSelectedLead(lead); setIsViewLeadOpen(true); }}>
+                        <div className="flex items-center gap-4 cursor-pointer hover:bg-muted/50 p-2 rounded-xl transition-all">
                           <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center text-primary font-black text-xs shrink-0">{lead.name.slice(0, 2).toUpperCase()}</div>
                           <div className="min-w-0">
                             <p className="font-black text-foreground text-sm uppercase truncate">{lead.name}</p>
@@ -388,17 +393,12 @@ function StudentHubContent() {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-2">
+                          <Button size="sm" variant="ghost" className="h-8 px-3 text-[9px] font-black uppercase gap-2" onClick={() => { setSelectedLead(lead); setIsViewLeadOpen(true); }}>
+                            <Eye className="w-3.5 h-3.5" /> Details
+                          </Button>
                           <Button size="sm" className="h-8 px-3 text-[9px] font-black uppercase bg-green-600 hover:bg-green-700 gap-2 shadow-lg" onClick={() => { setSelectedLead(lead); setIsConvertLeadOpen(true); }}>
                             <Target className="w-3.5 h-3.5" /> Convert
                           </Button>
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary"><MoreVertical className="w-4 h-4" /></Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-48">
-                              <DropdownMenuItem className="text-[10px] font-black uppercase text-destructive" onClick={() => deleteLead(lead.id)}>Archive Lead</DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
                         </div>
                       </TableCell>
                     </ContextMenuActionWrapper>
@@ -414,6 +414,15 @@ function StudentHubContent() {
       <EditStudentDialog student={selectedStudent} open={isEditStudentOpen} onOpenChange={setIsEditStudentOpen} />
       <AddLeadDialog open={isAddLeadOpen} onOpenChange={setIsAddLeadOpen} />
       <ConvertLeadDialog lead={selectedLead} open={isConvertLeadOpen} onOpenChange={setIsConvertLeadOpen} />
+      <ViewLeadDialog 
+        lead={selectedLead} 
+        open={isViewLeadOpen} 
+        onOpenChange={setIsViewLeadOpen} 
+        onConvert={() => {
+          setIsViewLeadOpen(false);
+          setIsConvertLeadOpen(true);
+        }}
+      />
     </div>
   );
 }
