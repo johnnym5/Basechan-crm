@@ -21,7 +21,8 @@ import {
   Zap,
   ChevronLeft,
   ChevronRight,
-  GraduationCap
+  GraduationCap,
+  Info
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -59,6 +60,7 @@ export default function DiscoveryPage() {
   });
   
   const [results, setResults] = useState<any[]>([]);
+  const [summary, setSummary] = useState("");
   const [isSearching, setIsSearching] = useState(false);
   const [selectedSchool, setSelectedSchool] = useState<any | null>(null);
   const [isReviewOpen, setIsReviewOpen] = useState(false);
@@ -85,6 +87,7 @@ export default function DiscoveryPage() {
     try {
       const result = await schoolDiscoveryService.performSearch(searchParams, profile.uid);
       setResults(result.schools);
+      setSummary(result.summary);
       refreshLogs();
       toast({
         title: "Scan Sequence Complete",
@@ -209,6 +212,16 @@ export default function DiscoveryPage() {
               </form>
             </CardContent>
           </Card>
+
+          {summary && (
+            <div className="p-4 bg-primary/5 border border-primary/10 rounded-2xl flex gap-3 animate-in fade-in slide-in-from-top-1">
+              <Info className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+              <div>
+                <p className="text-[10px] font-black uppercase text-primary tracking-widest">Protocol Status: Analysis Complete</p>
+                <p className="text-[11px] text-slate-600 font-medium mt-1 leading-relaxed">{summary}</p>
+              </div>
+            </div>
+          )}
 
           <div className="space-y-6">
             <div className="flex items-center justify-between">

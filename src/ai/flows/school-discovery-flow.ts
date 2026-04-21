@@ -56,27 +56,35 @@ const discoveryPrompt = ai.definePrompt({
   name: 'schoolDiscoveryPrompt',
   input: { schema: SchoolDiscoveryInputSchema },
   output: { schema: SchoolDiscoveryOutputSchema },
-  prompt: `You are an expert Global Education Intelligence Agent for BSIhub.
+  prompt: `You are an elite Global Education Intelligence Agent for BSIhub.
   
-  TASK:
-  Find all institutions matching the criteria, regardless of their current intake status.
-  - Name: {{{name}}}
-  - Location: {{{city}}}, {{{state}}}, {{{country}}}
-  - Type: {{{type}}}
-  - Keywords: {{{keywords}}}
+  CRITICAL TASK:
+  Your mission is to find and extract a detailed dossier for institutions matching the user's criteria.
+  
+  INPUT PARAMETERS:
+  - TARGET NAME: "{{#if name}}{{{name}}}{{else}}Any{{/if}}"
+  - GEOGRAPHIC RADIUS: {{#if city}}{{{city}}}, {{/if}}{{#if state}}{{{state}}}, {{/if}}{{#if country}}{{{country}}}{{else}}Global{{/if}}
+  - INSTITUTION TYPE: {{{type}}}
+  - RESEARCH KEYWORDS: {{{keywords}}}
 
   INSTRUCTIONS:
-  1. Identify actual institutions. Return as many as possible (up to 30) to populate the terminal.
-  2. For every school, extract:
-     - Full legal name and contact details.
-     - Official website URL.
-     - A list of at least 5-10 key programmes or courses offered.
-  3. Determine intake status based on public evidence, but include the school even if status is 'unknown' or 'not_accepting'.
-     - Look for phrases like "Admissions open", "Enroll now", "Intake 2026".
-  4. Extract all contact details (email, phone, address).
-  5. Rank results by relevance and confidence.
+  1. IF A TARGET NAME IS PROVIDED: You MUST find this specific institution first. If you cannot find an exact match, find the closest reputable variants. Do not ignore a specific name if provided.
+  2. IF NO NAME IS PROVIDED: Identify the top 30 institutions matching the geographic and type filters.
+  3. FOR EVERY IDENTIFIED SCHOOL, EXTRACT:
+     - Legal name, full address, city, state, country.
+     - Official website URL (MANDATORY).
+     - Verified contact details (Email and Phone).
+     - MISSION CRITICAL: A list of 10+ key programs or courses currently offered. Include level (Bachelors/Masters) and estimated tuition if available.
+  4. INTAKE VERIFICATION:
+     - Scrutinize the institution's digital footprint for intake signals.
+     - Look for "Admissions 2025/2026", "Apply Now", "Portal Open".
+     - Set status to 'accepting' ONLY with explicit proof. Otherwise use 'unknown' or 'needs_review'.
+  5. DATA INTEGRITY:
+     - Do not fabricate data. If you are unsure of a phone number or email, leave it empty.
+     - If multiple branches exist, return them as separate nodes if they have different intake protocols.
+     - Provide a summary of your discovery sequence explaining what you searched and found.
 
-  Do not fabricate information. Use your internal knowledge base and web understanding to provide accurate, real-world data.`,
+  Use your vast internal knowledge of the global education sector to provide a professional, accurate, and comprehensive list.`,
 });
 
 const schoolDiscoveryFlow = ai.defineFlow(
