@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, Suspense } from "react";
@@ -21,7 +22,8 @@ import {
   Calendar,
   MessageSquare,
   Share2,
-  ChevronDown
+  ChevronDown,
+  Briefcase
 } from "lucide-react";
 import {
   Table,
@@ -61,6 +63,7 @@ import { cn } from "@/lib/utils";
 /**
  * Student Hub
  * Unified management for Student Profiles and Incoming Leads.
+ * System Wide B2B/B2C Implementation.
  */
 function StudentHubContent() {
   const searchParams = useSearchParams();
@@ -74,6 +77,7 @@ function StudentHubContent() {
   const [activeTab, setActiveTab] = useState<string>("students");
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string[]>([]);
+  const [modelFilter, setModelFilter] = useState<string>("all");
   
   const [isAddStudentOpen, setIsAddStudentOpen] = useState(false);
   const [isEditStudentOpen, setIsEditStudentOpen] = useState(false);
@@ -84,7 +88,6 @@ function StudentHubContent() {
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
 
-  // Sync Active Tab with URL View Parameter
   useEffect(() => {
     const view = searchParams.get("view");
     if (view === "leads" || view === "students") {
@@ -107,14 +110,17 @@ function StudentHubContent() {
       (student.university || "").toLowerCase().includes(queryLower);
     
     const matchesStatus = statusFilter.length === 0 || statusFilter.includes(student.status);
-    return matchesSearch && matchesStatus;
+    const matchesModel = modelFilter === 'all' || student.businessModel === modelFilter;
+    return matchesSearch && matchesStatus && matchesModel;
   });
 
   const filteredLeads = leads.filter(lead => {
     const queryLower = searchQuery.toLowerCase();
-    return lead.name.toLowerCase().includes(queryLower) ||
+    const matchesSearch = lead.name.toLowerCase().includes(queryLower) ||
       lead.email.toLowerCase().includes(queryLower) ||
       lead.country.toLowerCase().includes(queryLower);
+    const matchesModel = modelFilter === 'all' || lead.businessModel === modelFilter;
+    return matchesSearch && matchesModel;
   });
 
   const copyPublicLink = (source: string) => {
@@ -125,6 +131,18 @@ function StudentHubContent() {
       title: `${source} Link Copied`,
       description: `Transmission link configured for ${source} tracking is now in your clipboard.`,
     });
+  };
+
+  const getModelBadge = (model: string | undefined) => {
+    const label = model === 'B2B' ? 'Partner (B2B)' : 'Direct (B2C)';
+    return (
+      <Badge variant="outline" className={cn(
+        "text-[7px] font-black uppercase px-1.5 h-3.5 border-none",
+        model === 'B2B' ? "bg-blue-50 text-blue-600" : "bg-slate-100 text-slate-500"
+      )}>
+        {label}
+      </Badge>
+    );
   };
 
   const getStatusBadge = (status: string) => {
@@ -146,7 +164,7 @@ function StudentHubContent() {
             <Users className="w-7 h-7 text-primary" />
             Student Hub
           </h1>
-          <p className="text-muted-foreground text-xs font-black uppercase tracking-widest mt-1">Manage incoming leads and active student profiles</p>
+          <p className="text-muted-foreground text-xs font-black uppercase tracking-widest mt-1">Unified B2B & B2C Registry Center</p>
         </div>
         <div className="flex items-center gap-2">
           {activeTab === 'leads' && (
@@ -167,7 +185,7 @@ function StudentHubContent() {
                 <DropdownMenuItem onClick={() => copyPublicLink("WhatsApp")} className="text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer">
                   WhatsApp Link
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => copyPublicLink("Facebook")} className="text-[10px) font-black uppercase p-3 rounded-lg cursor-pointer">
+                <DropdownMenuItem onClick={() => copyPublicLink("Facebook")} className="text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer">
                   Facebook Link
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => copyPublicLink("Twitter")} className="text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer">
@@ -204,7 +222,7 @@ function StudentHubContent() {
           </TabsTrigger>
         </TabsList>
 
-        <div className="flex flex-col sm:flex-row items-center gap-4 mb-6">
+        <div className="flex flex-col lg:flex-row items-center gap-4 mb-6">
           <div className="relative flex-1 w-full">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input 
@@ -215,12 +233,12 @@ function StudentHubContent() {
             />
           </div>
           
-          {activeTab === 'students' && (
+          <div className="flex items-center gap-2 w-full lg:w-auto">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" className="flex items-center gap-2 w-full sm:w-auto justify-center font-black uppercase text-[10px] tracking-widest h-11 rounded-xl border-border">
+                <Button variant="outline" className="flex items-center gap-2 flex-1 lg:w-auto justify-center font-black uppercase text-[10px] tracking-widest h-11 rounded-xl border-border">
                   <Filter className="w-4 h-4" />
-                  Filter List
+                  Status
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
@@ -237,7 +255,18 @@ function StudentHubContent() {
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
-          )}
+
+            <Select value={modelFilter} onValueChange={setModelFilter}>
+              <SelectTrigger className="h-11 flex-1 lg:w-40 font-black uppercase text-[10px] rounded-xl border-border bg-background">
+                <SelectValue placeholder="Model" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all" className="text-[10px] font-black uppercase">All Models</SelectItem>
+                <SelectItem value="B2C" className="text-[10px] font-black uppercase text-slate-600">B2C (Direct)</SelectItem>
+                <SelectItem value="B2B" className="text-[10px] font-black uppercase text-blue-600">B2B (Partner)</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
 
         <TabsContent value="students" className="mt-0">
@@ -289,7 +318,10 @@ function StudentHubContent() {
                             </div>
                             <div className="min-w-0">
                               <p className="font-black text-foreground text-sm group-hover:text-primary transition-colors uppercase truncate">{student.name}</p>
-                              <p className="text-[10px] text-muted-foreground font-bold truncate">{student.email}</p>
+                              <div className="flex items-center gap-2">
+                                <p className="text-[10px] text-muted-foreground font-bold truncate">{student.email}</p>
+                                {getModelBadge(student.businessModel)}
+                              </div>
                             </div>
                           </div>
                         </Link>
@@ -377,7 +409,10 @@ function StudentHubContent() {
                           <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center text-primary font-black text-xs shrink-0">{lead.name.slice(0, 2).toUpperCase()}</div>
                           <div className="min-w-0">
                             <p className="font-black text-foreground text-sm uppercase truncate">{lead.name}</p>
-                            <p className="text-[10px] text-muted-foreground font-bold truncate">{lead.email}</p>
+                            <div className="flex items-center gap-2">
+                              <p className="text-[10px] text-muted-foreground font-bold truncate">{lead.email}</p>
+                              {getModelBadge(lead.businessModel)}
+                            </div>
                           </div>
                         </div>
                       </TableCell>
@@ -445,3 +480,5 @@ export default function StudentHubPage() {
     </Suspense>
   );
 }
+
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";

@@ -34,6 +34,7 @@ export interface UserProfile {
 }
 
 export type StudentStatus = 'Lead' | 'Contacted' | 'Applied' | 'Reviewing' | 'Accepted' | 'Enrolled' | 'Withdrawn';
+export type BusinessModel = 'B2B' | 'B2C';
 
 export interface Student {
   id: string;
@@ -71,6 +72,7 @@ export interface Student {
   createdAt: number;
   updatedAt: number;
   sortOrder?: number;
+  businessModel: BusinessModel;
 }
 
 export interface AttendanceRecord {
@@ -186,6 +188,7 @@ export interface Lead {
   notes?: string;
   createdAt: number;
   updatedAt: number;
+  businessModel: BusinessModel;
 }
 
 export interface DocumentRequest {

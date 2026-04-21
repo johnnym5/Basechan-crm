@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useStudents } from "@/hooks/useStudents";
@@ -17,7 +18,7 @@ import {
   PieChart,
   Pie
 } from "recharts";
-import { Users, TrendingUp, BarChart3, Globe, Zap, Briefcase, Target, RefreshCw } from "lucide-react";
+import { Users, TrendingUp, BarChart3, Globe, Zap, Briefcase, Target, RefreshCw, BriefcaseConveyorBelt } from "lucide-react";
 import { useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -27,6 +28,7 @@ const COLORS = ['#2563EB', '#D4AF37', '#10B981', '#F59E0B', '#6366F1', '#EC4899'
 /**
  * Enterprise Intelligence Dashboard
  * Deterministic Portfolio Yield & Counselor Oversight.
+ * Now including B2B and B2C segmentation.
  */
 export default function ReportsPage() {
   const { students, loading: studentsLoading } = useStudents();
@@ -43,6 +45,14 @@ export default function ReportsPage() {
       value: students.filter(s => s.status === stage).length,
       fill: COLORS[idx % COLORS.length]
     }));
+
+    // B2B vs B2C Split
+    const b2bCount = students.filter(s => s.businessModel === 'B2B').length;
+    const b2cCount = students.filter(s => s.businessModel === 'B2C' || !s.businessModel).length;
+    const modelData = [
+      { name: 'B2B (Partner)', value: b2bCount },
+      { name: 'B2C (Direct)', value: b2cCount }
+    ];
 
     // Regional Mix
     const branches = Array.from(new Set(students.map(s => s.branch || "Head Office")));
@@ -82,7 +92,8 @@ export default function ReportsPage() {
       personnelYield,
       trendData,
       pulseValue,
-      pulseStatus
+      pulseStatus,
+      modelData
     };
   }, [students, tasks]);
 
@@ -130,8 +141,8 @@ export default function ReportsPage() {
         ))}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <Card className="border-none shadow-md bg-card">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <Card className="lg:col-span-2 border-none shadow-md bg-card">
           <CardHeader className="border-b bg-muted/10 px-6 py-4">
             <CardTitle className="text-[10px] font-black uppercase tracking-[0.3em] flex items-center gap-3">
               <BarChart3 className="w-4 h-4 text-primary" />
@@ -161,6 +172,46 @@ export default function ReportsPage() {
         <Card className="border-none shadow-md bg-card">
           <CardHeader className="border-b bg-muted/10 px-6 py-4">
             <CardTitle className="text-[10px] font-black uppercase tracking-[0.3em] flex items-center gap-3">
+              <Target className="w-4 h-4 text-primary" />
+              Business Model Split
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="pt-8 h-[350px] md:h-[400px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={analytics.modelData}
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={60}
+                  outerRadius={100}
+                  paddingAngle={8}
+                  dataKey="value"
+                >
+                  <Cell fill="#2563EB" />
+                  <Cell fill="#D4AF37" />
+                </Pie>
+                <ChartTooltip contentStyle={{ borderRadius: '12px', border: 'none' }} />
+              </PieChart>
+            </ResponsiveContainer>
+            <div className="flex flex-wrap justify-center gap-4 mt-4 px-4">
+              <div className="flex items-center gap-2">
+                <div className="w-2 h-2 rounded-full bg-[#2563EB]" />
+                <span className="text-[8px] font-black uppercase text-slate-500">B2B (Partner)</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-2 h-2 rounded-full bg-[#D4AF37]" />
+                <span className="text-[8px] font-black uppercase text-slate-500">B2C (Direct)</span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <Card className="border-none shadow-md bg-card">
+          <CardHeader className="border-b bg-muted/10 px-6 py-4">
+            <CardTitle className="text-[10px] font-black uppercase tracking-[0.3em] flex items-center gap-3">
               <Briefcase className="w-4 h-4 text-primary" />
               Counselor Portfolio oversight
             </CardTitle>
@@ -180,9 +231,7 @@ export default function ReportsPage() {
             </ResponsiveContainer>
           </CardContent>
         </Card>
-      </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         <Card className="border-none shadow-md bg-card">
           <CardHeader className="border-b bg-muted/10 px-6 py-4">
             <CardTitle className="text-[10px] font-black uppercase tracking-[0.3em] flex items-center gap-3">
@@ -217,32 +266,6 @@ export default function ReportsPage() {
                 </div>
               ))}
             </div>
-          </CardContent>
-        </Card>
-
-        <Card className="border-none shadow-md bg-card">
-          <CardHeader className="border-b bg-muted/10 px-6 py-4">
-            <CardTitle className="text-[10px] font-black uppercase tracking-[0.3em] flex items-center gap-3">
-              <Zap className="w-4 h-4 text-[#D4AF37]" />
-              Enrollment Velocity Index
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="pt-8 h-[350px] md:h-[400px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={analytics.trendData}>
-                <defs>
-                  <linearGradient id="colorCount" x1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#2563EB" stopOpacity={0.2}/>
-                    <stop offset="95%" stopColor="#2563EB" stopOpacity={0}/>
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
-                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 9, fontStyle: 'italic', fontWeight: 900 }} />
-                <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 9, fontWeight: 900 }} />
-                <ChartTooltip contentStyle={{ borderRadius: '12px', border: 'none' }} />
-                <Area type="monotone" dataKey="count" stroke="#2563EB" fillOpacity={1} fill="url(#colorCount)" strokeWidth={3} />
-              </AreaChart>
-            </ResponsiveContainer>
           </CardContent>
         </Card>
       </div>

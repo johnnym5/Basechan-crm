@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useAuth } from "@/context/AuthContext";
@@ -41,7 +42,8 @@ import {
   Zap,
   Activity as PulseIcon,
   RefreshCw,
-  Loader2
+  Loader2,
+  Briefcase
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -55,6 +57,7 @@ import { Button } from "@/components/ui/button";
 /**
  * BSIhub Dashboard
  * Role-aware landing page with live updates and activity tracking.
+ * System-wide B2B/B2C Implementation.
  */
 export default function DashboardPage() {
   const { isStudent, profile } = useAuth();
@@ -86,7 +89,10 @@ export default function DashboardPage() {
     const completedTasks = tasks.filter(t => t.status === 'completed').length;
     const pulseValue = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 100;
 
-    return { total, enrolled, activeLeads, conversionRate, pulseValue };
+    const b2bCount = students.filter(s => s.businessModel === 'B2B').length;
+    const b2cCount = students.filter(s => s.businessModel === 'B2C' || !s.businessModel).length;
+
+    return { total, enrolled, activeLeads, conversionRate, pulseValue, b2bCount, b2cCount };
   }, [students, tasks]);
 
   const stats = [
@@ -443,7 +449,7 @@ export default function DashboardPage() {
         ))}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <Card className="lg:col-span-2 border-border bg-card shadow-sm w-full overflow-hidden">
           <CardHeader className="border-b bg-muted/30 py-3 md:py-4 px-4 md:px-6 flex flex-row items-center justify-between">
             <CardTitle className="text-[10px] md:text-xs font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
@@ -484,41 +490,57 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
 
-        <Card className="border-border bg-card shadow-sm h-fit w-full overflow-hidden">
-          <CardHeader className="border-b bg-muted/30 py-3 md:py-4 px-4 md:px-6 flex items-center justify-between">
-            <CardTitle className="text-[10px] md:text-xs font-black uppercase tracking-widest text-muted-foreground">Urgent Tasks</CardTitle>
-            <Zap className="w-3 h-3 text-amber-500" />
-          </CardHeader>
-          <CardContent className="p-0">
-            <div className="divide-y divide-slate-50">
-              {tasks.filter(t => t.status === 'pending').slice(0, 10).map((task) => (
-                <div key={task.id} className="flex gap-3 items-start p-4 hover:bg-muted/10 transition-colors group">
-                  <div className={cn(
-                    "w-1.5 h-8 md:h-10 rounded-full shrink-0",
-                    task.priority === 'High' ? 'bg-destructive' : task.priority === 'Medium' ? 'bg-amber-500' : 'bg-slate-300'
-                  )} />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-[11px] md:text-xs font-black text-foreground truncate leading-tight uppercase tracking-tight">{task.title}</p>
-                    <p className="text-[8px] md:text-[10px] text-muted-foreground font-black uppercase mt-0.5 truncate opacity-60">
-                      {getStudentName(task.studentId)}
-                    </p>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <div className="text-[8px] md:text-[9px] font-black text-muted-foreground uppercase">
-                      {formatDateSafe(task.dueDate, 'MMM d')}
+        <div className="space-y-6">
+          <Card className="border-border bg-card shadow-sm h-fit w-full overflow-hidden">
+            <CardHeader className="border-b bg-muted/30 py-3 md:py-4 px-4 md:px-6">
+              <CardTitle className="text-[10px] md:text-xs font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2">
+                <Target className="w-4 h-4 text-primary" />
+                Business Model Mix
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-6 space-y-6">
+              <div className="space-y-2">
+                <div className="flex justify-between items-center text-[10px] font-black uppercase">
+                  <span className="text-blue-600">B2B (Partner)</span>
+                  <span>{metrics.b2bCount}</span>
+                </div>
+                <Progress value={(metrics.b2bCount / (metrics.total || 1)) * 100} className="h-2 bg-blue-100" />
+              </div>
+              <div className="space-y-2">
+                <div className="flex justify-between items-center text-[10px] font-black uppercase">
+                  <span className="text-slate-500">B2C (Direct)</span>
+                  <span>{metrics.b2cCount}</span>
+                </div>
+                <Progress value={(metrics.b2cCount / (metrics.total || 1)) * 100} className="h-2 bg-slate-100" />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="border-border bg-card shadow-sm h-fit w-full overflow-hidden">
+            <CardHeader className="border-b bg-muted/30 py-3 md:py-4 px-4 md:px-6 flex items-center justify-between">
+              <CardTitle className="text-[10px] md:text-xs font-black uppercase tracking-widest text-muted-foreground">Urgent Tasks</CardTitle>
+              <Zap className="w-3 h-3 text-amber-500" />
+            </CardHeader>
+            <CardContent className="p-0">
+              <div className="divide-y divide-slate-50">
+                {tasks.filter(t => t.status === 'pending').slice(0, 5).map((task) => (
+                  <div key={task.id} className="flex gap-3 items-start p-4 hover:bg-muted/10 transition-colors group">
+                    <div className={cn(
+                      "w-1.5 h-8 md:h-10 rounded-full shrink-0",
+                      task.priority === 'High' ? 'bg-destructive' : task.priority === 'Medium' ? 'bg-amber-500' : 'bg-slate-300'
+                    )} />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[11px] md:text-xs font-black text-foreground truncate leading-tight uppercase tracking-tight">{task.title}</p>
+                      <p className="text-[8px] md:text-[10px] text-muted-foreground font-black uppercase mt-0.5 truncate opacity-60">
+                        {getStudentName(task.studentId)}
+                      </p>
                     </div>
-                    {task.priority === 'High' && <span className="text-[7px] font-black text-destructive uppercase animate-pulse">Urgent</span>}
                   </div>
-                </div>
-              ))}
-              {tasks.filter(t => t.status === 'pending').length === 0 && (
-                <div className="text-center py-24 text-muted-foreground font-bold uppercase italic border-2 border-dashed m-6 rounded-xl text-xs">
-                  No pending tasks.
-                </div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </div>
   );

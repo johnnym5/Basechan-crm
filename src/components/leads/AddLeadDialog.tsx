@@ -40,6 +40,7 @@ const leadSchema = z.object({
   studyGoal: z.string().min(2, "Study goal is required"),
   source: z.string().min(2, "Lead source is required"),
   stage: z.enum(["New", "Contacted", "Qualified", "Nurturing"]),
+  businessModel: z.enum(["B2B", "B2C"]),
 });
 
 export function AddLeadDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
@@ -56,6 +57,7 @@ export function AddLeadDialog({ open, onOpenChange }: { open: boolean; onOpenCha
       studyGoal: "",
       source: "Manual Entry",
       stage: "New",
+      businessModel: "B2C",
     },
   });
 
@@ -81,49 +83,24 @@ export function AddLeadDialog({ open, onOpenChange }: { open: boolean; onOpenCha
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
-            <FormField
-              control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-[10px] font-black uppercase tracking-widest">Candidate Name</FormLabel>
-                  <FormControl><Input placeholder="John Doe" {...field} className="h-11" /></FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
             <div className="grid grid-cols-2 gap-4">
               <FormField
                 control={form.control}
-                name="email"
+                name="businessModel"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest">Email Address</FormLabel>
-                    <FormControl><Input placeholder="john@example.com" {...field} className="h-11" /></FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="phone"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest">Phone Number</FormLabel>
-                    <FormControl><Input placeholder="+234..." {...field} className="h-11" /></FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="country"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest">Country</FormLabel>
-                    <FormControl><Input placeholder="Nigeria" {...field} className="h-11" /></FormControl>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Business Model</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger className="h-11 font-black uppercase text-[10px]">
+                          <SelectValue />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="B2C" className="text-[10px] font-black uppercase">B2C (Direct)</SelectItem>
+                        <SelectItem value="B2B" className="text-[10px] font-black uppercase">B2B (Partner)</SelectItem>
+                      </SelectContent>
+                    </Select>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -133,7 +110,7 @@ export function AddLeadDialog({ open, onOpenChange }: { open: boolean; onOpenCha
                 name="stage"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest">Pipeline Stage</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Pipeline Stage</FormLabel>
                     <Select onValueChange={field.onChange} defaultValue={field.value}>
                       <FormControl>
                         <SelectTrigger className="h-11 text-[10px] font-black uppercase">
@@ -153,11 +130,57 @@ export function AddLeadDialog({ open, onOpenChange }: { open: boolean; onOpenCha
             </div>
             <FormField
               control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Candidate Name</FormLabel>
+                  <FormControl><Input placeholder="John Doe" {...field} className="h-11 font-bold" /></FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Email Address</FormLabel>
+                    <FormControl><Input placeholder="john@example.com" {...field} className="h-11 font-bold" /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="phone"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Phone Number</FormLabel>
+                    <FormControl><Input placeholder="+234..." {...field} className="h-11 font-bold" /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+            <FormField
+              control={form.control}
+              name="country"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Country</FormLabel>
+                  <FormControl><Input placeholder="Nigeria" {...field} className="h-11 font-bold" /></FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
               name="studyGoal"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[10px] font-black uppercase tracking-widest">Academic Interest</FormLabel>
-                  <FormControl><Input placeholder="MSc Data Science" {...field} className="h-11" /></FormControl>
+                  <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Academic Interest</FormLabel>
+                  <FormControl><Input placeholder="MSc Data Science" {...field} className="h-11 font-bold" /></FormControl>
                   <FormMessage />
                 </FormItem>
               )}
