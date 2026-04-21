@@ -18,6 +18,26 @@ import { errorEmitter, FirestorePermissionError } from '@/firebase';
  * Manages bi-directional data flow between IndexedDB and Firestore.
  */
 
+/**
+ * Recursive utility to remove undefined values from objects before Firestore ingestion.
+ * Firestore throws errors when encountering undefined field values.
+ */
+function sanitizeForFirestore(obj: any): any {
+  if (obj === null || typeof obj !== 'object') return obj;
+  if (obj instanceof Timestamp) return obj;
+  if (obj instanceof Date) return Timestamp.fromDate(obj);
+  if (Array.isArray(obj)) return obj.map(sanitizeForFirestore);
+  
+  const newObj: any = {};
+  Object.keys(obj).forEach(key => {
+    const val = obj[key];
+    if (val !== undefined) {
+      newObj[key] = sanitizeForFirestore(val);
+    }
+  });
+  return newObj;
+}
+
 export async function processSyncQueue() {
   if (typeof window === 'undefined' || !navigator.onLine) return;
 
@@ -32,12 +52,15 @@ export async function processSyncQueue() {
       const docRef = doc(firestore, op.store, docId);
       
       if (op.action === 'save') {
-        const firestoreData = { ...op.data };
+        let firestoreData = { ...op.data };
         ['updatedAt', 'timestamp', 'uploadedAt', 'dueDate', 'lastUpdated', 'createdAt'].forEach(field => {
           if (firestoreData[field] && typeof firestoreData[field] === 'number') {
             firestoreData[field] = Timestamp.fromMillis(firestoreData[field]);
           }
         });
+
+        // Hardened Sanitization: Purge any 'undefined' values that would break setDoc
+        firestoreData = sanitizeForFirestore(firestoreData);
 
         await setDoc(docRef, firestoreData, { merge: true });
       } else if (op.action === 'delete') {

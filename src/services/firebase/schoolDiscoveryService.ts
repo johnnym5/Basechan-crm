@@ -29,9 +29,9 @@ class SchoolDiscoveryService extends BaseService<SchoolSearchLog> {
       resultsCount: result.schools.length,
       searchedAt: now,
       filters: {
-        city: input.city,
-        state: input.state,
-        type: input.type,
+        city: input.city || "",
+        state: input.state || "",
+        type: input.type || "",
       },
       sourceUrls: result.schools.map(s => s.website),
       status: result.schools.length > 0 ? "success" : "failed",
