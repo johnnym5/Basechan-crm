@@ -28,6 +28,8 @@ export interface UserProfile {
   updatedAt: number;
   passphrase?: string;
   username?: string;
+  emergencyAccessRequested?: boolean;
+  emergencyAccessGranted?: boolean;
 }
 
 export type StudentStatus = 'Inquiry' | 'Application' | 'Review' | 'Accepted' | 'Enrolled' | 'Withdrawn';
@@ -93,6 +95,16 @@ export interface Invoice {
   paidAmount: number;
   description?: string;
   createdAt: number;
+  updatedAt: number;
+  paymentReference?: string;
+}
+
+export interface FeeStructure {
+  id: string;
+  label: string;
+  amount: number;
+  currency: string;
+  category: string;
   updatedAt: number;
 }
 

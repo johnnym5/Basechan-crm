@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useStudents } from "@/hooks/useStudents";
@@ -38,7 +39,7 @@ export default function ReportsPage() {
     const enrolled = students.filter(s => s.status === 'Enrolled').length;
     const conversionRate = total > 0 ? ((enrolled / total) * 100).toFixed(1) : "0.0";
 
-    const stages = ['Lead', 'Contacted', 'Applied', 'Reviewing', 'Accepted', 'Enrolled'];
+    const stages = ['Inquiry', 'Application', 'Review', 'Accepted', 'Enrolled'];
     const distribution = stages.map((stage, idx) => ({
       name: stage,
       value: students.filter(s => s.status === stage).length,
