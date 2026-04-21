@@ -1,87 +1,31 @@
 
-# Implementation Plan — BSIHub Student CRM (Production v1.0)
+# Implementation Plan — BSIHub Student CRM (Production v2.0)
 
-## The CRM Engine Philosophy
-BSIHub is a high-performance, offline-first Student CRM designed as a deterministic operational command center.
-- **Students** = The Data (Dossier nodes)
-- **Activities** = The History (The clinical backbone)
-- **Tasks** = The Execution (Operational Directives)
-- **Pipeline** = The Flow (Admissions Funnel)
-- **Communications** = The Transmission (Unified Chat Protocol)
-- **Finances** = The Telemetry (Revenue & Deficit Indexing)
+## The Antigravity Engine Philosophy
+BSIhub v2.0 is a re-engineered, offline-first SIS/CRM built for horizontal scale.
+- **Students** = SIS Core (Grade, Parent Link, Attendance)
+- **Finance** = Ledger Core (Invoice, Multi-status, Ledger)
+- **Services** = Data Layer abstraction (BaseService Protocol)
 
-## Database Structure (Production Schema)
+## Phase 1: Modular Foundation (ACTIVE)
+- [x] Standardize folder structure.
+- [x] Implement Zustand state nodes (Auth, UI).
+- [x] Establish Service Layer (`src/services/firebase`).
+- [x] Refactor Types for school-wide SIS data.
 
-### Root Collections
-- `users`: Personnel registry for agency staff and students.
-- `students`: Primary recruitment dossiers.
-- `tasks`: Operational directives and deadlines.
-- `activities`: The Interaction Stream (The clinical backbone).
-- `documents`: Student asset vault metadata.
-- `settings`: Global agency and system configuration.
-- `schools`: Authorized partner university registry.
-- `invoices`: Financial transmission vouchers.
-- `notices`: Global agency broadcast transmissions.
-- `messages`: Encrypted staff and student communication logs.
+## Phase 2: Admissions & SIS (UPCOMING)
+- [ ] Refactor Pipeline component to use `admissionService`.
+- [ ] Implement Parent-Student linking metadata.
+- [ ] Build Bulk Attendance Marking UI.
 
-### Entity Schemas (Clinical Definition)
+## Phase 3: Finance Ledger
+- [ ] Implement Fee Structure definitions.
+- [ ] Build Invoice Ledger with Partial Payment tracking.
+- [ ] Abstract Paystack Integration hooks.
 
-#### students
-- `id`: Unique identifier
-- `name`, `email`, `phone`: Identity nodes
-- `program`, `intake`, `country`: Academic routing
-- `status`, `stage`: Pipeline indices
-- `assignedTo`: Personnel ID (Primary link)
-- `pofRequired`, `pofCurrent`: Financial compliance indices
-- `casStatus`, `visaDecision`: Immigration milestones
-- `createdAt`, `updatedAt`: Clinical timestamps
-
-#### activities (The Backbone)
-- `id`: Unique identifier
-- `studentId`: Link to dossier
-- `type`: [call, email, meeting, note, status_change, task_created, document_uploaded]
-- `title`: Event headline
-- `description`: Narrative content
-- `createdBy`: Personnel ID
-- `createdAt`: Timestamp (Strictly Sorted DESC)
-
-#### tasks
-- `id`: Unique identifier
-- `title`: Action description
-- `studentId`: Linked dossier
-- `assignedTo`: Staff ID
-- `dueDate`: Timestamp
-- `status`: [pending, completed]
-- `priority`: [low, medium, high]
-
-#### messages (The Transmission Node)
-- `id`: Unique identifier
-- `text`: Message payload
-- `senderId`, `senderName`: Identity indices
-- `type`: [student-staff, staff-internal]
-- `studentId`: Link to dossier (for student-staff chat)
-- `timestamp`: Creation index
-
-## UI Structure (High-Density Hierarchy)
-
-### Student Profile (Staff View)
-The profile terminal follows a "History-First" approach (Ordered L-to-R):
-1. **Timeline (Default)**: Full interaction stream.
-2. **Overview**: Clinical metadata & deficit indexing summary.
-3. **Documents**: The asset vault.
-4. **Notes**: Internal counselor observations.
-5. **Tasks**: Active operational directives.
-6. **Chat**: Secure student communication terminal.
-
-### Student Hub (User Portal)
-Transparency-First interface:
-1. **Timeline**: Personal recruitment roadmap.
-2. **Documents**: Uploaded asset tracking.
-3. **Payments**: Invoice ledger & financial obligations.
-4. **Chat**: Secure counselor transmission node.
-
-## Offline-First Model
-- **Primary Storage**: IndexedDB (Local Registry).
-- **Sync Layer**: Firebase Firestore (Authorized Cloud Registry).
-- **Conflict Strategy**: lastWriteWins = true.
-- **Heartbeat**: 30s automatic sync + optimistic UI updates.
+## Data Pipeline
+1. **Mutation**: User triggers action (e.g., Save Student).
+2. **Local Commit**: Action saved to IndexedDB immediately.
+3. **Sync Queue**: Operation ID added to sync queue.
+4. **Cloud Commit**: Background `processSyncQueue` worker pushes to Firestore when online.
+5. **Real-time Inflow**: Firestore listeners update local state for team collaboration.

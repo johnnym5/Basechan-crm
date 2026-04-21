@@ -2,11 +2,12 @@
 export type UserRole = 
   | 'superadmin' 
   | 'admin' 
+  | 'teacher' 
+  | 'accountant' 
   | 'counselor' 
   | 'agent' 
-  | 'sub-agent' 
   | 'student' 
-  | 'finance' 
+  | 'parent'
   | 'operations';
 
 export type UserStatus = 'Active' | 'Inactive' | 'Suspended' | 'Pending';
@@ -19,69 +20,64 @@ export interface UserProfile {
   phone?: string;
   role: UserRole;
   status: UserStatus;
+  schoolId?: string;
+  branchId?: string;
   profilePhotoUrl?: string;
   lastLoginAt?: number;
   createdAt: number;
   updatedAt: number;
   passphrase?: string;
   username?: string;
-  emergencyAccessRequested?: boolean;
-  emergencyAccessGranted?: boolean;
 }
 
 export interface Student {
   id: string;
   userId: string;
-  leadId?: string;
-  assignedAgentId?: string;
-  assignedCounselorId?: string;
+  schoolId: string;
   name: string;
   email: string;
   phone: string;
-  nationality?: string;
-  academicLevel?: string;
-  preferredDestination?: string;
-  preferredIntake?: string;
-  passportStatus?: 'Valid' | 'Expired' | 'Applying';
-  visaStatus?: string;
-  testScores?: string[];
-  notes?: string;
-  program?: string;
-  university?: string;
-  intake?: string;
-  country?: string;
-  status: string;
+  dob?: number;
+  gender?: string;
+  address?: string;
+  parentId?: string;
+  currentGrade?: string;
+  academicYear?: string;
+  status: 'Inquiry' | 'Application' | 'Review' | 'Accepted' | 'Enrolled' | 'Withdrawn';
   stage: string;
   tags: string[];
   branch?: string;
-  counselorName?: string;
+  assignedStaffId?: string;
   pofRequired?: number;
   pofCurrent?: number;
   pofStatus?: 'Pending' | 'Verified' | 'Rejected';
-  casStatus?: string;
-  ihsStatus?: string;
-  visaDecision?: string;
-  biometricsDate?: number;
   createdAt: number;
   updatedAt: number;
   sortOrder?: number;
-  applications: Application[];
 }
 
-export interface Lead {
+export interface AttendanceRecord {
   id: string;
-  source: string;
-  name: string;
-  email: string;
-  phone: string;
-  country: string;
-  studyGoal: string;
-  stage: 'New' | 'Contacted' | 'Qualified' | 'Nurturing' | 'Converted' | 'Lost';
-  assignedAgentId?: string;
-  assignedStaffId?: string;
-  convertedStudentId?: string;
+  schoolId: string;
+  studentId: string;
+  date: number;
+  status: 'Present' | 'Absent' | 'Late' | 'Excused';
+  markedById: string;
   notes?: string;
-  followUpDate?: number;
+  createdAt: number;
+}
+
+export interface Invoice {
+  id: string;
+  schoolId: string;
+  studentId: string;
+  amount: number;
+  currency: string;
+  type: 'Tuition' | 'Service Fee' | 'Exam' | 'Other';
+  status: 'Paid' | 'Partial' | 'Unpaid';
+  dueDate: number;
+  paidAmount: number;
+  description?: string;
   createdAt: number;
   updatedAt: number;
 }
@@ -91,169 +87,26 @@ export interface School {
   name: string;
   country: string;
   city: string;
-  summary: string;
-  website: string;
-  contactInfo: string;
-  intakeStatus: string;
-  programmes: Program[];
+  type: 'University' | 'College' | 'High School';
+  academicCalendar?: string;
   lastUpdated: number;
-  updatedAt?: number;
 }
 
-export interface Program {
+export interface SyncOperation {
   id: string;
-  institutionId: string;
-  institutionName?: string;
-  title: string;
-  level: string;
-  subjectArea: string;
-  intakeMonths: string[];
-  tuitionFee: number;
-  currency: string;
-  applicationFee: number;
-  entryRequirements: string;
-  scholarshipAvailable: boolean;
-  workPermitInfo: string;
-  duration?: string;
-  testScores?: string;
-  studyMode?: string;
-  language?: string;
-  openStatus?: string;
-  createdAt: number;
-  updatedAt: number;
-}
-
-export interface Application {
-  id: string;
-  studentId?: string;
-  studentName?: string;
-  programId?: string;
-  programName?: string;
-  schoolId?: string;
-  university?: string;
-  program?: string;
-  assignedStaffId?: string;
-  status: 'Draft' | 'Submitted' | 'Under Review' | 'Conditional Offer' | 'Unconditional Offer' | 'CAS Issued' | 'Visa Processing' | 'Approved' | 'Rejected' | 'Deferred' | 'Enrolled' | 'Pending' | 'Withdrawn';
-  submittedAt?: number;
-  offerType?: string;
-  documentStatus?: string;
-  visaStatus?: string;
-  deadline?: number;
-  notes?: string;
-  updatedAt: number;
-  createdAt?: number;
-}
-
-export interface DocumentAsset {
-  id: string;
-  studentId: string;
-  applicationId?: string;
-  documentType: 'Passport' | 'Transcript' | 'Certificate' | 'English Result' | 'SOP' | 'CV' | 'LOR' | 'Offer Letter' | 'Visa Doc' | 'Financial' | 'Other';
-  fileName: string;
-  fileUrl: string;
-  fileSize: string;
-  version: string;
-  expiryDate?: number;
-  status: 'Uploaded' | 'Verified' | 'Rejected' | 'Missing';
-  uploadedBy: string;
-  createdAt: number;
-  updatedAt: number;
-}
-
-export interface DocumentRequest {
-  id: string;
-  studentId: string;
-  applicationId?: string;
-  requestedBy: string;
-  documentType: string;
-  status: 'Pending' | 'Submitted' | 'Received' | 'Overdue';
-  dueDate: number;
-  notes?: string;
-  createdAt: number;
-}
-
-export interface Task {
-  id: string;
-  title: string;
-  description: string;
-  assignedTo: string;
-  studentId: string;
-  relatedLeadId?: string;
-  relatedApplicationId?: string;
-  priority: 'Low' | 'Medium' | 'High';
-  dueDate: number;
-  status: 'pending' | 'completed';
-  createdAt: number;
-  updatedAt: number;
-}
-
-export interface Activity {
-  id: string;
-  studentId: string;
-  type: 'call' | 'email' | 'meeting' | 'note' | 'status_change' | 'task_created' | 'document_uploaded';
-  title: string;
-  description: string;
-  createdBy: string;
-  createdAt: number;
-}
-
-export interface Message {
-  id: string;
-  senderId: string;
-  senderName: string;
-  senderRole: string;
-  recipientId?: string;
-  studentId?: string;
-  leadId?: string;
-  type: 'student-staff' | 'staff-internal';
-  channel: 'In-App' | 'WhatsApp' | 'Email';
-  subject?: string;
-  text: string;
-  status: 'Sent' | 'Delivered' | 'Read' | 'Failed';
+  store: string;
+  action: 'save' | 'delete';
+  data: any;
   timestamp: number;
-  updatedAt: number;
-}
-
-export interface ServiceRequest {
-  id: string;
-  studentId: string;
-  type: 'Accommodation' | 'Travel' | 'Visa Guidance' | 'Other';
-  status: 'New' | 'In Progress' | 'Fulfilled' | 'Cancelled';
-  assignedTo?: string;
-  notes?: string;
-  createdAt: number;
-  updatedAt: number;
 }
 
 export interface Notice {
   id: string;
+  schoolId: string;
   title: string;
   content: string;
   type: 'info' | 'warning' | 'critical';
-  target: 'all' | 'staff' | 'student';
+  target: 'all' | 'staff' | 'student' | 'parent';
   author: string;
   createdAt: number;
 }
-
-export interface AgencySettings {
-  id: string;
-  pipelineStages: string[];
-  customFields: Array<{ name: string; type: string }>;
-  updatedAt?: number;
-}
-
-export interface Branch {
-  id: string;
-  name: string;
-  location: string;
-  isActive: boolean;
-  createdAt: any;
-}
-
-export type StudentStatus = 
-  | "Lead"
-  | "Contacted"
-  | "Applied"
-  | "Reviewing"
-  | "Accepted"
-  | "Enrolled";
