@@ -25,7 +25,9 @@ import {
   Landmark,
   CheckCircle2,
   Trash2,
-  UserPlus
+  UserPlus,
+  Banknote,
+  ArrowRight
 } from "lucide-react";
 import { useState, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -38,6 +40,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ContextMenuActionWrapper } from "@/components/ContextMenuActionWrapper";
 import { ContextMenuItem, ContextMenuSeparator, ContextMenuLabel } from "@/components/ui/context-menu";
 import Link from "next/link";
+import { financeService } from "@/services/firebase/financeService";
 
 /**
  * Financial Management Hub
@@ -45,7 +48,7 @@ import Link from "next/link";
  */
 export default function FinancePage() {
   const { students, updateStudent, loading: studentsLoading } = useStudents();
-  const { invoices, updateInvoice, deleteInvoice, loading: invoicesLoading } = useInvoices();
+  const { invoices, updateInvoice, deleteInvoice, loading: invoicesLoading, refresh: refreshInvoices } = useInvoices();
   const { rules, records, updateRecordStatus, loading: commissionsLoading } = useCommissions();
   const [searchQuery, setSearchQuery] = useState("");
   const [isInvoiceDialogOpen, setIsInvoiceDialogOpen] = useState(false);
@@ -59,7 +62,8 @@ export default function FinancePage() {
 
   const stats = useMemo(() => {
     const totalInvoiced = invoices.reduce((sum, inv) => sum + inv.amount, 0);
-    const revenueCollected = invoices.filter(i => i.status === 'Paid').reduce((sum, inv) => sum + inv.amount, 0);
+    // Revenue collected now includes partial amounts
+    const revenueCollected = invoices.reduce((sum, inv) => sum + (inv.paidAmount || 0), 0);
     const pendingCommissions = records.filter(r => r.status === 'Pending').reduce((sum, r) => sum + r.amount, 0);
     const collectionRate = totalInvoiced > 0 ? Math.round((revenueCollected / totalInvoiced) * 100) : 0;
 
@@ -80,6 +84,21 @@ export default function FinancePage() {
   const handleInvoiceStatus = async (id: string, status: any) => {
     await updateInvoice(id, { status });
     toast({ title: "Invoice Updated", description: `Status set to: ${status}.` });
+  };
+
+  const handleRecordPayment = async (id: string) => {
+    const amount = prompt("Enter payment amount to record:");
+    if (!amount) return;
+    const num = parseFloat(amount);
+    if (isNaN(num)) return;
+
+    try {
+      await financeService.recordPayment(id, num);
+      await refreshInvoices();
+      toast({ title: "Payment Recorded", description: `Settlement of ${num} processed successfully.` });
+    } catch (e) {
+      toast({ variant: "destructive", title: "Ledger Fault", description: "Could not record payment." });
+    }
   };
 
   const handleRecordAction = async (id: string, status: any) => {
@@ -133,16 +152,83 @@ export default function FinancePage() {
         ))}
       </div>
 
-      {/* NEW: Services Selector Component */}
       <ServicesSelector />
 
-      <Tabs defaultValue="pof" className="w-full">
+      <Tabs defaultValue="invoices" className="w-full">
         <TabsList className="bg-transparent border-b rounded-none h-12 p-0 gap-4 sm:gap-8 mb-6 overflow-x-auto scrollbar-hide flex">
+          <TabsTrigger value="invoices" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Invoice Ledger</TabsTrigger>
           <TabsTrigger value="pof" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Fund Verification</TabsTrigger>
-          <TabsTrigger value="invoices" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Client Invoices</TabsTrigger>
           <TabsTrigger value="commmissions" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Partner Earnings</TabsTrigger>
           <TabsTrigger value="rules" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Agreements</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="invoices" className="mt-0">
+          <div className="bg-card border rounded-2xl shadow-sm overflow-hidden">
+            <div className="overflow-x-auto">
+              <Table className="min-w-[800px]">
+                <TableHeader>
+                  <TableRow className="bg-muted/30">
+                    <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Invoice ID</TableHead>
+                    <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Student Profile</TableHead>
+                    <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Type</TableHead>
+                    <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Total Amount</TableHead>
+                    <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Paid</TableHead>
+                    <TableHead className="text-[10px] font-black uppercase tracking-widest text-center h-14">Status</TableHead>
+                    <TableHead className="text-right text-[10px] font-black uppercase tracking-widest h-14">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {invoicesLoading ? (
+                    <TableRow><TableCell colSpan={7} className="h-32 text-center"><RefreshCw className="w-5 h-5 animate-spin mx-auto text-primary" /></TableCell></TableRow>
+                  ) : invoices.map((inv) => (
+                    <ContextMenuActionWrapper
+                      key={inv.id}
+                      as="tr"
+                      className="hover:bg-muted/20 border-b last:border-0"
+                      content={
+                        <>
+                          <ContextMenuLabel className="text-[10px] font-black uppercase">Ledger Control</ContextMenuLabel>
+                          <ContextMenuItem onClick={() => handleRecordPayment(inv.id)}>
+                            <Banknote className="w-3.5 h-3.5 mr-2" /> Record Payment
+                          </ContextMenuItem>
+                          {inv.status !== 'Paid' && (
+                            <ContextMenuItem onClick={() => handleInvoiceStatus(inv.id, 'Paid')}>
+                              <CheckCircle2 className="w-3.5 h-3.5 mr-2" /> Force Mark Paid
+                            </ContextMenuItem>
+                          )}
+                          <ContextMenuSeparator />
+                          <ContextMenuItem className="text-destructive" onClick={() => deleteInvoice(inv.id)}>
+                            <Trash2 className="w-3.5 h-3.5 mr-2" /> Purge Invoice
+                          </ContextMenuItem>
+                        </>
+                      }
+                    >
+                      <TableCell className="font-mono text-[9px] font-black text-muted-foreground uppercase">{inv.id.slice(0, 8)}</TableCell>
+                      <TableCell className="font-black text-foreground uppercase text-xs">{getStudentName(inv.studentId)}</TableCell>
+                      <TableCell><Badge variant="secondary" className="text-[8px] font-black uppercase">{inv.type}</Badge></TableCell>
+                      <TableCell className="font-black text-foreground">{inv.currency} {inv.amount.toLocaleString()}</TableCell>
+                      <TableCell className="font-black text-green-600">{inv.currency} {(inv.paidAmount || 0).toLocaleString()}</TableCell>
+                      <TableCell className="text-center">
+                        <Badge variant="outline" className={cn(
+                          "text-[8px] font-black uppercase border-none px-2", 
+                          inv.status === 'Paid' ? "bg-green-100 text-green-700" : 
+                          inv.status === 'Partial' ? "bg-blue-100 text-blue-700" : "bg-amber-100 text-amber-700"
+                        )}>
+                          {inv.status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button size="sm" variant="ghost" className="h-7 text-[8px] font-black uppercase gap-1" onClick={() => handleRecordPayment(inv.id)}>
+                          <Plus className="w-3 h-3" /> Payment
+                        </Button>
+                      </TableCell>
+                    </ContextMenuActionWrapper>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
+        </TabsContent>
 
         <TabsContent value="pof" className="mt-0">
           <div className="bg-card border rounded-2xl shadow-sm overflow-hidden">
@@ -205,63 +291,6 @@ export default function FinancePage() {
                       </ContextMenuActionWrapper>
                     );
                   })}
-                </TableBody>
-              </Table>
-            </div>
-          </div>
-        </TabsContent>
-
-        <TabsContent value="invoices" className="mt-0">
-          <div className="bg-card border rounded-2xl shadow-sm overflow-hidden">
-            <div className="overflow-x-auto">
-              <Table className="min-w-[800px]">
-                <TableHeader>
-                  <TableRow className="bg-muted/30">
-                    <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Invoice ID</TableHead>
-                    <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Student</TableHead>
-                    <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Type</TableHead>
-                    <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Amount</TableHead>
-                    <TableHead className="text-[10px] font-black uppercase tracking-widest text-center h-14">Status</TableHead>
-                    <TableHead className="text-right text-[10px] font-black uppercase tracking-widest h-14">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {invoicesLoading ? (
-                    <TableRow><TableCell colSpan={6} className="h-32 text-center"><RefreshCw className="w-5 h-5 animate-spin mx-auto text-primary" /></TableCell></TableRow>
-                  ) : invoices.map((inv) => (
-                    <ContextMenuActionWrapper
-                      key={inv.id}
-                      as="tr"
-                      className="hover:bg-muted/20 border-b last:border-0"
-                      content={
-                        <>
-                          <ContextMenuLabel className="text-[10px] font-black uppercase">Invoice Management</ContextMenuLabel>
-                          {inv.status !== 'Paid' && (
-                            <ContextMenuItem onClick={() => handleInvoiceStatus(inv.id, 'Paid')}>
-                              <CheckCircle2 className="w-3.5 h-3.5 mr-2" /> Mark as Paid
-                            </ContextMenuItem>
-                          )}
-                          <ContextMenuSeparator />
-                          <ContextMenuItem className="text-destructive" onClick={() => deleteInvoice(inv.id)}>
-                            <Trash2 className="w-3.5 h-3.5 mr-2" /> Delete Invoice
-                          </ContextMenuItem>
-                        </>
-                      }
-                    >
-                      <TableCell className="font-mono text-[9px] font-black text-muted-foreground uppercase">{inv.id.slice(0, 8)}</TableCell>
-                      <TableCell className="font-black text-foreground uppercase text-xs">{getStudentName(inv.studentId)}</TableCell>
-                      <TableCell><Badge variant="secondary" className="text-[8px] font-black uppercase">{inv.type}</Badge></TableCell>
-                      <TableCell className="font-black text-foreground">{inv.currency} {inv.amount.toLocaleString()}</TableCell>
-                      <TableCell className="text-center">
-                        <Badge variant="outline" className={cn("text-[8px] font-black uppercase border-none", inv.status === 'Paid' ? "bg-green-100 text-green-700" : "bg-blue-100 text-blue-700")}>
-                          {inv.status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Button size="sm" variant="ghost" className="h-7 text-[8px] font-black uppercase text-destructive hover:bg-destructive hover:text-white" onClick={() => deleteInvoice(inv.id)}>Delete</Button>
-                      </TableCell>
-                    </ContextMenuActionWrapper>
-                  ))}
                 </TableBody>
               </Table>
             </div>

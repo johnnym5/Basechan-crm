@@ -21,11 +21,12 @@ export function useInvoices(studentId?: string) {
   });
 
   const addInvoiceMutation = useMutation({
-    mutationFn: async (invoiceData: Omit<Invoice, 'id' | 'updatedAt' | 'createdAt'>) => {
+    mutationFn: async (invoiceData: Omit<Invoice, 'id' | 'updatedAt' | 'createdAt' | 'paidAmount'>) => {
       const now = Date.now();
       const newInvoice: Invoice = {
         ...invoiceData,
         id: crypto.randomUUID(),
+        paidAmount: 0,
         createdAt: now,
         updatedAt: now,
       };
