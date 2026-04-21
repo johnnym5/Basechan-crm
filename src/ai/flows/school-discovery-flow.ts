@@ -1,9 +1,8 @@
-
 'use server';
 /**
  * @fileOverview Smart School Discovery AI Agent.
  * 
- * - discoverSchools - Searches the web for institutions and verifies intake status.
+ * - discoverSchools - Searches the web for institutions and extracts full dossier data.
  */
 
 import { ai } from '@/ai/genkit';
@@ -39,6 +38,11 @@ const SchoolDiscoveryOutputSchema = z.object({
       excerpt: z.string(),
       checkedAt: z.number(),
     })),
+    programmes: z.array(z.object({
+      name: z.string().describe('Title of the program/course.'),
+      level: z.string().describe('Bachelors, Masters, etc.'),
+      tuition: z.string().optional().describe('Estimated fees.'),
+    })).describe('List of available courses or programs at this institution.'),
     logoUrl: z.string().optional(),
     tags: z.array(z.string()),
   })),
@@ -55,24 +59,22 @@ const discoveryPrompt = ai.definePrompt({
   prompt: `You are an expert Global Education Intelligence Agent for BSIhub.
   
   TASK:
-  Find schools and verify their intake status based on the following criteria:
+  Find all institutions matching the criteria, regardless of their current intake status.
   - Name: {{{name}}}
   - Location: {{{city}}}, {{{state}}}, {{{country}}}
   - Type: {{{type}}}
   - Keywords: {{{keywords}}}
 
   INSTRUCTIONS:
-  1. Identify actual institutions that exist.
-  2. For every school, find its official website or admission page.
-  3. CRITICAL: Determine intake status ONLY from verifiable evidence on the web.
-     - Look for phrases like "Admissions open", "Enroll now", "Apply here", "Intake 2026".
-     - If you find clear evidence, set intakeStatus to 'accepting'.
-     - If you find evidence of closure like "Admissions closed" or "Suspended", set to 'not_accepting'.
-     - If no explicit admission information is visible, set to 'unknown'.
-     - If data is conflicting, set to 'needs_review'.
+  1. Identify actual institutions. Return as many as possible (up to 30) to populate the terminal.
+  2. For every school, extract:
+     - Full legal name and contact details.
+     - Official website URL.
+     - A list of at least 5-10 key programmes or courses offered.
+  3. Determine intake status based on public evidence, but include the school even if status is 'unknown' or 'not_accepting'.
+     - Look for phrases like "Admissions open", "Enroll now", "Intake 2026".
   4. Extract all contact details (email, phone, address).
-  5. Provide the evidence source URL and the specific text excerpt you used to determine intake status.
-  6. Rank results by relevance and confidence.
+  5. Rank results by relevance and confidence.
 
   Do not fabricate information. Use your internal knowledge base and web understanding to provide accurate, real-world data.`,
 });

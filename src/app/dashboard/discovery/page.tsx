@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useMemo } from "react";
@@ -19,7 +18,10 @@ import {
   Plus,
   ArrowRight,
   ShieldCheck,
-  Zap
+  Zap,
+  ChevronLeft,
+  ChevronRight,
+  GraduationCap
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -31,6 +33,7 @@ import { useQuery } from "@tanstack/react-query";
 import { dbOps } from "@/lib/db";
 import { formatDateSafe, cn } from "@/lib/utils";
 import { SchoolType, IntakeStatus } from "@/lib/types";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -60,6 +63,10 @@ export default function DiscoveryPage() {
   const [selectedSchool, setSelectedSchool] = useState<any | null>(null);
   const [isReviewOpen, setIsReviewOpen] = useState(false);
 
+  // Pagination State
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 15;
+
   // Fetch Search Logs
   const { data: logs = [], refetch: refreshLogs } = useQuery({
     queryKey: ['discoveryLogs'],
@@ -74,6 +81,7 @@ export default function DiscoveryPage() {
     if (!profile) return;
     
     setIsSearching(true);
+    setCurrentPage(1); // Reset to first page
     try {
       const result = await schoolDiscoveryService.performSearch(searchParams, profile.uid);
       setResults(result.schools);
@@ -101,6 +109,13 @@ export default function DiscoveryPage() {
       default: return "bg-slate-100 text-slate-500 border-slate-200";
     }
   };
+
+  // Pagination Logic
+  const totalPages = Math.ceil(results.length / itemsPerPage);
+  const paginatedResults = useMemo(() => {
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    return results.slice(startIndex, startIndex + itemsPerPage);
+  }, [results, currentPage]);
 
   return (
     <div className="space-y-8 pb-20 animate-in fade-in duration-500">
@@ -146,7 +161,7 @@ export default function DiscoveryPage() {
                     placeholder="e.g. University of Toronto" 
                     className="h-12 bg-input border-none font-bold"
                     value={searchParams.name}
-                    onChange={(e) => setSearchParams(prev => ({ ...prev, name: e.target.value }))}
+                    onChange={(e) => setSearchQuery({ ...searchParams, name: e.target.value })}
                   />
                 </div>
                 <div className="space-y-2">
@@ -202,8 +217,8 @@ export default function DiscoveryPage() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {results.map((school, i) => (
-                <Card key={i} className="group hover:shadow-2xl transition-all border-none shadow-sm overflow-hidden bg-card flex flex-col">
+              {paginatedResults.map((school, i) => (
+                <Card key={i} className="group hover:shadow-2xl transition-all border-none shadow-sm overflow-hidden bg-card flex flex-col h-full">
                   <div className={cn("h-1.5 transition-colors", school.isDuplicate ? "bg-amber-500" : "bg-slate-100 group-hover:bg-primary")}></div>
                   <CardHeader className="pb-4">
                     <div className="flex items-start justify-between">
@@ -234,7 +249,28 @@ export default function DiscoveryPage() {
                     
                     <div className="space-y-3 flex-1">
                       <p className="text-[10px] text-slate-500 line-clamp-3 leading-relaxed font-medium">"{school.description}"</p>
-                      <div className="flex flex-wrap gap-1.5">
+                      
+                      {school.programmes && school.programmes.length > 0 && (
+                        <div className="pt-2 border-t border-slate-50">
+                          <p className="text-[8px] font-black uppercase text-slate-400 mb-2 flex items-center gap-1">
+                            <GraduationCap className="w-2.5 h-2.5" />
+                            Academic Catalog
+                          </p>
+                          <div className="space-y-1">
+                            {school.programmes.slice(0, 3).map((p: any, idx: number) => (
+                              <div key={idx} className="flex items-center justify-between text-[9px] font-bold text-slate-700 uppercase">
+                                <span className="truncate max-w-[150px]">{p.name}</span>
+                                <span className="text-[7px] text-slate-400">{p.level}</span>
+                              </div>
+                            ))}
+                            {school.programmes.length > 3 && (
+                              <p className="text-[7px] font-black text-primary uppercase">... +{school.programmes.length - 3} More Courses</p>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="flex flex-wrap gap-1.5 pt-2">
                         {school.tags.slice(0, 3).map((tag: string) => (
                           <Badge key={tag} variant="secondary" className="bg-slate-50 text-slate-500 border-none text-[7px] font-black uppercase h-4">
                             {tag}
@@ -272,6 +308,46 @@ export default function DiscoveryPage() {
                 </div>
               )}
             </div>
+
+            {/* Pagination Controls */}
+            {totalPages > 1 && (
+              <div className="flex items-center justify-center gap-4 pt-8">
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="h-9 px-4 font-black uppercase text-[10px]"
+                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                  disabled={currentPage === 1}
+                >
+                  <ChevronLeft className="w-4 h-4 mr-1" /> Prev
+                </Button>
+                <div className="flex items-center gap-2">
+                  {[...Array(totalPages)].map((_, i) => (
+                    <button
+                      key={i}
+                      onClick={() => setCurrentPage(i + 1)}
+                      className={cn(
+                        "size-8 rounded-lg text-[10px] font-black transition-all",
+                        currentPage === i + 1 
+                          ? "bg-primary text-white" 
+                          : "bg-slate-100 text-slate-400 hover:bg-slate-200"
+                      )}
+                    >
+                      {i + 1}
+                    </button>
+                  ))}
+                </div>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="h-9 px-4 font-black uppercase text-[10px]"
+                  onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                  disabled={currentPage === totalPages}
+                >
+                  Next <ChevronRight className="w-4 h-4 ml-1" />
+                </Button>
+              </div>
+            )}
           </div>
         </TabsContent>
 
@@ -304,7 +380,7 @@ export default function DiscoveryPage() {
                     <div className="flex items-center gap-4">
                       <div className="text-right hidden sm:block">
                         <p className="text-[10px] font-black uppercase text-slate-400">Filters Active</p>
-                        <p className="text-[8px] font-bold text-slate-500 uppercase">{log.filters.type} • {log.filters.city || 'Global'}</p>
+                        <p className="text-[8px] font-bold text-slate-500 uppercase">{log.filters?.type || 'Any'} • {log.filters?.city || 'Global'}</p>
                       </div>
                       <Button variant="ghost" size="icon" className="text-slate-300 hover:text-primary opacity-0 group-hover:opacity-100">
                         <ArrowRight className="w-4 h-4" />
@@ -333,4 +409,6 @@ export default function DiscoveryPage() {
   );
 }
 
-import { Label } from "@/components/ui/label";
+function setSearchQuery(arg0: { name: any; city: string; country: string; type: string; keywords: string; }) {
+  throw new Error("Function not implemented.");
+}
