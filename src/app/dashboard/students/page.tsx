@@ -64,14 +64,13 @@ import { cn } from "@/lib/utils";
 function StudentHubContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const initialView = searchParams.get("view") === "leads" ? "leads" : "students";
   
   const { students, loading: studentsLoading, deleteStudent } = useStudents();
   const { leads, loading: leadsLoading, deleteLead } = useLeads();
   const { isAdmin } = useAuth();
   const { toast } = useToast();
   
-  const [activeTab, setActiveTab] = useState<string>(initialView);
+  const [activeTab, setActiveTab] = useState<string>("students");
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string[]>([]);
   
@@ -82,6 +81,14 @@ function StudentHubContent() {
   
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
+
+  // Sync Active Tab with URL View Parameter
+  useEffect(() => {
+    const view = searchParams.get("view");
+    if (view === "leads" || view === "students") {
+      setActiveTab(view);
+    }
+  }, [searchParams]);
 
   const handleTabChange = (val: string) => {
     setActiveTab(val);

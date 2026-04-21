@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useLeads } from "@/hooks/useLeads";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { processSyncQueue } from "@/lib/sync";
 import { 
   CheckCircle2, 
   MessageSquare, 
@@ -14,7 +15,6 @@ import {
   Loader2,
   Undo2,
   Globe,
-  Passport,
   ShieldCheck
 } from "lucide-react";
 
@@ -28,7 +28,7 @@ function ApplyPageContent() {
   const searchParams = useSearchParams();
   
   // Capture source from URL (e.g., ?source=Instagram)
-  const urlSource = searchParams.get('source') || "Direct Share";
+  const urlSource = searchParams.get('source') || "Social Media Portal";
   
   // Navigation State
   const [stage, setStage] = useState<1 | 2 | 'inquiry' | 'apply'>(1);
@@ -65,15 +65,17 @@ function ApplyPageContent() {
     e.preventDefault();
     setLoading(true);
     try {
+      // 1. Save Lead to Local Database
       await addLead({
         name: formData.name,
         email: formData.email,
         phone: formData.phone,
         country: formData.country,
-        studyGoal: formData.studyGoal || formData.details.slice(0, 50),
-        source: urlSource, // Dynamic source based on shared link
+        studyGoal: formData.studyGoal || formData.details.slice(0, 50) || "General Interest",
+        source: urlSource,
         stage: "New",
         notes: `
+          Path: ${stage === 'inquiry' ? 'Inquiry' : 'Formal Application'}
           Category: ${formData.type}
           Accompanied: ${formData.accompaniedBy}
           Degree Goal: ${formData.degreeLevel}
@@ -86,6 +88,11 @@ function ApplyPageContent() {
         `.trim()
       });
       
+      // 2. Trigger Immediate Cloud Sync Pulse
+      if (typeof window !== 'undefined' && navigator.onLine) {
+        await processSyncQueue();
+      }
+
       setIsSubmitted(true);
       toast({
         title: "Transmission Complete",
@@ -329,10 +336,10 @@ function ApplyPageContent() {
                             name="degreeLevel" value={formData.degreeLevel} onChange={handleInputChange}
                             className="w-full bg-slate-50 border-none rounded-lg p-3 focus:ring-2 focus:ring-[#00288e] font-bold text-sm"
                           >
-                            <option>Undergraduate</option>
-                            <option>Postgraduate</option>
-                            <option>Doctorate</option>
-                            <option>Diploma</option>
+                            <option value="Undergraduate">Undergraduate</option>
+                            <option value="Postgraduate">Postgraduate</option>
+                            <option value="Doctorate">Doctorate</option>
+                            <option value="Diploma">Diploma</option>
                           </select>
                         </div>
                         <div>
@@ -357,10 +364,10 @@ function ApplyPageContent() {
                             name="englishProficiency" value={formData.englishProficiency} onChange={handleInputChange}
                             className="w-full bg-slate-50 border-none rounded-lg p-3 focus:ring-2 focus:ring-[#00288e] font-bold text-sm"
                           >
-                            <option>IELTS/TOEFL Taken</option>
-                            <option>Booking soon</option>
-                            <option>WAEC/NECO (No test)</option>
-                            <option>Other</option>
+                            <option value="IELTS/TOEFL Taken">IELTS/TOEFL Taken</option>
+                            <option value="Booking soon">Booking soon</option>
+                            <option value="WAEC/NECO (No test)">WAEC/NECO (No test)</option>
+                            <option value="Other">Other</option>
                           </select>
                         </div>
                         <div className="md:col-span-2 lg:col-span-3">

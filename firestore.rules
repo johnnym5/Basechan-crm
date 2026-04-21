@@ -39,7 +39,9 @@ service cloud.firestore {
     }
 
     match /leads/{leadId} {
-      allow read, write: if isAdmin() || isCounselor();
+      allow read: if isAdmin() || isCounselor();
+      allow create: if true; // ALLOW PUBLIC LEAD SUBMISSIONS
+      allow update, delete: if isAdmin() || isCounselor();
     }
 
     match /tasks/{taskId} {
@@ -71,6 +73,7 @@ service cloud.firestore {
     match /notices/{noticeId} {
       allow read: if isSignedIn();
       allow write: if isAdmin();
+      allow create: if true; // Allow system notifications triggered by public leads
     }
 
     match /schools/{schoolId} {
