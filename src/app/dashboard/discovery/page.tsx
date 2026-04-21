@@ -161,7 +161,7 @@ export default function DiscoveryPage() {
                     placeholder="e.g. University of Toronto" 
                     className="h-12 bg-input border-none font-bold"
                     value={searchParams.name}
-                    onChange={(e) => setSearchQuery({ ...searchParams, name: e.target.value })}
+                    onChange={(e) => setSearchParams({ ...searchParams, name: e.target.value })}
                   />
                 </div>
                 <div className="space-y-2">
@@ -407,8 +407,4 @@ export default function DiscoveryPage() {
       />
     </div>
   );
-}
-
-function setSearchQuery(arg0: { name: any; city: string; country: string; type: string; keywords: string; }) {
-  throw new Error("Function not implemented.");
 }
