@@ -2,7 +2,7 @@
 "use client";
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { 
   LayoutDashboard, 
   Users, 
@@ -21,17 +21,19 @@ import {
   CreditCard,
   Plane,
   Briefcase,
-  CheckCircle2
+  CheckCircle2,
+  Target
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
 
 /**
  * Global Navigation simplified for production.
+ * Separated Admissions Inflow (Leads) from Student Hub (Registry).
  */
 export const NAV_ITEMS = [
   { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, studentName: 'My Hub', agentName: 'Agent Portal' },
-  { name: 'Incoming Leads', href: '/dashboard/students/?view=leads', icon: Briefcase, agentName: 'Lead Pipeline', auth: ['admin', 'superadmin', 'counselor', 'agent', 'operations'] },
+  { name: 'Admissions Inflow', href: '/dashboard/students/?view=leads', icon: Target, agentName: 'Inflow Queue', auth: ['admin', 'superadmin', 'counselor', 'agent', 'operations'] },
   { name: 'Student Hub', href: '/dashboard/students', icon: Users, agentName: 'My Students', auth: ['admin', 'superadmin', 'counselor', 'agent', 'operations', 'finance'] },
   { name: 'Attendance', href: '/dashboard/attendance', icon: CheckCircle2, auth: ['admin', 'superadmin', 'teacher', 'operations', 'counselor'] },
   { name: 'Universities', href: '/dashboard/institutions', icon: Building2, auth: ['admin', 'superadmin', 'operations', 'counselor'] },
@@ -51,9 +53,11 @@ export const NAV_ITEMS = [
 
 /**
  * BSIhub Navigation Sidebar
+ * Distinguishes between recruitment inflow and established student registries.
  */
 export function Sidebar() {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { profile, isStudent, isAgent } = useAuth();
 
   const filteredNavItems = NAV_ITEMS.filter(item => {
@@ -78,7 +82,24 @@ export function Sidebar() {
       
       <nav className="flex-1 px-4 py-8 space-y-1.5 overflow-y-auto scrollbar-hide">
         {filteredNavItems.map((item) => {
-          const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href.split('?')[0]));
+          // Precise Active State Logic for Inflow vs Hub
+          const [itemPath, itemQuery] = item.href.split('?');
+          const itemView = itemQuery?.split('=')[1];
+          const currentView = searchParams.get('view');
+
+          let isActive = false;
+          if (itemView) {
+            // Case: Link has a specific view (e.g., Admissions Inflow)
+            isActive = pathname === itemPath && currentView === itemView;
+          } else if (itemPath === '/dashboard') {
+            // Case: Dashboard Home
+            isActive = pathname === '/dashboard';
+          } else {
+            // Case: Standard link (e.g., Student Hub)
+            // Active if base path matches AND not currently in a sub-view like 'leads'
+            isActive = pathname.startsWith(itemPath) && currentView !== 'leads';
+          }
+
           const Icon = item.icon;
           const displayName = isStudent && item.studentName ? item.studentName : (isAgent && item.agentName ? item.agentName : item.name);
           
