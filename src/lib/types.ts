@@ -112,17 +112,55 @@ export interface FeeStructure {
   updatedAt: number;
 }
 
+export type SchoolType = "nursery" | "primary" | "secondary" | "college" | "university" | "training_center" | "other";
+export type IntakeStatus = "accepting" | "not_accepting" | "unknown" | "needs_review";
+
+export interface IntakeEvidence {
+  sourceUrl: string;
+  sourceTitle: string;
+  excerpt: string;
+  checkedAt: number;
+}
+
 export interface School {
   id: string;
   name: string;
-  country: string;
+  type: SchoolType;
+  level: string[];
+  address: string;
   city: string;
-  type: 'University' | 'College' | 'High School';
-  academicCalendar?: string;
-  programmes: any[];
-  intakeStatus?: string;
-  lastUpdated: number;
+  state: string;
+  country: string;
+  phone: string;
+  email: string;
+  website: string;
+  socialLinks: string[];
+  intakeStatus: IntakeStatus;
+  intakeEvidence: IntakeEvidence[];
+  description: string;
+  logoUrl: string;
+  tags: string[];
+  isVerified: boolean;
+  duplicateOfSchoolId?: string;
+  createdBy: string;
+  createdAt: number;
   updatedAt: number;
+  programmes: any[]; // Legacy support for UI
+}
+
+export interface SchoolSearchLog {
+  id: string;
+  query: string;
+  searchedBy: string;
+  resultsCount: number;
+  searchedAt: number;
+  filters: {
+    city?: string;
+    state?: string;
+    type?: string;
+  };
+  sourceUrls: string[];
+  status: "success" | "partial" | "failed";
 }
 
 export interface SyncOperation {
