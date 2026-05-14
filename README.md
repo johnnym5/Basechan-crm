@@ -1,4 +1,4 @@
-# BSIhub - Basechan International ERP
+un bui# BSIhub - Basechan International ERP
 
 BSIhub is a professional-grade, high-density Integrated Management System (IMS) designed specifically for scholarship and study-abroad agencies. It serves as a unified command node for managing the entire student recruitment lifecycle, from initial lead generation to visa issuance and travel.
 
