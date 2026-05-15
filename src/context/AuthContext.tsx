@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { doc, onSnapshot, updateDoc } from "firebase/firestore";
-import { onAuthStateChanged, User, signOut, signInAnonymously } from "firebase/auth";
+import { onAuthStateChanged, User, signOut } from "firebase/auth";
 import { auth, db } from "@/lib/firebase";
 import { UserProfile, UserRole } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
@@ -72,20 +72,23 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   const logout = async () => {
-    const currentName = profile?.fullName || "Authorized User";
-    await logSystemAction("Session Terminated", "User disconnected from terminal.", currentName);
-    
-    // Clear local identifiers
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('bsihub_session_uid');
-      localStorage.removeItem('bsihub_agency_id');
-    }
+    try {
+      const currentName = profile?.fullName || "User";
+      await logSystemAction("Session Terminated", "User disconnected from terminal.", currentName);
+      
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('bsihub_session_uid');
+        localStorage.removeItem('bsihub_agency_id');
+      }
 
-    await signOut(auth);
-    setProfile(null);
-    setUser(null);
-    router.push('/login');
-    toast({ title: "Session Terminated", description: "Identity node disconnected." });
+      await signOut(auth);
+      setProfile(null);
+      setUser(null);
+      router.push('/login');
+      toast({ title: "Logged Out", description: "Identity session terminated." });
+    } catch (error) {
+      console.error("Logout fault:", error);
+    }
   };
 
   useEffect(() => {
@@ -98,49 +101,43 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       setUser(firebaseUser);
       
       if (firebaseUser && !firebaseUser.isAnonymous) {
-        // Fetch Firestore Profile for REAL users
         const userRef = doc(db, "users", firebaseUser.uid);
         
-        // Activity Heartbeat
+        // Heartbeat
         updateDoc(userRef, { lastLoginAt: Date.now() }).catch(() => {});
 
         const unsubscribeProfile = onSnapshot(userRef, (docSnap) => {
           if (docSnap.exists()) {
             const data = docSnap.data() as UserProfile;
-            if (data.status === 'Inactive' || data.status === 'Suspended') {
-              logout();
-            } else {
-              // Commit session to local storage for layout guards
-              if (typeof window !== 'undefined') {
-                localStorage.setItem('bsihub_session_uid', firebaseUser.uid);
-                localStorage.setItem('bsihub_agency_id', data.agencyId || 'default');
-              }
-              setProfile({ ...data, id: docSnap.id, uid: firebaseUser.uid });
+            
+            if (typeof window !== 'undefined') {
+              localStorage.setItem('bsihub_session_uid', firebaseUser.uid);
+              localStorage.setItem('bsihub_agency_id', data.agencyId || 'default');
             }
+            setProfile({ ...data, id: docSnap.id, uid: firebaseUser.uid });
+          } else {
+            setProfile(null);
           }
           setLoading(false);
         }, (err) => {
-          console.error("Profile sync fault:", err);
+          console.error("Profile sync error:", err);
           setLoading(false);
         });
 
         return () => unsubscribeProfile();
-      } else if (firebaseUser?.isAnonymous) {
-        // Guest mode for lookups
+      } else {
         setProfile(null);
         setLoading(false);
-      } else {
-        // Definitive Logout / No Session
-        setProfile(null);
-        // Trigger anonymous handshake to allow public data lookups (signup/login checks)
-        signInAnonymously(auth).catch(() => setLoading(false));
+        if (typeof window !== 'undefined') {
+          localStorage.removeItem('bsihub_session_uid');
+        }
       }
     });
 
     return () => unsubscribeAuth();
   }, []);
 
-  const realRole = profile?.role || (user?.isAnonymous ? 'guest' as any : 'student');
+  const realRole = profile?.role || 'student';
   const effectiveRole = viewAs || realRole;
   
   const isSuperAdmin = realRole === 'superadmin';
@@ -172,12 +169,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       setViewAs,
       logout
     }}>
-      {loading ? (
-        <div className="h-screen w-screen flex flex-col items-center justify-center bg-[#F9FAFB]">
-          <div className="w-16 h-16 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
-          <p className="mt-4 text-slate-500 font-bold uppercase tracking-widest text-[10px]">Establishing Terminal Link...</p>
-        </div>
-      ) : children}
+      {children}
     </AuthContext.Provider>
   );
 };

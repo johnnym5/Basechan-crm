@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Building2, Loader2, UserCircle, ShieldCheck, AlertCircle } from "lucide-react";
+import { Building2, Loader2, ShieldCheck, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
@@ -17,8 +17,7 @@ import { isRateLimited } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 
 /**
- * BSIhub Unified Entry Terminal
- * Supports both Email and Username authentication via Firebase Auth.
+ * BSIhub Entry Terminal
  */
 export default function LoginPage() {
   const [identifier, setIdentifier] = useState("");
@@ -28,29 +27,33 @@ export default function LoginPage() {
   
   const router = useRouter();
   const { toast } = useToast();
-  const { user, loading: authLoading } = useAuth();
+  const { user, profile, loading: authLoading } = useAuth();
 
+  // Redirect only if DEFINITIVELY authenticated with a profile
   useEffect(() => {
-    if (!authLoading && user && !user.isAnonymous) {
-      router.push("/dashboard");
+    if (!authLoading && user && profile && !user.isAnonymous) {
+      router.replace("/dashboard");
     }
-  }, [user, authLoading, router]);
+  }, [user, profile, authLoading, router]);
 
   const checkUserStatus = async () => {
     const val = identifier.trim().toLowerCase();
     if (!val) return;
 
-    // Detect if identifier is email or username
     const isEmail = val.includes('@');
     const field = isEmail ? 'email' : 'username';
 
-    const q = query(collection(db, "users"), where(field, "==", val));
-    const snap = await getDocs(q);
-    
-    if (!snap.empty) {
-      setUserFound(snap.docs[0].data());
-    } else {
-      setUserFound(null);
+    try {
+      const q = query(collection(db, "users"), where(field, "==", val));
+      const snap = await getDocs(q);
+      
+      if (!snap.empty) {
+        setUserFound(snap.docs[0].data());
+      } else {
+        setUserFound(null);
+      }
+    } catch (e) {
+      console.warn("Registry lookup check postponed.");
     }
   };
 
@@ -67,34 +70,31 @@ export default function LoginPage() {
     try {
       let emailToUse = identifier.trim().toLowerCase();
 
-      // If it's a username, find the associated email first
       if (!emailToUse.includes('@')) {
         const q = query(collection(db, "users"), where("username", "==", emailToUse));
         const snap = await getDocs(q);
         
         if (snap.empty) {
-          throw new Error("Username not found in registry.");
+          throw new Error("ID not identified in registry.");
         }
         
         emailToUse = snap.docs[0].data().email;
       }
 
-      // Perform secure Firebase Authentication
       await signInWithEmailAndPassword(auth, emailToUse, password);
       
       toast({
         title: "Access Authorized",
-        description: `Welcome back to BSIhub.`,
+        description: `Establishing terminal link...`,
       });
       
-      router.push("/dashboard");
     } catch (error: any) {
       setLoading(false);
       let message = "Invalid credentials. Please verify your ID and password.";
       
-      if (error.code === 'auth/user-not-found') message = "Identifier not registered.";
-      if (error.code === 'auth/wrong-password') message = "Invalid password protocol.";
-      if (error.code === 'auth/too-many-requests') message = "Account temporarily locked due to activity.";
+      if (error.code === 'auth/user-not-found') message = "Identity not registered.";
+      if (error.code === 'auth/wrong-password') message = "Invalid credentials.";
+      if (error.code === 'auth/too-many-requests') message = "Terminal locked due to activity.";
 
       toast({
         variant: "destructive",
@@ -106,7 +106,7 @@ export default function LoginPage() {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-900">
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
         <Loader2 className="w-10 h-10 animate-spin text-primary" />
       </div>
     );

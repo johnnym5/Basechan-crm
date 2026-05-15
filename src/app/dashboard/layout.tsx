@@ -31,14 +31,10 @@ export default function DashboardLayout({
   useEffect(() => {
     if (authLoading) return;
 
-    // Check for explicit session identifiers
-    const sessionUid = typeof window !== 'undefined' ? localStorage.getItem('bsihub_session_uid') : null;
-    const isGuest = user?.isAnonymous;
-    
-    // Redirect if no real profile AND no valid session UID, OR if we are just a guest
-    if ((!profile && !sessionUid) || isGuest) {
+    // Guard: Only allow authenticated users with a profile
+    if (!user || (!profile && !user.isAnonymous)) {
       if (pathname !== '/login') {
-        router.push("/login");
+        router.replace("/login");
       }
     }
   }, [profile, user, authLoading, router, pathname]);
@@ -54,6 +50,7 @@ export default function DashboardLayout({
     }
   }, [isSyncing]);
 
+  // Loading Screen: Essential for preventing flicker during profile sync
   if (authLoading || (!profile && user && !user.isAnonymous)) {
     return (
       <div className="h-screen w-screen flex flex-col items-center justify-center bg-background">
@@ -64,6 +61,9 @@ export default function DashboardLayout({
       </div>
     );
   }
+
+  // If no user, don't render dashboard content (guard handled by useEffect)
+  if (!user && pathname !== '/login') return null;
 
   return (
     <AppShell>
@@ -79,7 +79,7 @@ export default function DashboardLayout({
             </div>
             <button 
               onClick={() => setShowCriticalBanner(false)}
-              className="p-1 hover:bg-white/20 rounded-lg transition-colors"
+              className="p-1 hover:bg-white/20 rounded-xl transition-colors"
             >
               <X className="w-4 h-4" />
             </button>
