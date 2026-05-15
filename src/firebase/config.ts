@@ -3,11 +3,10 @@
  * Pulls from environment variables with stable fallbacks for development and production.
  */
 
+// Resilient Environment Fetcher
+// Returns the system value or the hardcoded project fallback to prevent terminal crashes.
 const getEnv = (key: string, fallback: string): string => {
-  const value = process.env[key];
-  // Softened the guard: return fallback instead of throwing to prevent terminal lockout
-  // in hosted environments where variables might not be initialized yet.
-  return value || fallback;
+  return process.env[key] || fallback;
 };
 
 export const firebaseConfig = {
