@@ -74,6 +74,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const logout = async () => {
     const currentName = profile?.fullName || "Authorized User";
     await logSystemAction("Session Terminated", "User disconnected from terminal.", currentName);
+    
+    // Clear local identifiers
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('bsihub_session_uid');
+      localStorage.removeItem('bsihub_agency_id');
+    }
+
     await signOut(auth);
     setProfile(null);
     setUser(null);
@@ -90,14 +97,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     const unsubscribeAuth = onAuthStateChanged(auth, async (firebaseUser) => {
       setUser(firebaseUser);
       
-      if (firebaseUser) {
-        // Fetch Firestore Profile
+      if (firebaseUser && !firebaseUser.isAnonymous) {
+        // Fetch Firestore Profile for REAL users
         const userRef = doc(db, "users", firebaseUser.uid);
         
-        // Activity Heartbeat (Safe update)
-        if (!firebaseUser.isAnonymous) {
-          updateDoc(userRef, { lastLoginAt: Date.now() }).catch(() => {});
-        }
+        // Activity Heartbeat
+        updateDoc(userRef, { lastLoginAt: Date.now() }).catch(() => {});
 
         const unsubscribeProfile = onSnapshot(userRef, (docSnap) => {
           if (docSnap.exists()) {
@@ -105,10 +110,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             if (data.status === 'Inactive' || data.status === 'Suspended') {
               logout();
             } else {
+              // Commit session to local storage for layout guards
+              if (typeof window !== 'undefined') {
+                localStorage.setItem('bsihub_session_uid', firebaseUser.uid);
+                localStorage.setItem('bsihub_agency_id', data.agencyId || 'default');
+              }
               setProfile({ ...data, id: docSnap.id, uid: firebaseUser.uid });
             }
-          } else if (!firebaseUser.isAnonymous) {
-            console.warn("Auth record exists but Firestore profile is missing.");
           }
           setLoading(false);
         }, (err) => {
@@ -117,14 +125,15 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         });
 
         return () => unsubscribeProfile();
-      } else {
-        // No user found, trigger anonymous sign in for base security rules compliance
-        // This allows username/email lookups before full login
-        signInAnonymously(auth).catch(err => {
-          console.error("Anonymous handshake failed:", err);
-          setLoading(false);
-        });
+      } else if (firebaseUser?.isAnonymous) {
+        // Guest mode for lookups
         setProfile(null);
+        setLoading(false);
+      } else {
+        // Definitive Logout / No Session
+        setProfile(null);
+        // Trigger anonymous handshake to allow public data lookups (signup/login checks)
+        signInAnonymously(auth).catch(() => setLoading(false));
       }
     });
 

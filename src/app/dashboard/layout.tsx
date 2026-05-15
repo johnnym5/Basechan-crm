@@ -18,7 +18,7 @@ export default function DashboardLayout({
 }) {
   const { isOnline, isSyncing } = useSync();
   const { notices = [] } = useNotices();
-  const { loading: authLoading, profile } = useAuth();
+  const { loading: authLoading, profile, user } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const [lastSync, setLastSync] = useState<string>("Just now");
@@ -31,12 +31,17 @@ export default function DashboardLayout({
   useEffect(() => {
     if (authLoading) return;
 
+    // Check for explicit session identifiers
     const sessionUid = typeof window !== 'undefined' ? localStorage.getItem('bsihub_session_uid') : null;
+    const isGuest = user?.isAnonymous;
     
-    if (!profile && !sessionUid && pathname !== '/login') {
-      router.push("/login");
+    // Redirect if no real profile AND no valid session UID, OR if we are just a guest
+    if ((!profile && !sessionUid) || isGuest) {
+      if (pathname !== '/login') {
+        router.push("/login");
+      }
     }
-  }, [profile, authLoading, router, pathname]);
+  }, [profile, user, authLoading, router, pathname]);
 
   useEffect(() => {
     if (isSyncing) {
@@ -49,12 +54,12 @@ export default function DashboardLayout({
     }
   }, [isSyncing]);
 
-  if (authLoading && !profile) {
+  if (authLoading || (!profile && user && !user.isAnonymous)) {
     return (
       <div className="h-screen w-screen flex flex-col items-center justify-center bg-background">
         <Loader2 className="w-10 h-10 animate-spin text-primary mb-4" />
         <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground animate-pulse">
-          Starting CRM...
+          Synchronizing Registry...
         </p>
       </div>
     );
