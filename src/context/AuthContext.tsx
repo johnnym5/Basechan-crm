@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { doc, onSnapshot, updateDoc, setDoc } from "firebase/firestore";
+import { doc, onSnapshot, updateDoc, setDoc, getDoc } from "firebase/firestore";
 import { onAuthStateChanged, User, signOut } from "firebase/auth";
 import { auth, db } from "@/lib/firebase";
 import { UserProfile, UserRole } from "@/lib/types";
@@ -107,13 +107,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         const userEmail = firebaseUser.email?.toLowerCase();
         const isAdminBypass = userEmail === ADMIN_EMAIL_BYPASS.toLowerCase();
 
+        // Single heartbeat update on login only (NOT in onSnapshot to prevent loop)
+        updateDoc(userRef, { lastLoginAt: Date.now() }).catch(() => {});
+
         const unsubscribeProfile = onSnapshot(userRef, (docSnap) => {
           if (docSnap.exists()) {
             const data = docSnap.data() as UserProfile;
             
-            // Heartbeat update for existing profile
-            updateDoc(userRef, { lastLoginAt: Date.now() }).catch(() => {});
-
             if (typeof window !== 'undefined') {
               localStorage.setItem('bsihub_session_uid', firebaseUser.uid);
               localStorage.setItem('bsihub_agency_id', data.agencyId || 'BSI_GLOBAL_DEFAULT');
@@ -121,7 +121,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             setProfile({ ...data, id: docSnap.id, uid: firebaseUser.uid });
             setLoading(false);
           } else if (isAdminBypass) {
-            // EMERGENCY BYPASS: Create a synthetic SuperAdmin profile if missing
             const syntheticProfile: UserProfile = {
               id: firebaseUser.uid,
               uid: firebaseUser.uid,
@@ -142,11 +141,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
             setProfile(syntheticProfile);
             setLoading(false);
-            
-            // Attempt to self-heal the registry
             setDoc(userRef, syntheticProfile).catch(console.error);
           } else {
-            console.warn("[Auth Context] Profile document missing for UID:", firebaseUser.uid);
             setProfile(null);
             setLoading(false);
           }
