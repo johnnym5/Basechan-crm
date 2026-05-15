@@ -8,7 +8,7 @@ import {
   Timestamp,
   serverTimestamp
 } from 'firebase/firestore';
-import { db as firestore } from './firebase';
+import { db as firestore, auth } from './firebase';
 import { dbOps } from './db';
 import { errorEmitter, FirestorePermissionError } from '@/firebase';
 
@@ -29,7 +29,7 @@ function sanitizeForFirestore(obj: any): any {
   
   const newObj: any = {};
   Object.keys(obj).forEach(key => {
-    // Task 3: Replace client timestamps with server timestamps for definitive writes
+    // Replace client timestamps with server timestamps for definitive writes
     if (key === 'createdAt' || key === 'updatedAt' || key === 'timestamp' || key === 'lastUpdated') {
       newObj[key] = serverTimestamp();
       return;
@@ -60,7 +60,6 @@ export async function processSyncQueue() {
       const docRef = doc(firestore, op.store, docId);
       
       if (op.action === 'save') {
-        // Hardened Sanitization & Server Timestamp Injection
         const firestoreData = sanitizeForFirestore(op.data);
         await setDoc(docRef, firestoreData, { merge: true });
       } else if (op.action === 'delete') {
@@ -69,7 +68,6 @@ export async function processSyncQueue() {
       
       await dbOps.removeFromSyncQueue(op.id);
     } catch (error: any) {
-      // Task 2: Dead Letter Queue (Retry logic)
       const retryCount = (op.retryCount || 0) + 1;
       
       if (retryCount >= 3) {
@@ -92,8 +90,18 @@ export async function processSyncQueue() {
   }
 }
 
+/**
+ * Attaches real-time listeners to Firestore collections.
+ * Only initializes if a valid user session exists to prevent permission errors.
+ */
 export function setupRemoteListeners(profile?: any) {
   if (typeof window === 'undefined') return () => {};
+  
+  // CRITICAL: Block listeners if no auth context exists to avoid permission denied errors
+  if (!auth.currentUser || !profile) {
+    console.log("[Sync Engine] Postponing listeners: Auth session not active.");
+    return () => {};
+  }
 
   const isAdmin = profile?.role === 'admin' || profile?.role === 'superadmin';
   const stores = ['users', 'students', 'leads', 'tasks', 'activities', 'documents', 'settings', 'schools', 'invoices', 'notices', 'messages', 'branches'];
@@ -141,6 +149,7 @@ export function setupRemoteListeners(profile?: any) {
           path: colRef.path,
           operation: 'list',
         });
+        // We emit but don't log to console as this might happen during fast reloads/logouts
         errorEmitter.emit('permission-error', permissionError);
       }
     });

@@ -1,9 +1,8 @@
-
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { doc, onSnapshot, updateDoc } from "firebase/firestore";
-import { onAuthStateChanged, User, signOut } from "firebase/auth";
+import { onAuthStateChanged, User, signOut, signInAnonymously } from "firebase/auth";
 import { auth, db } from "@/lib/firebase";
 import { UserProfile, UserRole } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
@@ -83,22 +82,22 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   useEffect(() => {
-    // 1. Restore Theme
     if (typeof window !== 'undefined') {
       const savedTheme = localStorage.getItem('bsihub-theme') as any;
       if (savedTheme) setTheme(savedTheme);
     }
 
-    // 2. Listen to Auth State
-    const unsubscribeAuth = onAuthStateChanged(auth, (firebaseUser) => {
+    const unsubscribeAuth = onAuthStateChanged(auth, async (firebaseUser) => {
       setUser(firebaseUser);
       
       if (firebaseUser) {
-        // 3. Fetch Firestore Profile
+        // Fetch Firestore Profile
         const userRef = doc(db, "users", firebaseUser.uid);
         
-        // Activity Heartbeat
-        updateDoc(userRef, { lastLoginAt: Date.now() }).catch(() => {});
+        // Activity Heartbeat (Safe update)
+        if (!firebaseUser.isAnonymous) {
+          updateDoc(userRef, { lastLoginAt: Date.now() }).catch(() => {});
+        }
 
         const unsubscribeProfile = onSnapshot(userRef, (docSnap) => {
           if (docSnap.exists()) {
@@ -108,7 +107,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             } else {
               setProfile({ ...data, id: docSnap.id, uid: firebaseUser.uid });
             }
-          } else {
+          } else if (!firebaseUser.isAnonymous) {
             console.warn("Auth record exists but Firestore profile is missing.");
           }
           setLoading(false);
@@ -119,15 +118,20 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
         return () => unsubscribeProfile();
       } else {
+        // No user found, trigger anonymous sign in for base security rules compliance
+        // This allows username/email lookups before full login
+        signInAnonymously(auth).catch(err => {
+          console.error("Anonymous handshake failed:", err);
+          setLoading(false);
+        });
         setProfile(null);
-        setLoading(false);
       }
     });
 
     return () => unsubscribeAuth();
   }, []);
 
-  const realRole = profile?.role || 'student';
+  const realRole = profile?.role || (user?.isAnonymous ? 'guest' as any : 'student');
   const effectiveRole = viewAs || realRole;
   
   const isSuperAdmin = realRole === 'superadmin';
@@ -162,7 +166,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       {loading ? (
         <div className="h-screen w-screen flex flex-col items-center justify-center bg-[#F9FAFB]">
           <div className="w-16 h-16 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
-          <p className="mt-4 text-slate-500 font-bold uppercase tracking-widest text-[10px]">Restoring Terminal Session...</p>
+          <p className="mt-4 text-slate-500 font-bold uppercase tracking-widest text-[10px]">Establishing Terminal Link...</p>
         </div>
       ) : children}
     </AuthContext.Provider>
