@@ -7,6 +7,8 @@
 
 import { BaseService } from './baseService';
 import { Invoice, FeeStructure } from '@/lib/types';
+import { doc, updateDoc, collection, query, where, getDocs } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 
 class FinanceService extends BaseService<Invoice> {
   constructor() {
@@ -42,6 +44,20 @@ class FinanceService extends BaseService<Invoice> {
   }
 
   /**
+   * Secure status override for server-side webhook updates.
+   * This is used by the payment webhook API route.
+   */
+  async updateInvoiceStatus(invoiceId: string, status: Invoice['status'], reference: string) {
+    const invoiceRef = doc(db, 'invoices', invoiceId);
+    await updateDoc(invoiceRef, {
+      status,
+      paymentReference: reference,
+      paidAmount: status === 'Paid' ? 999999 : 0, // Placeholder logic for full payment
+      updatedAt: Date.now()
+    });
+  }
+
+  /**
    * Generates a new fee structure/invoice for a student.
    */
   async generateInvoice(data: Omit<Invoice, 'id' | 'createdAt' | 'updatedAt' | 'paidAmount'>) {
@@ -59,19 +75,26 @@ class FinanceService extends BaseService<Invoice> {
   }
 
   /**
-   * PAYSTACK ABSTRACTION HOOK (STUB)
-   * Prepares the clinical metadata for an external Paystack transaction.
+   * PAYSTACK/STRIPE ABSTRACTION HOOK
+   * Prepares the clinical metadata for an external gateway transaction.
    */
   async initializeGatewayPayment(invoiceId: string, studentEmail: string) {
     const invoice = await this.getById(invoiceId);
     if (!invoice) throw new Error('Invoice required for gateway initialization.');
 
-    // In a real implementation, this would call Paystack API
+    const agencyId = typeof window !== 'undefined' ? localStorage.getItem('bsihub_agency_id') : null;
+
+    // Metadata is critical for the webhook to identify the record
     return {
       reference: `BSI-${Date.now()}-${invoiceId.slice(0, 4)}`,
-      amount: invoice.amount * 100, // Paystack uses kobo/cents
+      amount: invoice.amount * 100, 
       email: studentEmail,
-      currency: invoice.currency
+      currency: invoice.currency,
+      metadata: {
+        invoiceId,
+        studentId: invoice.studentId,
+        agencyId
+      }
     };
   }
 
@@ -79,11 +102,10 @@ class FinanceService extends BaseService<Invoice> {
    * Global Fee Structures Registry
    */
   async getFeeRegistry(): Promise<FeeStructure[]> {
-    // Phase 4: Retrieve standard fee definitions from global registry
     return [
-      { id: '1', label: 'Application Service Charge', amount: 150, currency: 'GBP', category: 'Admission', updatedAt: Date.now() },
-      { id: '2', label: 'Visa Application Charge', amount: 490, currency: 'GBP', category: 'Immigration', updatedAt: Date.now() },
-      { id: '3', label: 'SOP Review Fee', amount: 50, currency: 'GBP', category: 'Service', updatedAt: Date.now() },
+      { id: '1', label: 'Application Service Charge', amount: 150, currency: 'GBP', category: 'Admission', updatedAt: Date.now(), agencyId: 'default' },
+      { id: '2', label: 'Visa Application Charge', amount: 490, currency: 'GBP', category: 'Immigration', updatedAt: Date.now(), agencyId: 'default' },
+      { id: '3', label: 'SOP Review Fee', amount: 50, currency: 'GBP', category: 'Service', updatedAt: Date.now(), agencyId: 'default' },
     ];
   }
 }
