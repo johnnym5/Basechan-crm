@@ -29,12 +29,24 @@ export default function LoginPage() {
   const { toast } = useToast();
   const { user, profile, loading: authLoading } = useAuth();
 
-  // Redirect only if DEFINITIVELY authenticated with a profile
+  // Redirect or reset loading if authenticated
   useEffect(() => {
-    if (!authLoading && user && profile && !user.isAnonymous) {
-      router.replace("/dashboard");
+    if (!authLoading && user && !user.isAnonymous) {
+      if (profile) {
+        router.replace("/dashboard");
+      } else {
+        // Authenticated in Auth but profile missing in Firestore
+        if (loading) {
+          setLoading(false);
+          toast({
+            variant: "destructive",
+            title: "Registry Fault",
+            description: "Identity authenticated but no profile dossier found. Contact an administrator.",
+          });
+        }
+      }
     }
-  }, [user, profile, authLoading, router]);
+  }, [user, profile, authLoading, router, loading, toast]);
 
   const checkUserStatus = async () => {
     const val = identifier.trim().toLowerCase();
@@ -70,12 +82,13 @@ export default function LoginPage() {
     try {
       let emailToUse = identifier.trim().toLowerCase();
 
+      // If identifier is a username, fetch the linked email
       if (!emailToUse.includes('@')) {
         const q = query(collection(db, "users"), where("username", "==", emailToUse));
         const snap = await getDocs(q);
         
         if (snap.empty) {
-          throw new Error("ID not identified in registry.");
+          throw new Error("Username not identified in registry.");
         }
         
         emailToUse = snap.docs[0].data().email;
@@ -85,7 +98,7 @@ export default function LoginPage() {
       
       toast({
         title: "Access Authorized",
-        description: `Establishing terminal link...`,
+        description: `Verifying identity dossier...`,
       });
       
     } catch (error: any) {

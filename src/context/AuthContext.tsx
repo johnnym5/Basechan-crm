@@ -103,7 +103,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       if (firebaseUser && !firebaseUser.isAnonymous) {
         const userRef = doc(db, "users", firebaseUser.uid);
         
-        // Heartbeat
+        // Update heartbeat
         updateDoc(userRef, { lastLoginAt: Date.now() }).catch(() => {});
 
         const unsubscribeProfile = onSnapshot(userRef, (docSnap) => {
@@ -116,6 +116,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             }
             setProfile({ ...data, id: docSnap.id, uid: firebaseUser.uid });
           } else {
+            console.warn("[Auth Context] Profile document missing for UID:", firebaseUser.uid);
             setProfile(null);
           }
           setLoading(false);

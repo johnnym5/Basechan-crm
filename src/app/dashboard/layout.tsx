@@ -31,8 +31,9 @@ export default function DashboardLayout({
   useEffect(() => {
     if (authLoading) return;
 
-    // Guard: Only allow authenticated users with a profile
-    if (!user || (!profile && !user.isAnonymous)) {
+    // Guard: Only allow authenticated users with a valid profile
+    // Anonymous users (used for lookup) or users without profiles must return to login
+    if (!user || user.isAnonymous || (!profile && user)) {
       if (pathname !== '/login') {
         router.replace("/login");
       }
@@ -51,19 +52,20 @@ export default function DashboardLayout({
   }, [isSyncing]);
 
   // Loading Screen: Essential for preventing flicker during profile sync
-  if (authLoading || (!profile && user && !user.isAnonymous)) {
+  if (authLoading || (user && !user.isAnonymous && !profile)) {
     return (
       <div className="h-screen w-screen flex flex-col items-center justify-center bg-background">
         <Loader2 className="w-10 h-10 animate-spin text-primary mb-4" />
         <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground animate-pulse">
           Synchronizing Registry...
         </p>
+        <p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest mt-2">Verifying Personnel Credentials</p>
       </div>
     );
   }
 
-  // If no user, don't render dashboard content (guard handled by useEffect)
-  if (!user && pathname !== '/login') return null;
+  // Final Guard to prevent rendering children if redirect is pending
+  if (!user || user.isAnonymous || !profile) return null;
 
   return (
     <AppShell>
