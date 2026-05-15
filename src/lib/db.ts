@@ -1,7 +1,7 @@
 import { openDB, IDBPDatabase } from 'idb';
 
 const DB_NAME = 'BSIHub_Production_DB';
-const DB_VERSION = 14;
+const DB_VERSION = 15;
 
 /**
  * BSIHub Offline-First Persistence Hub
@@ -12,34 +12,46 @@ export const getDB = () => {
   
   if (!(window as any).dbPromise) {
     (window as any).dbPromise = openDB(DB_NAME, DB_VERSION, {
-      upgrade(db) {
+      upgrade(db, oldVersion, newVersion, transaction) {
         // Root Collections per Production Schema
         const stores = [
           { name: 'users', key: 'uid' },
-          { name: 'students', key: 'id' },
-          { name: 'tasks', key: 'id' },
-          { name: 'activities', key: 'id' },
-          { name: 'documents', key: 'id' },
+          { name: 'students', key: 'id', indices: ['schoolId', 'assignedAgentId', 'counselorId'] },
+          { name: 'tasks', key: 'id', indices: ['studentId'] },
+          { name: 'activities', key: 'id', indices: ['studentId'] },
+          { name: 'documents', key: 'id', indices: ['studentId'] },
           { name: 'settings', key: 'id' },
           { name: 'schools', key: 'id' },
-          { name: 'invoices', key: 'id' },
+          { name: 'invoices', key: 'id', indices: ['studentId'] },
           { name: 'notices', key: 'id' },
-          { name: 'messages', key: 'id' },
+          { name: 'messages', key: 'id', indices: ['studentId'] },
           { name: 'branches', key: 'id' },
           { name: 'system_logs', key: 'id' },
           { name: 'sync_queue', key: 'id' },
-          { name: 'leads', key: 'id' },
-          { name: 'documentRequests', key: 'id' },
-          { name: 'serviceRequests', key: 'id' },
+          { name: 'leads', key: 'id', indices: ['assignedAgentId', 'assignedStaffId'] },
+          { name: 'documentRequests', key: 'id', indices: ['studentId'] },
+          { name: 'serviceRequests', key: 'id', indices: ['studentId'] },
           { name: 'commissionRules', key: 'id' },
-          { name: 'commissionRecords', key: 'id' },
+          { name: 'commissionRecords', key: 'id', indices: ['agentId', 'studentId'] },
           { name: 'payments', key: 'id' },
-          { name: 'schoolSearchLogs', key: 'id' }
+          { name: 'schoolSearchLogs', key: 'id' },
+          { name: 'failed_syncs', key: 'id' }
         ];
 
         stores.forEach(s => {
+          let store;
           if (!db.objectStoreNames.contains(s.name)) {
-            db.createObjectStore(s.name, { keyPath: s.key });
+            store = db.createObjectStore(s.name, { keyPath: s.key });
+          } else {
+            store = transaction.objectStore(s.name);
+          }
+          
+          if (s.indices) {
+            s.indices.forEach(idx => {
+              if (!store.indexNames.contains(idx)) {
+                store.createIndex(idx, idx);
+              }
+            });
           }
         });
       },
@@ -56,6 +68,17 @@ export const dbOps = {
       return await db.getAll(storeName);
     } catch (e) {
       console.error(`Store error: ${storeName}`, e);
+      return [];
+    }
+  },
+
+  async getAllFromIndex<T>(storeName: string, indexName: string, key: string): Promise<T[]> {
+    const db = await getDB();
+    if (!db) return [];
+    try {
+      return await db.getAllFromIndex(storeName, indexName, key);
+    } catch (e) {
+      console.error(`Index error: ${storeName}.${indexName}`, e);
       return [];
     }
   },
@@ -77,6 +100,7 @@ export const dbOps = {
         store: storeName,
         action: 'save',
         data,
+        retryCount: 0,
         timestamp: Date.now()
       });
     }
@@ -93,6 +117,7 @@ export const dbOps = {
         store: storeName,
         action: 'delete',
         data: { id },
+        retryCount: 0,
         timestamp: Date.now()
       });
     }
@@ -108,5 +133,27 @@ export const dbOps = {
     const db = await getDB();
     if (!db) return;
     return db.delete('sync_queue', id);
+  },
+
+  async updateSyncQueueItem(item: any) {
+    const db = await getDB();
+    if (!db) return;
+    return db.put('sync_queue', item);
+  },
+
+  async moveToFailedSyncs(item: any) {
+    const db = await getDB();
+    if (!db) return;
+    await db.put('failed_syncs', {
+      ...item,
+      failedAt: Date.now()
+    });
+    await db.delete('sync_queue', item.id);
+  },
+
+  async getFailedSyncs() {
+    const db = await getDB();
+    if (!db) return [];
+    return db.getAll('failed_syncs');
   }
 };

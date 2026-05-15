@@ -1,4 +1,3 @@
-
 import { 
   collection, 
   doc, 
@@ -7,7 +6,7 @@ import {
   onSnapshot, 
   query, 
   Timestamp,
-  CollectionReference
+  serverTimestamp
 } from 'firebase/firestore';
 import { db as firestore } from './firebase';
 import { dbOps } from './db';
@@ -19,8 +18,8 @@ import { errorEmitter, FirestorePermissionError } from '@/firebase';
  */
 
 /**
- * Recursive utility to remove undefined values from objects before Firestore ingestion.
- * Firestore throws errors when encountering undefined field values.
+ * Recursive utility to remove undefined values and replace local timestamps
+ * with Firebase serverTimestamp() for cloud integrity.
  */
 function sanitizeForFirestore(obj: any): any {
   if (obj === null || typeof obj !== 'object') return obj;
@@ -30,6 +29,12 @@ function sanitizeForFirestore(obj: any): any {
   
   const newObj: any = {};
   Object.keys(obj).forEach(key => {
+    // Task 3: Replace client timestamps with server timestamps for definitive writes
+    if (key === 'createdAt' || key === 'updatedAt' || key === 'timestamp' || key === 'lastUpdated') {
+      newObj[key] = serverTimestamp();
+      return;
+    }
+
     const val = obj[key];
     if (val !== undefined) {
       newObj[key] = sanitizeForFirestore(val);
@@ -47,21 +52,16 @@ export async function processSyncQueue() {
   for (const op of queue) {
     try {
       const docId = op.data.id || op.data.uid;
-      if (!docId) continue;
+      if (!docId) {
+        await dbOps.removeFromSyncQueue(op.id);
+        continue;
+      }
 
       const docRef = doc(firestore, op.store, docId);
       
       if (op.action === 'save') {
-        let firestoreData = { ...op.data };
-        ['updatedAt', 'timestamp', 'uploadedAt', 'dueDate', 'lastUpdated', 'createdAt'].forEach(field => {
-          if (firestoreData[field] && typeof firestoreData[field] === 'number') {
-            firestoreData[field] = Timestamp.fromMillis(firestoreData[field]);
-          }
-        });
-
-        // Hardened Sanitization: Purge any 'undefined' values that would break setDoc
-        firestoreData = sanitizeForFirestore(firestoreData);
-
+        // Hardened Sanitization & Server Timestamp Injection
+        const firestoreData = sanitizeForFirestore(op.data);
         await setDoc(docRef, firestoreData, { merge: true });
       } else if (op.action === 'delete') {
         await deleteDoc(docRef);
@@ -69,6 +69,16 @@ export async function processSyncQueue() {
       
       await dbOps.removeFromSyncQueue(op.id);
     } catch (error: any) {
+      // Task 2: Dead Letter Queue (Retry logic)
+      const retryCount = (op.retryCount || 0) + 1;
+      
+      if (retryCount >= 3) {
+        console.error(`[Sync Engine] Permanent failure for operation ${op.id}. Moving to failed_syncs.`);
+        await dbOps.moveToFailedSyncs({ ...op, retryCount, error: error.message });
+      } else {
+        await dbOps.updateSyncQueueItem({ ...op, retryCount });
+      }
+
       if (error.code === 'permission-denied') {
         const permissionError = new FirestorePermissionError({
           path: `${op.store}/${op.data.id || 'unknown'}`,
@@ -77,7 +87,7 @@ export async function processSyncQueue() {
         });
         errorEmitter.emit('permission-error', permissionError);
       }
-      console.error(`[Sync Engine] Failed operation ${op.id}:`, error);
+      console.warn(`[Sync Engine] Transient failure for operation ${op.id} (Retry ${retryCount}/3):`, error.message);
     }
   }
 }

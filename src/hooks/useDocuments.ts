@@ -1,7 +1,6 @@
-
 "use client";
 
-import { useState, useEffect, useCallback } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { dbOps } from '@/lib/db';
 import { DocumentAsset, Activity } from '@/lib/types';
 import { useAuth } from '@/context/AuthContext';
@@ -11,80 +10,84 @@ import { useAuth } from '@/context/AuthContext';
  * Manages authorized academic and identity assets.
  */
 export function useDocuments(studentId?: string) {
-  const [documents, setDocuments] = useState<DocumentAsset[]>([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
   const { profile } = useAuth();
 
-  const fetchDocuments = useCallback(async () => {
-    setLoading(true);
-    try {
-      const all = await dbOps.getAll<DocumentAsset>('documents');
-      let filtered = all;
-      if (studentId) {
-        filtered = all.filter(d => d.studentId === studentId);
-      }
-      setDocuments(filtered.sort((a, b) => b.createdAt - a.createdAt));
-    } catch (error) {
-      console.error('Failed to fetch documents:', error);
-    } finally {
-      setLoading(false);
-    }
-  }, [studentId]);
+  const { data: documents = [], isLoading: loading, refetch: refresh } = useQuery({
+    queryKey: ['documents', studentId],
+    queryFn: async () => {
+      // Optimized Index-based Fetching
+      const data = studentId 
+        ? await dbOps.getAllFromIndex<DocumentAsset>('documents', 'studentId', studentId)
+        : await dbOps.getAll<DocumentAsset>('documents');
+      
+      return data.sort((a, b) => b.createdAt - a.createdAt);
+    },
+  });
 
-  useEffect(() => {
-    fetchDocuments();
-  }, [fetchDocuments]);
+  const addDocumentMutation = useMutation({
+    mutationFn: async (docData: Omit<DocumentAsset, 'id' | 'createdAt' | 'updatedAt' | 'uploadedBy' | 'version' | 'status' | 'fileUrl'>) => {
+      const now = Date.now();
+      const newDoc: DocumentAsset = {
+        ...docData,
+        id: crypto.randomUUID(),
+        fileUrl: `https://placeholder-bsihub.com/${crypto.randomUUID()}.pdf`,
+        version: '1.0',
+        status: 'Uploaded',
+        uploadedBy: profile?.name || 'System',
+        createdAt: now,
+        updatedAt: now,
+      };
 
-  const addDocument = async (docData: Omit<DocumentAsset, 'id' | 'createdAt' | 'updatedAt' | 'uploadedBy' | 'version' | 'status' | 'fileUrl'>) => {
-    const now = Date.now();
-    const newDoc: DocumentAsset = {
-      ...docData,
-      id: crypto.randomUUID(),
-      fileUrl: `https://placeholder-bsihub.com/${crypto.randomUUID()}.pdf`, // Simulation
-      version: '1.0',
-      status: 'Uploaded',
-      uploadedBy: profile?.name || 'System',
-      createdAt: now,
-      updatedAt: now,
-    };
+      await dbOps.save('documents', newDoc);
+      
+      const activity: Activity = {
+        id: crypto.randomUUID(),
+        studentId: newDoc.studentId,
+        type: 'document_uploaded',
+        title: 'Asset Ingested',
+        description: `Document "${newDoc.fileName}" was added to the dossier vault. Category: ${newDoc.documentType}`,
+        createdBy: profile?.uid || 'System',
+        createdAt: now
+      };
+      await dbOps.save('activities', activity);
 
-    await dbOps.save('documents', newDoc);
-    
-    // Auto-Activity: Document Uploaded (Deterministic)
-    const activity: Activity = {
-      id: crypto.randomUUID(),
-      studentId: newDoc.studentId,
-      type: 'document_uploaded',
-      title: 'Asset Ingested',
-      description: `Document "${newDoc.fileName}" was added to the dossier vault. Category: ${newDoc.documentType}`,
-      createdBy: profile?.uid || 'System',
-      createdAt: now
-    };
-    await dbOps.save('activities', activity);
+      return newDoc;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['documents'] });
+      queryClient.invalidateQueries({ queryKey: ['activities'] });
+    },
+  });
 
-    fetchDocuments();
-    return newDoc;
-  };
+  const updateDocumentMutation = useMutation({
+    mutationFn: async ({ id, updates }: { id: string; updates: Partial<DocumentAsset> }) => {
+      const existing = await dbOps.getById<DocumentAsset>('documents', id);
+      if (!existing) return;
+      const updated = { ...existing, ...updates, updatedAt: Date.now() };
+      await dbOps.save('documents', updated);
+      return updated;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['documents'] });
+    },
+  });
 
-  const updateDocument = async (id: string, updates: Partial<DocumentAsset>) => {
-    const existing = await dbOps.getById<DocumentAsset>('documents', id);
-    if (!existing) return;
-    const updated = { ...existing, ...updates, updatedAt: Date.now() };
-    await dbOps.save('documents', updated);
-    fetchDocuments();
-  };
-
-  const deleteDocument = async (id: string) => {
-    await dbOps.delete('documents', id);
-    fetchDocuments();
-  };
+  const deleteDocumentMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await dbOps.delete('documents', id);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['documents'] });
+    },
+  });
 
   return {
     documents,
     loading,
-    addDocument,
-    updateDocument,
-    deleteDocument,
-    refresh: fetchDocuments,
+    addDocument: addDocumentMutation.mutateAsync,
+    updateDocument: (id: string, updates: Partial<DocumentAsset>) => updateDocumentMutation.mutateAsync({ id, updates }),
+    deleteDocument: deleteDocumentMutation.mutateAsync,
+    refresh,
   };
 }

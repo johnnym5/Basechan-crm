@@ -12,12 +12,12 @@ export function useInvoices(studentId?: string) {
   const { data: invoices = [], isLoading: loading, refetch: refresh } = useQuery({
     queryKey: ['invoices', studentId],
     queryFn: async () => {
-      const all = await dbOps.getAll<Invoice>('invoices');
-      let filtered = all;
-      if (studentId) {
-        filtered = all.filter(i => i.studentId === studentId);
-      }
-      return filtered.sort((a, b) => b.createdAt - a.createdAt);
+      // Optimized Index-based Fetching
+      const data = studentId 
+        ? await dbOps.getAllFromIndex<Invoice>('invoices', 'studentId', studentId)
+        : await dbOps.getAll<Invoice>('invoices');
+        
+      return data.sort((a, b) => b.createdAt - a.createdAt);
     },
   });
 
@@ -33,7 +33,6 @@ export function useInvoices(studentId?: string) {
       };
       await dbOps.save('invoices', newInvoice);
 
-      // Automated Activity: Financial Voucher Initialized
       const activity: Activity = {
         id: crypto.randomUUID(),
         studentId: newInvoice.studentId,

@@ -12,12 +12,12 @@ export function useTasks(studentId?: string) {
   const { data: tasks = [], isLoading: loading, refetch: refresh } = useQuery({
     queryKey: ['tasks', studentId],
     queryFn: async () => {
-      const allTasks = await dbOps.getAll<Task>('tasks');
-      let filtered = allTasks;
-      if (studentId) {
-        filtered = allTasks.filter(t => t.studentId === studentId);
-      }
-      return filtered.sort((a, b) => a.dueDate - b.dueDate);
+      // Optimized Index-based Fetching
+      const data = studentId 
+        ? await dbOps.getAllFromIndex<Task>('tasks', 'studentId', studentId)
+        : await dbOps.getAll<Task>('tasks');
+      
+      return data.sort((a, b) => a.dueDate - b.dueDate);
     },
   });
 
@@ -33,7 +33,6 @@ export function useTasks(studentId?: string) {
       };
       await dbOps.save('tasks', newTask);
 
-      // Auto-Activity: Task Created (Deterministic)
       const activity: Activity = {
         id: crypto.randomUUID(),
         studentId: newTask.studentId,

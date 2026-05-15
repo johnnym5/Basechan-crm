@@ -1,15 +1,6 @@
-
 import { 
   collection, 
   doc, 
-  getDoc, 
-  getDocs, 
-  setDoc, 
-  updateDoc, 
-  deleteDoc, 
-  query, 
-  where,
-  QueryConstraint
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { dbOps } from '@/lib/db';
@@ -22,8 +13,14 @@ export class BaseService<T extends { id?: string; uid?: string }> {
   constructor(protected collectionName: string) {}
 
   async getAll(): Promise<T[]> {
-    // Phase 1: Local-first pull
     return dbOps.getAll<T>(this.collectionName);
+  }
+
+  /**
+   * High-Performance Indexed Retrieval
+   */
+  async getAllByIndex(indexName: string, key: string): Promise<T[]> {
+    return dbOps.getAllFromIndex<T>(this.collectionName, indexName, key);
   }
 
   async getById(id: string): Promise<T | undefined> {
@@ -33,8 +30,6 @@ export class BaseService<T extends { id?: string; uid?: string }> {
   async save(data: T, skipQueue = false): Promise<void> {
     const id = data.id || data.uid;
     if (!id) throw new Error('Entity must have a unique identifier.');
-    
-    // Antigravity standard: write to local DB first
     await dbOps.save(this.collectionName, data, skipQueue);
   }
 
@@ -42,7 +37,6 @@ export class BaseService<T extends { id?: string; uid?: string }> {
     await dbOps.delete(this.collectionName, id, skipQueue);
   }
 
-  // Remote-only bypass for mission critical state
   protected getDocRef(id: string) {
     return doc(db, this.collectionName, id);
   }

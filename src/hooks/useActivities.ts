@@ -8,7 +8,6 @@ import { useAuth } from '@/context/AuthContext';
 /**
  * Activity Timeline Engine
  * Manages both manual interaction logs and automated system events.
- * Strictly adheres to the Production Schema.
  */
 export function useActivities(studentId?: string) {
   const queryClient = useQueryClient();
@@ -17,13 +16,12 @@ export function useActivities(studentId?: string) {
   const { data: activities = [], isLoading: loading, refetch: refresh } = useQuery({
     queryKey: ['activities', studentId],
     queryFn: async () => {
-      const all = await dbOps.getAll<Activity>('activities');
-      let filtered = all;
-      if (studentId) {
-        filtered = all.filter(a => a.studentId === studentId);
-      }
-      // Production Requirement: Strictly Sorted by createdAt DESC
-      return filtered.sort((a, b) => b.createdAt - a.createdAt);
+      // Optimized Index-based Fetching
+      const data = studentId 
+        ? await dbOps.getAllFromIndex<Activity>('activities', 'studentId', studentId)
+        : await dbOps.getAll<Activity>('activities');
+      
+      return data.sort((a, b) => b.createdAt - a.createdAt);
     },
   });
 
