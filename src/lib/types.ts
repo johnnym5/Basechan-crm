@@ -16,6 +16,7 @@ export type UserStatus = 'Active' | 'Inactive' | 'Suspended' | 'Pending';
 export interface UserProfile {
   id: string;
   uid: string;
+  agencyId: string; // Mandatory for Multi-Tenant isolation
   fullName: string;
   email: string;
   phone?: string;
@@ -38,6 +39,7 @@ export type BusinessModel = 'B2B' | 'B2C';
 
 export interface Student {
   id: string;
+  agencyId: string; // Mandatory for Multi-Tenant isolation
   userId: string;
   schoolId: string;
   name: string;
@@ -77,9 +79,10 @@ export interface Student {
 
 export interface AttendanceRecord {
   id: string;
+  agencyId: string;
   schoolId: string;
   studentId: string;
-  date: number; // Start of day timestamp
+  date: number;
   status: 'Present' | 'Absent' | 'Late' | 'Excused';
   markedById: string;
   notes?: string;
@@ -89,6 +92,7 @@ export interface AttendanceRecord {
 
 export interface Invoice {
   id: string;
+  agencyId: string;
   schoolId: string;
   studentId: string;
   amount: number;
@@ -103,8 +107,154 @@ export interface Invoice {
   paymentReference?: string;
 }
 
+export interface Notice {
+  id: string;
+  agencyId: string;
+  schoolId?: string;
+  title: string;
+  content: string;
+  type: 'info' | 'warning' | 'critical';
+  target: 'all' | 'staff' | 'student' | 'parent';
+  author: string;
+  createdAt: number;
+}
+
+export type ActivityType = 'call' | 'email' | 'meeting' | 'status_change' | 'task_created' | 'document_uploaded' | 'note';
+
+export interface Activity {
+  id: string;
+  agencyId: string;
+  studentId: string;
+  type: ActivityType;
+  title: string;
+  description: string;
+  createdBy: string;
+  createdAt: number;
+}
+
+export interface Task {
+  id: string;
+  agencyId: string;
+  studentId: string;
+  title: string;
+  description: string;
+  assignedTo: string;
+  priority: 'Low' | 'Medium' | 'High';
+  status: 'pending' | 'completed';
+  dueDate: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface AgencySettings {
+  id: string;
+  agencyId: string;
+  pipelineStages: string[];
+  customFields: any[];
+  updatedAt?: number;
+}
+
+export interface Lead {
+  id: string;
+  agencyId: string;
+  name: string;
+  email: string;
+  phone: string;
+  country: string;
+  studyGoal: string;
+  source: string;
+  stage: 'New' | 'Contacted' | 'Qualified' | 'Nurturing' | 'Converted';
+  notes?: string;
+  createdAt: number;
+  updatedAt: number;
+  businessModel: BusinessModel;
+}
+
+export interface DocumentRequest {
+  id: string;
+  agencyId: string;
+  studentId: string;
+  documentType: string;
+  dueDate: number;
+  status: 'Pending' | 'Submitted' | 'Received' | 'Overdue';
+  requestedBy: string;
+  createdAt: number;
+}
+
+export interface DocumentAsset {
+  id: string;
+  agencyId: string;
+  studentId: string;
+  fileName: string;
+  fileUrl: string;
+  fileSize: string;
+  documentType: 'Passport' | 'Transcript' | 'SOP' | 'CV' | 'LOR' | 'POF' | 'TB' | 'English' | 'Other';
+  status: 'Uploaded' | 'Verified' | 'Rejected';
+  version: string;
+  uploadedBy: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface ServiceRequest {
+  id: string;
+  agencyId: string;
+  studentId: string;
+  type: 'Accommodation' | 'Travel' | 'Visa';
+  status: 'New' | 'In Progress' | 'Fulfilled' | 'Cancelled';
+  createdAt: number;
+  updatedAt: number;
+  [key: string]: any;
+}
+
+export interface CommissionRule {
+  id: string;
+  agencyId: string;
+  agentTier: string;
+  commissionType: string;
+  amount: number;
+  conditions: string;
+  createdAt: number;
+}
+
+export interface CommissionRecord {
+  id: string;
+  agencyId: string;
+  agentId: string;
+  studentId: string;
+  amount: number;
+  status: 'Pending' | 'Approved' | 'Paid';
+  payoutReference?: string;
+  approvedBy?: string;
+  paidAt?: number;
+  createdAt: number;
+}
+
+export interface Message {
+  id: string;
+  agencyId: string;
+  studentId?: string;
+  text: string;
+  senderId: string;
+  senderName: string;
+  senderRole: string;
+  type: 'student-staff' | 'staff-internal';
+  channel: 'In-App' | 'WhatsApp' | 'Email';
+  status: 'Sent' | 'Delivered' | 'Read' | 'Failed';
+  timestamp: number;
+  updatedAt: number;
+}
+
+export interface Branch {
+  id: string;
+  agencyId: string;
+  name: string;
+  location: string;
+}
+
 export interface FeeStructure {
   id: string;
+  agencyId: string;
   label: string;
   amount: number;
   currency: string;
@@ -124,6 +274,7 @@ export interface IntakeEvidence {
 
 export interface School {
   id: string;
+  agencyId: string;
   name: string;
   type: SchoolType;
   level: string[];
@@ -145,11 +296,12 @@ export interface School {
   createdBy: string;
   createdAt: number;
   updatedAt: number;
-  programmes: any[]; // Legacy support for UI
+  programmes: any[];
 }
 
 export interface SchoolSearchLog {
   id: string;
+  agencyId: string;
   query: string;
   searchedBy: string;
   resultsCount: number;
@@ -161,145 +313,4 @@ export interface SchoolSearchLog {
   };
   sourceUrls: string[];
   status: "success" | "partial" | "failed";
-}
-
-export interface SyncOperation {
-  id: string;
-  store: string;
-  action: 'save' | 'delete';
-  data: any;
-  timestamp: number;
-}
-
-export interface Notice {
-  id: string;
-  schoolId?: string;
-  title: string;
-  content: string;
-  type: 'info' | 'warning' | 'critical';
-  target: 'all' | 'staff' | 'student' | 'parent';
-  author: string;
-  createdAt: number;
-}
-
-export type ActivityType = 'call' | 'email' | 'meeting' | 'status_change' | 'task_created' | 'document_uploaded' | 'note';
-
-export interface Activity {
-  id: string;
-  studentId: string;
-  type: ActivityType;
-  title: string;
-  description: string;
-  createdBy: string;
-  createdAt: number;
-}
-
-export interface Task {
-  id: string;
-  studentId: string;
-  title: string;
-  description: string;
-  assignedTo: string;
-  priority: 'Low' | 'Medium' | 'High';
-  status: 'pending' | 'completed';
-  dueDate: number;
-  createdAt: number;
-  updatedAt: number;
-}
-
-export interface AgencySettings {
-  id: string;
-  pipelineStages: string[];
-  customFields: any[];
-  updatedAt?: number;
-}
-
-export interface Lead {
-  id: string;
-  name: string;
-  email: string;
-  phone: string;
-  country: string;
-  studyGoal: string;
-  source: string;
-  stage: 'New' | 'Contacted' | 'Qualified' | 'Nurturing' | 'Converted';
-  notes?: string;
-  createdAt: number;
-  updatedAt: number;
-  businessModel: BusinessModel;
-}
-
-export interface DocumentRequest {
-  id: string;
-  studentId: string;
-  documentType: string;
-  dueDate: number;
-  status: 'Pending' | 'Submitted' | 'Received' | 'Overdue';
-  requestedBy: string;
-  createdAt: number;
-}
-
-export interface DocumentAsset {
-  id: string;
-  studentId: string;
-  fileName: string;
-  fileUrl: string;
-  fileSize: string;
-  documentType: 'Passport' | 'Transcript' | 'SOP' | 'CV' | 'LOR' | 'POF' | 'TB' | 'English' | 'Other';
-  status: 'Uploaded' | 'Verified' | 'Rejected';
-  version: string;
-  uploadedBy: string;
-  createdAt: number;
-  updatedAt: number;
-}
-
-export interface ServiceRequest {
-  id: string;
-  studentId: string;
-  type: 'Accommodation' | 'Travel' | 'Visa';
-  status: 'New' | 'In Progress' | 'Fulfilled' | 'Cancelled';
-  createdAt: number;
-  updatedAt: number;
-  [key: string]: any;
-}
-
-export interface CommissionRule {
-  id: string;
-  agentTier: string;
-  commissionType: string;
-  amount: number;
-  conditions: string;
-  createdAt: number;
-}
-
-export interface CommissionRecord {
-  id: string;
-  agentId: string;
-  studentId: string;
-  amount: number;
-  status: 'Pending' | 'Approved' | 'Paid';
-  payoutReference?: string;
-  approvedBy?: string;
-  paidAt?: number;
-  createdAt: number;
-}
-
-export interface Branch {
-  id: string;
-  name: string;
-  location: string;
-}
-
-export interface Message {
-  id: string;
-  studentId?: string;
-  text: string;
-  senderId: string;
-  senderName: string;
-  senderRole: string;
-  type: 'student-staff' | 'staff-internal';
-  channel: 'In-App' | 'WhatsApp' | 'Email';
-  status: 'Sent' | 'Delivered' | 'Read' | 'Failed';
-  timestamp: number;
-  updatedAt: number;
 }

@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
@@ -19,6 +20,7 @@ interface AuthContextType {
   isStudent: boolean;
   isAgent: boolean;
   isOperations: boolean;
+  agencyId: string | null;
   theme: 'light' | 'dark' | 'amoled';
   setTheme: (theme: 'light' | 'dark' | 'amoled') => void;
   viewAs: UserRole | null;
@@ -38,6 +40,7 @@ const AuthContext = createContext<AuthContextType>({
   isStudent: false,
   isAgent: false,
   isOperations: false,
+  agencyId: null,
   theme: 'light',
   setTheme: () => {},
   viewAs: null,
@@ -106,7 +109,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
               setProfile({ ...data, id: docSnap.id });
             }
           } else {
-            // Document might have been purged
             localStorage.removeItem('bsihub_session_uid');
             setProfile(null);
           }
@@ -135,6 +137,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const isOperations = ['operations', 'admin', 'superadmin'].includes(effectiveRole);
   const isAgent = ['agent', 'sub-agent'].includes(effectiveRole);
   const isStudent = effectiveRole === 'student';
+  const agencyId = profile?.agencyId || null;
 
   const user = profile ? { uid: profile.uid, email: profile.email } : null;
 
@@ -150,6 +153,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       isStudent, 
       isAgent, 
       isOperations,
+      agencyId,
       theme,
       setTheme,
       viewAs,
