@@ -3,14 +3,15 @@
 
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { doc, onSnapshot, updateDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { onAuthStateChanged, User, signOut } from "firebase/auth";
+import { auth, db } from "@/lib/firebase";
 import { UserProfile, UserRole } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
 import { logSystemAction } from "@/lib/logger";
 
 interface AuthContextType {
-  user: { uid: string; email: string } | null;
+  user: User | null;
   profile: UserProfile | null;
   loading: boolean;
   isAdmin: boolean;
@@ -26,7 +27,6 @@ interface AuthContextType {
   viewAs: UserRole | null;
   setViewAs: (role: UserRole | null) => void;
   logout: () => void;
-  login: (userData: UserProfile) => void;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -46,10 +46,10 @@ const AuthContext = createContext<AuthContextType>({
   viewAs: null,
   setViewAs: () => {},
   logout: () => {},
-  login: () => {},
 });
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
+  const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [theme, setThemeState] = useState<'light' | 'dark' | 'amoled'>('light');
@@ -72,30 +72,30 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
-  const logout = () => {
-    const currentName = profile?.fullName || profile?.name || 'Unknown';
-    logSystemAction("Session Terminated", "User manually disconnected from terminal.", currentName);
-    
-    localStorage.removeItem('bsihub_session_uid');
+  const logout = async () => {
+    const currentName = profile?.fullName || "Authorized User";
+    await logSystemAction("Session Terminated", "User disconnected from terminal.", currentName);
+    await signOut(auth);
     setProfile(null);
+    setUser(null);
     router.push('/login');
     toast({ title: "Session Terminated", description: "Identity node disconnected." });
   };
 
-  const login = (userData: UserProfile) => {
-    localStorage.setItem('bsihub_session_uid', userData.uid);
-    setProfile(userData);
-    logSystemAction("Entry Authorized", "User successfully established identity session.", userData.fullName || (userData as any).name || userData.email);
-  };
-
   useEffect(() => {
+    // 1. Restore Theme
     if (typeof window !== 'undefined') {
       const savedTheme = localStorage.getItem('bsihub-theme') as any;
       if (savedTheme) setTheme(savedTheme);
+    }
 
-      const sessionUid = localStorage.getItem('bsihub_session_uid');
-      if (sessionUid) {
-        const userRef = doc(db, "users", sessionUid);
+    // 2. Listen to Auth State
+    const unsubscribeAuth = onAuthStateChanged(auth, (firebaseUser) => {
+      setUser(firebaseUser);
+      
+      if (firebaseUser) {
+        // 3. Fetch Firestore Profile
+        const userRef = doc(db, "users", firebaseUser.uid);
         
         // Activity Heartbeat
         updateDoc(userRef, { lastLoginAt: Date.now() }).catch(() => {});
@@ -106,24 +106,25 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             if (data.status === 'Inactive' || data.status === 'Suspended') {
               logout();
             } else {
-              setProfile({ ...data, id: docSnap.id });
+              setProfile({ ...data, id: docSnap.id, uid: firebaseUser.uid });
             }
           } else {
-            localStorage.removeItem('bsihub_session_uid');
-            setProfile(null);
+            console.warn("Auth record exists but Firestore profile is missing.");
           }
           setLoading(false);
         }, (err) => {
-          console.warn("Session retrieval fault:", err);
+          console.error("Profile sync fault:", err);
           setLoading(false);
         });
+
         return () => unsubscribeProfile();
       } else {
+        setProfile(null);
         setLoading(false);
       }
-    } else {
-      setLoading(false);
-    }
+    });
+
+    return () => unsubscribeAuth();
   }, []);
 
   const realRole = profile?.role || 'student';
@@ -138,8 +139,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const isAgent = ['agent', 'sub-agent'].includes(effectiveRole);
   const isStudent = effectiveRole === 'student';
   const agencyId = profile?.agencyId || null;
-
-  const user = profile ? { uid: profile.uid, email: profile.email } : null;
 
   return (
     <AuthContext.Provider value={{ 
@@ -158,13 +157,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       setTheme,
       viewAs,
       setViewAs,
-      logout,
-      login
+      logout
     }}>
-      {loading && !profile ? (
-        <div className="h-screen w-screen flex flex-col items-center justify-center bg-[#111621]">
-          <div className="w-16 h-16 border-4 border-[#2563EB] border-t-white rounded-full animate-spin"></div>
-          <p className="mt-4 text-slate-500 font-bold uppercase tracking-widest text-xs">Establishing Terminal Link...</p>
+      {loading ? (
+        <div className="h-screen w-screen flex flex-col items-center justify-center bg-[#F9FAFB]">
+          <div className="w-16 h-16 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+          <p className="mt-4 text-slate-500 font-bold uppercase tracking-widest text-[10px]">Restoring Terminal Session...</p>
         </div>
       ) : children}
     </AuthContext.Provider>

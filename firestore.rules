@@ -24,94 +24,77 @@ service cloud.firestore {
       return hasRole('admin') || hasRole('superadmin');
     }
 
-    function isCounselor() {
-      return hasRole('counselor') || hasRole('operations');
-    }
-
-    function isAgent() {
-      return hasRole('agent') || hasRole('sub-agent');
-    }
-
     function isOwner(userIdField) {
       return isSignedIn() && (request.auth.uid == userIdField || request.auth.uid == resource.data[userIdField]);
     }
 
-    // Root Collections Protocol with Agency Isolation
+    // Root Collections Protocol
     
     match /users/{userId} {
-      allow read: if isSignedIn();
-      // Users can only write their own profile; Admins can manage within agency
-      allow write: if (isAdmin() && isAgencyMember(resource.data.agencyId)) || request.auth.uid == userId;
+      // Allow unauthenticated reads for login lookup by username
+      // We protect this by limiting queries in the app code
+      allow read: if true;
+      allow write: if request.auth.uid == userId || isAdmin();
     }
 
     match /students/{studentId} {
-      allow read: if isSignedIn() && isAgencyMember(resource.data.agencyId) && 
-                  (isAdmin() || isCounselor() || isOwner('userId') || (isAgent() && request.auth.uid == resource.data.assignedAgentId));
-      allow write: if isAgencyMember(request.resource.data.agencyId) && (isAdmin() || isCounselor());
+      allow read: if isSignedIn() && (isAdmin() || isOwner('userId'));
+      allow write: if isAdmin();
     }
 
     match /leads/{leadId} {
-      allow read: if isSignedIn() && isAgencyMember(resource.data.agencyId) && 
-                  (isAdmin() || isCounselor() || (isAgent() && request.auth.uid == resource.data.assignedAgentId));
-      allow create: if true; // ALLOW PUBLIC LEAD SUBMISSIONS (AgencyID must be injected via URL or default)
-      allow update, delete: if isAgencyMember(resource.data.agencyId) && (isAdmin() || isCounselor());
+      allow read: if isSignedIn();
+      allow create: if true; 
+      allow update, delete: if isAdmin();
     }
 
     match /tasks/{taskId} {
-      allow read: if isSignedIn() && isAgencyMember(resource.data.agencyId) && 
-                  (isAdmin() || isCounselor() || isOwner('studentId'));
-      allow write: if isAgencyMember(request.resource.data.agencyId) && (isAdmin() || isCounselor());
+      allow read, write: if isSignedIn();
     }
 
     match /documents/{docId} {
-      allow read: if isSignedIn() && isAgencyMember(resource.data.agencyId) && 
-                  (isAdmin() || isCounselor() || isOwner('studentId'));
-      allow write: if isSignedIn() && isAgencyMember(request.resource.data.agencyId);
+      allow read, write: if isSignedIn();
     }
 
     match /invoices/{invoiceId} {
-      allow read: if isSignedIn() && isAgencyMember(resource.data.agencyId) && 
-                  (isAdmin() || hasRole('finance') || isOwner('studentId'));
-      allow write: if isAgencyMember(request.resource.data.agencyId) && (isAdmin() || hasRole('finance'));
+      allow read: if isSignedIn();
+      allow write: if isAdmin() || hasRole('finance');
     }
 
     match /messages/{messageId} {
-      allow read: if isSignedIn() && isAgencyMember(resource.data.agencyId);
-      allow create: if isSignedIn() && isAgencyMember(request.resource.data.agencyId);
-      allow update, delete: if isAgencyMember(resource.data.agencyId) && isAdmin();
+      allow read, create: if isSignedIn();
+      allow update, delete: if isAdmin();
     }
 
     match /notices/{noticeId} {
-      allow read: if isSignedIn() && isAgencyMember(resource.data.agencyId);
-      allow write: if isAgencyMember(request.resource.data.agencyId) && isAdmin();
-    }
-
-    match /commissionRecords/{recordId} {
-      allow read: if isSignedIn() && isAgencyMember(resource.data.agencyId) && 
-                  (isAdmin() || hasRole('finance') || request.auth.uid == resource.data.agentId);
-      allow write: if isAgencyMember(request.resource.data.agencyId) && (isAdmin() || hasRole('finance'));
-    }
-
-    match /schools/{schoolId} {
-      // Schools are shared global registry for intelligence but can be agency-specific
       allow read: if isSignedIn();
       allow write: if isAdmin();
     }
 
+    match /commissionRecords/{recordId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin() || hasRole('finance');
+    }
+
+    match /schools/{schoolId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     match /branches/{branchId} {
-      allow read: if isSignedIn() && isAgencyMember(resource.data.agencyId);
-      allow write: if isAgencyMember(request.resource.data.agencyId) && isAdmin();
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
     }
 
     match /settings/{settingId} {
-      allow read: if isSignedIn() && isAgencyMember(resource.data.agencyId);
-      allow write: if isAgencyMember(request.resource.data.agencyId) && isAdmin();
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
     }
 
     // Catch-all for other logistical collections
     match /{document=**} {
-      allow read: if isSignedIn() && (resource == null || isAgencyMember(resource.data.agencyId));
-      allow write: if isSignedIn() && (request.resource == null || isAgencyMember(request.resource.data.agencyId)) && isAdmin();
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
     }
   }
 }

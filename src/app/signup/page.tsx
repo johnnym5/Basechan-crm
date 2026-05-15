@@ -1,15 +1,17 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
 import { doc, setDoc, Timestamp, collection, query, where, getDocs } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { createUserWithEmailAndPassword } from "firebase/auth";
+import { auth, db } from "@/lib/firebase";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Building2, ArrowRight, Loader2, GraduationCap, Briefcase, Clock, Handshake } from "lucide-react";
+import { Building2, ArrowRight, Loader2, GraduationCap, Briefcase, Clock, Handshake, ShieldCheck } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
@@ -25,85 +27,68 @@ export default function SignupPage() {
   const [role, setRole] = useState<"student" | "staff" | "agent">("student");
   const [loading, setLoading] = useState(false);
   const [isPendingApproval, setIsPendingApproval] = useState(false);
+  
   const router = useRouter();
   const { toast } = useToast();
-  const { profile, loading: authLoading } = useAuth();
+  const { user, loading: authLoading } = useAuth();
 
   useEffect(() => {
-    if (!authLoading && profile) {
+    if (!authLoading && user) {
       router.push("/dashboard");
     }
-  }, [profile, authLoading, router]);
+  }, [user, authLoading, router]);
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     if (loading) return;
     
     if (password !== confirmPassword) {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "Passwords do not match.",
-      });
-      return;
-    }
-
-    if (password.length < 4) {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "Password must be at least 4 characters.",
-      });
+      toast({ variant: "destructive", title: "Protocol Fault", description: "Passwords do not match." });
       return;
     }
 
     setLoading(true);
     try {
       const usernameClean = username.trim().toLowerCase();
+      
+      // 1. Check Username Availability
       const usernameQuery = query(collection(db, "users"), where("username", "==", usernameClean));
       const usernameSnap = await getDocs(usernameQuery);
-      
-      if (!usernameSnap.empty) {
-        throw new Error("Username already taken.");
-      }
+      if (!usernameSnap.empty) throw new Error("Username already registered in registry.");
 
-      const uid = crypto.randomUUID();
+      // 2. Create Firebase Auth Account
+      const userCredential = await createUserWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
+      const uid = userCredential.user.uid;
 
+      // 3. Establish Firestore Profile Registry
       await setDoc(doc(db, "users", uid), {
         uid: uid,
         id: uid,
         username: usernameClean,
+        fullName: name.trim(),
         name: name.trim(),
         email: email.trim().toLowerCase(),
         phoneNumber: phoneNumber.trim(),
-        passphrase: password, 
         role: role === 'staff' ? 'counselor' : role, 
+        status: 'Pending', 
         isActive: false, 
-        createdAt: Timestamp.now(),
-        updatedAt: Timestamp.now(),
-        permissions: {
-          showCRM: role !== 'student',
-          showPOF: false,
-          showAnalytics: false,
-          canAdd: role !== 'student',
-          canEdit: false,
-          canDelete: false,
-          canViewAllData: role === 'staff'
-        }
+        agencyId: 'BSI_GLOBAL_DEFAULT',
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
       });
 
       setIsPendingApproval(true);
       toast({
-        title: "Request Sent",
-        description: "Your account request is now awaiting approval.",
+        title: "Dossier Registered",
+        description: "Account established. Awaiting administrative activation.",
       });
       
     } catch (error: any) {
       console.error("Signup Failure:", error);
       toast({
         variant: "destructive",
-        title: "Registration Failed",
-        description: error.message || "Could not create account.",
+        title: "Registration Denied",
+        description: error.message || "Credential ingestion failed.",
       });
     } finally {
       setLoading(false);
@@ -126,21 +111,21 @@ export default function SignupPage() {
             <div className="mx-auto w-20 h-20 bg-amber-100 rounded-full flex items-center justify-center mb-2">
               <Clock className="w-10 h-10 text-amber-600 animate-pulse" />
             </div>
-            <CardTitle className="text-2xl font-bold text-slate-900">Awaiting Approval</CardTitle>
-            <CardDescription className="text-slate-500 font-medium uppercase text-[10px] tracking-widest">Account request submitted</CardDescription>
+            <CardTitle className="text-2xl font-black tracking-tighter text-slate-900 uppercase">Awaiting Activation</CardTitle>
+            <CardDescription className="text-slate-500 font-bold uppercase text-[10px] tracking-widest">Dossier ingestion complete</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <p className="text-sm text-slate-600 leading-relaxed">
-              Welcome, <span className="font-bold text-slate-900">{name}</span>. Your {role} account request has been sent to our administrators.
+            <p className="text-sm text-slate-600 leading-relaxed font-medium">
+              Welcome to the registry, <span className="font-bold text-slate-900">{name}</span>. Your {role} account is now awaiting personnel authorization.
             </p>
             <div className="p-4 bg-slate-50 rounded-xl border border-dashed border-slate-200">
-              <p className="text-[10px] font-black uppercase text-slate-400">Next Steps</p>
-              <p className="text-xs text-slate-500 mt-1">An admin will review and activate your account soon.</p>
+              <p className="text-[10px] font-black uppercase text-slate-400">Next Protocol</p>
+              <p className="text-xs text-slate-500 mt-1 font-bold">Admin verification usually occurs within 12 business hours.</p>
             </div>
           </CardContent>
           <CardFooter>
             <Button asChild className="w-full h-12 font-black uppercase tracking-widest bg-primary">
-              <Link href="/login">Return to Login</Link>
+              <Link href="/login">Return to Terminal</Link>
             </Button>
           </CardFooter>
         </Card>
@@ -156,77 +141,68 @@ export default function SignupPage() {
             <Building2 className="text-primary-foreground w-10 h-10" />
           </div>
           <div>
-            <CardTitle className="text-3xl font-bold text-slate-900">Request Access</CardTitle>
-            <CardDescription className="text-slate-500 font-medium uppercase text-[10px] tracking-widest">Register your profile in the system</CardDescription>
+            <CardTitle className="text-3xl font-black tracking-tighter text-slate-900 uppercase">Request Access</CardTitle>
+            <CardDescription className="text-slate-500 font-bold uppercase text-[10px] tracking-widest">Register Profile in BSIhub Registry</CardDescription>
           </div>
         </CardHeader>
         <CardContent>
           <Tabs defaultValue="student" className="w-full mb-8" onValueChange={(v) => setRole(v as any)}>
             <TabsList className="grid w-full grid-cols-3 h-14 bg-slate-100 p-1.5 rounded-xl">
-              <TabsTrigger value="student" className="rounded-lg gap-2 font-black uppercase text-[9px] tracking-widest data-[state=active]:bg-white data-[state=active]:shadow-sm">
+              <TabsTrigger value="student" className="rounded-lg gap-2 font-black uppercase text-[9px] tracking-widest">
                 <GraduationCap className="w-3.5 h-3.5" />
                 Student
               </TabsTrigger>
-              <TabsTrigger value="staff" className="rounded-lg gap-2 font-black uppercase text-[9px] tracking-widest data-[state=active]:bg-white data-[state=active]:shadow-sm">
+              <TabsTrigger value="staff" className="rounded-lg gap-2 font-black uppercase text-[9px] tracking-widest">
                 <Briefcase className="w-3.5 h-3.5" />
                 Staff
               </TabsTrigger>
-              <TabsTrigger value="agent" className="rounded-lg gap-2 font-black uppercase text-[9px] tracking-widest data-[state=active]:bg-white data-[state=active]:shadow-sm">
+              <TabsTrigger value="agent" className="rounded-lg gap-2 font-black uppercase text-[9px] tracking-widest">
                 <Handshake className="w-3.5 h-3.5" />
                 Partner
               </TabsTrigger>
             </TabsList>
-            
-            <div className="mt-6 p-4 rounded-xl border border-dashed border-primary/20 bg-primary/5 text-center">
-              <p className="text-[10px] font-black uppercase tracking-widest text-primary">
-                {role === 'student' ? 'Student Portal' : role === 'staff' ? 'Staff Portal' : 'Recruitment Partner Portal'}
-              </p>
-            </div>
           </Tabs>
 
           <form onSubmit={handleSignup} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="name" className="text-[10px] font-black uppercase tracking-widest">Full Name</Label>
+              <Label htmlFor="name" className="text-[10px] font-black uppercase tracking-widest">Full Legal Name</Label>
               <Input 
                 id="name" 
                 placeholder="John Doe" 
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
-                disabled={loading}
-                className="h-12 border-slate-200"
+                className="h-12 border-slate-200 font-bold"
               />
             </div>
             
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="username" className="text-[10px] font-black uppercase tracking-widest">Username</Label>
+                <Label htmlFor="username" className="text-[10px] font-black uppercase tracking-widest">Target Username</Label>
                 <Input 
                   id="username" 
                   placeholder="jdoe88" 
                   value={username}
                   onChange={(e) => setUsername(e.target.value.replace(/\s/g, ""))}
                   required
-                  disabled={loading}
-                  className="h-12 border-slate-200"
+                  className="h-12 border-slate-200 font-mono"
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="phone" className="text-[10px] font-black uppercase tracking-widest">Phone Number</Label>
+                <Label htmlFor="phone" className="text-[10px] font-black uppercase tracking-widest">Contact Number</Label>
                 <Input 
                   id="phone" 
                   placeholder="+234..." 
                   value={phoneNumber}
                   onChange={(e) => setPhoneNumber(e.target.value)}
                   required
-                  disabled={loading}
-                  className="h-12 border-slate-200"
+                  className="h-12 border-slate-200 font-bold"
                 />
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="email" className="text-[10px] font-black uppercase tracking-widest">Email Address</Label>
+              <Label htmlFor="email" className="text-[10px] font-black uppercase tracking-widest">Email (Auth Key)</Label>
               <Input 
                 id="email" 
                 type="email" 
@@ -234,33 +210,30 @@ export default function SignupPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                disabled={loading}
-                className="h-12 border-slate-200"
+                className="h-12 border-slate-200 font-bold"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="password" className="text-[10px] font-black uppercase tracking-widest">Password</Label>
+                <Label htmlFor="password" className="text-[10px] font-black uppercase tracking-widest">Auth Passphrase</Label>
                 <Input 
                   id="password" 
                   type="password" 
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  disabled={loading}
                   className="h-12 border-slate-200"
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="confirmPassword" className="text-[10px] font-black uppercase tracking-widest">Confirm Password</Label>
+                <Label htmlFor="confirmPassword" className="text-[10px] font-black uppercase tracking-widest">Confirm Passphrase</Label>
                 <Input 
                   id="confirmPassword" 
                   type="password" 
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   required
-                  disabled={loading}
                   className="h-12 border-slate-200"
                 />
               </div>
@@ -268,20 +241,17 @@ export default function SignupPage() {
 
             <Button 
               type="submit" 
-              className={cn(
-                "w-full h-14 text-sm font-black uppercase tracking-widest transition-all shadow-lg",
-                role === 'staff' ? "bg-slate-900 hover:bg-slate-800" : "bg-primary hover:bg-primary/90"
-              )}
+              className="w-full h-14 text-sm font-black uppercase tracking-widest bg-primary shadow-lg"
               disabled={loading}
             >
               {loading ? (
                 <>
                   <Loader2 className="mr-2 w-5 h-5 animate-spin" />
-                  Creating Account...
+                  Processing...
                 </>
               ) : (
                 <>
-                  Submit Request
+                  Submit Dossier
                   <ArrowRight className="ml-2 w-5 h-5" />
                 </>
               )}
@@ -290,16 +260,8 @@ export default function SignupPage() {
         </CardContent>
         <CardFooter className="flex flex-col gap-4 text-center">
           <p className="text-xs text-slate-500 font-medium">
-            Already have an account?{" "}
-            <Link href="/login" className="text-primary font-bold hover:underline">
-              Sign In
-            </Link>
+            Already registered? <Link href="/login" className="text-primary font-bold hover:underline">Sign In</Link>
           </p>
-          <div className="pt-4 border-t w-full">
-            <p className="text-[9px] text-slate-400 font-black uppercase tracking-[0.3em]">
-              BSIhub Security Protected
-            </p>
-          </div>
         </CardFooter>
       </Card>
     </div>
