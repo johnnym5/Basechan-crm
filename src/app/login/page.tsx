@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -32,7 +31,7 @@ export default function LoginPage() {
   const { user, loading: authLoading } = useAuth();
 
   useEffect(() => {
-    if (!authLoading && user) {
+    if (!authLoading && user && !user.isAnonymous) {
       router.push("/dashboard");
     }
   }, [user, authLoading, router]);
@@ -173,7 +172,7 @@ export default function LoginPage() {
                   <span>Verifying...</span>
                 </div>
               ) : (
-                "Authorize Entry"
+                "Login"
               )}
             </Button>
           </form>
