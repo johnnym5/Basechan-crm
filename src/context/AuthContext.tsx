@@ -104,7 +104,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       
       if (firebaseUser && !firebaseUser.isAnonymous) {
         const userRef = doc(db, "users", firebaseUser.uid);
-        
+        const userEmail = firebaseUser.email?.toLowerCase();
+        const isAdminBypass = userEmail === ADMIN_EMAIL_BYPASS.toLowerCase();
+
         // Update heartbeat
         updateDoc(userRef, { lastLoginAt: Date.now() }).catch(() => {});
 
@@ -118,7 +120,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             }
             setProfile({ ...data, id: docSnap.id, uid: firebaseUser.uid });
             setLoading(false);
-          } else if (firebaseUser.email === ADMIN_EMAIL_BYPASS) {
+          } else if (isAdminBypass) {
             // EMERGENCY BYPASS: Create a synthetic SuperAdmin profile if missing
             const syntheticProfile: UserProfile = {
               id: firebaseUser.uid,
@@ -163,7 +165,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const realRole = profile?.role || 'student';
   const effectiveRole = viewAs || realRole;
   
-  const isSuperAdmin = realRole === 'superadmin' || user?.email === ADMIN_EMAIL_BYPASS;
+  const isSuperAdmin = realRole === 'superadmin' || user?.email?.toLowerCase() === ADMIN_EMAIL_BYPASS.toLowerCase();
   const isAdmin = ['admin', 'superadmin'].includes(realRole) || isSuperAdmin;
   
   const isFinance = ['finance', 'admin', 'superadmin'].includes(effectiveRole) || isSuperAdmin;
@@ -171,7 +173,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const isOperations = ['operations', 'admin', 'superadmin'].includes(effectiveRole) || isSuperAdmin;
   const isAgent = ['agent', 'sub-agent'].includes(effectiveRole);
   const isStudent = effectiveRole === 'student' && !isSuperAdmin;
-  const agencyId = profile?.agencyId || (user?.email === ADMIN_EMAIL_BYPASS ? 'BSI_GLOBAL_DEFAULT' : null);
+  const agencyId = profile?.agencyId || (user?.email?.toLowerCase() === ADMIN_EMAIL_BYPASS.toLowerCase() ? 'BSI_GLOBAL_DEFAULT' : null);
 
   return (
     <AuthContext.Provider value={{ 

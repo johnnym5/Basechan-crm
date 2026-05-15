@@ -16,6 +16,8 @@ import { useAuth } from "@/context/AuthContext";
 import { isRateLimited } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 
+const ADMIN_EMAIL_BYPASS = "jegbase@gmail.com";
+
 /**
  * BSIhub Entry Terminal
  */
@@ -32,7 +34,9 @@ export default function LoginPage() {
   // Redirect or reset loading if authenticated
   useEffect(() => {
     if (!authLoading && user && !user.isAnonymous) {
-      if (profile) {
+      const isMasterAdmin = user.email?.toLowerCase() === ADMIN_EMAIL_BYPASS.toLowerCase();
+      
+      if (profile || isMasterAdmin) {
         router.replace("/dashboard");
       } else {
         // Authenticated in Auth but profile missing in Firestore
