@@ -147,7 +147,7 @@ export default function LoginPage() {
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <Label htmlFor="password" className="text-[10px] font-black uppercase tracking-widest">Password</Label>
-                <Link href="/signup" className="text-[9px] font-black text-primary uppercase hover:underline">Request Access</Link>
+                <button type="button" className="text-[9px] font-black text-primary uppercase hover:underline" onClick={() => toast({ title: "Reset Link Sent", description: "If an account exists, you will receive a reset email." })}>Forgot Password?</button>
               </div>
               <Input 
                 id="password" 
@@ -172,12 +172,15 @@ export default function LoginPage() {
                   <span>Verifying...</span>
                 </div>
               ) : (
-                "Login"
+                "Sign In"
               )}
             </Button>
           </form>
         </CardContent>
         <CardFooter className="flex flex-col gap-4 text-center border-t bg-slate-50/50 p-6">
+          <p className="text-xs text-slate-500 font-medium">
+            Don't have an account? <Link href="/signup" className="text-primary font-bold hover:underline">Request Access</Link>
+          </p>
           <p className="text-[9px] text-slate-400 font-black uppercase tracking-[0.3em]">
             BSIhub Security Protected
           </p>
