@@ -18,27 +18,29 @@ export default function DashboardLayout({
 }) {
   const { isOnline, isSyncing } = useSync();
   const { notices = [] } = useNotices();
-  const { loading: authLoading, profile, user } = useAuth();
+  const { loading: authLoading, profile, user, isSuperAdmin } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const [lastSync, setLastSync] = useState<string>("Just now");
   const [showCriticalBanner, setShowCriticalBanner] = useState(true);
 
-  const criticalNotice = useMemo(() => {
-    return notices.find(n => n.type === 'critical');
-  }, [notices]);
-
+  // Redirection Guard aligned with Master Admin bypass
   useEffect(() => {
     if (authLoading) return;
 
-    // Guard: Only allow authenticated users with a valid profile
-    // Anonymous users (used for lookup) or users without profiles must return to login
-    if (!user || user.isAnonymous || (!profile && user)) {
+    const isAuthorized = !!user && !user.isAnonymous && (!!profile || isSuperAdmin);
+
+    if (!isAuthorized) {
       if (pathname !== '/login') {
         router.replace("/login");
       }
     }
-  }, [profile, user, authLoading, router, pathname]);
+  }, [profile, user, authLoading, isSuperAdmin, router, pathname]);
+
+  const criticalNotice = useMemo(() => {
+    if (!Array.isArray(notices)) return null;
+    return notices.find(n => n.type === 'critical');
+  }, [notices]);
 
   useEffect(() => {
     if (isSyncing) {
@@ -51,8 +53,8 @@ export default function DashboardLayout({
     }
   }, [isSyncing]);
 
-  // Loading Screen: Essential for preventing flicker during profile sync
-  if (authLoading || (user && !user.isAnonymous && !profile)) {
+  // Consolidated Loading State
+  if (authLoading || (user && !user.isAnonymous && !profile && !isSuperAdmin)) {
     return (
       <div className="h-screen w-screen flex flex-col items-center justify-center bg-background">
         <Loader2 className="w-10 h-10 animate-spin text-primary mb-4" />
@@ -64,8 +66,9 @@ export default function DashboardLayout({
     );
   }
 
-  // Final Guard to prevent rendering children if redirect is pending
-  if (!user || user.isAnonymous || !profile) return null;
+  // Final Guard to prevent rendering children if redirect is pending or unauthorized
+  const isAuthorized = !!user && !user.isAnonymous && (!!profile || isSuperAdmin);
+  if (!isAuthorized) return null;
 
   return (
     <AppShell>

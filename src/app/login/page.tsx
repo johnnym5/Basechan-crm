@@ -29,17 +29,17 @@ export default function LoginPage() {
   
   const router = useRouter();
   const { toast } = useToast();
-  const { user, profile, loading: authLoading } = useAuth();
+  const { user, profile, loading: authLoading, isSuperAdmin } = useAuth();
 
-  // Redirect or reset loading if authenticated
+  // Redirect if authorized
   useEffect(() => {
     if (!authLoading && user && !user.isAnonymous) {
-      const isMasterAdmin = user.email?.toLowerCase() === ADMIN_EMAIL_BYPASS.toLowerCase();
+      const isAuthorized = !!profile || isSuperAdmin;
       
-      if (profile || isMasterAdmin) {
+      if (isAuthorized) {
         router.replace("/dashboard");
       } else {
-        // Authenticated in Auth but profile missing in Firestore
+        // Logged in Auth, but registry document missing (Registry Fault)
         if (loading) {
           setLoading(false);
           toast({
@@ -50,7 +50,7 @@ export default function LoginPage() {
         }
       }
     }
-  }, [user, profile, authLoading, router, loading, toast]);
+  }, [user, profile, authLoading, isSuperAdmin, router, loading, toast]);
 
   const checkUserStatus = async () => {
     const val = identifier.trim().toLowerCase();

@@ -3,15 +3,27 @@ import { NextRequest, NextResponse } from 'next/server';
 import { financeService } from '@/services/firebase/financeService';
 import Stripe from 'stripe';
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || '', {
-  apiVersion: '2025-01-27-preview',
-});
-
 /**
  * Global Payment Webhook Terminal
  * Handles automated settlement verification for external gateways.
+ * 
+ * Marked as dynamic to prevent build-time initialization errors when
+ * environment variables are missing.
  */
+export const dynamic = 'force-dynamic';
+
 export async function POST(req: NextRequest) {
+  const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
+
+  if (!stripeSecretKey) {
+    console.error(`[Webhook Fault] STRIPE_SECRET_KEY is not defined in the environment.`);
+    return NextResponse.json({ error: 'Configuration Fault' }, { status: 500 });
+  }
+
+  const stripe = new Stripe(stripeSecretKey, {
+    apiVersion: '2025-01-27-preview',
+  });
+
   const body = await req.text();
   const signature = req.headers.get('stripe-signature') as string;
 

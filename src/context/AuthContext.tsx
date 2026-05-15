@@ -75,7 +75,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const logout = async () => {
     try {
-      const currentName = profile?.fullName || "User";
+      const currentName = profile?.fullName || user?.email || "User";
       await logSystemAction("Session Terminated", "User disconnected from terminal.", currentName);
       
       if (typeof window !== 'undefined') {
@@ -107,13 +107,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         const userEmail = firebaseUser.email?.toLowerCase();
         const isAdminBypass = userEmail === ADMIN_EMAIL_BYPASS.toLowerCase();
 
-        // Update heartbeat
-        updateDoc(userRef, { lastLoginAt: Date.now() }).catch(() => {});
-
         const unsubscribeProfile = onSnapshot(userRef, (docSnap) => {
           if (docSnap.exists()) {
             const data = docSnap.data() as UserProfile;
             
+            // Heartbeat update for existing profile
+            updateDoc(userRef, { lastLoginAt: Date.now() }).catch(() => {});
+
             if (typeof window !== 'undefined') {
               localStorage.setItem('bsihub_session_uid', firebaseUser.uid);
               localStorage.setItem('bsihub_agency_id', data.agencyId || 'BSI_GLOBAL_DEFAULT');
@@ -134,6 +134,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
               updatedAt: Date.now(),
               username: 'admin'
             };
+            
+            if (typeof window !== 'undefined') {
+              localStorage.setItem('bsihub_session_uid', firebaseUser.uid);
+              localStorage.setItem('bsihub_agency_id', 'BSI_GLOBAL_DEFAULT');
+            }
+
             setProfile(syntheticProfile);
             setLoading(false);
             
@@ -155,6 +161,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         setLoading(false);
         if (typeof window !== 'undefined') {
           localStorage.removeItem('bsihub_session_uid');
+          localStorage.removeItem('bsihub_agency_id');
         }
       }
     });
@@ -173,7 +180,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const isOperations = ['operations', 'admin', 'superadmin'].includes(effectiveRole) || isSuperAdmin;
   const isAgent = ['agent', 'sub-agent'].includes(effectiveRole);
   const isStudent = effectiveRole === 'student' && !isSuperAdmin;
-  const agencyId = profile?.agencyId || (user?.email?.toLowerCase() === ADMIN_EMAIL_BYPASS.toLowerCase() ? 'BSI_GLOBAL_DEFAULT' : null);
+  
+  const agencyId = profile?.agencyId || (isSuperAdmin ? 'BSI_GLOBAL_DEFAULT' : null);
 
   return (
     <AuthContext.Provider value={{ 
