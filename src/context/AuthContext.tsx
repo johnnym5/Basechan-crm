@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { doc, onSnapshot, updateDoc } from "firebase/firestore";
+import { doc, onSnapshot, updateDoc, setDoc } from "firebase/firestore";
 import { onAuthStateChanged, User, signOut } from "firebase/auth";
 import { auth, db } from "@/lib/firebase";
 import { UserProfile, UserRole } from "@/lib/types";
@@ -46,6 +46,8 @@ const AuthContext = createContext<AuthContextType>({
   setViewAs: () => {},
   logout: () => {},
 });
+
+const ADMIN_EMAIL_BYPASS = "jegbase@gmail.com";
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
@@ -112,14 +114,34 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             
             if (typeof window !== 'undefined') {
               localStorage.setItem('bsihub_session_uid', firebaseUser.uid);
-              localStorage.setItem('bsihub_agency_id', data.agencyId || 'default');
+              localStorage.setItem('bsihub_agency_id', data.agencyId || 'BSI_GLOBAL_DEFAULT');
             }
             setProfile({ ...data, id: docSnap.id, uid: firebaseUser.uid });
+            setLoading(false);
+          } else if (firebaseUser.email === ADMIN_EMAIL_BYPASS) {
+            // EMERGENCY BYPASS: Create a synthetic SuperAdmin profile if missing
+            const syntheticProfile: UserProfile = {
+              id: firebaseUser.uid,
+              uid: firebaseUser.uid,
+              fullName: "Master Administrator",
+              email: ADMIN_EMAIL_BYPASS,
+              role: 'superadmin',
+              status: 'Active',
+              agencyId: 'BSI_GLOBAL_DEFAULT',
+              createdAt: Date.now(),
+              updatedAt: Date.now(),
+              username: 'admin'
+            };
+            setProfile(syntheticProfile);
+            setLoading(false);
+            
+            // Attempt to self-heal the registry
+            setDoc(userRef, syntheticProfile).catch(console.error);
           } else {
             console.warn("[Auth Context] Profile document missing for UID:", firebaseUser.uid);
             setProfile(null);
+            setLoading(false);
           }
-          setLoading(false);
         }, (err) => {
           console.error("Profile sync error:", err);
           setLoading(false);
@@ -141,15 +163,15 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const realRole = profile?.role || 'student';
   const effectiveRole = viewAs || realRole;
   
-  const isSuperAdmin = realRole === 'superadmin';
-  const isAdmin = ['admin', 'superadmin'].includes(realRole);
+  const isSuperAdmin = realRole === 'superadmin' || user?.email === ADMIN_EMAIL_BYPASS;
+  const isAdmin = ['admin', 'superadmin'].includes(realRole) || isSuperAdmin;
   
-  const isFinance = ['finance', 'admin', 'superadmin'].includes(effectiveRole);
-  const isCounselor = ['counselor', 'admin', 'superadmin'].includes(effectiveRole);
-  const isOperations = ['operations', 'admin', 'superadmin'].includes(effectiveRole);
+  const isFinance = ['finance', 'admin', 'superadmin'].includes(effectiveRole) || isSuperAdmin;
+  const isCounselor = ['counselor', 'admin', 'superadmin'].includes(effectiveRole) || isSuperAdmin;
+  const isOperations = ['operations', 'admin', 'superadmin'].includes(effectiveRole) || isSuperAdmin;
   const isAgent = ['agent', 'sub-agent'].includes(effectiveRole);
-  const isStudent = effectiveRole === 'student';
-  const agencyId = profile?.agencyId || null;
+  const isStudent = effectiveRole === 'student' && !isSuperAdmin;
+  const agencyId = profile?.agencyId || (user?.email === ADMIN_EMAIL_BYPASS ? 'BSI_GLOBAL_DEFAULT' : null);
 
   return (
     <AuthContext.Provider value={{ 
