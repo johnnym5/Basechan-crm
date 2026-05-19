@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
@@ -107,9 +108,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         const userEmail = firebaseUser.email?.toLowerCase();
         const isAdminBypass = userEmail === ADMIN_EMAIL_BYPASS.toLowerCase();
 
-        // Single heartbeat update on login only (NOT in onSnapshot to prevent loop)
-        updateDoc(userRef, { lastLoginAt: Date.now() }).catch(() => {});
-
         const unsubscribeProfile = onSnapshot(userRef, (docSnap) => {
           if (docSnap.exists()) {
             const data = docSnap.data() as UserProfile;
@@ -120,6 +118,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             }
             setProfile({ ...data, id: docSnap.id, uid: firebaseUser.uid });
             setLoading(false);
+
+            // One-time heartbeat for successful login
+            if (!data.lastLoginAt || (Date.now() - data.lastLoginAt > 300000)) {
+               updateDoc(userRef, { lastLoginAt: Date.now() }).catch(() => {});
+            }
           } else if (isAdminBypass) {
             const syntheticProfile: UserProfile = {
               id: firebaseUser.uid,
@@ -148,7 +151,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           }
         }, (err) => {
           console.error("Profile sync error:", err);
-          setLoading(false);
+          if (isAdminBypass) {
+            setLoading(false); // Let bypass handle it
+          } else {
+            setLoading(false);
+          }
         });
 
         return () => unsubscribeProfile();

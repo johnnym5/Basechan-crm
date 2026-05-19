@@ -1,3 +1,4 @@
+
 import { 
   collection, 
   doc, 
@@ -144,13 +145,12 @@ export function setupRemoteListeners(profile?: any) {
         }
       });
     }, async (serverError) => {
+      // For background sync listeners, we don't trigger the global crash error boundary
+      // as these failures are often transitional during auth state changes.
       if (serverError.code === 'permission-denied') {
-        const permissionError = new FirestorePermissionError({
-          path: colRef.path,
-          operation: 'list',
-        });
-        // We emit but don't log to console as this might happen during fast reloads/logouts
-        errorEmitter.emit('permission-error', permissionError);
+        console.warn(`[Sync Engine] Background listener denied for ${storeName}. This is common during session transitions.`);
+      } else {
+        console.error(`[Sync Engine] Listener error for ${storeName}:`, serverError);
       }
     });
 
