@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useStudents } from "@/hooks/useStudents";
@@ -18,7 +17,7 @@ import {
   PieChart,
   Pie
 } from "recharts";
-import { Users, TrendingUp, BarChart3, Globe, Zap, Briefcase, Target, RefreshCw, BriefcaseConveyorBelt } from "lucide-react";
+import { Users, TrendingUp, BarChart3, Globe, Zap, Briefcase, Target, RefreshCw } from "lucide-react";
 import { useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";

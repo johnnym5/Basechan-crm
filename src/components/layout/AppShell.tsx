@@ -2,13 +2,18 @@
 
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
+import { Suspense } from 'react';
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="relative min-h-screen w-full flex bg-background overflow-x-hidden">
-      <Sidebar />
+      <Suspense fallback={<div className="w-20 sidebar-dark" />}>
+        <Sidebar />
+      </Suspense>
       <div className="flex flex-col flex-1 min-w-0 transition-all duration-300 md:pl-20 group-hover:md:pl-20">
-        <Topbar />
+        <Suspense fallback={<div className="h-20 bg-background border-b" />}>
+          <Topbar />
+        </Suspense>
         <main className="flex-1 w-full overflow-y-auto px-4 py-6 md:px-8 md:py-8 lg:px-10">
           <div className="mx-auto w-full max-w-[1600px] h-full">
             {children}

@@ -40,6 +40,7 @@ import {
   CheckCircle2,
   Zap,
   Activity as ActivityIcon,
+  Activity as PulseIcon,
   RefreshCw,
   Loader2,
   Briefcase
