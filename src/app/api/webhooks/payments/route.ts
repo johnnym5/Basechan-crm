@@ -1,13 +1,11 @@
 /**
- * @fileOverview DEACTIVATED ENDPOINT
+ * @fileOverview DECOMMISSIONED
  * 
- * This route is disabled to support static site generation (output: 'export').
- * API routes are not compatible with standard Firebase Web Hosting unless 
- * explicitly static.
+ * This file is deactivated to support Next.js static export (output: 'export').
+ * API routes are not compatible with standard Firebase Web Hosting.
  */
 
 export const dynamic = 'force-static';
-export const revalidate = false;
 
 export async function GET() {
   return new Response(

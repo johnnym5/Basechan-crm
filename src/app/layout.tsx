@@ -11,6 +11,9 @@ import { GlobalErrorBoundary } from '@/components/GlobalErrorBoundary';
 export const metadata: Metadata = {
   title: 'basechan crm | Student Recruitment ERP',
   description: 'Authorized terminal for Global Student Recruitment and SIS management.',
+  icons: {
+    icon: 'https://picsum.photos/seed/bsi/32/32',
+  }
 };
 
 export default function RootLayout({
