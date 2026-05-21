@@ -30,7 +30,8 @@ import {
   Layers,
   Search,
   MapPin,
-  Globe
+  Globe,
+  Database
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
@@ -45,6 +46,7 @@ import { cn, formatDateSafe } from "@/lib/utils";
 import { CSVImportWizard } from "@/components/settings/CSVImportWizard";
 import { EditStaffDialog } from "@/components/settings/EditStaffDialog";
 import { AddStaffDialog } from "@/components/settings/AddStaffDialog";
+import { DataMigrationHub } from "@/components/settings/DataMigrationHub";
 import { errorEmitter, FirestorePermissionError } from "@/firebase";
 import Link from "next/link";
 import {
@@ -511,23 +513,27 @@ export default function SettingsPage() {
         </TabsContent>
 
         <TabsContent value="data" className="space-y-8 mt-0">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            <CSVImportWizard />
+          <div className="grid grid-cols-1 gap-8">
+            <DataMigrationHub />
             
-            <Card className="border-none shadow-sm bg-card">
-              <CardHeader className="bg-muted/30 border-b">
-                <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-3 text-foreground">
-                  <FileSpreadsheet className="w-5 h-5 text-primary" /> Data Export
-                </CardTitle>
-                <CardDescription className="text-[9px] font-bold uppercase mt-1">Export student registry to Excel for reporting.</CardDescription>
-              </CardHeader>
-              <CardContent className="pt-6">
-                <Button className="w-full bg-primary font-black uppercase text-[10px] tracking-widest h-12 shadow-lg gap-3" onClick={handleExportXLSX}>
-                  <Download className="w-4 h-4" />
-                  Download Students List
-                </Button>
-              </CardContent>
-            </Card>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              <CSVImportWizard />
+              
+              <Card className="border-none shadow-sm bg-card">
+                <CardHeader className="bg-muted/30 border-b">
+                  <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-3 text-foreground">
+                    <FileSpreadsheet className="w-5 h-5 text-primary" /> Data Export (Excel)
+                  </CardTitle>
+                  <CardDescription className="text-[9px] font-bold uppercase mt-1">Export student registry to Excel for reporting.</CardDescription>
+                </CardHeader>
+                <CardContent className="pt-6">
+                  <Button className="w-full bg-primary font-black uppercase text-[10px] tracking-widest h-12 shadow-lg gap-3" onClick={handleExportXLSX}>
+                    <Download className="w-4 h-4" />
+                    Download Students List
+                  </Button>
+                </CardContent>
+              </Card>
+            </div>
           </div>
 
           <Card className="border-none shadow-sm bg-card overflow-hidden">
