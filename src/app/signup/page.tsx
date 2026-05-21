@@ -1,8 +1,7 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
-import { doc, setDoc, Timestamp, collection, query, where, getDocs } from "firebase/firestore";
+import { doc, setDoc, collection, query, where, getDocs } from "firebase/firestore";
 import { createUserWithEmailAndPassword } from "firebase/auth";
 import { auth, db } from "@/lib/firebase";
 import { useRouter } from "next/navigation";
@@ -11,11 +10,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Building2, ArrowRight, Loader2, GraduationCap, Briefcase, Clock, Handshake, ShieldCheck } from "lucide-react";
+import { Building2, ArrowRight, Loader2, GraduationCap, Briefcase, Clock, Handshake } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
-import { cn } from "@/lib/utils";
 
 export default function SignupPage() {
   const [name, setName] = useState("");
@@ -51,16 +49,13 @@ export default function SignupPage() {
     try {
       const usernameClean = username.trim().toLowerCase();
       
-      // 1. Check Username Availability
       const usernameQuery = query(collection(db, "users"), where("username", "==", usernameClean));
       const usernameSnap = await getDocs(usernameQuery);
       if (!usernameSnap.empty) throw new Error("Username already registered in registry.");
 
-      // 2. Create Firebase Auth Account
       const userCredential = await createUserWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
       const uid = userCredential.user.uid;
 
-      // 3. Establish Firestore Profile Registry
       await setDoc(doc(db, "users", uid), {
         uid: uid,
         id: uid,
@@ -141,8 +136,8 @@ export default function SignupPage() {
             <Building2 className="text-primary-foreground w-10 h-10" />
           </div>
           <div>
-            <CardTitle className="text-3xl font-black tracking-tighter text-slate-900 uppercase">Request Access</CardTitle>
-            <CardDescription className="text-slate-500 font-bold uppercase text-[10px] tracking-widest">Register Profile in BSIhub Registry</CardDescription>
+            <CardTitle className="text-3xl font-black tracking-tighter text-slate-900 uppercase">basechan crm</CardTitle>
+            <CardDescription className="text-slate-500 font-bold uppercase text-[10px] tracking-widest">Register Profile in Registry</CardDescription>
           </div>
         </CardHeader>
         <CardContent>

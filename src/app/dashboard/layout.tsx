@@ -6,10 +6,9 @@ import { useNotices } from "@/hooks/useNotices";
 import { Badge } from "@/components/ui/badge";
 import { Cloud, CloudOff, RefreshCcw, Activity, Loader2, Megaphone, X } from "lucide-react";
 import { useState, useEffect, useMemo } from "react";
-import { safeExecute } from "@/lib/utils";
+import { safeExecute, cn } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter, usePathname } from "next/navigation";
-import { cn } from "@/lib/utils";
 
 export default function DashboardLayout({
   children,

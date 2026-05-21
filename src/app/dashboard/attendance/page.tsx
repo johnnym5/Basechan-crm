@@ -1,7 +1,6 @@
-
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useStudents } from "@/hooks/useStudents";
 import { attendanceService } from "@/services/firebase/attendanceService";
 import { 
@@ -30,14 +29,14 @@ import {
   Users,
   ChevronLeft,
   ChevronRight,
-  Save,
-  Check
+  Save
 } from "lucide-react";
 import { format, startOfDay } from "date-fns";
-import { cn, formatDateSafe } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/context/AuthContext";
+import { Card } from "@/components/ui/card";
 
 /**
  * SIS Bulk Attendance Terminal
@@ -71,7 +70,7 @@ export default function AttendancePage() {
 
   const filteredStudents = students.filter(s => 
     s.status === 'Enrolled' && 
-    s.name.toLowerCase().includes(searchQuery.toLowerCase())
+    (s.name || "").toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   const handleStatusChange = (studentId: string, status: 'Present' | 'Absent' | 'Late' | 'Excused') => {
@@ -93,7 +92,8 @@ export default function AttendancePage() {
           status,
           date: startOfSelectedDay,
           schoolId: students.find(s => s.id === studentId)?.schoolId || 'default',
-          markedById: profile?.uid || 'system'
+          markedById: profile?.uid || 'system',
+          agencyId: profile?.agencyId || 'BSI_GLOBAL_DEFAULT'
         })
       );
       await Promise.all(promises);
@@ -241,5 +241,3 @@ export default function AttendancePage() {
     </div>
   );
 }
-
-import { Card } from "@/components/ui/card";

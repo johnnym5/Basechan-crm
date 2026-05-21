@@ -18,11 +18,8 @@ import {
   Target,
   Users,
   Eye,
-  Calendar,
-  MessageSquare,
   Share2,
-  ChevronDown,
-  Briefcase
+  ChevronDown
 } from "lucide-react";
 import {
   Table,
@@ -53,6 +50,13 @@ import { AddLeadDialog } from "@/components/leads/AddLeadDialog";
 import { ConvertLeadDialog } from "@/components/leads/ConvertLeadDialog";
 import { ViewLeadDialog } from "@/components/leads/ViewLeadDialog";
 import { ContextMenuActionWrapper } from "@/components/ContextMenuActionWrapper";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import Link from "next/link";
 import { Student, Lead } from "@/lib/types";
 import { useAuth } from "@/context/AuthContext";
@@ -62,7 +66,6 @@ import { cn } from "@/lib/utils";
 /**
  * Student Hub
  * Unified management for Student Profiles and Incoming Leads.
- * Optimized for testing phase with responsive adaptation.
  */
 function StudentHubContent() {
   const searchParams = useSearchParams();
@@ -104,8 +107,8 @@ function StudentHubContent() {
 
   const filteredStudents = students.filter(student => {
     const queryLower = searchQuery.toLowerCase();
-    const matchesSearch = student.name.toLowerCase().includes(queryLower) ||
-      student.email.toLowerCase().includes(queryLower) ||
+    const matchesSearch = (student.name || "").toLowerCase().includes(queryLower) ||
+      (student.email || "").toLowerCase().includes(queryLower) ||
       (student.university || "").toLowerCase().includes(queryLower);
     
     const matchesStatus = statusFilter.length === 0 || statusFilter.includes(student.status);
@@ -115,9 +118,9 @@ function StudentHubContent() {
 
   const filteredLeads = leads.filter(lead => {
     const queryLower = searchQuery.toLowerCase();
-    const matchesSearch = lead.name.toLowerCase().includes(queryLower) ||
-      lead.email.toLowerCase().includes(queryLower) ||
-      lead.country.toLowerCase().includes(queryLower);
+    const matchesSearch = (lead.name || "").toLowerCase().includes(queryLower) ||
+      (lead.email || "").toLowerCase().includes(queryLower) ||
+      (lead.country || "").toLowerCase().includes(queryLower);
     const matchesModel = modelFilter === 'all' || lead.businessModel === modelFilter;
     return matchesSearch && matchesModel;
   });
@@ -302,7 +305,7 @@ function StudentHubContent() {
                         <Link href={`/dashboard/students/profile/?id=${student.id}`} className="group">
                           <div className="flex items-center gap-4 hover:bg-muted/50 p-2 rounded-xl transition-all">
                             <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center text-primary font-black text-xs shrink-0">
-                              {student.name.slice(0, 2).toUpperCase()}
+                              {(student.name || "ST").slice(0, 2).toUpperCase()}
                             </div>
                             <div className="min-w-0">
                               <p className="font-black text-foreground text-sm group-hover:text-primary transition-colors uppercase truncate">{student.name}</p>
@@ -391,7 +394,7 @@ function StudentHubContent() {
                     >
                       <TableCell className="py-4" onClick={() => { setSelectedLead(lead); setIsViewLeadOpen(true); }}>
                         <div className="flex items-center gap-4 cursor-pointer hover:bg-muted/50 p-2 rounded-xl transition-all">
-                          <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center text-primary font-black text-xs shrink-0">{lead.name.slice(0, 2).toUpperCase()}</div>
+                          <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center text-primary font-black text-xs shrink-0">{(lead.name || "LD").slice(0, 2).toUpperCase()}</div>
                           <div className="min-w-0">
                             <p className="font-black text-foreground text-sm uppercase truncate">{lead.name}</p>
                             <div className="flex items-center gap-2">
@@ -462,5 +465,3 @@ export default function StudentHubPage() {
     </Suspense>
   );
 }
-
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";

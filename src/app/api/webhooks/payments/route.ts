@@ -1,11 +1,20 @@
-
 /**
- * @fileOverview DECOMMISSIONED ENDPOINT
+ * @fileOverview DEACTIVATED ENDPOINT
  * 
- * This node has been deactivated to support static site generation (output: 'export').
- * Dynamic API routes requiring a server runtime are not compatible with standard
- * Firebase Web Hosting.
+ * This route is disabled to support static site generation (output: 'export').
+ * API routes are not compatible with standard Firebase Web Hosting unless 
+ * explicitly static.
  */
+
+export const dynamic = 'force-static';
+export const revalidate = false;
+
 export async function GET() {
-  return new Response("Endpoint Deactivated for Static Export", { status: 404 });
+  return new Response(
+    JSON.stringify({ 
+      status: "deactivated", 
+      message: "Static hosting does not support dynamic webhooks." 
+    }), 
+    { headers: { 'content-type': 'application/json' } }
+  );
 }

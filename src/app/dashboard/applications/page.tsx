@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useAuth } from "@/context/AuthContext";
@@ -8,35 +7,32 @@ import {
   Card, 
   CardContent, 
   CardHeader, 
-  CardTitle,
-  CardDescription 
+  CardTitle 
 } from "@/components/ui/card";
 import { 
   Building2, 
   GraduationCap, 
   CheckCircle2, 
   Clock, 
-  ArrowRight,
   FileText,
   Loader2,
   LayoutGrid
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { StudentApplications } from "@/components/students/StudentApplications";
-import { cn } from "@/lib/utils";
 import Link from "next/link";
 
 /**
  * Student Application Management Terminal
- * Standalone page optimized for all devices.
  */
 export default function MyApplicationsPage() {
-  const { isStudent, profile } = useAuth();
+  const { profile } = useAuth();
   const { students, loading: studentsLoading } = useStudents();
 
   const studentRecord = useMemo(() => {
     if (!profile) return null;
-    return students.find(s => s.email.toLowerCase() === profile.email.toLowerCase());
+    return students.find(s => s.email?.toLowerCase() === profile.email?.toLowerCase());
   }, [profile, students]);
 
   if (studentsLoading) {
@@ -64,7 +60,7 @@ export default function MyApplicationsPage() {
   }
 
   const apps = studentRecord.applications || [];
-  const offerCount = apps.filter(a => a.status.includes('Offer')).length;
+  const offerCount = apps.filter(a => a.status?.includes('Offer')).length;
   const successRate = apps.length > 0 ? Math.round((offerCount / apps.length) * 100) : 0;
 
   return (
@@ -147,5 +143,3 @@ export default function MyApplicationsPage() {
     </div>
   );
 }
-
-import { Button } from "@/components/ui/button";

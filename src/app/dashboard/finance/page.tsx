@@ -26,16 +26,14 @@ import {
   CheckCircle2,
   Trash2,
   UserPlus,
-  Banknote,
-  ArrowRight
+  Banknote
 } from "lucide-react";
 import { useState, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { AddInvoiceDialog } from "@/components/finance/AddInvoiceDialog";
 import { ConnectExistingDialog } from "@/components/layout/ConnectExistingDialog";
 import { ServicesSelector } from "@/components/finance/ServicesSelector";
-import { formatDateSafe } from "@/lib/utils";
-import { cn } from "@/lib/utils";
+import { formatDateSafe, cn } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ContextMenuActionWrapper } from "@/components/ContextMenuActionWrapper";
 import { ContextMenuItem, ContextMenuSeparator, ContextMenuLabel } from "@/components/ui/context-menu";
@@ -45,7 +43,6 @@ import { financeService } from "@/services/firebase/financeService";
 /**
  * Financial Management Hub
  * Terminal for revenue tracking, partner earnings, and student funds.
- * Optimized for testing phase with responsive adaptation.
  */
 export default function FinancePage() {
   const { students, updateStudent, loading: studentsLoading } = useStudents();
@@ -57,14 +54,14 @@ export default function FinancePage() {
   const { toast } = useToast();
 
   const filteredStudents = students.filter(s => 
-    s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    s.email.toLowerCase().includes(searchQuery.toLowerCase())
+    (s.name || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (s.email || "").toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   const stats = useMemo(() => {
-    const totalInvoiced = invoices.reduce((sum, inv) => sum + inv.amount, 0);
+    const totalInvoiced = invoices.reduce((sum, inv) => sum + (inv.amount || 0), 0);
     const revenueCollected = invoices.reduce((sum, inv) => sum + (inv.paidAmount || 0), 0);
-    const pendingCommissions = records.filter(r => r.status === 'Pending').reduce((sum, r) => sum + r.amount, 0);
+    const pendingCommissions = records.filter(r => r.status === 'Pending').reduce((sum, r) => sum + (r.amount || 0), 0);
     const collectionRate = totalInvoiced > 0 ? Math.round((revenueCollected / totalInvoiced) * 100) : 0;
 
     return { totalInvoiced, revenueCollected, pendingCommissions, collectionRate };
@@ -130,10 +127,10 @@ export default function FinancePage() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { title: "Revenue Collected", value: stats.revenueCollected, icon: TrendingUp, color: "text-blue-600", bg: "bg-blue-50" },
-          { title: "Collection Rate", value: `${stats.collectionRate}%`, icon: ShieldCheck, color: "text-green-600", bg: "bg-green-50" },
-          { title: "Pending Payouts", value: stats.pendingCommissions, icon: Landmark, color: "text-amber-500", bg: "bg-amber-50" },
-          { title: "Total Vouchers", value: stats.totalInvoiced, icon: Receipt, color: "text-slate-600", bg: "bg-slate-50" },
+          { title: "Revenue Collected", value: stats.revenueCollected, icon: TrendingUp, color: "text-blue-600" },
+          { title: "Collection Rate", value: `${stats.collectionRate}%`, icon: ShieldCheck, color: "text-green-600" },
+          { title: "Pending Payouts", value: stats.pendingCommissions, icon: Landmark, color: "text-amber-500" },
+          { title: "Total Vouchers", value: stats.totalInvoiced, icon: Receipt, color: "text-slate-600" },
         ].map((stat, i) => (
           <Card key={i} className="border-none shadow-sm overflow-hidden bg-card">
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0 bg-muted/10">
@@ -156,10 +153,10 @@ export default function FinancePage() {
 
       <Tabs defaultValue="invoices" className="w-full">
         <TabsList className="bg-transparent border-b rounded-none h-12 p-0 gap-4 sm:gap-8 mb-6 overflow-x-auto scrollbar-hide flex">
-          <TabsTrigger value="invoices" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Voucher Registry</TabsTrigger>
-          <TabsTrigger value="pof" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Fund Status</TabsTrigger>
-          <TabsTrigger value="commmissions" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Partner Earnings</TabsTrigger>
-          <TabsTrigger value="rules" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Agreements</TabsTrigger>
+          <TabsTrigger value="invoices" className="border-b-2 border-transparent data-[state=active]:border-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Voucher Registry</TabsTrigger>
+          <TabsTrigger value="pof" className="border-b-2 border-transparent data-[state=active]:border-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Fund Status</TabsTrigger>
+          <TabsTrigger value="commmissions" className="border-b-2 border-transparent data-[state=active]:border-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Partner Earnings</TabsTrigger>
+          <TabsTrigger value="rules" className="border-b-2 border-transparent data-[state=active]:border-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">Agreements</TabsTrigger>
         </TabsList>
 
         <TabsContent value="invoices" className="mt-0">
@@ -303,7 +300,7 @@ export default function FinancePage() {
               <Table className="min-w-[800px]">
                 <TableHeader>
                   <TableRow className="bg-muted/30">
-                    <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Partner ID</TableHead>
+                    <TableHead className="text-[10px) font-black uppercase tracking-widest h-14">Partner ID</TableHead>
                     <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Student</TableHead>
                     <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Amount</TableHead>
                     <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Created</TableHead>
@@ -318,9 +315,9 @@ export default function FinancePage() {
                     <TableRow><TableCell colSpan={6} className="h-32 text-center text-[10px] font-black uppercase text-muted-foreground">No records identified.</TableCell></TableRow>
                   ) : records.map((rec) => (
                     <TableRow key={rec.id} className="hover:bg-muted/20 border-b last:border-0">
-                      <TableCell className="font-black text-slate-900 uppercase text-xs">ID: {rec.agentId.slice(0, 8)}</TableCell>
+                      <TableCell className="font-black text-slate-900 uppercase text-xs">ID: {rec.agentId?.slice(0, 8)}</TableCell>
                       <TableCell className="font-bold text-slate-600 uppercase text-xs">{getStudentName(rec.studentId)}</TableCell>
-                      <TableCell className="font-black text-slate-900">£{rec.amount.toLocaleString()}</TableCell>
+                      <TableCell className="font-black text-slate-900">£{rec.amount?.toLocaleString()}</TableCell>
                       <TableCell className="text-[9px] font-black text-muted-foreground uppercase">{formatDateSafe(rec.createdAt, 'MMM d, yyyy')}</TableCell>
                       <TableCell className="text-center">
                         <Badge className={cn("text-[8px] font-black uppercase border-none", 

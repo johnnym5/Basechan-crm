@@ -7,7 +7,7 @@ import { useActivities } from "@/hooks/useActivities";
 import { useNotices } from "@/hooks/useNotices";
 import { useInvoices } from "@/hooks/useInvoices";
 import { useMemo } from "react";
-import { formatDateSafe } from "@/lib/utils";
+import { formatDateSafe, cn } from "@/lib/utils";
 import { 
   Card, 
   CardContent, 
@@ -39,8 +39,7 @@ import {
   Banknote,
   CheckCircle2,
   Zap,
-  Activity as ActivityIcon,
-  Activity as PulseIcon,
+  Activity,
   RefreshCw,
   Loader2,
   Briefcase
@@ -51,7 +50,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StudentChat } from "@/components/students/StudentChat";
 import { StudentDocuments } from "@/components/students/StudentDocuments";
 import { StudentTimeline } from "@/components/students/StudentTimeline";
-import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
 /**
@@ -68,9 +66,12 @@ export default function DashboardPage() {
 
   const studentRecord = useMemo(() => {
     if (!isStudent || !profile) return null;
-    const emailMatch = students.find(s => s.email.toLowerCase() === profile.email.toLowerCase());
+    const studentEmail = profile.email?.toLowerCase();
+    const emailMatch = students.find(s => s.email?.toLowerCase() === studentEmail);
     if (emailMatch) return emailMatch;
-    return students.find(s => s.name.toLowerCase().includes((profile.fullName || profile.name || "").toLowerCase()));
+    
+    const userName = (profile.fullName || profile.name || "").toLowerCase();
+    return students.find(s => s.name?.toLowerCase().includes(userName));
   }, [isStudent, profile, students]);
 
   const studentInvoices = useMemo(() => {
@@ -372,8 +373,8 @@ export default function DashboardPage() {
                     <p className="text-2xl font-black text-amber-900">£{unpaidAmount.toLocaleString()}</p>
                   </div>
                 ) : (
-                  <div className="p-4 bg-green-50 border border-green-100 rounded-xl flex items-center gap-3">
-                    <CheckCircle2 className="w-5 h-5 text-green-600" />
+                  <div className="p-4 bg-green-50 border border-amber-100 rounded-xl flex items-center justify-center">
+                    <CheckCircle2 className="w-5 h-5 text-green-600 mr-2" />
                     <div>
                       <p className="text-[10px] font-black text-green-800 uppercase">Paid In Full</p>
                       <p className="text-[9px] font-bold text-green-600 uppercase">Registry cleared.</p>
@@ -418,10 +419,10 @@ export default function DashboardPage() {
       {notices.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {notices.slice(0, 3).map(notice => {
-            const Icon = getNoticeIcon(notice.type);
+            const NoticeIcon = getNoticeIcon(notice.type);
             return (
               <div key={notice.id} className={cn("p-4 border rounded-2xl flex gap-3 shadow-sm transition-all hover:scale-[1.02]", getNoticeColor(notice.type))}>
-                <Icon className="w-4 h-4 shrink-0 mt-0.5" />
+                <NoticeIcon className="w-4 h-4 shrink-0 mt-0.5" />
                 <div className="min-w-0">
                   <p className="text-[10px] font-black uppercase tracking-widest truncate">{notice.title}</p>
                   <p className="text-[11px] mt-1 font-black leading-tight line-clamp-2 opacity-90">{notice.content}</p>
@@ -451,7 +452,7 @@ export default function DashboardPage() {
         <Card className="lg:col-span-2 border-border bg-card shadow-sm w-full overflow-hidden">
           <CardHeader className="border-b bg-muted/30 py-3 md:py-4 px-4 md:px-6 flex flex-row items-center justify-between">
             <CardTitle className="text-[10px] md:text-xs font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
-              <ActivityIcon className="w-4 h-4 text-primary animate-pulse" />
+              <Activity className="w-4 h-4 text-primary animate-pulse" />
               Activity Stream
             </CardTitle>
             <Badge variant="outline" className="text-[8px] font-black uppercase tracking-tighter bg-card border-border text-slate-400">Live Updates</Badge>
@@ -459,15 +460,15 @@ export default function DashboardPage() {
           <CardContent className="p-0">
             <div className="divide-y divide-slate-50">
               {activities.slice(0, 8).map((activity) => {
-                const Icon = getActivityIcon(activity.type);
+                const ActivityIconComp = getActivityIcon(activity.type);
                 return (
                   <div key={activity.id} className="flex items-start gap-3 md:gap-4 p-4 hover:bg-muted/10 transition-colors group">
                     <div className={cn("w-8 h-8 md:w-10 md:h-10 shrink-0 rounded-xl bg-muted border flex items-center justify-center text-primary", activity.type === 'status_change' && "bg-amber-50 text-amber-600")}>
-                      <Icon className="w-3.5 h-3.5 md:w-4 md:h-4" />
+                      <ActivityIconComp className="w-3.5 h-3.5 md:w-4 md:h-4" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2 mb-0.5">
-                        <p className="text-xs md:sm font-black text-foreground truncate uppercase tracking-tight">
+                        <p className="text-xs md:sm font-black text-foreground uppercase tracking-tight truncate">
                           {activity.title} • {getStudentName(activity.studentId)}
                         </p>
                         <span className="text-[8px] md:text-[9px] font-black text-muted-foreground uppercase shrink-0">
