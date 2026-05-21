@@ -8,6 +8,7 @@ import { useNotices } from "@/hooks/useNotices";
 import { useInvoices } from "@/hooks/useInvoices";
 import { useMemo } from "react";
 import { formatDateSafe, cn } from "@/lib/utils";
+import Link from "next/link";
 import { 
   Card, 
   CardContent, 
@@ -93,10 +94,10 @@ export default function DashboardPage() {
   }, [students, tasks]);
 
   const stats = [
-    { title: "Total Records", value: metrics.total, icon: Users, color: "text-blue-600", description: "Active registry" },
-    { title: "Incoming Leads", value: metrics.activeLeads, icon: Target, color: "text-amber-500", description: "Potential candidates" },
-    { title: "Success Rate", value: `${metrics.conversionRate}%`, icon: TrendingUp, color: "text-green-600", description: "Enrolled students" },
-    { title: "Task Progress", value: `${metrics.completionValue}%`, icon: Zap, color: "text-purple-600", description: "Team efficiency" },
+    { title: "Total Records", value: metrics.total, icon: Users, color: "text-blue-600", description: "Active registry", href: "/dashboard/students" },
+    { title: "Incoming Leads", value: metrics.activeLeads, icon: Target, color: "text-amber-500", description: "Potential candidates", href: "/dashboard/students/?view=leads" },
+    { title: "Success Rate", value: `${metrics.conversionRate}%`, icon: TrendingUp, color: "text-green-600", description: "Enrolled students", href: "/dashboard/reports" },
+    { title: "Task Progress", value: `${metrics.completionValue}%`, icon: Zap, color: "text-purple-600", description: "Team efficiency", href: "/dashboard/tasks" },
   ];
 
   const getActivityIcon = (type: string) => {
@@ -432,16 +433,18 @@ export default function DashboardPage() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
         {stats.map((stat) => (
-          <Card key={stat.title} className="border-border bg-card shadow-sm w-full group hover:shadow-lg transition-all">
-            <CardHeader className="flex flex-row items-center justify-between pb-1 md:pb-2 space-y-0 px-4 md:px-6 bg-muted/10">
-              <CardTitle className="text-[10px] font-black uppercase tracking-[0.1em] text-muted-foreground">{stat.title}</CardTitle>
-              <stat.icon className={`w-4 h-4 transition-transform group-hover:scale-110 ${stat.color}`} />
-            </CardHeader>
-            <CardContent className="px-4 md:px-6 pt-4">
-              <div className="text-2xl md:text-3xl font-black text-foreground">{stat.value}</div>
-              <p className="text-[10px] text-muted-foreground mt-1 font-bold uppercase tracking-tight truncate">{stat.description}</p>
-            </CardContent>
-          </Card>
+          <Link key={stat.title} href={stat.href} className="block w-full">
+            <Card className="border-border bg-card shadow-sm w-full group hover:shadow-lg transition-all hover:border-primary/40 cursor-pointer active:scale-95 duration-200">
+              <CardHeader className="flex flex-row items-center justify-between pb-1 md:pb-2 space-y-0 px-4 md:px-6 bg-muted/10">
+                <CardTitle className="text-[10px] font-black uppercase tracking-[0.1em] text-muted-foreground">{stat.title}</CardTitle>
+                <stat.icon className={`w-4 h-4 transition-transform group-hover:scale-125 ${stat.color}`} />
+              </CardHeader>
+              <CardContent className="px-4 md:px-6 pt-4">
+                <div className="text-2xl md:text-3xl font-black text-foreground">{stat.value}</div>
+                <p className="text-[10px] text-muted-foreground mt-1 font-bold uppercase tracking-tight truncate">{stat.description}</p>
+              </CardContent>
+            </Card>
+          </Link>
         ))}
       </div>
 
