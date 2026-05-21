@@ -46,8 +46,8 @@ export function NavContent({ onClose }: NavContentProps) {
     signOut(auth);
   };
 
-  const handleTabChange = (id: string) => {
-    setActiveTab(id);
+  const handleTabChange = (tabId: string) => {
+    setActiveTab(tabId);
     if (onClose) onClose();
   };
 
@@ -61,11 +61,11 @@ export function NavContent({ onClose }: NavContentProps) {
     <div className="flex flex-col h-full bg-sidebar text-sidebar-foreground">
       <div className="p-8 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 bg-primary rounded-2xl flex items-center justify-center shadow-lg border border-white/10 transform -rotate-3 transition-transform hover:rotate-0 terminal-glow">
+          <div className="w-12 h-12 bg-primary rounded-2xl flex items-center justify-center shadow-lg border border-white/10 transform -rotate-3 transition-transform hover:rotate-0">
             <Building2 className="text-primary-foreground w-7 h-7" />
           </div>
           <div>
-            <h1 className="text-2xl font-black tracking-tighter leading-none text-white">basechan crm</h1>
+            <h1 className="text-2xl font-black tracking-tighter leading-none text-white uppercase">basechan crm</h1>
             <p className="text-[10px] uppercase font-bold tracking-[0.2em] text-primary mt-1">
               {isStudent ? 'User Portal' : 'Agency ERP'}
             </p>
@@ -89,7 +89,7 @@ export function NavContent({ onClose }: NavContentProps) {
           return (
             <button
               key={item.id}
-              onClick={() => handleTabChange(id)}
+              onClick={() => handleTabChange(item.id)}
               className={cn(
                 "w-full flex items-center gap-4 px-4 py-4 rounded-2xl text-[10px] font-black transition-all duration-300 group uppercase tracking-widest relative overflow-hidden text-left",
                 isActive 
@@ -107,10 +107,10 @@ export function NavContent({ onClose }: NavContentProps) {
       <div className="p-6 mt-auto border-t border-sidebar-border/30 bg-black/10">
         <div className="mb-6 flex items-center gap-4 p-2">
           <div className="w-11 h-11 rounded-2xl bg-primary flex items-center justify-center text-xs font-black text-primary-foreground shadow-xl border-2 border-white/10 shrink-0">
-            {getInitials(profile?.name || 'User')}
+            {getInitials(profile?.fullName || profile?.name || 'User')}
           </div>
           <div className="overflow-hidden">
-            <p className="text-[10px] font-black uppercase truncate leading-none mb-1 text-white">{profile?.name || "Authorized User"}</p>
+            <p className="text-[10px] font-black uppercase truncate leading-none mb-1 text-white">{profile?.fullName || profile?.name || "Authorized User"}</p>
             <Badge variant="outline" className="text-[7px] border-primary/20 text-primary uppercase font-black px-1.5 py-0">
               {profile?.role}
             </Badge>

@@ -1,6 +1,5 @@
-
 /**
- * @fileOverview BSIhub Financial Ledger Service.
+ * @fileOverview basechan crm Financial Ledger Service.
  * 
  * Manages invoice processing, partial payments, and clinical financial routing.
  */
@@ -86,7 +85,7 @@ class FinanceService extends BaseService<Invoice> {
 
     // Metadata is critical for the webhook to identify the record
     return {
-      reference: `BSI-${Date.now()}-${invoiceId.slice(0, 4)}`,
+      reference: `BC-${Date.now()}-${invoiceId.slice(0, 4)}`,
       amount: invoice.amount * 100, 
       email: studentEmail,
       currency: invoice.currency,

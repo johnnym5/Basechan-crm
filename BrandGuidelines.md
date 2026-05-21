@@ -1,4 +1,4 @@
-# BSIHub Design System
+# basechan crm Design System
 
 ## Design Philosophy
 Clean, minimal, data-first interface inspired by HubSpot CRM.

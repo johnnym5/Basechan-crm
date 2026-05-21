@@ -1,5 +1,5 @@
 /**
- * BSIhub Firebase Configuration
+ * basechan crm Firebase Configuration
  * Pulls from environment variables with stable fallbacks for development and production.
  */
 

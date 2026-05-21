@@ -1,9 +1,9 @@
-# BSIhub Master Blueprint - System Recreation Prompt
+# basechan crm Master Blueprint - System Recreation Prompt
 
-Use the following detailed instructions to recreate the professional-grade BSIhub Student Recruitment ERP/CRM.
+Use the following detailed instructions to recreate the professional-grade basechan crm Student Recruitment ERP/CRM.
 
 ## 1. Core Identity & Architecture
-- **Name**: BSIhub (Basechan International ERP).
+- **Name**: basechan crm (Basechan International ERP).
 - **Tech Stack**: Next.js 15 (App Router), Firebase (Auth, Firestore), Tailwind CSS, ShadCN UI, Lucide Icons, Genkit (GenAI), IndexedDB (Offline-first sync).
 - **Core Philosophy**: "Antigravity Engine" - An offline-first SIS/CRM that uses IndexedDB as the primary local store and synchronizes bi-directionally with Firestore when online.
 - **Multi-Tenancy**: All data must be isolated via a mandatory `agencyId` field for SaaS scaling.

@@ -1,10 +1,10 @@
-un bui# BSIhub - Basechan International ERP
+# basechan crm - Global Student Recruitment ERP/CRM
 
-BSIhub is a professional-grade, high-density Integrated Management System (IMS) designed specifically for scholarship and study-abroad agencies. It serves as a unified command node for managing the entire student recruitment lifecycle, from initial lead generation to visa issuance and travel.
+basechan crm is a professional-grade, high-density Integrated Management System (IMS) designed specifically for scholarship and study-abroad agencies. It serves as a unified command node for managing the entire student recruitment lifecycle, from initial lead generation to visa issuance and travel.
 
 ## 🚀 Overview
 
-BSIhub transforms agency operations by centralizing fragmented workflows into a single, authorized terminal. It provides real-time oversight for administrators, powerful recruitment tools for counselors, and a transparent portal for students.
+basechan crm transforms agency operations by centralizing fragmented workflows into a single, authorized terminal. It provides real-time oversight for administrators, powerful recruitment tools for counselors, and a transparent portal for students.
 
 ## 🛠️ Core Modules
 
@@ -60,4 +60,4 @@ BSIhub transforms agency operations by centralizing fragmented workflows into a 
 - **Exports**: XLSX.js
 
 ---
-**BSIhub Terminal v1.0** - Authorized Personnel Only.
+**basechan crm Terminal v1.0** - Authorized Personnel Only.

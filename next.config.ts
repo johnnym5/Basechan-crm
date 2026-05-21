@@ -1,4 +1,3 @@
-
 import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
@@ -18,8 +17,7 @@ const nextConfig: NextConfig = {
     '@genkit-ai/google-genai',
     'genkit'
   ],
-  // Note: Server Actions and dynamic API routes are disabled in static export mode.
-  // AI flows and database operations will function via client-side SDKs.
+  // Note: Static export does not support Server Actions or dynamic API routes.
 };
 
 export default nextConfig;
