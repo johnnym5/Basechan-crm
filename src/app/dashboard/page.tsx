@@ -17,7 +17,6 @@ import {
 import { 
   Users, 
   Target, 
-  CheckSquare, 
   TrendingUp, 
   Phone, 
   Mail, 
@@ -33,7 +32,6 @@ import {
   CreditCard,
   FileCheck,
   Receipt,
-  ArrowRight,
   History,
   FileText,
   Banknote,
@@ -54,7 +52,6 @@ import { Button } from "@/components/ui/button";
 
 /**
  * basechan crm Dashboard
- * Optimized for testing phase with standard CRM terminology.
  */
 export default function DashboardPage() {
   const { isStudent, profile } = useAuth();
@@ -136,7 +133,7 @@ export default function DashboardPage() {
     return (
       <div className="h-[70vh] flex flex-col items-center justify-center gap-4">
         <Loader2 className="w-10 h-10 animate-spin text-primary" />
-        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-400 animate-pulse">Loading...</p>
+        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-400 animate-pulse">Synchronizing Terminal...</p>
       </div>
     );
   }
@@ -169,11 +166,11 @@ export default function DashboardPage() {
       <div className="w-full space-y-6 animate-in fade-in duration-500">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-black tracking-tighter text-foreground">Welcome, {studentRecord.name}</h1>
-            <p className="text-muted-foreground text-xs font-medium uppercase tracking-widest mt-1">Student Portal</p>
+            <h1 className="text-2xl font-black tracking-tighter text-foreground uppercase">Welcome, {studentRecord.name}</h1>
+            <p className="text-muted-foreground text-xs font-medium uppercase tracking-widest mt-1">basechan crm User Portal</p>
           </div>
           <Badge variant="outline" className="w-fit gap-2 px-3 py-1 text-[9px] font-black uppercase tracking-widest bg-card text-primary border-primary/20">
-            <ShieldCheck className="w-3.5 h-3.5" /> Verified Profile
+            <ShieldCheck className="w-3.5 h-3.5" /> Identity Verified
           </Badge>
         </div>
 
@@ -361,7 +358,7 @@ export default function DashboardPage() {
           <div className="space-y-6">
             <Card className="border-border bg-card shadow-sm">
               <CardHeader className="border-b bg-muted/30 py-3 px-4">
-                <CardTitle className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Recent Payments</CardTitle>
+                <CardTitle className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Financial Alerts</CardTitle>
               </CardHeader>
               <CardContent className="p-4 space-y-4">
                 {unpaidAmount > 0 ? (
@@ -399,7 +396,7 @@ export default function DashboardPage() {
                   </div>
                 ))}
                 {tasks.filter(t => t.studentId === studentRecord.id && t.status === 'pending').length === 0 && (
-                  <p className="text-xs text-center py-4 text-muted-foreground italic font-medium">No active tasks.</p>
+                  <p className="text-xs text-center py-4 text-muted-foreground italic font-medium">No active tasks assigned.</p>
                 )}
               </CardContent>
             </Card>
@@ -412,8 +409,8 @@ export default function DashboardPage() {
   return (
     <div className="w-full space-y-6 md:space-y-8 animate-in fade-in duration-500">
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-black text-foreground tracking-tight uppercase">basechan crm Dashboard</h1>
-        <p className="text-muted-foreground text-xs md:text-sm font-bold uppercase tracking-widest">Real-time status and recruitment activity.</p>
+        <h1 className="text-2xl font-black text-foreground tracking-tight uppercase">basechan crm Terminal</h1>
+        <p className="text-muted-foreground text-xs md:text-sm font-bold uppercase tracking-widest">Real-time recruitment telemetry & personnel activity.</p>
       </div>
 
       {notices.length > 0 && (
@@ -453,9 +450,9 @@ export default function DashboardPage() {
           <CardHeader className="border-b bg-muted/30 py-3 md:py-4 px-4 md:px-6 flex flex-row items-center justify-between">
             <CardTitle className="text-[10px] md:text-xs font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
               <Activity className="w-4 h-4 text-primary animate-pulse" />
-              Activity Stream
+              Live Activity Stream
             </CardTitle>
-            <Badge variant="outline" className="text-[8px] font-black uppercase tracking-tighter bg-card border-border text-slate-400">Live Updates</Badge>
+            <Badge variant="outline" className="text-[8px] font-black uppercase tracking-tighter bg-card border-border text-slate-400">Authorized Logs</Badge>
           </CardHeader>
           <CardContent className="p-0">
             <div className="divide-y divide-slate-50">
@@ -482,7 +479,7 @@ export default function DashboardPage() {
               })}
               {activities.length === 0 && (
                 <div className="text-center py-24 text-muted-foreground text-xs font-bold uppercase border-2 border-dashed m-6 rounded-xl">
-                  No activity records.
+                  Terminal history empty.
                 </div>
               )}
             </div>
@@ -494,7 +491,7 @@ export default function DashboardPage() {
             <CardHeader className="border-b bg-muted/30 py-3 md:py-4 px-4 md:px-6">
               <CardTitle className="text-[10px] md:text-xs font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2">
                 <Target className="w-4 h-4 text-primary" />
-                Model Distribution
+                Distribution Protocol
               </CardTitle>
             </CardHeader>
             <CardContent className="p-6 space-y-6">
@@ -517,7 +514,7 @@ export default function DashboardPage() {
 
           <Card className="border-border bg-card shadow-sm h-fit w-full overflow-hidden">
             <CardHeader className="border-b bg-muted/30 py-3 md:py-4 px-4 md:px-6 flex items-center justify-between">
-              <CardTitle className="text-[10px] md:text-xs font-black uppercase tracking-widest text-muted-foreground">Urgent Tasks</CardTitle>
+              <CardTitle className="text-[10px] md:text-xs font-black uppercase tracking-widest text-muted-foreground">Urgent Directives</CardTitle>
               <Zap className="w-3 h-3 text-amber-500" />
             </CardHeader>
             <CardContent className="p-0">

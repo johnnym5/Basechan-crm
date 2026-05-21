@@ -3,24 +3,16 @@
 import { firebaseConfig } from '@/firebase/config';
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore'
+import { getFirestore } from 'firebase/firestore';
 
 /**
  * Global Firebase Initializer
- * Optimized for resilience in both local and hosted (Firebase App Hosting) environments.
+ * Optimized for static environments. Explicitly uses firebaseConfig to avoid
+ * auto-initialization errors in standard Web Hosting environments.
  */
 export function initializeFirebase() {
   if (!getApps().length) {
-    let firebaseApp: FirebaseApp;
-    
-    try {
-      // 1. Attempt Clinical Auto-Initialization (Recommended for Firebase App Hosting)
-      firebaseApp = initializeApp();
-    } catch (e) {
-      // 2. Fallback to hardcoded configuration if auto-init is not available
-      firebaseApp = initializeApp(firebaseConfig);
-    }
-
+    const firebaseApp = initializeApp(firebaseConfig);
     return getSdks(firebaseApp);
   }
 

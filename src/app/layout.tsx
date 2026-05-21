@@ -9,8 +9,8 @@ import { Providers } from './providers';
 import { GlobalErrorBoundary } from '@/components/GlobalErrorBoundary';
 
 export const metadata: Metadata = {
-  title: 'basechan crm',
-  description: 'basechan crm - Global Student Recruitment ERP/CRM',
+  title: 'basechan crm | Student Recruitment ERP',
+  description: 'Authorized terminal for Global Student Recruitment and SIS management.',
 };
 
 export default function RootLayout({
@@ -23,7 +23,7 @@ export default function RootLayout({
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
       </head>
       <body className="font-body antialiased bg-background text-foreground">
         <Providers>

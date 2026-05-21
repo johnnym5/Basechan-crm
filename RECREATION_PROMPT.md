@@ -4,7 +4,7 @@ Use the following detailed instructions to recreate the professional-grade basec
 
 ## 1. Core Identity & Architecture
 - **Name**: basechan crm (Basechan International ERP).
-- **Tech Stack**: Next.js 15 (App Router), Firebase (Auth, Firestore), Tailwind CSS, ShadCN UI, Lucide Icons, Genkit (GenAI), IndexedDB (Offline-first sync).
+- **Tech Stack**: Next.js 15 (App Router), Firebase (Auth, Firestore), Tailwind CSS, ShadCN UI, Lucide Icons, Static Export (Spark Plan), IndexedDB (Offline-first sync).
 - **Core Philosophy**: "Antigravity Engine" - An offline-first SIS/CRM that uses IndexedDB as the primary local store and synchronizes bi-directionally with Firestore when online.
 - **Multi-Tenancy**: All data must be isolated via a mandatory `agencyId` field for SaaS scaling.
 
@@ -43,10 +43,10 @@ Use the following detailed instructions to recreate the professional-grade basec
 ### E. Visa Command Center
 - Milestone tracking for CAS Issuance, IHS Payments, Biometrics Appointments, and Visa Decisions.
 
-### F. Intelligence Center (Genkit)
-- **Course Discovery**: AI-assisted scanning to match student profiles with institutional databases.
+### F. Intelligence Center (Simulation)
+- **Course Discovery**: Simulation matching student profiles with institutional databases.
 - **School Search**: Web-registry discovery for finding new global institutions and programs.
-- **Transcript Analysis**: Vision-based parsing of academic documents to extract CGPA and degree metadata.
+- **Transcript Analysis**: Simulation for parsing academic documents to extract CGPA and degree metadata.
 
 ### G. Agency Control (Admin)
 - **Personnel Registry**: RBAC (SuperAdmin, Admin, Counselor, Finance, Student, Agent).

@@ -1,12 +1,9 @@
-
-import { genkit } from 'genkit';
-import { googleAI } from '@genkit-ai/google-genai';
-
 /**
- * BSIhub Intelligence Core
- * Powers the automatic course matching and global discovery tools.
+ * @fileOverview DECOMMISSIONED INTELLIGENCE CORE
+ * 
+ * All Genkit and Node.js dependencies have been purged to support 
+ * static site generation (output: 'export') for standard Web Hosting.
  */
-export const ai = genkit({
-  plugins: [googleAI()],
-  model: 'googleAI/gemini-1.5-flash', 
-});
+
+// Explicitly avoid any imports from 'genkit' or '@genkit-ai/*'
+export const ai = null as any;

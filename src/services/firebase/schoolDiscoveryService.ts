@@ -1,7 +1,7 @@
 /**
  * @fileOverview School Discovery Service Node.
  * 
- * Manages searching, log preservation, and clinical de-duplication.
+ * Optimized for static export via intelligence simulation.
  */
 
 import { BaseService } from './baseService';
@@ -15,7 +15,7 @@ class SchoolDiscoveryService extends BaseService<SchoolSearchLog> {
   }
 
   /**
-   * Performs an AI-assisted search and logs the sequence.
+   * Performs a simulated search sequence.
    */
   async performSearch(input: SchoolDiscoveryInput, userId: string) {
     const result = await discoverSchools(input);
@@ -38,13 +38,13 @@ class SchoolDiscoveryService extends BaseService<SchoolSearchLog> {
 
     await this.save(log);
     
+    // De-duplication check against local registry
     const existingSchools = await dbOps.getAll<School>('schools');
     
     const enrichedSchools = result.schools.map(discovered => {
       const duplicateMatch = existingSchools.find(existing => 
         existing.name.toLowerCase() === discovered.name.toLowerCase() ||
-        (existing.website && discovered.website && existing.website.toLowerCase().includes(discovered.website.toLowerCase())) ||
-        (existing.email && discovered.email && existing.email === discovered.email)
+        (existing.website && discovered.website && existing.website.toLowerCase().includes(discovered.website.toLowerCase()))
       );
 
       return {
@@ -74,7 +74,7 @@ class SchoolDiscoveryService extends BaseService<SchoolSearchLog> {
       createdBy: userId,
       createdAt: now,
       updatedAt: now,
-      programmes: [],
+      programmes: schoolData.programmes || [],
     };
 
     await dbOps.save('schools', finalSchool);
