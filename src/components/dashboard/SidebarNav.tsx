@@ -65,7 +65,7 @@ export function NavContent({ onClose }: NavContentProps) {
             <Building2 className="text-primary-foreground w-7 h-7" />
           </div>
           <div>
-            <h1 className="text-2xl font-black tracking-tighter leading-none text-white">BSIhub</h1>
+            <h1 className="text-2xl font-black tracking-tighter leading-none text-white">basechan crm</h1>
             <p className="text-[10px] uppercase font-bold tracking-[0.2em] text-primary mt-1">
               {isStudent ? 'User Portal' : 'Agency ERP'}
             </p>
@@ -89,7 +89,7 @@ export function NavContent({ onClose }: NavContentProps) {
           return (
             <button
               key={item.id}
-              onClick={() => handleTabChange(item.id)}
+              onClick={() => handleTabChange(id)}
               className={cn(
                 "w-full flex items-center gap-4 px-4 py-4 rounded-2xl text-[10px] font-black transition-all duration-300 group uppercase tracking-widest relative overflow-hidden text-left",
                 isActive 

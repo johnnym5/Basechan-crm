@@ -34,7 +34,7 @@ export default function RootLayout({
                   <FirebaseErrorListener />
                   {children}
                   <Toaster />
-                </Toaster>
+                </TabProvider>
               </AuthProvider>
             </FirebaseClientProvider>
           </GlobalErrorBoundary>
