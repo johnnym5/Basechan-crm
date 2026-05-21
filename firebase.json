@@ -1,11 +1,12 @@
+
 {
   "hosting": {
-    "public": "public",
+    "public": "out",
     "ignore": [
       "firebase.json",
       "**/.*",
       "**/node_modules/**",
-      "index.html"
+      "public/index.html"
     ],
     "rewrites": [
       {

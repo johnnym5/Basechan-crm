@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -15,8 +16,6 @@ import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { isRateLimited } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
-
-const ADMIN_EMAIL_BYPASS = "jegbase@gmail.com";
 
 /**
  * basechan crm Entry Terminal
@@ -39,7 +38,6 @@ export default function LoginPage() {
       if (isAuthorized) {
         router.replace("/dashboard");
       } else {
-        // Logged in Auth, but registry document missing (Registry Fault)
         if (loading) {
           setLoading(false);
           toast({
@@ -86,7 +84,6 @@ export default function LoginPage() {
     try {
       let emailToUse = identifier.trim().toLowerCase();
 
-      // If identifier is a username, fetch the linked email
       if (!emailToUse.includes('@')) {
         const q = query(collection(db, "users"), where("username", "==", emailToUse));
         const snap = await getDocs(q);
