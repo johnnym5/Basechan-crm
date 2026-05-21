@@ -3,13 +3,13 @@ import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyCaWFF4mzsHQ8xiNj5jddVhtH-tw6MrB_M",
-  authDomain: "bsihub.firebaseapp.com",
-  projectId: "bsihub",
-  storageBucket: "bsihub.firebasestorage.app",
-  messagingSenderId: "101770616673",
-  appId: "1:101770616673:web:acde372c96c095a7c1af20",
-  measurementId: "G-ME6FRC9D2H"
+  apiKey: "AIzaSyAilbYzutws5TPt5FbnXx0wYW4SwcknvbQ",
+  authDomain: "basechan-crm.firebaseapp.com",
+  projectId: "basechan-crm",
+  storageBucket: "basechan-crm.firebasestorage.app",
+  messagingSenderId: "593967590237",
+  appId: "1:593967590237:web:4ae55312a72766fb7b96b4",
+  measurementId: "G-SZV19H1M13"
 };
 
 // Initialize Firebase
