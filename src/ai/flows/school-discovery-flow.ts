@@ -1,4 +1,3 @@
-'use server';
 /**
  * @fileOverview Smart School Discovery AI Agent.
  * 
@@ -56,7 +55,7 @@ const discoveryPrompt = ai.definePrompt({
   name: 'schoolDiscoveryPrompt',
   input: { schema: SchoolDiscoveryInputSchema },
   output: { schema: SchoolDiscoveryOutputSchema },
-  prompt: `You are an elite Global Education Intelligence Agent for BSIhub.
+  prompt: `You are an elite Global Education Intelligence Agent for basechan crm.
   
   CRITICAL TASK:
   Your mission is to find and extract a detailed dossier for institutions matching the user's criteria.

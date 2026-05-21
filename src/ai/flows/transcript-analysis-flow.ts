@@ -1,5 +1,3 @@
-
-'use server';
 /**
  * @fileOverview Academic Transcript Intelligence Flow.
  * 
@@ -35,7 +33,7 @@ const transcriptPrompt = ai.definePrompt({
   name: 'transcriptAnalysisPrompt',
   input: { schema: TranscriptAnalysisInputSchema },
   output: { schema: TranscriptAnalysisOutputSchema },
-  prompt: `You are an elite University Admissions Auditor for BSIhub.
+  prompt: `You are an elite University Admissions Auditor for basechan crm.
   
   TASK:
   Analyze the attached academic transcript and extract a high-fidelity academic profile.

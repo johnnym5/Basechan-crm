@@ -1,4 +1,3 @@
-'use server';
 /**
  * @fileOverview Global Course & University Discovery Engine.
  * 
