@@ -7,7 +7,7 @@ import { useToast } from '@/hooks/use-toast';
 
 /**
  * Universal Payment Abstraction Hook
- * Orchestrates transactions between BSIhub and Paystack Gateway.
+ * Orchestrates transactions between basechan crm and Paystack Gateway.
  */
 export function usePayments() {
   const [processing, setProcessing] = useState(false);
@@ -21,13 +21,10 @@ export function usePayments() {
   const processGatewayPayment = async (invoiceId: string, email: string) => {
     setProcessing(true);
     try {
-      // 1. Prepare Transaction Node
       const transactionData = await financeService.initializeGatewayPayment(invoiceId, email);
       
       console.log("[Paystack Protocol] Initializing transaction:", transactionData);
       
-      // 2. Logic for Paystack-Inline popup would go here
-      // For Phase 4, we simulate success
       toast({
         title: "Payment Gateway Active",
         description: "Paystack node initialized. Awaiting user authorization.",
@@ -48,7 +45,6 @@ export function usePayments() {
 
   /**
    * Finalize Transaction
-   * Callback for Paystack success event.
    */
   const handlePaymentSuccess = async (invoiceId: string, amount: number, reference: string) => {
     try {

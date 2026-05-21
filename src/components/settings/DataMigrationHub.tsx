@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -54,7 +55,7 @@ export function DataMigrationHub() {
       const dataStr = JSON.stringify(manifest, null, 2);
       const dataUri = 'data:application/json;charset=utf-8,' + encodeURIComponent(dataStr);
       
-      const exportName = `BSIhub_Registry_Export_${new Date().toISOString().split('T')[0]}.json`;
+      const exportName = `basechan_crm_Registry_Export_${new Date().toISOString().split('T')[0]}.json`;
       
       const linkElement = document.createElement('a');
       linkElement.setAttribute('href', dataUri);
@@ -103,11 +104,8 @@ export function DataMigrationHub() {
         for (const store of REGISTRY_STORES) {
           const records = manifest[store] || [];
           for (const record of records) {
-            // Determine the correct ID key for the store
             const id = record.id || record.uid;
             if (!id) continue;
-
-            // Save to IndexedDB and queue for Firestore sync
             await dbOps.save(store, record);
             totalImported++;
           }
@@ -124,7 +122,6 @@ export function DataMigrationHub() {
           description: `Synchronized ${totalImported} records with the new project node.`,
         });
         
-        // Trigger a reload to refresh all caches
         setTimeout(() => window.location.reload(), 2000);
       };
       reader.readAsText(file);

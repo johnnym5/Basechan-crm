@@ -1,5 +1,5 @@
 
-# BSIHub – Student CRM System
+# basechan crm – Student CRM System
 
 ## Core Objective
 A modern, offline-first Student CRM that manages student lifecycle from lead → enrollment → retention.

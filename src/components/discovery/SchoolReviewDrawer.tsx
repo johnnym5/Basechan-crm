@@ -241,7 +241,7 @@ export function SchoolReviewDrawer({ school, open, onOpenChange, onRefresh }: Sc
         </div>
 
         <div className="p-6 bg-slate-50 border-t text-center">
-          <p className="text-[8px] font-black uppercase text-slate-400 tracking-[0.4em]">BSIhub SIS Registry Security Active</p>
+          <p className="text-[8px] font-black uppercase text-slate-400 tracking-[0.4em]">basechan crm SIS Registry Security Active</p>
         </div>
       </SheetContent>
     </Sheet>

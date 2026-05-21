@@ -13,11 +13,7 @@ const nextConfig: NextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
-  serverExternalPackages: [
-    '@genkit-ai/google-genai',
-    'genkit'
-  ],
-  // Note: Static export does not support Server Actions or dynamic API routes.
+  // Static export does not support Server Actions or dynamic API routes.
 };
 
 export default nextConfig;

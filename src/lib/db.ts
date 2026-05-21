@@ -1,10 +1,10 @@
 import { openDB, IDBPDatabase } from 'idb';
 
-const DB_NAME = 'BSIHub_Production_DB';
+const DB_NAME = 'basechan_crm_db';
 const DB_VERSION = 16;
 
 /**
- * BSIHub Offline-First Persistence Hub
+ * basechan crm Offline-First Persistence Hub
  * Strictly maintains root collections for the Production Schema.
  */
 export const getDB = () => {

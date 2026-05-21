@@ -6,7 +6,7 @@
 
 import { BaseService } from './baseService';
 import { Invoice, FeeStructure } from '@/lib/types';
-import { doc, updateDoc, collection, query, where, getDocs } from 'firebase/firestore';
+import { doc, updateDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 
 class FinanceService extends BaseService<Invoice> {
@@ -44,14 +44,13 @@ class FinanceService extends BaseService<Invoice> {
 
   /**
    * Secure status override for server-side webhook updates.
-   * This is used by the payment webhook API route.
    */
   async updateInvoiceStatus(invoiceId: string, status: Invoice['status'], reference: string) {
     const invoiceRef = doc(db, 'invoices', invoiceId);
     await updateDoc(invoiceRef, {
       status,
       paymentReference: reference,
-      paidAmount: status === 'Paid' ? 999999 : 0, // Placeholder logic for full payment
+      paidAmount: status === 'Paid' ? 999999 : 0, 
       updatedAt: Date.now()
     });
   }
@@ -75,7 +74,6 @@ class FinanceService extends BaseService<Invoice> {
 
   /**
    * PAYSTACK/STRIPE ABSTRACTION HOOK
-   * Prepares the clinical metadata for an external gateway transaction.
    */
   async initializeGatewayPayment(invoiceId: string, studentEmail: string) {
     const invoice = await this.getById(invoiceId);
@@ -83,7 +81,6 @@ class FinanceService extends BaseService<Invoice> {
 
     const agencyId = typeof window !== 'undefined' ? localStorage.getItem('bsihub_agency_id') : null;
 
-    // Metadata is critical for the webhook to identify the record
     return {
       reference: `BC-${Date.now()}-${invoiceId.slice(0, 4)}`,
       amount: invoice.amount * 100, 

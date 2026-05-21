@@ -1,4 +1,3 @@
-
 /**
  * @fileOverview School Discovery Service Node.
  * 
@@ -6,7 +5,7 @@
  */
 
 import { BaseService } from './baseService';
-import { School, SchoolSearchLog, SchoolType } from '@/lib/types';
+import { School, SchoolSearchLog } from '@/lib/types';
 import { discoverSchools, SchoolDiscoveryInput } from '@/ai/flows/school-discovery-flow';
 import { dbOps } from '@/lib/db';
 
@@ -39,7 +38,6 @@ class SchoolDiscoveryService extends BaseService<SchoolSearchLog> {
 
     await this.save(log);
     
-    // Enrich results with de-duplication metadata
     const existingSchools = await dbOps.getAll<School>('schools');
     
     const enrichedSchools = result.schools.map(discovered => {
@@ -76,7 +74,7 @@ class SchoolDiscoveryService extends BaseService<SchoolSearchLog> {
       createdBy: userId,
       createdAt: now,
       updatedAt: now,
-      programmes: [], // Initialize empty
+      programmes: [],
     };
 
     await dbOps.save('schools', finalSchool);
