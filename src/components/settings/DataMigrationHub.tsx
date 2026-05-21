@@ -25,7 +25,7 @@ const REGISTRY_STORES = [
   'users', 'students', 'leads', 'tasks', 'activities', 
   'documents', 'settings', 'schools', 'invoices', 
   'notices', 'messages', 'branches', 'documentRequests', 
-  'serviceRequests', 'commissionRules', 'commissionRecords'
+  'serviceRequests', 'commissionRules', 'commissionRecords', 'attendance'
 ];
 
 /**

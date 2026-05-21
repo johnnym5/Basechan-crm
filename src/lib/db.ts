@@ -1,7 +1,7 @@
 import { openDB, IDBPDatabase } from 'idb';
 
 const DB_NAME = 'BSIHub_Production_DB';
-const DB_VERSION = 15;
+const DB_VERSION = 16;
 
 /**
  * BSIHub Offline-First Persistence Hub
@@ -35,7 +35,8 @@ export const getDB = () => {
           { name: 'commissionRecords', key: 'id', indices: ['agentId', 'studentId'] },
           { name: 'payments', key: 'id' },
           { name: 'schoolSearchLogs', key: 'id' },
-          { name: 'failed_syncs', key: 'id' }
+          { name: 'failed_syncs', key: 'id' },
+          { name: 'attendance', key: 'id', indices: ['studentId', 'date'] }
         ];
 
         stores.forEach(s => {

@@ -100,7 +100,7 @@ export function setupRemoteListeners(profile?: any) {
   }
 
   const isAdmin = profile?.role === 'admin' || profile?.role === 'superadmin';
-  const stores = ['users', 'students', 'leads', 'tasks', 'activities', 'documents', 'settings', 'schools', 'invoices', 'notices', 'messages', 'branches', 'documentRequests', 'serviceRequests', 'commissionRules', 'commissionRecords'];
+  const stores = ['users', 'students', 'leads', 'tasks', 'activities', 'documents', 'settings', 'schools', 'invoices', 'notices', 'messages', 'branches', 'documentRequests', 'serviceRequests', 'commissionRules', 'commissionRecords', 'attendance'];
   
   if (isAdmin) {
     stores.push('system_logs');
