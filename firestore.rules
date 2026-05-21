@@ -32,14 +32,14 @@ service cloud.firestore {
     }
 
     match /students/{studentId} {
-      allow read: if isSignedIn() && (isAdmin() || isOwner('userId'));
-      allow write: if isAdmin();
+      allow read: if isSignedIn() && (isAdmin() || isOwner('userId') || hasRole('counselor') || hasRole('operations'));
+      allow write: if isAdmin() || hasRole('counselor') || hasRole('operations');
     }
 
     match /leads/{leadId} {
       allow read: if isSignedIn();
       allow create: if true; 
-      allow update, delete: if isAdmin();
+      allow update, delete: if isAdmin() || hasRole('counselor') || hasRole('agent');
     }
 
     match /tasks/{taskId} {
@@ -87,6 +87,19 @@ service cloud.firestore {
 
     match /system_logs/{logId} {
       allow read, write: if isAdmin();
+    }
+
+    match /activities/{activityId} {
+      allow read, create: if isSignedIn();
+      allow update, delete: if isAdmin();
+    }
+
+    match /documentRequests/{requestId} {
+      allow read, write: if isSignedIn();
+    }
+
+    match /serviceRequests/{requestId} {
+      allow read, write: if isSignedIn();
     }
 
     // Catch-all for other logistical collections

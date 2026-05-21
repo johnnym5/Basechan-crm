@@ -1,4 +1,3 @@
-
 import { 
   collection, 
   doc, 
@@ -31,7 +30,7 @@ function sanitizeForFirestore(obj: any): any {
   const newObj: any = {};
   Object.keys(obj).forEach(key => {
     // Replace client timestamps with server timestamps for definitive writes
-    if (key === 'createdAt' || key === 'updatedAt' || key === 'timestamp' || key === 'lastUpdated') {
+    if (key === 'createdAt' || key === 'updatedAt' || key === 'timestamp' || key === 'lastUpdated' || key === 'sentAt' || key === 'lastLoginAt') {
       newObj[key] = serverTimestamp();
       return;
     }
@@ -72,7 +71,6 @@ export async function processSyncQueue() {
       const retryCount = (op.retryCount || 0) + 1;
       
       if (retryCount >= 3) {
-        console.error(`[Sync Engine] Permanent failure for operation ${op.id}. Moving to failed_syncs.`);
         await dbOps.moveToFailedSyncs({ ...op, retryCount, error: error.message });
       } else {
         await dbOps.updateSyncQueueItem({ ...op, retryCount });
@@ -86,7 +84,6 @@ export async function processSyncQueue() {
         });
         errorEmitter.emit('permission-error', permissionError);
       }
-      console.warn(`[Sync Engine] Transient failure for operation ${op.id} (Retry ${retryCount}/3):`, error.message);
     }
   }
 }
@@ -98,14 +95,12 @@ export async function processSyncQueue() {
 export function setupRemoteListeners(profile?: any) {
   if (typeof window === 'undefined') return () => {};
   
-  // CRITICAL: Block listeners if no auth context exists to avoid permission denied errors
   if (!auth.currentUser || !profile) {
-    console.log("[Sync Engine] Postponing listeners: Auth session not active.");
     return () => {};
   }
 
   const isAdmin = profile?.role === 'admin' || profile?.role === 'superadmin';
-  const stores = ['users', 'students', 'leads', 'tasks', 'activities', 'documents', 'settings', 'schools', 'invoices', 'notices', 'messages', 'branches'];
+  const stores = ['users', 'students', 'leads', 'tasks', 'activities', 'documents', 'settings', 'schools', 'invoices', 'notices', 'messages', 'branches', 'documentRequests', 'serviceRequests', 'commissionRules', 'commissionRecords'];
   
   if (isAdmin) {
     stores.push('system_logs');
@@ -123,7 +118,7 @@ export function setupRemoteListeners(profile?: any) {
         const idKey = storeName === 'users' ? 'uid' : 'id';
         const idbData: any = { ...data, [idKey]: change.doc.id };
 
-        ['updatedAt', 'timestamp', 'uploadedAt', 'dueDate', 'lastUpdated', 'createdAt'].forEach(field => {
+        ['updatedAt', 'timestamp', 'uploadedAt', 'dueDate', 'lastUpdated', 'createdAt', 'sentAt', 'lastLoginAt'].forEach(field => {
           if (idbData[field] instanceof Timestamp) {
             idbData[field] = idbData[field].toMillis();
           }
@@ -145,12 +140,12 @@ export function setupRemoteListeners(profile?: any) {
         }
       });
     }, async (serverError) => {
-      // For background sync listeners, we don't trigger the global crash error boundary
-      // as these failures are often transitional during auth state changes.
       if (serverError.code === 'permission-denied') {
-        console.warn(`[Sync Engine] Background listener denied for ${storeName}. This is common during session transitions.`);
-      } else {
-        console.error(`[Sync Engine] Listener error for ${storeName}:`, serverError);
+        const permissionError = new FirestorePermissionError({
+          path: colRef.path,
+          operation: 'list',
+        });
+        errorEmitter.emit('permission-error', permissionError);
       }
     });
 
