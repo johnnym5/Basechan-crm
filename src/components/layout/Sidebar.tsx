@@ -69,7 +69,7 @@ export function Sidebar() {
           <GraduationCap className="w-7 h-7 text-white" />
         </div>
         <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300 whitespace-nowrap overflow-hidden text-left">
-          <h1 className="text-2xl font-black tracking-tighter text-white leading-none">BSIhub</h1>
+          <h1 className="text-2xl font-black tracking-tighter text-white leading-none uppercase">basechan crm</h1>
           <p className="text-[9px] uppercase font-black tracking-[0.3em] text-[#D4AF37] mt-1 opacity-80">
             {isStudent ? 'User Portal' : isAgent ? 'Agent Portal' : 'Staff Portal'}
           </p>

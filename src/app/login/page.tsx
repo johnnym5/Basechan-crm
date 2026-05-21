@@ -19,7 +19,7 @@ import { Badge } from "@/components/ui/badge";
 const ADMIN_EMAIL_BYPASS = "jegbase@gmail.com";
 
 /**
- * BSIhub Entry Terminal
+ * basechan crm Entry Terminal
  */
 export default function LoginPage() {
   const [identifier, setIdentifier] = useState("");
@@ -138,7 +138,7 @@ export default function LoginPage() {
             <Building2 className="text-white w-10 h-10" />
           </div>
           <div>
-            <CardTitle className="text-3xl font-black tracking-tighter text-slate-900 uppercase">BSIhub CRM</CardTitle>
+            <CardTitle className="text-3xl font-black tracking-tighter text-slate-900 uppercase">basechan crm</CardTitle>
             <CardDescription className="text-slate-500 font-bold uppercase text-[10px] tracking-widest mt-1">Authorized Entry Only</CardDescription>
           </div>
         </CardHeader>
@@ -199,7 +199,7 @@ export default function LoginPage() {
             Don't have an account? <Link href="/signup" className="text-primary font-bold hover:underline">Request Access</Link>
           </p>
           <p className="text-[9px] text-slate-400 font-black uppercase tracking-[0.3em]">
-            BSIhub Security Protected
+            basechan crm Protected
           </p>
         </CardFooter>
       </Card>

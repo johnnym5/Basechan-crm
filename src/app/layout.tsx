@@ -9,8 +9,8 @@ import { Providers } from './providers';
 import { GlobalErrorBoundary } from '@/components/GlobalErrorBoundary';
 
 export const metadata: Metadata = {
-  title: 'BSIHub Student CRM',
-  description: 'Manage student lifecycle from lead to enrollment.',
+  title: 'basechan crm',
+  description: 'basechan crm - Global Student Recruitment ERP/CRM',
 };
 
 export default function RootLayout({
@@ -20,7 +20,12 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="antialiased">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+      </head>
+      <body className="font-body antialiased bg-background text-foreground">
         <Providers>
           <GlobalErrorBoundary>
             <FirebaseClientProvider>

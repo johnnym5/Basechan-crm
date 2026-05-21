@@ -25,7 +25,7 @@ export class GlobalErrorBoundary extends Component<Props, State> {
   }
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.error("BSIHub Terminal Anomaly Detected:", error, errorInfo);
+    console.error("basechan crm Terminal Anomaly Detected:", error, errorInfo);
   }
 
   private handleReset = () => {
@@ -41,7 +41,7 @@ export class GlobalErrorBoundary extends Component<Props, State> {
             <div className="mx-auto w-14 h-14 bg-destructive rounded-2xl flex items-center justify-center shadow-lg mb-4 animate-pulse">
               <AlertTriangle className="text-white w-8 h-8" />
             </div>
-            <h1 className="text-3xl font-black tracking-tighter text-slate-900">Terminal Interrupted</h1>
+            <h1 className="text-3xl font-black tracking-tighter text-slate-900 uppercase">Terminal Interrupted</h1>
             <p className="text-sm font-bold text-destructive uppercase tracking-[0.2em] mt-1">Operational Safety Protocol Active</p>
           </div>
 
@@ -83,7 +83,7 @@ export class GlobalErrorBoundary extends Component<Props, State> {
             </CardContent>
             <div className="p-4 bg-slate-50 border-t text-center">
               <p className="text-[9px] text-slate-400 font-bold uppercase tracking-[0.3em]">
-                Basechan International Resilience Terminal v1.0
+                basechan crm Resilience Terminal v1.0
               </p>
             </div>
           </Card>

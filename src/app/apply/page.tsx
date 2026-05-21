@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 
 /**
- * BSIhub Student Interest Portal
+ * basechan crm Student Interest Portal
  */
 function ApplyPageContent() {
   const { addLead } = useLeads();
@@ -131,7 +131,7 @@ function ApplyPageContent() {
           <div className="size-8 bg-[#00288e] text-white rounded-lg flex items-center justify-center">
             <CheckCircle2 className="size-5" />
           </div>
-          <span className="font-bold text-lg tracking-tight text-[#00288e]">Basechan CRM</span>
+          <span className="font-bold text-lg tracking-tight text-[#00288e]">basechan crm</span>
         </div>
         <div className="hidden md:flex items-center gap-6">
           <div className="flex items-center gap-2 text-slate-500 font-bold text-[10px] uppercase tracking-widest">
@@ -169,7 +169,7 @@ function ApplyPageContent() {
                     Your Global <span className="text-[#0058be] italic">Ambition</span>, Managed.
                   </h1>
                   <p className="text-slate-500 text-lg leading-relaxed max-w-md font-medium">
-                    Welcome to Basechan International. We help students move from interest to action with admissions support and personalized roadmaps.
+                    Welcome to basechan crm. We help students move from interest to action with admissions support and personalized roadmaps.
                   </p>
                   <div className="flex flex-col sm:flex-row gap-4 pt-4">
                     <button 
@@ -416,7 +416,7 @@ function ApplyPageContent() {
       </main>
 
       <footer className="mt-auto py-8 border-t border-slate-100 text-center px-6">
-        <p className="text-slate-400 text-[10px] font-black uppercase tracking-[0.2em]">© 2024 Basechan International CRM. All Rights Reserved.</p>
+        <p className="text-slate-400 text-[10px] font-black uppercase tracking-[0.2em]">© 2024 basechan crm. All Rights Reserved.</p>
       </footer>
     </div>
   );

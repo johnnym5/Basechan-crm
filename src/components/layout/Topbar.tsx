@@ -94,7 +94,7 @@ export function Topbar() {
                   <div className="bg-primary p-2 rounded-xl">
                     <GraduationCap className="w-6 h-6 text-white" />
                   </div>
-                  <span className="text-xl font-black tracking-tighter">BSIhub</span>
+                  <span className="text-xl font-black tracking-tighter">basechan crm</span>
                 </SheetTitle>
               </SheetHeader>
               <nav className="flex-1 px-4 py-6 space-y-1 overflow-y-auto">
