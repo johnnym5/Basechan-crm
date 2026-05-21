@@ -1,20 +1,12 @@
-import { initializeApp, getApps, getApp } from "firebase/app";
-import { getAuth } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
+import { initializeFirebase } from "@/firebase";
 
-const firebaseConfig = {
-  apiKey: "AIzaSyAilbYzutws5TPt5FbnXx0wYW4SwcknvbQ",
-  authDomain: "basechan-crm.firebaseapp.com",
-  projectId: "basechan-crm",
-  storageBucket: "basechan-crm.firebasestorage.app",
-  messagingSenderId: "593967590237",
-  appId: "1:593967590237:web:4ae55312a72766fb7b96b4",
-  measurementId: "G-SZV19H1M13"
-};
+/**
+ * basechan crm Firebase Instance Provider
+ * Consolidates initialization to prevent "[DEFAULT] app already exists" errors
+ * which trigger Internal Server Errors during Next.js hydration.
+ */
+const services = initializeFirebase();
 
-// Initialize Firebase
-const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
-
-export { auth, db };
+export const auth = services.auth;
+export const db = services.firestore;
+export const app = services.firebaseApp;

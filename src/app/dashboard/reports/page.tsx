@@ -18,7 +18,7 @@ import {
   Pie
 } from "recharts";
 import { Users, TrendingUp, BarChart3, Globe, Zap, Briefcase, Target, RefreshCw } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
@@ -27,11 +27,16 @@ const COLORS = ['#2563EB', '#D4AF37', '#10B981', '#F59E0B', '#6366F1', '#EC4899'
 /**
  * Enterprise Intelligence Dashboard
  * Deterministic Portfolio Yield & Counselor Oversight.
- * Now including B2B and B2C segmentation.
  */
 export default function ReportsPage() {
   const { students, loading: studentsLoading } = useStudents();
   const { tasks, loading: tasksLoading } = useTasks();
+  const [mounted, setMounted] = useState(false);
+
+  // Hydration safety for Recharts
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const analytics = useMemo(() => {
     const total = students.length;
@@ -60,7 +65,7 @@ export default function ReportsPage() {
       value: students.filter(s => (s.branch || "Head Office") === branch).length
     })).sort((a, b) => b.value - a.value);
 
-    // Counselor Yield (Personnel Distribution)
+    // Counselor Yield
     const counselors = Array.from(new Set(students.map(s => s.counselorName || "Unassigned")));
     const personnelYield = counselors.map(name => ({
       name: name.split(' ')[0], 
@@ -68,19 +73,10 @@ export default function ReportsPage() {
       value: students.filter(s => (s.counselorName || "Unassigned") === name).length
     })).sort((a, b) => b.value - a.value).slice(0, 8);
 
-    // Operational Pulse: Task Completion Velocity
     const totalTasks = tasks.length;
     const completedTasks = tasks.filter(t => t.status === 'completed').length;
     const pulseValue = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 100;
     const pulseStatus = pulseValue > 80 ? "Optimal" : pulseValue > 50 ? "Stable" : "Decline";
-
-    // Growth Velocity Index (Enrollment Trend)
-    const trendData = [
-      { name: 'Week 1', count: Math.max(2, Math.floor(enrolled * 0.3)) },
-      { name: 'Week 2', count: Math.max(5, Math.floor(enrolled * 0.5)) },
-      { name: 'Week 3', count: Math.max(8, Math.floor(enrolled * 0.8)) },
-      { name: 'Week 4', count: enrolled }
-    ];
 
     return {
       total,
@@ -89,19 +85,18 @@ export default function ReportsPage() {
       distribution,
       regionalData,
       personnelYield,
-      trendData,
       pulseValue,
       pulseStatus,
       modelData
     };
   }, [students, tasks]);
 
-  if (studentsLoading || tasksLoading) {
+  if (!mounted || studentsLoading || tasksLoading) {
     return (
       <div className="h-[80vh] flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
           <RefreshCw className="w-10 h-10 animate-spin text-primary" />
-          <p className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Synthesizing Enterprise Intelligence...</p>
+          <p className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Synthesizing basechan crm Intelligence...</p>
         </div>
       </div>
     );
@@ -202,68 +197,6 @@ export default function ReportsPage() {
                 <div className="w-2 h-2 rounded-full bg-[#D4AF37]" />
                 <span className="text-[8px] font-black uppercase text-slate-500">B2C (Direct)</span>
               </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <Card className="border-none shadow-md bg-card">
-          <CardHeader className="border-b bg-muted/10 px-6 py-4">
-            <CardTitle className="text-[10px] font-black uppercase tracking-[0.3em] flex items-center gap-3">
-              <Briefcase className="w-4 h-4 text-primary" />
-              Counselor Portfolio oversight
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="pt-8 h-[350px] md:h-[400px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={analytics.personnelYield} layout="vertical">
-                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e5e7eb" />
-                <XAxis type="number" hide />
-                <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} tick={{ fontSize: 8, fontWeight: 900, fill: '#64748b' }} width={80} />
-                <ChartTooltip 
-                  labelClassName="font-black uppercase text-[10px]"
-                  contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 25px rgba(0,0,0,0.1)' }}
-                />
-                <Bar dataKey="value" radius={[0, 4, 4, 0]} fill="#2563EB" barSize={15} />
-              </BarChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
-
-        <Card className="border-none shadow-md bg-card">
-          <CardHeader className="border-b bg-muted/10 px-6 py-4">
-            <CardTitle className="text-[10px] font-black uppercase tracking-[0.3em] flex items-center gap-3">
-              <Globe className="w-4 h-4 text-primary" />
-              Regional Hub Recruitment Mix
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="pt-8 h-[350px] md:h-[400px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={analytics.regionalData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={60}
-                  outerRadius={100}
-                  paddingAngle={8}
-                  dataKey="value"
-                >
-                  {analytics.regionalData.map((entry, index) => (
-                    <Cell key={`regional-cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                  ))}
-                </Pie>
-                <ChartTooltip contentStyle={{ borderRadius: '12px', border: 'none' }} />
-              </PieChart>
-            </ResponsiveContainer>
-            <div className="flex flex-wrap justify-center gap-4 mt-4 px-4">
-              {analytics.regionalData.map((entry, index) => (
-                <div key={index} className="flex items-center gap-2">
-                  <div className="w-2 h-2 rounded-full shadow-sm" style={{ backgroundColor: COLORS[index % COLORS.length] }} />
-                  <span className="text-[8px] font-black uppercase text-slate-500">{entry.name}</span>
-                </div>
-              ))}
             </div>
           </CardContent>
         </Card>
