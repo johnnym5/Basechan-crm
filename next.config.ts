@@ -3,7 +3,8 @@ import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
   // BSIhub Terminal Configuration
-  // Removed output: 'export' to support Server Actions required by Genkit AI flows
+  // We ensure SSR is active to support Server Actions and Genkit AI flows.
+  // Static export (output: 'export') is intentionally avoided.
   images: {
     unoptimized: true,
   },
@@ -18,7 +19,7 @@ const nextConfig: NextConfig = {
     '@genkit-ai/google-genai',
     'genkit'
   ],
-  // Experimental node for advanced server handling
+  // Server Actions are stable in Next.js 15, but we maintain the body size limit for AI payloads.
   experimental: {
     serverActions: {
       bodySizeLimit: '2mb',
