@@ -112,7 +112,7 @@ function ApplyPageContent() {
         </div>
         <h1 className="text-3xl font-black tracking-tighter text-[#00288e] uppercase">Application Received</h1>
         <p className="text-slate-500 mt-4 max-w-md font-medium leading-relaxed">
-          Thank you for choosing Basechan International. Your details have been added to our database. A counselor will contact you shortly.
+          Thank you for choosing basechan crm. Your details have been added to our database. A counselor will contact you shortly.
         </p>
         <button 
           onClick={() => window.location.href = '/'}

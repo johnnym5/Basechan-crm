@@ -54,7 +54,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
 /**
- * BSIhub Dashboard
+ * basechan crm Dashboard
  * Optimized for testing phase with standard CRM terminology.
  */
 export default function DashboardPage() {
@@ -410,7 +410,7 @@ export default function DashboardPage() {
   return (
     <div className="w-full space-y-6 md:space-y-8 animate-in fade-in duration-500">
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-black text-foreground tracking-tight uppercase">Dashboard</h1>
+        <h1 className="text-2xl font-black text-foreground tracking-tight uppercase">basechan crm Dashboard</h1>
         <p className="text-muted-foreground text-xs md:text-sm font-bold uppercase tracking-widest">Real-time status and recruitment activity.</p>
       </div>
 
