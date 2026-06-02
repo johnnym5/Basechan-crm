@@ -1,13 +1,15 @@
+'use server';
 /**
- * @fileOverview Intelligence Simulation Node: Transcript Audit.
+ * @fileOverview Intelligence Node: Transcript Audit.
  * 
- * Optimized for Static Export. No Node.js dependencies.
+ * Parses academic documents using Gemini Vision to extract CGPA and degree metadata.
  */
 
+import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 
 const TranscriptAnalysisInputSchema = z.object({
-  documentDataUri: z.string(),
+  documentDataUri: z.string().describe("A photo or scan of a transcript, as a data URI. Expected format: 'data:<mimetype>;base64,<encoded_data>'."),
 });
 export type TranscriptAnalysisInput = z.infer<typeof TranscriptAnalysisInputSchema>;
 
@@ -18,21 +20,39 @@ const TranscriptAnalysisOutputSchema = z.object({
   cgpa: z.number(),
   maxCgpa: z.number(),
   graduationYear: z.number(),
-  summary: z.string(),
+  summary: z.string().describe('A clinical audit summary of the candidate performance.'),
 });
 export type TranscriptAnalysisOutput = z.infer<typeof TranscriptAnalysisOutputSchema>;
 
-export async function analyzeTranscript(input: TranscriptAnalysisInput): Promise<TranscriptAnalysisOutput> {
-  // Simulate heavy vision parsing latency
-  await new Promise(resolve => setTimeout(resolve, 3000));
+const prompt = ai.definePrompt({
+  name: 'analyzeTranscriptPrompt',
+  input: { schema: TranscriptAnalysisInputSchema },
+  output: { schema: TranscriptAnalysisOutputSchema },
+  prompt: `You are an expert academic compliance officer for basechan international.
+You are tasked with auditing a student transcript to extract clinical metadata for the SIS registry.
 
-  return {
-    studentName: "Dossier Candidate",
-    institution: "Federal University of Technology",
-    degreeTitle: "B.Eng Electrical Engineering",
-    cgpa: 3.85,
-    maxCgpa: 5.0,
-    graduationYear: 2022,
-    summary: "Strong academic performance identified in STEM modules. High-yield candidate for postgraduate research paths."
-  };
+Transcript Image: {{media url=documentDataUri}}
+
+Instructions:
+1. Parse the image to identify the student's full name and institution.
+2. Identify the specific degree title and the final CGPA.
+3. Note the graduation year if available.
+4. Provide a clinical summary of the academic performance (e.g., 'Strong STEM focus', 'High yield for postgraduate research').
+5. If the document is not a transcript, set fields to 'Unknown' and state the error in the summary.`,
+});
+
+export const analyzeTranscriptFlow = ai.defineFlow(
+  {
+    name: 'analyzeTranscriptFlow',
+    inputSchema: TranscriptAnalysisInputSchema,
+    outputSchema: TranscriptAnalysisOutputSchema,
+  },
+  async (input) => {
+    const { output } = await prompt(input);
+    return output!;
+  }
+);
+
+export async function analyzeTranscript(input: TranscriptAnalysisInput): Promise<TranscriptAnalysisOutput> {
+  return analyzeTranscriptFlow(input);
 }

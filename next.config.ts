@@ -1,9 +1,8 @@
 import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
-  // Configured for Static Web Hosting (output: 'export')
-  // This generates a static 'out' directory for Firebase Hosting
-  output: 'export',
+  // Dynamic build required for Genkit AI flows and Server Actions.
+  // Static export (output: 'export') is incompatible with AI server logic.
   images: {
     unoptimized: true,
   },
@@ -13,7 +12,6 @@ const nextConfig: NextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
-  // Static export does not support Server Actions or dynamic API routes.
 };
 
 export default nextConfig;

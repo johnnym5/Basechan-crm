@@ -1,9 +1,10 @@
-/**
- * @fileOverview DECOMMISSIONED INTELLIGENCE CORE
- * 
- * All Genkit and Node.js dependencies have been purged to support 
- * static site generation (output: 'export') for standard Web Hosting.
- */
+import { genkit } from 'genkit';
+import { googleAI } from '@genkit-ai/google-genai';
 
-// Explicitly avoid any imports from 'genkit' or '@genkit-ai/*'
-export const ai = null as any;
+/**
+ * basechan crm Intelligence Core
+ * Configured with Google AI (Gemini) for institutional discovery and audit.
+ */
+export const ai = genkit({
+  plugins: [googleAI()],
+});
