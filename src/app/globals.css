@@ -66,11 +66,6 @@
   body {
     @apply bg-background text-foreground antialiased;
   }
-
-  /* Critical Fix: Ensure pointer events are restored if a modal closes unexpectedly */
-  body[data-scroll-locked] {
-    pointer-events: auto !important;
-  }
 }
 
 .sidebar-dark {
