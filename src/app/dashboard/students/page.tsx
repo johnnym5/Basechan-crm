@@ -125,14 +125,35 @@ function StudentHubContent() {
     return matchesSearch && matchesModel;
   });
 
-  const copyPublicLink = (source: string) => {
-    const origin = typeof window !== 'undefined' ? window.location.origin : '';
-    const link = `${origin}/apply?source=${encodeURIComponent(source)}`;
-    navigator.clipboard.writeText(link);
-    toast({
-      title: `${source} Link Copied`,
-      description: `Submission link for ${source} is now in your clipboard.`,
-    });
+  const copyPublicLink = async (source: string) => {
+    try {
+      const origin = typeof window !== 'undefined' ? window.location.origin : '';
+      const link = `${origin}/apply?source=${encodeURIComponent(source)}`;
+      
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(link);
+      } else {
+        // Fallback for non-secure contexts if applicable
+        const textArea = document.createElement("textarea");
+        textArea.value = link;
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textArea);
+      }
+      
+      toast({
+        title: "Transmission Link Generated",
+        description: `${source} entry node copied to clipboard.`,
+      });
+    } catch (err) {
+      toast({
+        variant: "destructive",
+        title: "Clipboard Fault",
+        description: "Failed to generate entry node. Please retry.",
+      });
+    }
   };
 
   const getModelBadge = (model: string | undefined) => {
@@ -169,26 +190,25 @@ function StudentHubContent() {
           <p className="text-muted-foreground text-xs font-black uppercase tracking-widest mt-1">Unified Registry Center</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-          {activeTab === 'leads' && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" className="gap-2 font-black uppercase text-[10px] tracking-widest h-11 border-border flex-1 sm:flex-none">
-                  <Share2 className="w-4 h-4 text-primary" /> 
-                  Share Link
-                  <ChevronDown className="w-3.5 h-3.5 opacity-40" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56 p-2 rounded-xl">
-                <DropdownMenuLabel className="text-[10px] font-black uppercase text-muted-foreground">Select Source</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => copyPublicLink("Instagram")} className="text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer">Instagram</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => copyPublicLink("WhatsApp")} className="text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer">WhatsApp</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => copyPublicLink("Facebook")} className="text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer">Facebook</DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => copyPublicLink("Direct Share")} className="text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer">Generic Link</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" className="gap-2 font-black uppercase text-[10px] tracking-widest h-11 border-border flex-1 sm:flex-none">
+                <Share2 className="w-4 h-4 text-primary" /> 
+                Share Link
+                <ChevronDown className="w-3.5 h-3.5 opacity-40" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56 p-2 rounded-xl">
+              <DropdownMenuLabel className="text-[10px] font-black uppercase text-muted-foreground">Select Source</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => copyPublicLink("Instagram")} className="text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer">Instagram</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => copyPublicLink("WhatsApp")} className="text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer">WhatsApp</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => copyPublicLink("Facebook")} className="text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer">Facebook</DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => copyPublicLink("Direct Share")} className="text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer">Generic Link</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
           {activeTab === 'students' ? (
             <Button onClick={() => setIsAddStudentOpen(true)} className="gap-2 font-black uppercase text-[10px] tracking-widest h-11 shadow-lg flex-1 sm:flex-none">
               <Plus className="w-4 h-4" /> Add Profile
