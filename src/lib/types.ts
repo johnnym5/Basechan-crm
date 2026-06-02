@@ -1,4 +1,3 @@
-
 export type UserRole = 
   | 'superadmin' 
   | 'admin' 
@@ -32,6 +31,7 @@ export interface UserProfile {
   username?: string;
   emergencyAccessRequested?: boolean;
   emergencyAccessGranted?: boolean;
+  organisationName?: string;
 }
 
 export type StudentStatus = 'Lead' | 'Contacted' | 'Applied' | 'Reviewing' | 'Accepted' | 'Enrolled' | 'Withdrawn';

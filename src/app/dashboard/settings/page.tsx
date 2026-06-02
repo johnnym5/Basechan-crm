@@ -406,7 +406,7 @@ export default function SettingsPage() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">
             <Card className="lg:col-span-1 border-none shadow-sm h-fit bg-card">
               <CardHeader className="bg-muted/30 border-b">
-                <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
+                <CardTitle className="text-[10px) font-black uppercase tracking-widest flex items-center gap-2">
                   <Megaphone className="w-4 h-4 text-primary" />
                   New Broadcast
                 </CardTitle>
@@ -481,10 +481,10 @@ export default function SettingsPage() {
             <CardHeader className="bg-muted/30 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <CardTitle className="flex items-center gap-2 text-sm md:text-md font-black uppercase tracking-widest text-foreground">
                 <Shield className="w-5 h-5 text-primary" />
-                Staff Registry
+                Staff & Partner Registry
               </CardTitle>
               <Button size="sm" className="w-full lg:w-auto gap-2 text-[10px] font-black uppercase tracking-widest h-9 px-4 shadow-md" onClick={() => setIsAddStaffOpen(true)}>
-                <UserPlus className="w-3.5 h-3.5" /> Add Staff Member
+                <UserPlus className="w-3.5 h-3.5" /> Add Member
               </Button>
             </CardHeader>
             <CardContent className="pt-6">
@@ -503,7 +503,10 @@ export default function SettingsPage() {
                       </div>
                       <div className="min-w-0">
                         <p className="text-sm font-black text-foreground uppercase">{user.fullName || user.name}</p>
-                        <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">@{user.username || 'user'} • {user.role} • {user.branch || 'Head Office'}</p>
+                        <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">
+                          @{user.username || 'user'} • {user.role} • {user.branch || 'Head Office'}
+                          {user.organisationName && ` • ${user.organisationName}`}
+                        </p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2 ml-auto sm:ml-0">

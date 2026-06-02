@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowRight, Loader2, GraduationCap, Clock, Handshake } from "lucide-react";
+import { ArrowRight, Loader2, GraduationCap, Clock, Handshake, Building2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
@@ -22,6 +22,7 @@ export default function SignupPage() {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
+  const [organisationName, setOrganisationName] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [role, setRole] = useState<"student" | "agent">("student");
@@ -56,13 +57,27 @@ export default function SignupPage() {
       const userCredential = await createUserWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
       const uid = userCredential.user.uid;
 
-      await setDoc(doc(db, "users", uid), {
-        uid: uid, id: uid, username: usernameClean, fullName: name.trim(),
-        name: name.trim(), email: email.trim().toLowerCase(), phoneNumber: phoneNumber.trim(),
+      const userData: any = {
+        uid: uid, 
+        id: uid, 
+        username: usernameClean, 
+        fullName: name.trim(),
+        name: name.trim(), 
+        email: email.trim().toLowerCase(), 
+        phoneNumber: phoneNumber.trim(),
         role: role,
-        status: 'Pending', isActive: false, 
-        agencyId: 'BSI_GLOBAL_DEFAULT', createdAt: Date.now(), updatedAt: Date.now(),
-      });
+        status: 'Pending', 
+        isActive: false, 
+        agencyId: 'BSI_GLOBAL_DEFAULT', 
+        createdAt: Date.now(), 
+        updatedAt: Date.now(),
+      };
+
+      if (role === 'agent') {
+        userData.organisationName = organisationName.trim();
+      }
+
+      await setDoc(doc(db, "users", uid), userData);
       setIsPendingApproval(true);
     } catch (error: any) {
       toast({ variant: "destructive", title: "Registration Denied", description: error.message || "Signup failed." });
@@ -122,6 +137,23 @@ export default function SignupPage() {
               <Label className="text-[10px] font-black uppercase tracking-widest">Full Legal Name</Label>
               <Input value={name} onChange={(e) => setName(e.target.value)} required className="h-12 border-slate-200 font-bold" />
             </div>
+
+            {role === 'agent' && (
+              <div className="space-y-2 animate-in fade-in slide-in-from-top-1">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Organisation or Partner Name</Label>
+                <div className="relative">
+                  <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <Input 
+                    value={organisationName} 
+                    onChange={(e) => setOrganisationName(e.target.value)} 
+                    required 
+                    className="h-12 pl-10 border-primary/20 bg-primary/5 font-bold" 
+                    placeholder="Enter agency or company name"
+                  />
+                </div>
+              </div>
+            )}
+
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest">Username</Label>
