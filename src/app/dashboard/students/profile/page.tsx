@@ -38,7 +38,9 @@ import {
   Sparkles,
   Loader2,
   ExternalLink,
-  Target
+  Target,
+  ChevronRight,
+  Info
 } from "lucide-react";
 import Link from "next/link";
 import { StudentTimeline } from "@/components/students/StudentTimeline";
@@ -65,6 +67,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 
 const AGENCY_SERVICES = [
   "Application Service Charge",
@@ -80,6 +90,7 @@ const AGENCY_SERVICES = [
 /**
  * Student Profile View
  * Comprehensive view of student record, applications, and activity history.
+ * Optimized for full-width display with metadata tucked into a side sheet.
  */
 function StudentProfileContent() {
   const searchParams = useSearchParams();
@@ -93,6 +104,7 @@ function StudentProfileContent() {
   const { toast } = useToast();
   
   const [student, setStudent] = useState<any>(null);
+  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
 
   useEffect(() => {
     if (id && students.length > 0) {
@@ -153,8 +165,137 @@ function StudentProfileContent() {
     );
   }
 
+  const MetadataPanel = () => (
+    <div className="space-y-6">
+      <Card className="border-none shadow-sm overflow-hidden bg-card">
+        <CardHeader className="pb-3 px-6 bg-muted/30 border-b">
+          <CardTitle className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground flex items-center gap-2">
+            <ShieldCheck className="w-3.5 h-3.5 text-primary" />
+            Profile Verification
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="p-6 space-y-6">
+          <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-lg bg-green-100 flex items-center justify-center text-green-600">
+                <PulseIcon className="w-4 h-4 animate-pulse" />
+              </div>
+              <div>
+                <p className="text-[10px] font-black uppercase text-slate-900">Active Node</p>
+                <p className="text-[8px] font-bold text-slate-400 uppercase">System Verified</p>
+              </div>
+            </div>
+            <Badge className="bg-green-600 text-white text-[7px] font-black uppercase px-1.5 h-4">Active</Badge>
+          </div>
+
+          {financialMetrics && (
+            <div className="p-4 rounded-xl border-2 border-dashed border-primary/10 bg-primary/5 space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <WalletCards className="w-3.5 h-3.5 text-primary" />
+                  <span className="text-[9px] font-black uppercase tracking-widest text-primary">Financial Balance</span>
+                </div>
+                <Badge variant="outline" className={cn(
+                  "text-[8px] font-black uppercase border-none",
+                  financialMetrics.deficit > 0 ? "text-red-600 bg-red-50" : "text-green-600 bg-green-50"
+                )}>
+                  {financialMetrics.deficit > 0 ? "GAP IDENTIFIED" : "CLEARED"}
+                </Badge>
+              </div>
+              
+              <div className="space-y-1">
+                <div className="flex justify-between text-[10px] font-black">
+                  <span className="text-muted-foreground uppercase">Coverage</span>
+                  <span className="text-primary">{financialMetrics.coverage}%</span>
+                </div>
+                <Progress value={financialMetrics.coverage} className="h-1.5" />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4 pt-2 border-t border-primary/10">
+                <div>
+                  <p className="text-[8px] font-black text-slate-400 uppercase">Required</p>
+                  <p className="text-xs font-black">£{financialMetrics.required.toLocaleString()}</p>
+                </div>
+                <div>
+                  <p className="text-[8px] font-black text-slate-400 uppercase">Shortfall</p>
+                  <p className={cn("text-xs font-black", financialMetrics.deficit > 0 ? "text-red-600" : "text-green-600")}>
+                    £{financialMetrics.deficit.toLocaleString()}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div className="space-y-4">
+            <div className="space-y-1">
+              <p className="text-[8px] font-black text-muted-foreground uppercase tracking-widest">Assigned Counselor</p>
+              <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                <UserCircle className="w-4 h-4 text-slate-400" />
+                {student.counselorName || "Unassigned"}
+              </div>
+            </div>
+            <div className="space-y-1">
+              <p className="text-[8px] font-black text-muted-foreground uppercase tracking-widest">Region</p>
+              <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                <Globe className="w-4 h-4 text-slate-400" />
+                {student.branch || "Head Office"}
+              </div>
+            </div>
+          </div>
+
+          <div className="pt-4 border-t border-dashed">
+            <div className="flex items-center gap-2 text-primary">
+              <Building2 className="w-4 h-4" />
+              <span className="text-[10px] font-black uppercase tracking-widest">Selected Path</span>
+            </div>
+            <p className="text-sm font-black mt-1 uppercase">{student.program || "TBD"}</p>
+            <p className="text-[10px] text-muted-foreground font-bold mt-0.5 uppercase">Intake: {student.intake}</p>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="border-none shadow-sm bg-card overflow-hidden">
+        <CardHeader className="bg-muted/30 border-b py-3 px-6">
+          <CardTitle className="text-[10px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2">
+            <ListTodo className="w-3.5 h-3.5" />
+            Open Tasks
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="p-6 space-y-3">
+          {tasks.filter(t => t.status === 'pending').length > 0 ? (
+            tasks.filter(t => t.status === 'pending').map(task => (
+              <div key={task.id} className="p-3 rounded-xl border bg-slate-50/50 flex gap-3 items-start group hover:border-primary/30 transition-colors">
+                <div className={cn("w-1 h-8 rounded-full mt-0.5", task.priority === 'High' ? 'bg-red-500' : 'bg-primary/40')} />
+                <div>
+                  <p className="text-xs font-bold text-slate-900 leading-none uppercase">{task.title}</p>
+                  <p className="text-[9px] font-black uppercase text-slate-400 mt-1.5 flex items-center gap-1.5">
+                    <Calendar className="w-2.5 h-2.5" />
+                    Due: {formatDateSafe(task.dueDate, 'MMM d')}
+                  </p>
+                </div>
+              </div>
+            ))
+          ) : (
+            <div className="text-center py-10 border-2 border-dashed rounded-xl">
+              <CheckCircle2 className="w-8 h-8 text-slate-100 mx-auto mb-2" />
+              <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Tasks Cleared</p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+      
+      <div className="p-4 bg-blue-50 border border-blue-100 rounded-xl flex gap-3">
+        <Info className="w-4 h-4 text-blue-600 shrink-0" />
+        <p className="text-[9px] text-blue-700 font-bold uppercase leading-relaxed">
+          System ID: <span className="font-mono">{student.id}</span><br />
+          Last Synchronized: {formatDateSafe(student.updatedAt, 'MMM d, HH:mm')}
+        </p>
+      </div>
+    </div>
+  );
+
   return (
-    <div className="space-y-6 pb-20">
+    <div className="space-y-6 pb-20 max-w-7xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-4">
           <Button variant="ghost" size="icon" asChild className="rounded-full shrink-0 mt-1">
@@ -164,7 +305,23 @@ function StudentProfileContent() {
           </Button>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-2xl font-black tracking-tighter text-foreground truncate uppercase">{student.name}</h1>
+              <Sheet open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
+                <SheetTrigger asChild>
+                  <button className="text-2xl font-black tracking-tighter text-foreground truncate uppercase hover:text-primary transition-colors text-left group flex items-center gap-2">
+                    {student.name}
+                    <ChevronRight className="w-5 h-5 opacity-0 group-hover:opacity-100 transition-all -translate-x-2 group-hover:translate-x-0" />
+                  </button>
+                </SheetTrigger>
+                <SheetContent className="sm:max-w-[450px] overflow-y-auto">
+                  <div className="h-1.5 bg-primary absolute top-0 left-0 w-full" />
+                  <SheetHeader className="mt-6 mb-8">
+                    <SheetTitle className="text-xl font-black uppercase tracking-tight">Dossier Intelligence</SheetTitle>
+                    <SheetDescription className="text-[10px] font-bold uppercase tracking-widest">Comprehensive metadata for {student.name}</SheetDescription>
+                  </SheetHeader>
+                  <MetadataPanel />
+                </SheetContent>
+              </Sheet>
+
               <Select value={student.status} onValueChange={handleStatusChange}>
                 <SelectTrigger className="h-7 w-32 text-[9px] font-black uppercase bg-primary/10 text-primary border-none shadow-none focus:ring-0">
                   <SelectValue />
@@ -236,275 +393,151 @@ function StudentProfileContent() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-1 space-y-6 order-2 lg:order-1">
-          <Card className="border-none shadow-sm overflow-hidden bg-card">
-            <CardHeader className="pb-3 px-6 bg-muted/30 border-b">
-              <CardTitle className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground flex items-center gap-2">
-                <ShieldCheck className="w-3.5 h-3.5 text-primary" />
-                Profile Verification
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-6 space-y-6">
-              <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-green-100 flex items-center justify-center text-green-600">
-                    <PulseIcon className="w-4 h-4 animate-pulse" />
-                  </div>
-                  <div>
-                    <p className="text-[10px] font-black uppercase text-slate-900">Active Node</p>
-                    <p className="text-[8px] font-bold text-slate-400 uppercase">System Verified</p>
-                  </div>
-                </div>
-                <Badge className="bg-green-600 text-white text-[7px] font-black uppercase px-1.5 h-4">Active</Badge>
-              </div>
+      <div className="w-full">
+        <Tabs defaultValue="timeline" className="w-full">
+          <TabsList className="w-full justify-start bg-transparent border-b rounded-none h-12 p-0 gap-4 sm:gap-8 mb-8 overflow-x-auto scrollbar-hide">
+            <TabsTrigger value="timeline" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
+              <History className="w-3.5 h-3.5 mr-2" />
+              Timeline
+            </TabsTrigger>
+            <TabsTrigger value="overview" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
+              Full Details
+            </TabsTrigger>
+            <TabsTrigger value="applications" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
+              <LayoutGrid className="w-3.5 h-3.5 mr-2" />
+              Applications
+            </TabsTrigger>
+            <TabsTrigger value="documents" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
+              <FileText className="w-3.5 h-3.5 mr-2" />
+              Vault
+            </TabsTrigger>
+            <TabsTrigger value="notes" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
+              <StickyNote className="w-3.5 h-3.5 mr-2" />
+              Observations
+            </TabsTrigger>
+            <TabsTrigger value="tasks" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
+              <ListTodo className="w-3.5 h-3.5 mr-2" />
+              Directives
+            </TabsTrigger>
+            <TabsTrigger value="chat" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
+              <MessageSquare className="w-3.5 h-3.5 mr-2" />
+              Messaging
+            </TabsTrigger>
+          </TabsList>
+          
+          <TabsContent value="timeline" className="mt-0">
+            <StudentTimeline 
+              activities={activities} 
+              onLogActivity={(type, title, description) => logActivity({ studentId: id, type, title, description })} 
+            />
+          </TabsContent>
 
-              {financialMetrics && (
-                <div className="p-4 rounded-xl border-2 border-dashed border-primary/10 bg-primary/5 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <WalletCards className="w-3.5 h-3.5 text-primary" />
-                      <span className="text-[9px] font-black uppercase tracking-widest text-primary">Financial Balance</span>
-                    </div>
-                    <Badge variant="outline" className={cn(
-                      "text-[8px] font-black uppercase border-none",
-                      financialMetrics.deficit > 0 ? "text-red-600 bg-red-50" : "text-green-600 bg-green-50"
-                    )}>
-                      {financialMetrics.deficit > 0 ? "GAP IDENTIFIED" : "CLEARED"}
-                    </Badge>
-                  </div>
-                  
-                  <div className="space-y-1">
-                    <div className="flex justify-between text-[10px] font-black">
-                      <span className="text-muted-foreground uppercase">Coverage</span>
-                      <span className="text-primary">{financialMetrics.coverage}%</span>
-                    </div>
-                    <Progress value={financialMetrics.coverage} className="h-1.5" />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4 pt-2 border-t border-primary/10">
-                    <div>
-                      <p className="text-[8px] font-black text-slate-400 uppercase">Required</p>
-                      <p className="text-xs font-black">£{financialMetrics.required.toLocaleString()}</p>
-                    </div>
-                    <div>
-                      <p className="text-[8px] font-black text-slate-400 uppercase">Shortfall</p>
-                      <p className={cn("text-xs font-black", financialMetrics.deficit > 0 ? "text-red-600" : "text-green-600")}>
-                        £{financialMetrics.deficit.toLocaleString()}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              <div className="space-y-4">
-                <div className="space-y-1">
-                  <p className="text-[8px] font-black text-muted-foreground uppercase tracking-widest">Assigned Counselor</p>
-                  <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                    <UserCircle className="w-4 h-4 text-slate-400" />
-                    {student.counselorName || "Unassigned"}
-                  </div>
-                </div>
-                <div className="space-y-1">
-                  <p className="text-[8px] font-black text-muted-foreground uppercase tracking-widest">Region</p>
-                  <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                    <Globe className="w-4 h-4 text-slate-400" />
-                    {student.branch || "Head Office"}
-                  </div>
-                </div>
-              </div>
-
-              <div className="pt-4 border-t border-dashed">
-                <div className="flex items-center gap-2 text-primary">
-                  <Building2 className="w-4 h-4" />
-                  <span className="text-[10px] font-black uppercase tracking-widest">Selected Path</span>
-                </div>
-                <p className="text-sm font-black mt-1 uppercase">{student.program || "TBD"}</p>
-                <p className="text-[10px] text-muted-foreground font-bold mt-0.5 uppercase">Intake: {student.intake}</p>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="border-none shadow-sm bg-card overflow-hidden">
-            <CardHeader className="bg-muted/30 border-b py-3 px-6">
-              <CardTitle className="text-[10px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2">
-                <ListTodo className="w-3.5 h-3.5" />
-                Open Tasks
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-6 space-y-3">
-              {tasks.filter(t => t.status === 'pending').length > 0 ? (
-                tasks.filter(t => t.status === 'pending').map(task => (
-                  <div key={task.id} className="p-3 rounded-xl border bg-slate-50/50 flex gap-3 items-start group hover:border-primary/30 transition-colors">
-                    <div className={cn("w-1 h-8 rounded-full mt-0.5", task.priority === 'High' ? 'bg-red-500' : 'bg-primary/40')} />
-                    <div>
-                      <p className="text-xs font-bold text-slate-900 leading-none uppercase">{task.title}</p>
-                      <p className="text-[9px] font-black uppercase text-slate-400 mt-1.5 flex items-center gap-1.5">
-                        <Calendar className="w-2.5 h-2.5" />
-                        Due: {formatDateSafe(task.dueDate, 'MMM d')}
-                      </p>
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <div className="text-center py-10 border-2 border-dashed rounded-xl">
-                  <CheckCircle2 className="w-8 h-8 text-slate-100 mx-auto mb-2" />
-                  <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Tasks Cleared</p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-
-        <div className="lg:col-span-2 order-1 lg:order-2">
-          <Tabs defaultValue="timeline" className="w-full">
-            <TabsList className="w-full justify-start bg-transparent border-b rounded-none h-12 p-0 gap-4 sm:gap-8 mb-8 overflow-x-auto scrollbar-hide">
-              <TabsTrigger value="timeline" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
-                <History className="w-3.5 h-3.5 mr-2" />
-                History
-              </TabsTrigger>
-              <TabsTrigger value="overview" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
-                Details
-              </TabsTrigger>
-              <TabsTrigger value="applications" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
-                <LayoutGrid className="w-3.5 h-3.5 mr-2" />
-                Applications
-              </TabsTrigger>
-              <TabsTrigger value="documents" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
-                <FileText className="w-3.5 h-3.5 mr-2" />
-                Vault
-              </TabsTrigger>
-              <TabsTrigger value="notes" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
-                <StickyNote className="w-3.5 h-3.5 mr-2" />
-                Notes
-              </TabsTrigger>
-              <TabsTrigger value="tasks" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
-                <ListTodo className="w-3.5 h-3.5 mr-2" />
-                Tasks
-              </TabsTrigger>
-              <TabsTrigger value="chat" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
-                <MessageSquare className="w-3.5 h-3.5 mr-2" />
-                Chat
-              </TabsTrigger>
-            </TabsList>
-            
-            <TabsContent value="timeline" className="mt-0">
-              <StudentTimeline 
-                activities={activities} 
-                onLogActivity={(type, title, description) => logActivity({ studentId: id, type, title, description })} 
-              />
-            </TabsContent>
-
-            <TabsContent value="overview" className="mt-0 space-y-6 animate-in fade-in slide-in-from-bottom-2">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <Card className="border-none shadow-sm bg-card overflow-hidden">
-                  <CardHeader className="bg-muted/30 border-b py-3 px-6">
-                    <CardTitle className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Contact Methods</CardTitle>
-                  </CardHeader>
-                  <CardContent className="p-6 space-y-5">
-                    <div className="space-y-1">
-                      <p className="text-[8px] font-black text-slate-400 uppercase tracking-[0.2em]">Email Address</p>
-                      <div className="flex items-center gap-3">
-                        <Mail className="w-4 h-4 text-primary" />
-                        <span className="text-sm font-bold text-slate-900">{student.email}</span>
-                      </div>
-                    </div>
-                    <div className="space-y-1">
-                      <p className="text-[8px] font-black text-slate-400 uppercase tracking-[0.2em]">Phone Number</p>
-                      <div className="flex items-center gap-3">
-                        <Phone className="w-4 h-4 text-primary" />
-                        <span className="text-sm font-bold text-slate-900">{student.phone}</span>
-                      </div>
-                    </div>
-                    <div className="space-y-1">
-                      <p className="text-[8px] font-black text-slate-400 uppercase tracking-[0.2em]">Nationality</p>
-                      <div className="flex items-center gap-3">
-                        <Globe className="w-4 h-4 text-primary" />
-                        <span className="text-sm font-bold text-slate-900 uppercase">{student.country}</span>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card className="border-none shadow-sm bg-card overflow-hidden">
-                  <CardHeader className="bg-muted/30 border-b py-3 px-6">
-                    <CardTitle className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">System Info</CardTitle>
-                  </CardHeader>
-                  <CardContent className="p-6 space-y-4">
-                    <div className="flex justify-between items-center py-2 border-b border-dashed border-slate-100">
-                      <span className="text-[10px] font-black text-slate-400 uppercase">Profile ID</span>
-                      <span className="text-[10px] font-mono font-black text-slate-900 uppercase">{student.id.slice(0, 12)}</span>
-                    </div>
-                    <div className="flex justify-between items-center py-2 border-b border-dashed border-slate-100">
-                      <span className="text-[10px] font-black text-slate-400 uppercase">Assigned Hub</span>
-                      <span className="text-[10px] font-black text-slate-900 uppercase">{student.branch || "Head Office"}</span>
-                    </div>
-                    <div className="flex justify-between items-center py-2">
-                      <span className="text-[10px] font-black text-slate-400 uppercase">Last Interaction</span>
-                      <span className="text-[10px] font-black text-slate-900 uppercase">{formatDateSafe(student.updatedAt, 'MMM d, HH:mm')}</span>
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-
+          <TabsContent value="overview" className="mt-0 space-y-6 animate-in fade-in slide-in-from-bottom-2">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <Card className="border-none shadow-sm bg-card overflow-hidden">
-                <CardHeader className="bg-muted/30 border-b py-3 px-6 flex flex-row items-center justify-between">
-                  <CardTitle className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Recent Applications</CardTitle>
-                  <Badge variant="outline" className="text-[8px] font-black uppercase border-slate-200">Active</Badge>
+                <CardHeader className="bg-muted/30 border-b py-3 px-6">
+                  <CardTitle className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Contact Methods</CardTitle>
                 </CardHeader>
-                <CardContent className="p-0">
-                  <div className="divide-y divide-slate-50">
-                    {(student.applications || []).length > 0 ? (
-                      student.applications.map((app: any) => (
-                        <div key={app.id} className="flex items-center justify-between p-4 hover:bg-slate-50/50 transition-colors">
-                          <div className="flex items-center gap-4">
-                            <div className="w-8 h-8 rounded-lg bg-primary/5 flex items-center justify-center text-primary">
-                              <Building2 className="w-4 h-4" />
-                            </div>
-                            <div>
-                              <p className="text-xs font-black text-slate-900 uppercase">{app.university}</p>
-                              <p className="text-[10px] font-medium text-slate-500 uppercase">{app.program}</p>
-                            </div>
-                          </div>
-                          <Badge variant="outline" className={cn(
-                            "text-[8px] font-black uppercase border-none px-2",
-                            app.status === 'Unconditional Offer' ? 'bg-green-50 text-green-600' : 'bg-blue-50 text-blue-600'
-                          )}>{app.status}</Badge>
-                        </div>
-                      ))
-                    ) : (
-                      <div className="py-12 text-center text-slate-400">
-                        <PulseIcon className="w-8 h-8 mx-auto opacity-10 mb-2" />
-                        <p className="text-[10px] italic uppercase font-black">No active applications identified.</p>
-                      </div>
-                    )}
+                <CardContent className="p-6 space-y-5">
+                  <div className="space-y-1">
+                    <p className="text-[8px] font-black text-slate-400 uppercase tracking-[0.2em]">Email Address</p>
+                    <div className="flex items-center gap-3">
+                      <Mail className="w-4 h-4 text-primary" />
+                      <span className="text-sm font-bold text-slate-900">{student.email}</span>
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-[8px] font-black text-slate-400 uppercase tracking-[0.2em]">Phone Number</p>
+                    <div className="flex items-center gap-3">
+                      <Phone className="w-4 h-4 text-primary" />
+                      <span className="text-sm font-bold text-slate-900">{student.phone}</span>
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-[8px] font-black text-slate-400 uppercase tracking-[0.2em]">Nationality</p>
+                    <div className="flex items-center gap-3">
+                      <Globe className="w-4 h-4 text-primary" />
+                      <span className="text-sm font-bold text-slate-900 uppercase">{student.country}</span>
+                    </div>
                   </div>
                 </CardContent>
               </Card>
-            </TabsContent>
 
-            <TabsContent value="applications" className="mt-0">
-              <StudentApplications student={student} />
-            </TabsContent>
+              <Card className="border-none shadow-sm bg-card overflow-hidden">
+                <CardHeader className="bg-muted/30 border-b py-3 px-6">
+                  <CardTitle className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">System Registry Info</CardTitle>
+                </CardHeader>
+                <CardContent className="p-6 space-y-4">
+                  <div className="flex justify-between items-center py-2 border-b border-dashed border-slate-100">
+                    <span className="text-[10px] font-black text-slate-400 uppercase">Profile UUID</span>
+                    <span className="text-[10px] font-mono font-black text-slate-900 uppercase">{student.id}</span>
+                  </div>
+                  <div className="flex justify-between items-center py-2 border-b border-dashed border-slate-100">
+                    <span className="text-[10px] font-black text-slate-400 uppercase">Assigned Hub</span>
+                    <span className="text-[10px] font-black text-slate-900 uppercase">{student.branch || "Head Office"}</span>
+                  </div>
+                  <div className="flex justify-between items-center py-2">
+                    <span className="text-[10px] font-black text-slate-400 uppercase">Last Registry Pulse</span>
+                    <span className="text-[10px] font-black text-slate-900 uppercase">{formatDateSafe(student.updatedAt, 'MMM d, HH:mm')}</span>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
 
-            <TabsContent value="documents" className="mt-0 space-y-8">
-              <DocumentChecklist studentName={student.name} />
-              <StudentDocuments studentId={id} />
-            </TabsContent>
+            <Card className="border-none shadow-sm bg-card overflow-hidden">
+              <CardHeader className="bg-muted/30 border-b py-3 px-6 flex flex-row items-center justify-between">
+                <CardTitle className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Path Summary</CardTitle>
+                <Badge variant="outline" className="text-[8px] font-black uppercase border-slate-200">Authorized View</Badge>
+              </CardHeader>
+              <CardContent className="p-6">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                  <div>
+                    <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-1">Target University</p>
+                    <div className="flex items-center gap-2">
+                      <Building2 className="w-4 h-4 text-primary/60" />
+                      <span className="text-sm font-black uppercase">{student.university || "TBD"}</span>
+                    </div>
+                  </div>
+                  <div>
+                    <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-1">Target Programme</p>
+                    <div className="flex items-center gap-2">
+                      <LayoutGrid className="w-4 h-4 text-primary/60" />
+                      <span className="text-sm font-black uppercase">{student.program || "TBD"}</span>
+                    </div>
+                  </div>
+                  <div>
+                    <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-1">Target Intake</p>
+                    <div className="flex items-center gap-2">
+                      <Calendar className="w-4 h-4 text-primary/60" />
+                      <span className="text-sm font-black uppercase">{student.intake || "TBD"}</span>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
 
-            <TabsContent value="notes" className="mt-0">
-              <StudentNotes studentId={id} />
-            </TabsContent>
+          <TabsContent value="applications" className="mt-0">
+            <StudentApplications student={student} />
+          </TabsContent>
 
-            <TabsContent value="tasks" className="mt-0">
-              <StudentTasks studentId={id} />
-            </TabsContent>
+          <TabsContent value="documents" className="mt-0 space-y-8">
+            <DocumentChecklist studentName={student.name} />
+            <StudentDocuments studentId={id} />
+          </TabsContent>
 
-            <TabsContent value="chat" className="mt-0">
-              <StudentChat studentId={id} />
-            </TabsContent>
-          </Tabs>
-        </div>
+          <TabsContent value="notes" className="mt-0">
+            <StudentNotes studentId={id} />
+          </TabsContent>
+
+          <TabsContent value="tasks" className="mt-0">
+            <StudentTasks studentId={id} />
+          </TabsContent>
+
+          <TabsContent value="chat" className="mt-0">
+            <StudentChat studentId={id} />
+          </TabsContent>
+        </Tabs>
       </div>
     </div>
   );
