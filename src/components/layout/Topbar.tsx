@@ -23,7 +23,7 @@ import { Button } from '@/components/ui/button';
 import { useStudents } from '@/hooks/useStudents';
 import { useAuth } from '@/context/AuthContext';
 import Link from 'next/link';
-import { getInitials } from '@/lib/utils';
+import { getInitials, cn } from '@/lib/utils';
 import { AddStudentDialog } from '@/components/students/AddStudentDialog';
 import { AddLeadDialog } from '@/components/leads/AddLeadDialog';
 import { AddInvoiceDialog } from '@/components/finance/AddInvoiceDialog';
