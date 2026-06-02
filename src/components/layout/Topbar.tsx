@@ -1,32 +1,27 @@
-
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
+import Image from 'next/image';
 import { 
   Search, 
-  Plus, 
-  Settings2, 
-  HelpCircle, 
   User, 
   LogOut, 
-  ShieldCheck, 
   UserCircle,
   Menu,
-  GraduationCap,
   Zap,
   Link as LinkIcon,
-  UserPlus
+  UserPlus,
+  ChevronDown,
+  Settings2
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useStudents } from '@/hooks/useStudents';
 import { useAuth } from '@/context/AuthContext';
-import { usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { getInitials, cn } from '@/lib/utils';
+import { getInitials } from '@/lib/utils';
 import { AddStudentDialog } from '@/components/students/AddStudentDialog';
 import { ConnectExistingDialog } from '@/components/layout/ConnectExistingDialog';
-import { useToast } from '@/hooks/use-toast';
 import { NotificationDropdown } from './NotificationDropdown';
 import {
   DropdownMenu,
@@ -44,11 +39,8 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { NAV_ITEMS } from './Sidebar';
+import { PlaceHolderImages } from '@/lib/placeholder-images';
 
-/**
- * Global Topbar
- * Unified Command Node for Search, Notifications, and Quick Actions.
- */
 export function Topbar() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
@@ -57,9 +49,9 @@ export function Topbar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   
   const { students } = useStudents();
-  const { profile, isStudent, isAdmin, logout, isSuperAdmin } = useAuth();
-  const { toast } = useToast();
+  const { profile, isStudent, logout, isSuperAdmin } = useAuth();
   const searchRef = useRef<HTMLDivElement>(null);
+  const logoData = PlaceHolderImages.find(img => img.id === 'app-logo');
 
   const filteredStudents = searchQuery.length > 1 
     ? students.filter(s => 
@@ -79,9 +71,8 @@ export function Topbar() {
   }, []);
 
   return (
-    <header className="h-20 border-b bg-background/80 backdrop-blur-md flex items-center justify-between px-4 md:px-10 sticky top-0 z-30 transition-bsi">
+    <header className="h-20 border-b bg-background/80 backdrop-blur-md flex items-center justify-between px-4 md:px-10 sticky top-0 z-30">
       <div className="flex items-center gap-4">
-        {/* Mobile Menu Trigger */}
         <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
           <SheetTrigger asChild>
             <Button variant="ghost" size="icon" className="md:hidden">
@@ -92,10 +83,19 @@ export function Topbar() {
             <div className="flex flex-col h-full">
               <SheetHeader className="p-8 border-b border-slate-800">
                 <SheetTitle className="flex items-center gap-3 text-white text-left">
-                  <div className="bg-primary p-2 rounded-xl">
-                    <GraduationCap className="w-6 h-6 text-white" />
+                  <div className="shrink-0 w-10 h-10">
+                    {logoData && (
+                      <Image 
+                        src={logoData.imageUrl} 
+                        alt="Logo" 
+                        width={40} 
+                        height={40} 
+                        className="object-contain"
+                        data-ai-hint={logoData.imageHint}
+                      />
+                    )}
                   </div>
-                  <span className="text-xl font-black tracking-tighter">basechan crm</span>
+                  <span className="text-xl font-black tracking-tighter uppercase">basechan crm</span>
                 </SheetTitle>
               </SheetHeader>
               <nav className="flex-1 px-4 py-6 space-y-1 overflow-y-auto">

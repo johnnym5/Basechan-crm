@@ -1,6 +1,7 @@
 "use client";
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { 
   LayoutDashboard, 
@@ -9,7 +10,6 @@ import {
   CheckSquare, 
   BarChart3, 
   Settings,
-  GraduationCap,
   ChevronRight,
   WalletCards,
   MessageSquare,
@@ -19,17 +19,14 @@ import {
   ShieldCheck,
   CreditCard,
   Plane,
-  Briefcase,
-  CheckCircle2,
   Target,
-  Globe
+  Globe,
+  CheckCircle2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
+import { PlaceHolderImages } from '@/lib/placeholder-images';
 
-/**
- * Global Navigation
- */
 export const NAV_ITEMS = [
   { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, studentName: 'My Portal', agentName: 'Agent Portal' },
   { name: 'Admissions Inflow', href: '/dashboard/students/?view=leads', icon: Target, agentName: 'Leads Queue', auth: ['admin', 'superadmin', 'counselor', 'agent', 'operations'] },
@@ -55,6 +52,7 @@ export function Sidebar() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { profile, isStudent, isAgent } = useAuth();
+  const logoData = PlaceHolderImages.find(img => img.id === 'app-logo');
 
   const filteredNavItems = NAV_ITEMS.filter(item => {
     if (!item.auth) return true;
@@ -64,12 +62,21 @@ export function Sidebar() {
 
   return (
     <aside className="hidden md:flex w-20 hover:w-64 sidebar-dark h-screen flex-col fixed left-0 top-0 z-50 border-r border-slate-800 dark:border-slate-900 shadow-2xl transition-all duration-300 group overflow-x-hidden">
-      <div className="p-5 group-hover:p-8 flex items-center gap-4 transition-all duration-300">
-        <div className="bg-primary p-2.5 rounded-2xl shadow-lg shrink-0">
-          <GraduationCap className="w-7 h-7 text-white" />
+      <div className="p-4 group-hover:p-6 flex items-center gap-4 transition-all duration-300">
+        <div className="shrink-0 w-12 h-12 flex items-center justify-center">
+          {logoData && (
+            <Image 
+              src={logoData.imageUrl} 
+              alt="Logo" 
+              width={48} 
+              height={48} 
+              className="object-contain"
+              data-ai-hint={logoData.imageHint}
+            />
+          )}
         </div>
         <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300 whitespace-nowrap overflow-hidden text-left">
-          <h1 className="text-2xl font-black tracking-tighter text-white leading-none uppercase">basechan crm</h1>
+          <h1 className="text-xl font-black tracking-tighter text-white leading-none uppercase">basechan crm</h1>
           <p className="text-[9px] uppercase font-black tracking-[0.3em] text-[#D4AF37] mt-1 opacity-80">
             {isStudent ? 'User Portal' : isAgent ? 'Agent Portal' : 'Staff Portal'}
           </p>

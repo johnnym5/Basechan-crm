@@ -1,0 +1,16 @@
+{
+  "placeholderImages": [
+    {
+      "id": "app-logo",
+      "description": "Basechan International Official Logo (Gold and Black)",
+      "imageUrl": "https://picsum.photos/seed/basechan-logo/300/100",
+      "imageHint": "basechan international logo"
+    },
+    {
+      "id": "login-hero",
+      "description": "Professional university campus background",
+      "imageUrl": "https://picsum.photos/seed/edu/800/1000",
+      "imageHint": "university campus"
+    }
+  ]
+}

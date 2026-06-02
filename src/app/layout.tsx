@@ -10,15 +10,14 @@ import { GlobalErrorBoundary } from '@/components/GlobalErrorBoundary';
 
 /**
  * Root Metadata for basechan crm
- * Configured to prevent static build errors related to missing favicons.
  */
 export const metadata: Metadata = {
   title: 'basechan crm | Student Recruitment ERP',
   description: 'Authorized terminal for Global Student Recruitment and SIS management.',
   icons: {
-    icon: 'https://picsum.photos/seed/bsi/32/32',
-    shortcut: 'https://picsum.photos/seed/bsi/32/32',
-    apple: 'https://picsum.photos/seed/bsi/180/180',
+    icon: 'https://picsum.photos/seed/basechan-logo/32/32',
+    shortcut: 'https://picsum.photos/seed/basechan-logo/32/32',
+    apple: 'https://picsum.photos/seed/basechan-logo/180/180',
   }
 };
 
