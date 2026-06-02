@@ -363,10 +363,6 @@ function StudentProfileContent() {
                 <History className="w-3.5 h-3.5 mr-2" />
                 History
               </TabsTrigger>
-              <TabsTrigger value="intelligence" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
-                <Sparkles className="w-3.5 h-3.5 mr-2 text-primary" />
-                Intelligence
-              </TabsTrigger>
               <TabsTrigger value="overview" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
                 Details
               </TabsTrigger>
@@ -397,34 +393,6 @@ function StudentProfileContent() {
                 activities={activities} 
                 onLogActivity={(type, title, description) => logActivity({ studentId: id, type, title, description })} 
               />
-            </TabsContent>
-
-            <TabsContent value="intelligence" className="mt-0 space-y-6">
-              <Card className="border-none shadow-xl bg-slate-900 text-white overflow-hidden relative">
-                <div className="absolute top-0 right-0 p-8 opacity-10"><Sparkles className="w-24 h-24" /></div>
-                <CardHeader>
-                  <div className="flex items-center justify-between gap-4">
-                    <div>
-                      <CardTitle className="text-lg font-black uppercase tracking-widest text-primary">Intelligence Node</CardTitle>
-                      <CardDescription className="text-slate-400 text-[10px] font-bold uppercase mt-1">Smart scanning is deactivated in static mode.</CardDescription>
-                    </div>
-                    <Button 
-                      disabled
-                      className="bg-primary hover:bg-primary/90 font-black uppercase text-[10px] tracking-widest h-11 px-6 shadow-lg shadow-primary/20 opacity-50"
-                    >
-                      <Sparkles className="w-4 h-4 mr-2" />
-                      Scan Unavailable
-                    </Button>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="py-20 text-center border-2 border-dashed border-white/10 rounded-3xl">
-                    <Target className="w-12 h-12 text-white/5 mx-auto mb-4" />
-                    <p className="text-xs font-black uppercase text-slate-500 tracking-[0.2em]">Ready for dynamic upgrade</p>
-                    <p className="text-[9px] text-slate-600 uppercase font-bold mt-2">AI Flows require a dynamic server environment (Firebase App Hosting).</p>
-                  </div>
-                </CardContent>
-              </Card>
             </TabsContent>
 
             <TabsContent value="overview" className="mt-0 space-y-6 animate-in fade-in slide-in-from-bottom-2">

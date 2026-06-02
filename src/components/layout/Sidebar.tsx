@@ -37,7 +37,6 @@ export const NAV_ITEMS = [
   { name: 'Pipelines', href: '/dashboard/pipeline', icon: Kanban, auth: ['admin', 'superadmin', 'operations'] },
   { name: 'Task Center', href: '/dashboard/tasks', icon: CheckSquare, auth: ['admin', 'superadmin', 'counselor', 'operations', 'finance'] },
   { name: 'Financial Hub', href: '/dashboard/finance', icon: WalletCards, auth: ['admin', 'superadmin', 'finance'] },
-  { name: 'Analytics', href: '/dashboard/reports', icon: BarChart3, auth: ['admin', 'superadmin'] },
   { name: 'Admin Center', href: '/dashboard/settings', icon: Settings, auth: ['admin', 'superadmin'] },
   { name: 'Course Search', href: '/dashboard/programs', icon: Search },
   { name: 'My Applications', href: '/dashboard/applications', icon: FileText, auth: ['student'] },
