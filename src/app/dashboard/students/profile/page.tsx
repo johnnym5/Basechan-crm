@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useState, useEffect, useMemo } from "react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import { useStudents } from "@/hooks/useStudents";
 import { useActivities } from "@/hooks/useActivities";
 import { useTasks } from "@/hooks/useTasks";
@@ -40,7 +40,10 @@ import {
   ExternalLink,
   Target,
   ChevronRight,
-  Info
+  Info,
+  Settings2,
+  Trash2,
+  MoreVertical
 } from "lucide-react";
 import Link from "next/link";
 import { StudentTimeline } from "@/components/students/StudentTimeline";
@@ -50,8 +53,10 @@ import { StudentTasks } from "@/components/students/StudentTasks";
 import { StudentChat } from "@/components/students/StudentChat";
 import { StudentApplications } from "@/components/students/StudentApplications";
 import { DocumentChecklist } from "@/components/students/DocumentChecklist";
+import { EditStudentDialog } from "@/components/students/EditStudentDialog";
 import { formatDateSafe, cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/context/AuthContext";
 import {
   Select,
   SelectContent,
@@ -94,17 +99,20 @@ const AGENCY_SERVICES = [
  */
 function StudentProfileContent() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const id = searchParams.get("id");
   
-  const { students, updateStudent, loading: studentLoading } = useStudents();
+  const { students, updateStudent, deleteStudent, loading: studentLoading } = useStudents();
   const { institutes: schools } = useInstitutes();
   const { pipelineStages } = useSettings();
   const { activities, logActivity } = useActivities(id || "");
   const { tasks } = useTasks(id || "");
   const { toast } = useToast();
+  const { isAdmin } = useAuth();
   
   const [student, setStudent] = useState<any>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+  const [isEditOpen, setIsEditOpen] = useState(false);
 
   useEffect(() => {
     if (id && students.length > 0) {
@@ -140,6 +148,19 @@ function StudentProfileContent() {
     if (!student || !id) return;
     const tags = (student.tags || []).filter((t: string) => t !== service);
     await updateStudent(id, { tags });
+  };
+
+  const handlePurge = async () => {
+    if (!id) return;
+    if (!confirm("CRITICAL: Permanent removal of this dossier from the registry? This cannot be undone.")) return;
+    
+    try {
+      await deleteStudent(id);
+      toast({ title: "Dossier Purged", description: "Record has been successfully removed from the central registry." });
+      router.replace('/dashboard/students');
+    } catch (e) {
+      toast({ variant: "destructive", title: "Purge Failed", description: "The node could not be decommissioned." });
+    }
   };
 
   if (!id) {
@@ -379,17 +400,38 @@ function StudentProfileContent() {
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-2 w-full sm:w-auto self-start">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto self-start">
           <Button variant="outline" className="flex-1 sm:flex-none gap-2 text-[9px] font-black uppercase tracking-widest h-10 border-slate-200" asChild>
             <a href={`mailto:${student.email}`}>
               <Mail className="w-3.5 h-3.5" />
               Send Email
             </a>
           </Button>
-          <Button className="flex-1 sm:flex-none gap-2 text-[9px] font-black uppercase tracking-widest h-10 shadow-lg shadow-primary/20" onClick={() => window.print()}>
-            <FileText className="w-3.5 h-3.5" />
-            Export Profile
-          </Button>
+          
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" className="h-10 px-3 border-slate-200 shadow-sm">
+                <MoreVertical className="w-4 h-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56 p-2 rounded-xl border-none shadow-2xl">
+              <DropdownMenuLabel className="text-[10px] font-black uppercase text-muted-foreground">Management Console</DropdownMenuLabel>
+              <DropdownMenuItem onClick={() => setIsEditOpen(true)} className="gap-2 font-bold uppercase text-[10px] p-3 cursor-pointer">
+                <Settings2 className="w-4 h-4 text-primary" /> Edit Metadata
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => window.print()} className="gap-2 font-bold uppercase text-[10px] p-3 cursor-pointer">
+                <FileText className="w-4 h-4 text-slate-600" /> Export Profile
+              </DropdownMenuItem>
+              {isAdmin && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={handlePurge} className="gap-2 font-bold uppercase text-[10px] p-3 cursor-pointer text-destructive focus:text-destructive">
+                    <Trash2 className="w-4 h-4" /> Purge Record
+                  </DropdownMenuItem>
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
@@ -539,6 +581,12 @@ function StudentProfileContent() {
           </TabsContent>
         </Tabs>
       </div>
+
+      <EditStudentDialog 
+        student={student} 
+        open={isEditOpen} 
+        onOpenChange={setIsEditOpen} 
+      />
     </div>
   );
 }
