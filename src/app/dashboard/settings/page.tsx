@@ -32,7 +32,9 @@ import {
   Users,
   CheckCircle2,
   Loader2,
-  Zap
+  Zap,
+  Handshake,
+  GraduationCap
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
@@ -65,7 +67,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from "@/table";
 
 const PROVISIONING_LIST = [
   "effiong.basechaninternational@gmail.com",
@@ -81,16 +83,16 @@ const PROVISIONING_LIST = [
 
 /**
  * Settings & Control Center
+ * Upgraded with Differentiated Personnel CRUD and Account Filtering.
  */
 export default function SettingsPage() {
   const { toast } = useToast();
   const { isSuperAdmin, isAdmin, profile, viewAs, setViewAs } = useAuth();
   const { addNotice, notices, deleteNotice } = useNotices();
   
-  const [staff, setStaff] = useState<any[]>([]);
+  const [users, setUsers] = useState<any[]>([]);
   const [branches, setBranches] = useState<any[]>([]);
   const [systemLogs, setSystemLogs] = useState<any[]>([]);
-  const [logFilter, setLogFilter] = useState("");
   const [loading, setLoading] = useState(false);
   
   const [pipelineStages, setPipelineStages] = useState<string[]>(['Lead', 'Contacted', 'Applied', 'Reviewing', 'Accepted', 'Enrolled']);
@@ -107,16 +109,16 @@ export default function SettingsPage() {
   const [newBranchLoc, setNewBranchLoc] = useState("");
 
   const [provisioningList, setProvisioningList] = useState(PROVISIONING_LIST.join('\n'));
-  const [provisioningStatus, setProvisioningStatus] = useState<any[]>([]);
   const [isProvisioning, setIsProvisioning] = useState(false);
+  const [provisioningStatus, setProvisioningStatus] = useState<any[]>([]);
 
   useEffect(() => {
     if (!isAdmin) return;
 
     const colRefUsers = collection(db, "users");
     const unsubStaff = onSnapshot(colRefUsers, (snap) => {
-      const users = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-      setStaff(users);
+      const allUsers = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      setUsers(allUsers);
     }, (err) => {
       errorEmitter.emit('permission-error', new FirestorePermissionError({ path: colRefUsers.path, operation: 'list' }));
     });
@@ -141,6 +143,32 @@ export default function SettingsPage() {
     };
   }, [isAdmin]);
 
+  // Personnel Grouping Logic
+  const staffMembers = users.filter(u => ['superadmin', 'admin', 'counselor', 'operations', 'finance', 'staff'].includes(u.role));
+  const partnerMembers = users.filter(u => ['agent', 'sub-agent'].includes(u.role));
+  const studentMembers = users.filter(u => ['student', 'parent'].includes(u.role));
+
+  const handleToggleStaffStatus = async (staffId: string, currentStatus: boolean) => {
+    try {
+      const staffRef = doc(db, "users", staffId);
+      await updateDoc(staffRef, { isActive: !currentStatus });
+      toast({ title: "Status Protocol Updated", description: `Account accessibility modified.` });
+    } catch (e) {
+      toast({ variant: "destructive", title: "Protocol Fault", description: "Authorization update failed." });
+    }
+  };
+
+  const handleDeleteUser = async (userId: string) => {
+    if (!confirm("CRITICAL: Permanent removal of this dossier? This cannot be undone.")) return;
+    try {
+      await deleteDoc(doc(db, "users", userId));
+      await logSystemAction("Account Purged", `User ID ${userId} removed from registry.`, profile?.fullName || "Admin", "critical");
+      toast({ title: "Dossier Purged", description: "Record has been permanently removed from the registry." });
+    } catch (e) {
+      toast({ variant: "destructive", title: "Access Fault", description: "Administrative override failed." });
+    }
+  };
+
   const handleBatchProvision = async () => {
     const emails = provisioningList.split('\n').map(e => e.trim()).filter(e => e.includes('@'));
     if (emails.length === 0) return;
@@ -164,12 +192,6 @@ export default function SettingsPage() {
     toast({ title: "Provisioning Complete", description: `Successfully processed ${emails.length} accounts.` });
   };
 
-  const filteredLogs = systemLogs.filter(log => 
-    (log.action || "").toLowerCase().includes(logFilter.toLowerCase()) ||
-    (log.performedBy || "").toLowerCase().includes(logFilter.toLowerCase()) ||
-    (log.details || "").toLowerCase().includes(logFilter.toLowerCase())
-  );
-
   const handleAddBranch = async () => {
     if (!newBranchName || !newBranchLoc) return;
     setLoading(true);
@@ -187,12 +209,6 @@ export default function SettingsPage() {
     }
   };
 
-  const handleDeleteBranch = async (id: string) => {
-    if (!confirm("Remove this branch?")) return;
-    await deleteDoc(doc(db, "branches", id));
-    toast({ variant: "destructive", title: "Branch Removed", description: "Branch record deleted." });
-  };
-
   const handleUpdateProtocol = async () => {
     setLoading(true);
     try {
@@ -207,16 +223,6 @@ export default function SettingsPage() {
       toast({ variant: "destructive", title: "Error", description: "Failed to save settings." });
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleToggleStaffStatus = async (staffId: string, currentStatus: boolean) => {
-    try {
-      const staffRef = doc(db, "users", staffId);
-      await updateDoc(staffRef, { isActive: !currentStatus });
-      toast({ title: "Updated", description: `Staff ${currentStatus ? 'deactivated' : 'activated'}.` });
-    } catch (e) {
-      toast({ variant: "destructive", title: "Error", description: "Failed to update status." });
     }
   };
 
@@ -259,6 +265,71 @@ export default function SettingsPage() {
     );
   }
 
+  const UserRegistryList = ({ members, type }: { members: any[], type: 'Staff' | 'Partner' | 'Student' }) => (
+    <div className="space-y-3">
+      {members.map((user) => (
+        <div key={user.uid || user.id} className={cn(
+          "flex flex-col sm:flex-row sm:items-center justify-between p-4 border rounded-2xl transition-all shadow-sm gap-4 group", 
+          user.isActive ? "bg-background" : "bg-red-50/50 border-red-500/20"
+        )}>
+          <div className="flex items-center gap-4">
+            <div className={cn(
+              "w-10 h-10 rounded-xl flex items-center justify-center font-black text-xs uppercase border shrink-0", 
+              user.isActive ? "bg-primary/10 text-primary border-primary/10" : "bg-red-100 text-red-700"
+            )}>
+              {(user.fullName || user.name || 'US').slice(0, 2).toUpperCase()}
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <p className="text-sm font-black text-foreground uppercase truncate">{user.fullName || user.name}</p>
+                {type === 'Partner' && user.organisationName && (
+                  <Badge variant="outline" className="text-[7px] font-black uppercase bg-blue-50 text-blue-700 border-blue-100">
+                    {user.organisationName}
+                  </Badge>
+                )}
+              </div>
+              <p className="text-[9px] font-black text-muted-foreground uppercase tracking-widest mt-0.5">
+                @{user.username || 'user'} • {user.role} • {user.branch || 'Head Office'}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 ml-auto sm:ml-0">
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className={cn("h-9 w-9", user.isActive ? "text-slate-400 hover:text-red-600" : "text-green-600")} 
+              onClick={() => handleToggleStaffStatus(user.uid || user.id, user.isActive)}
+            >
+              <Power className="w-4 h-4" />
+            </Button>
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="h-9 w-9 text-muted-foreground hover:text-primary" 
+              onClick={() => { setSelectedStaff(user); setIsEditStaffOpen(true); }}
+            >
+              <UserCog className="w-4 h-4" />
+            </Button>
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="h-9 w-9 text-slate-300 hover:text-destructive opacity-0 group-hover:opacity-100" 
+              onClick={() => handleDeleteUser(user.uid || user.id)}
+            >
+              <Trash2 className="w-4 h-4" />
+            </Button>
+          </div>
+        </div>
+      ))}
+      {members.length === 0 && (
+        <div className="py-12 text-center border-2 border-dashed rounded-3xl">
+          <Users className="w-10 h-10 text-slate-200 mx-auto mb-2" />
+          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">No {type} dossiers identified.</p>
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <div className="space-y-6 md:space-y-8 pb-20 animate-in fade-in duration-500">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -295,7 +366,7 @@ export default function SettingsPage() {
           <TabsTrigger value="hubs" className="border-b-2 border-transparent data-[state=active]:border-primary rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">Branches</TabsTrigger>
           <TabsTrigger value="protocol" className="border-b-2 border-transparent data-[state=active]:border-primary rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">Workflow</TabsTrigger>
           <TabsTrigger value="broadcast" className="border-b-2 border-transparent data-[state=active]:border-primary rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">Broadcasts</TabsTrigger>
-          <TabsTrigger value="security" className="border-b-2 border-transparent data-[state=active]:border-primary rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">Staff List</TabsTrigger>
+          <TabsTrigger value="security" className="border-b-2 border-transparent data-[state=active]:border-primary rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">Registry CRUD</TabsTrigger>
           <TabsTrigger value="provisioning" className="border-b-2 border-transparent data-[state=active]:border-primary rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">Provisioning</TabsTrigger>
           <TabsTrigger value="data" className="border-b-2 border-transparent data-[state=active]:border-primary rounded-none px-0 h-full font-black uppercase text-[9px] md:text-[10px] tracking-widest whitespace-nowrap">Data Management</TabsTrigger>
         </TabsList>
@@ -367,7 +438,7 @@ export default function SettingsPage() {
                           <p className="text-[10px] font-bold text-muted-foreground uppercase">{hub.location}</p>
                         </div>
                       </div>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive opacity-0 group-hover:opacity-100" onClick={() => handleDeleteBranch(hub.id)}>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive opacity-0 group-hover:opacity-100" onClick={() => deleteDoc(doc(db, "branches", hub.id))}>
                         <Trash2 className="w-4 h-4" />
                       </Button>
                     </div>
@@ -406,7 +477,7 @@ export default function SettingsPage() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">
             <Card className="lg:col-span-1 border-none shadow-sm h-fit bg-card">
               <CardHeader className="bg-muted/30 border-b">
-                <CardTitle className="text-[10px) font-black uppercase tracking-widest flex items-center gap-2">
+                <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
                   <Megaphone className="w-4 h-4 text-primary" />
                   New Broadcast
                 </CardTitle>
@@ -484,38 +555,33 @@ export default function SettingsPage() {
                 Staff & Partner Registry
               </CardTitle>
               <Button size="sm" className="w-full lg:w-auto gap-2 text-[10px] font-black uppercase tracking-widest h-9 px-4 shadow-md" onClick={() => setIsAddStaffOpen(true)}>
-                <UserPlus className="w-3.5 h-3.5" /> Add Member
+                <UserPlus className="w-3.5 h-3.5" /> Register Account
               </Button>
             </CardHeader>
             <CardContent className="pt-6">
-              <div className="space-y-3">
-                {staff.map((user) => (
-                  <div key={user.uid} className={cn(
-                    "flex flex-col sm:flex-row sm:items-center justify-between p-4 border rounded-2xl transition-all shadow-sm gap-4", 
-                    user.isActive ? "bg-background" : "bg-red-50/50 border-red-500/20"
-                  )}>
-                    <div className="flex items-center gap-4">
-                      <div className={cn(
-                        "w-10 h-10 rounded-xl flex items-center justify-center font-black text-xs uppercase border shrink-0", 
-                        user.isActive ? "bg-primary/10 text-primary border-primary/10" : "bg-red-100 text-red-700"
-                      )}>
-                        {(user.fullName || user.name || 'ST').slice(0, 2).toUpperCase()}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-sm font-black text-foreground uppercase">{user.fullName || user.name}</p>
-                        <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">
-                          @{user.username || 'user'} • {user.role} • {user.branch || 'Head Office'}
-                          {user.organisationName && ` • ${user.organisationName}`}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2 ml-auto sm:ml-0">
-                      <Button variant="ghost" size="icon" className={cn("h-9 w-9", user.isActive ? "text-slate-400 hover:text-red-600" : "text-green-600")} onClick={() => handleToggleStaffStatus(user.uid, user.isActive)}><Power className="w-4 h-4" /></Button>
-                      <Button variant="ghost" size="icon" className="h-9 w-9 text-muted-foreground hover:text-primary" onClick={() => { setSelectedStaff(user); setIsEditStaffOpen(true); }}><UserCog className="w-4 h-4" /></Button>
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <Tabs defaultValue="agency" className="w-full">
+                <TabsList className="bg-slate-100 p-1 rounded-xl h-11 w-full sm:w-auto mb-6">
+                  <TabsTrigger value="agency" className="rounded-lg font-black uppercase text-[9px] tracking-widest flex items-center gap-2">
+                    <Shield className="w-3 h-3" /> Agency Personnel
+                  </TabsTrigger>
+                  <TabsTrigger value="partners" className="rounded-lg font-black uppercase text-[9px] tracking-widest flex items-center gap-2">
+                    <Handshake className="w-3 h-3" /> Recruitment Partners
+                  </TabsTrigger>
+                  <TabsTrigger value="students" className="rounded-lg font-black uppercase text-[9px] tracking-widest flex items-center gap-2">
+                    <GraduationCap className="w-3 h-3" /> Student Accounts
+                  </TabsTrigger>
+                </TabsList>
+                
+                <TabsContent value="agency" className="mt-0">
+                  <UserRegistryList members={staffMembers} type="Staff" />
+                </TabsContent>
+                <TabsContent value="partners" className="mt-0">
+                  <UserRegistryList members={partnerMembers} type="Partner" />
+                </TabsContent>
+                <TabsContent value="students" className="mt-0">
+                  <UserRegistryList members={studentMembers} type="Student" />
+                </TabsContent>
+              </Tabs>
             </CardContent>
           </Card>
         </TabsContent>

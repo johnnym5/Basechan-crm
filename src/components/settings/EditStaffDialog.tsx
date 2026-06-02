@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -22,15 +21,32 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Eye, EyeOff, ShieldCheck, Save, Loader2, AlertTriangle } from "lucide-react";
+import { 
+  Eye, 
+  EyeOff, 
+  ShieldCheck, 
+  Save, 
+  Loader2, 
+  AlertTriangle,
+  Building2
+} from "lucide-react";
 import { doc, updateDoc, Timestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useToast } from "@/hooks/use-toast";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 const formSchema = z.object({
   name: z.string().min(2, "Full legal name is required"),
   username: z.string().min(2, "Terminal username is required"),
   passphrase: z.string().min(4, "Security passphrase must be at least 4 characters"),
+  role: z.string().min(1, "Role is required"),
+  organisationName: z.string().optional(),
 });
 
 interface EditStaffDialogProps {
@@ -50,34 +66,45 @@ export function EditStaffDialog({ user, open, onOpenChange }: EditStaffDialogPro
       name: "",
       username: "",
       passphrase: "",
+      role: "",
+      organisationName: "",
     },
   });
 
   useEffect(() => {
     if (user && open) {
       form.reset({
-        name: user.name || "",
+        name: user.name || user.fullName || "",
         username: user.username || "",
         passphrase: user.passphrase || "",
+        role: user.role || "staff",
+        organisationName: user.organisationName || "",
       });
     }
   }, [user, open, form]);
 
+  const currentRole = form.watch("role");
+
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    if (!user?.uid) return;
+    const userId = user?.uid || user?.id;
+    if (!userId) return;
+    
     setLoading(true);
     try {
-      const userRef = doc(db, "users", user.uid);
+      const userRef = doc(db, "users", userId);
       await updateDoc(userRef, {
         name: values.name.trim(),
+        fullName: values.name.trim(),
         username: values.username.trim().toLowerCase(),
         passphrase: values.passphrase.trim(),
+        role: values.role,
+        organisationName: values.organisationName?.trim() || null,
         updatedAt: Timestamp.now()
       });
       
       toast({
         title: "Dossier Updated",
-        description: `Personnel registry for ${values.name} successfully modified. Credential changes reflect immediately on next entry.`,
+        description: `Personnel registry for ${values.name} successfully modified.`,
       });
       
       onOpenChange(false);
@@ -104,7 +131,54 @@ export function EditStaffDialog({ user, open, onOpenChange }: EditStaffDialogPro
         </DialogHeader>
         
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5 py-4">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
+            <FormField
+              control={form.control}
+              name="role"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Authorization Role</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value}>
+                    <FormControl>
+                      <SelectTrigger className="h-11 uppercase text-[10px] font-black">
+                        <SelectValue placeholder="Select role" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="superadmin" className="text-[10px] font-black uppercase">SuperAdmin</SelectItem>
+                      <SelectItem value="admin" className="text-[10px] font-black uppercase">Admin</SelectItem>
+                      <SelectItem value="counselor" className="text-[10px] font-black uppercase">Counselor</SelectItem>
+                      <SelectItem value="agent" className="text-[10px] font-black uppercase">Agent (Partner)</SelectItem>
+                      <SelectItem value="sub-agent" className="text-[10px] font-black uppercase">Sub-Agent</SelectItem>
+                      <SelectItem value="operations" className="text-[10px] font-black uppercase">Operations</SelectItem>
+                      <SelectItem value="finance" className="text-[10px] font-black uppercase">Finance</SelectItem>
+                      <SelectItem value="student" className="text-[10px] font-black uppercase">Student</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {['agent', 'sub-agent'].includes(currentRole) && (
+              <FormField
+                control={form.control}
+                name="organisationName"
+                render={({ field }) => (
+                  <FormItem className="animate-in fade-in slide-in-from-top-1">
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-primary">Organisation / Partner Name</FormLabel>
+                    <FormControl>
+                      <div className="relative">
+                        <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                        <Input {...field} className="h-11 pl-10 border-primary/20 bg-primary/5 font-bold" />
+                      </div>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
+
             <FormField
               control={form.control}
               name="name"
@@ -112,65 +186,49 @@ export function EditStaffDialog({ user, open, onOpenChange }: EditStaffDialogPro
                 <FormItem>
                   <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Full Legal Name</FormLabel>
                   <FormControl>
-                    <Input {...field} className="h-12 border-slate-200" placeholder="Personnel Name" />
+                    <Input {...field} className="h-11 border-slate-200" placeholder="Personnel Name" />
                   </FormControl>
-                  <FormMessage className="text-[10px] uppercase font-bold" />
+                  <FormMessage />
                 </FormItem>
               )}
             />
 
-            <FormField
-              control={form.control}
-              name="username"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Terminal Username</FormLabel>
-                  <FormControl>
-                    <Input 
-                      {...field} 
-                      className="h-12 border-slate-200" 
-                      placeholder="username"
-                      onChange={(e) => field.onChange(e.target.value.replace(/\s/g, ""))}
-                    />
-                  </FormControl>
-                  <FormMessage className="text-[10px] uppercase font-bold" />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="passphrase"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Manual Passphrase Override</FormLabel>
-                  <div className="relative">
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="username"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Username</FormLabel>
                     <FormControl>
-                      <Input 
-                        {...field} 
-                        type={showPassword ? "text" : "password"} 
-                        className="h-12 border-slate-200 pr-12 font-mono" 
-                        placeholder="••••••••"
-                      />
+                      <Input {...field} className="h-11 border-slate-200" onChange={(e) => field.onChange(e.target.value.replace(/\s/g, ""))} />
                     </FormControl>
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-primary transition-colors p-2"
-                    >
-                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
-                  </div>
-                  <FormMessage className="text-[10px] uppercase font-bold" />
-                </FormItem>
-              )}
-            />
-
-            <div className="p-4 bg-amber-50 border border-amber-100 rounded-xl flex gap-3">
-              <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0" />
-              <p className="text-[9px] text-amber-700 font-bold uppercase leading-relaxed">
-                Warning: Overriding the passphrase here changes the user's primary access key. Ensure the user is notified of their new credentials to prevent terminal lockout.
-              </p>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="passphrase"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Passphrase</FormLabel>
+                    <div className="relative">
+                      <FormControl>
+                        <Input 
+                          {...field} 
+                          type={showPassword ? "text" : "password"} 
+                          className="h-11 border-slate-200 pr-12 font-mono" 
+                        />
+                      </FormControl>
+                      <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-primary transition-colors p-2">
+                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             </div>
 
             <DialogFooter className="pt-6">
@@ -179,14 +237,7 @@ export function EditStaffDialog({ user, open, onOpenChange }: EditStaffDialogPro
                 disabled={loading}
                 className="w-full h-12 font-black uppercase tracking-widest shadow-lg shadow-primary/20 bg-primary hover:bg-primary/90"
               >
-                {loading ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <>
-                    Commit Changes
-                    <Save className="ml-2 w-4 h-4" />
-                  </>
-                )}
+                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Save className="mr-2 w-4 h-4" /> Commit Changes</>}
               </Button>
             </DialogFooter>
           </form>

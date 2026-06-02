@@ -179,7 +179,7 @@ export default function SignupPage() {
               </div>
             </div>
             <Button type="submit" className="w-full h-14 text-sm font-black uppercase tracking-widest bg-primary" disabled={loading}>
-              {loading ? <Loader2 className="mr-2 w-5 h-5 animate-spin" /> : <>Submit Dossier<ArrowRight className="ml-2 w-5 h-5" /></>}
+              {loading ? <Loader2 className="mr-2 w-5 h-5 animate-spin" /> : <>Sign Up<ArrowRight className="ml-2 w-5 h-5" /></>}
             </Button>
           </form>
         </CardContent>
