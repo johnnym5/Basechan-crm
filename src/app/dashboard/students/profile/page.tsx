@@ -416,7 +416,7 @@ function StudentProfileContent() {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56 p-2 rounded-xl border-none shadow-2xl">
               <DropdownMenuLabel className="text-[10px] font-black uppercase text-muted-foreground">Management Console</DropdownMenuLabel>
-              <DropdownMenuItem onClick={() => setIsEditOpen(true)} className="gap-2 font-bold uppercase text-[10px] p-3 cursor-pointer">
+              <DropdownMenuItem onSelect={(e) => { e.preventDefault(); setIsEditOpen(true); }} className="gap-2 font-bold uppercase text-[10px] p-3 cursor-pointer">
                 <Settings2 className="w-4 h-4 text-primary" /> Edit Metadata
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => window.print()} className="gap-2 font-bold uppercase text-[10px] p-3 cursor-pointer">

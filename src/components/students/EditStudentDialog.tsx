@@ -88,7 +88,7 @@ export function EditStudentDialog({ student, open, onOpenChange }: EditStudentDi
   }, [open]);
 
   useEffect(() => {
-    if (student) {
+    if (student && open) {
       form.reset({
         name: student.name,
         email: student.email,
@@ -103,7 +103,7 @@ export function EditStudentDialog({ student, open, onOpenChange }: EditStudentDi
       });
       setSelectedSchoolId(student.schoolId || "");
     }
-  }, [student, form]);
+  }, [student?.id, open, form]);
 
   const selectedSchool = schools.find(s => s.id === selectedSchoolId);
 
