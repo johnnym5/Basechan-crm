@@ -1,10 +1,7 @@
-import { genkit } from 'genkit';
-import { googleAI } from '@genkit-ai/google-genai';
-
 /**
- * basechan crm Intelligence Core
- * Configured with Google AI (Gemini) for institutional discovery and audit.
+ * @fileOverview Intelligence Node: DEACTIVATED
+ * 
+ * This file is deactivated to support static export (Spark Plan).
+ * Generative AI functions are disabled.
  */
-export const ai = genkit({
-  plugins: [googleAI()],
-});
+export const ai = null;

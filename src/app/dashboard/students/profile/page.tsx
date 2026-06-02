@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Suspense, useState, useEffect, useMemo } from "react";
@@ -50,7 +49,6 @@ import { StudentChat } from "@/components/students/StudentChat";
 import { StudentApplications } from "@/components/students/StudentApplications";
 import { DocumentChecklist } from "@/components/students/DocumentChecklist";
 import { formatDateSafe, cn } from "@/lib/utils";
-import { discoverCourses, type DiscoveryOutput } from "@/ai/flows/course-discovery-flow";
 import { useToast } from "@/hooks/use-toast";
 import {
   Select,
@@ -95,8 +93,6 @@ function StudentProfileContent() {
   const { toast } = useToast();
   
   const [student, setStudent] = useState<any>(null);
-  const [isScanning, setIsScanning] = useState(false);
-  const [recommendations, setRecommendations] = useState<DiscoveryOutput['recommendations']>([]);
 
   useEffect(() => {
     if (id && students.length > 0) {
@@ -132,33 +128,6 @@ function StudentProfileContent() {
     if (!student || !id) return;
     const tags = (student.tags || []).filter((t: string) => t !== service);
     await updateStudent(id, { tags });
-  };
-
-  const handleAISmartScan = async () => {
-    if (!student) return;
-    setIsScanning(true);
-    try {
-      const query = `Find the best master's or bachelor's programs for ${student.name} who is interested in ${student.program || 'academic studies'}. Their target country is ${student.country}. Consider their background: ${student.notes || 'standard background'}.`;
-      
-      const result = await discoverCourses({
-        query,
-        availableSchools: schools
-      });
-      
-      setRecommendations(result.recommendations);
-      toast({
-        title: "Scan Complete",
-        description: `Found ${result.recommendations.length} optimal academic matches.`,
-      });
-    } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Intelligence Fault",
-        description: "Could not establish connection to the discovery node.",
-      });
-    } finally {
-      setIsScanning(false);
-    }
   };
 
   if (!id) {
@@ -436,52 +405,23 @@ function StudentProfileContent() {
                 <CardHeader>
                   <div className="flex items-center justify-between gap-4">
                     <div>
-                      <CardTitle className="text-lg font-black uppercase tracking-widest text-primary">Smart Course Discovery</CardTitle>
-                      <CardDescription className="text-slate-400 text-[10px] font-bold uppercase mt-1">AI-assisted mapping of student profile to institutional database.</CardDescription>
+                      <CardTitle className="text-lg font-black uppercase tracking-widest text-primary">Intelligence Node</CardTitle>
+                      <CardDescription className="text-slate-400 text-[10px] font-bold uppercase mt-1">Smart scanning is deactivated in static mode.</CardDescription>
                     </div>
                     <Button 
-                      onClick={handleAISmartScan} 
-                      disabled={isScanning}
-                      className="bg-primary hover:bg-primary/90 font-black uppercase text-[10px] tracking-widest h-11 px-6 shadow-lg shadow-primary/20"
+                      disabled
+                      className="bg-primary hover:bg-primary/90 font-black uppercase text-[10px] tracking-widest h-11 px-6 shadow-lg shadow-primary/20 opacity-50"
                     >
-                      {isScanning ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Sparkles className="w-4 h-4 mr-2" />}
-                      {isScanning ? "Scanning Database..." : "Initiate Smart Scan"}
+                      <Sparkles className="w-4 h-4 mr-2" />
+                      Scan Unavailable
                     </Button>
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {recommendations.length > 0 ? recommendations.map((rec, i) => (
-                      <div key={i} className="p-5 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 transition-all group">
-                        <div className="flex items-center justify-between mb-3">
-                          <Badge className="bg-primary/20 text-primary border-none text-[8px] font-black uppercase h-5">{rec.source}</Badge>
-                          <div className="flex items-center gap-2">
-                            <span className="text-[10px] font-black text-slate-400">Match:</span>
-                            <span className="text-sm font-black text-green-400">{rec.matchScore}%</span>
-                          </div>
-                        </div>
-                        <h4 className="text-sm font-black uppercase text-white group-hover:text-primary transition-colors">{rec.programTitle}</h4>
-                        <p className="text-[10px] font-bold text-slate-400 uppercase mt-1">{rec.schoolName}</p>
-                        <p className="text-[11px] text-slate-300 mt-4 leading-relaxed line-clamp-3 italic">"{rec.reason}"</p>
-                        <div className="flex items-center justify-between mt-6 pt-4 border-t border-white/5">
-                          <div className="flex items-center gap-2">
-                            <Building2 className="w-3.5 h-3.5 text-slate-500" />
-                            <span className="text-[9px] font-black uppercase text-slate-400">{rec.location}</span>
-                          </div>
-                          {rec.website && (
-                            <a href={rec.website} target="_blank" className="text-primary hover:underline text-[9px] font-black uppercase flex items-center gap-1">
-                              View Site <ExternalLink className="w-2.5 h-2.5" />
-                            </a>
-                          )}
-                        </div>
-                      </div>
-                    )) : (
-                      <div className="col-span-2 py-20 text-center border-2 border-dashed border-white/10 rounded-3xl">
-                        <Target className="w-12 h-12 text-white/5 mx-auto mb-4" />
-                        <p className="text-xs font-black uppercase text-slate-500 tracking-[0.2em]">Ready for intelligence scan</p>
-                        <p className="text-[9px] text-slate-600 uppercase font-bold mt-2">Analyze candidate profile for optimal academic alignment.</p>
-                      </div>
-                    )}
+                  <div className="py-20 text-center border-2 border-dashed border-white/10 rounded-3xl">
+                    <Target className="w-12 h-12 text-white/5 mx-auto mb-4" />
+                    <p className="text-xs font-black uppercase text-slate-500 tracking-[0.2em]">Ready for dynamic upgrade</p>
+                    <p className="text-[9px] text-slate-600 uppercase font-bold mt-2">AI Flows require a dynamic server environment (Firebase App Hosting).</p>
                   </div>
                 </CardContent>
               </Card>

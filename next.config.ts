@@ -1,8 +1,9 @@
 import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
-  // Dynamic build required for Genkit AI flows and Server Actions.
-  // Static export (output: 'export') is incompatible with AI server logic.
+  // Static export enabled for standard Firebase Web Hosting (Spark Plan).
+  // Genkit AI flows and Server Actions are incompatible with this mode.
+  output: 'export',
   images: {
     unoptimized: true,
   },

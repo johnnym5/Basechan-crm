@@ -1,12 +1,11 @@
 /**
  * @fileOverview School Discovery Service Node.
  * 
- * Optimized for static export via intelligence simulation.
+ * Modified for static export compatibility: AI functions bypassed.
  */
 
 import { BaseService } from './baseService';
 import { School, SchoolSearchLog } from '@/lib/types';
-import { discoverSchools, SchoolDiscoveryInput } from '@/ai/flows/school-discovery-flow';
 import { dbOps } from '@/lib/db';
 
 class SchoolDiscoveryService extends BaseService<SchoolSearchLog> {
@@ -15,55 +14,32 @@ class SchoolDiscoveryService extends BaseService<SchoolSearchLog> {
   }
 
   /**
-   * Performs a simulated search sequence.
+   * Performs a manual-only search simulation.
    */
-  async performSearch(input: SchoolDiscoveryInput, userId: string) {
-    const result = await discoverSchools(input);
+  async performSearch(input: any, userId: string) {
     const now = Date.now();
-
     const log: SchoolSearchLog = {
       id: crypto.randomUUID(),
-      query: input.name || input.keywords || "General Search",
+      query: input.name || "Static Search",
       searchedBy: userId,
-      resultsCount: result.schools.length,
+      resultsCount: 0,
       searchedAt: now,
-      filters: {
-        city: input.city || "",
-        state: input.state || "",
-        type: input.type || "",
-      },
-      sourceUrls: result.schools.map(s => s.website),
-      status: result.schools.length > 0 ? "success" : "failed",
+      filters: {},
+      sourceUrls: [],
+      status: "failed",
     };
 
     await this.save(log);
     
-    // De-duplication check against local registry
-    const existingSchools = await dbOps.getAll<School>('schools');
-    
-    const enrichedSchools = result.schools.map(discovered => {
-      const duplicateMatch = existingSchools.find(existing => 
-        existing.name.toLowerCase() === discovered.name.toLowerCase() ||
-        (existing.website && discovered.website && existing.website.toLowerCase().includes(discovered.website.toLowerCase()))
-      );
-
-      return {
-        ...discovered,
-        duplicateOfSchoolId: duplicateMatch?.id,
-        isDuplicate: !!duplicateMatch,
-        matchReason: duplicateMatch ? `Matched existing record via ${duplicateMatch.name === discovered.name ? 'Name' : 'Digital Footprint'}` : null
-      };
-    });
-
     return { 
-      schools: enrichedSchools, 
-      summary: result.summary,
+      schools: [], 
+      summary: "AI Node Deactivated: Genkit is not available in static export mode. Please use manual registry entry.",
       logId: log.id 
     };
   }
 
   /**
-   * Finalizes the ingestion of a discovered school into the SIS registry.
+   * Finalizes the ingestion of a school into the SIS registry.
    */
   async ingestSchool(schoolData: Partial<School>, userId: string) {
     const now = Date.now();
