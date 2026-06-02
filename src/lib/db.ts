@@ -43,7 +43,7 @@ export const getDB = () => {
         stores.forEach(s => {
           let store;
           if (!db.objectStoreNames.contains(s.name)) {
-            store = db.createStore(s.name, { keyPath: s.key });
+            store = db.createObjectStore(s.name, { keyPath: s.key });
           } else {
             store = transaction.objectStore(s.name);
           }
