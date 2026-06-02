@@ -394,14 +394,10 @@ function StudentProfileContent() {
       </div>
 
       <div className="w-full">
-        <Tabs defaultValue="timeline" className="w-full">
+        <Tabs defaultValue="overview" className="w-full">
           <TabsList className="w-full justify-start bg-transparent border-b rounded-none h-12 p-0 gap-4 sm:gap-8 mb-8 overflow-x-auto scrollbar-hide">
-            <TabsTrigger value="timeline" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
-              <History className="w-3.5 h-3.5 mr-2" />
-              Timeline
-            </TabsTrigger>
             <TabsTrigger value="overview" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
-              Full Details
+              Full Details & Metadata
             </TabsTrigger>
             <TabsTrigger value="applications" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
               <LayoutGrid className="w-3.5 h-3.5 mr-2" />
@@ -423,15 +419,12 @@ function StudentProfileContent() {
               <MessageSquare className="w-3.5 h-3.5 mr-2" />
               Messaging
             </TabsTrigger>
+            <TabsTrigger value="timeline" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
+              <History className="w-3.5 h-3.5 mr-2" />
+              History
+            </TabsTrigger>
           </TabsList>
           
-          <TabsContent value="timeline" className="mt-0">
-            <StudentTimeline 
-              activities={activities} 
-              onLogActivity={(type, title, description) => logActivity({ studentId: id, type, title, description })} 
-            />
-          </TabsContent>
-
           <TabsContent value="overview" className="mt-0 space-y-6 animate-in fade-in slide-in-from-bottom-2">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <Card className="border-none shadow-sm bg-card overflow-hidden">
@@ -536,6 +529,13 @@ function StudentProfileContent() {
 
           <TabsContent value="chat" className="mt-0">
             <StudentChat studentId={id} />
+          </TabsContent>
+
+          <TabsContent value="timeline" className="mt-0">
+            <StudentTimeline 
+              activities={activities} 
+              onLogActivity={(type, title, description) => logActivity({ studentId: id, type, title, description })} 
+            />
           </TabsContent>
         </Tabs>
       </div>
