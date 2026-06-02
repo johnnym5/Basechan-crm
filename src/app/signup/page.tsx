@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowRight, Loader2, GraduationCap, Briefcase, Clock, Handshake } from "lucide-react";
+import { ArrowRight, Loader2, GraduationCap, Clock, Handshake } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
@@ -24,7 +24,7 @@ export default function SignupPage() {
   const [phoneNumber, setPhoneNumber] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [role, setRole] = useState<"student" | "staff" | "agent">("student");
+  const [role, setRole] = useState<"student" | "agent">("student");
   const [loading, setLoading] = useState(false);
   const [isPendingApproval, setIsPendingApproval] = useState(false);
   
@@ -59,7 +59,8 @@ export default function SignupPage() {
       await setDoc(doc(db, "users", uid), {
         uid: uid, id: uid, username: usernameClean, fullName: name.trim(),
         name: name.trim(), email: email.trim().toLowerCase(), phoneNumber: phoneNumber.trim(),
-        role: role === 'staff' ? 'counselor' : role, status: 'Pending', isActive: false, 
+        role: role,
+        status: 'Pending', isActive: false, 
         agencyId: 'BSI_GLOBAL_DEFAULT', createdAt: Date.now(), updatedAt: Date.now(),
       });
       setIsPendingApproval(true);
@@ -111,9 +112,8 @@ export default function SignupPage() {
         </CardHeader>
         <CardContent>
           <Tabs defaultValue="student" className="w-full mb-8" onValueChange={(v) => setRole(v as any)}>
-            <TabsList className="grid w-full grid-cols-3 h-14 bg-slate-100 p-1.5 rounded-xl">
+            <TabsList className="grid w-full grid-cols-2 h-14 bg-slate-100 p-1.5 rounded-xl">
               <TabsTrigger value="student" className="rounded-lg gap-2 font-black uppercase text-[9px] tracking-widest"><GraduationCap className="w-3.5 h-3.5" />Student</TabsTrigger>
-              <TabsTrigger value="staff" className="rounded-lg gap-2 font-black uppercase text-[9px] tracking-widest"><Briefcase className="w-3.5 h-3.5" />Staff</TabsTrigger>
               <TabsTrigger value="agent" className="rounded-lg gap-2 font-black uppercase text-[9px] tracking-widest"><Handshake className="w-3.5 h-3.5" />Partner</TabsTrigger>
             </TabsList>
           </Tabs>
