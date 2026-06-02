@@ -12,7 +12,10 @@ import {
   Link as LinkIcon,
   UserPlus,
   ChevronDown,
-  Settings2
+  Settings2,
+  Target,
+  Receipt,
+  ListTodo
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -21,6 +24,9 @@ import { useAuth } from '@/context/AuthContext';
 import Link from 'next/link';
 import { getInitials } from '@/lib/utils';
 import { AddStudentDialog } from '@/components/students/AddStudentDialog';
+import { AddLeadDialog } from '@/components/leads/AddLeadDialog';
+import { AddInvoiceDialog } from '@/components/finance/AddInvoiceDialog';
+import { AddTaskDialog } from '@/components/tasks/AddTaskDialog';
 import { ConnectExistingDialog } from '@/components/layout/ConnectExistingDialog';
 import { NotificationDropdown } from './NotificationDropdown';
 import {
@@ -43,7 +49,10 @@ import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 export function Topbar() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [isAddStudentOpen, setIsAddStudentOpen] = useState(false);
+  const [isAddLeadOpen, setIsAddLeadOpen] = useState(false);
+  const [isAddInvoiceOpen, setIsAddInvoiceOpen] = useState(false);
+  const [isAddTaskOpen, setIsAddTaskOpen] = useState(false);
   const [isConnectDialogOpen, setIsConnectDialogOpen] = useState(false);
   const [showResults, setShowResults] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -166,12 +175,23 @@ export function Topbar() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56 p-2 rounded-xl">
-                <DropdownMenuLabel className="text-[10px] font-black uppercase text-muted-foreground">List Actions</DropdownMenuLabel>
-                <DropdownMenuItem onClick={() => setIsAddDialogOpen(true)} className="gap-2 font-bold uppercase text-[10px] p-3 cursor-pointer">
+                <DropdownMenuLabel className="text-[10px] font-black uppercase text-muted-foreground">Operational Actions</DropdownMenuLabel>
+                <DropdownMenuItem onClick={() => setIsAddStudentOpen(true)} className="gap-2 font-bold uppercase text-[10px] p-3 cursor-pointer">
                   <UserPlus className="w-4 h-4 text-primary" /> Register New Student
                 </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setIsAddLeadOpen(true)} className="gap-2 font-bold uppercase text-[10px] p-3 cursor-pointer">
+                  <Target className="w-4 h-4 text-amber-500" /> Capture New Lead
+                </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setIsConnectDialogOpen(true)} className="gap-2 font-bold uppercase text-[10px] p-3 cursor-pointer">
-                  <LinkIcon className="w-4 h-4 text-green-600" /> Connect Existing
+                  <LinkIcon className="w-4 h-4 text-green-600" /> Connect Profile
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel className="text-[10px] font-black uppercase text-muted-foreground">Admin Tools</DropdownMenuLabel>
+                <DropdownMenuItem onClick={() => setIsAddInvoiceOpen(true)} className="gap-2 font-bold uppercase text-[10px] p-3 cursor-pointer">
+                  <Receipt className="w-4 h-4 text-blue-600" /> Generate Voucher
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setIsAddTaskOpen(true)} className="gap-2 font-bold uppercase text-[10px] p-3 cursor-pointer">
+                  <ListTodo className="w-4 h-4 text-purple-600" /> Assign Directive
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -200,7 +220,10 @@ export function Topbar() {
         </div>
       </div>
 
-      <AddStudentDialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen} />
+      <AddStudentDialog open={isAddStudentOpen} onOpenChange={setIsAddStudentOpen} />
+      <AddLeadDialog open={isAddLeadOpen} onOpenChange={setIsAddLeadOpen} />
+      <AddInvoiceDialog open={isAddInvoiceOpen} onOpenChange={setIsAddInvoiceOpen} />
+      <AddTaskDialog open={isAddTaskOpen} onOpenChange={setIsAddTaskOpen} />
       <ConnectExistingDialog open={isConnectDialogOpen} onOpenChange={setIsConnectDialogOpen} />
     </header>
   );
