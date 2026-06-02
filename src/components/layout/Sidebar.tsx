@@ -77,7 +77,7 @@ export function Sidebar() {
         </div>
         <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300 whitespace-nowrap overflow-hidden text-left">
           <h1 className="text-xl font-black tracking-tighter text-white leading-none uppercase">basechan crm</h1>
-          <p className="text-[9px] uppercase font-black tracking-[0.3em] text-[#D4AF37] mt-1 opacity-80">
+          <p className="text-[9px] uppercase font-black tracking-[0.3em] text-[#cab348] mt-1 opacity-80">
             {isStudent ? 'User Portal' : isAgent ? 'Agent Portal' : 'Staff Portal'}
           </p>
         </div>
@@ -108,12 +108,12 @@ export function Sidebar() {
               className={cn(
                 "flex items-center justify-between px-6 group-hover:px-4 py-3.5 rounded-xl transition-all duration-300 group/item relative overflow-hidden",
                 isActive 
-                  ? "bg-primary text-primary-foreground shadow-lg border border-white/20" 
+                  ? "bg-[#cab348] text-[#0d1e30] shadow-lg border border-white/20" 
                   : "text-slate-400 hover:text-white hover:bg-slate-800/40"
               )}
             >
               <div className="flex items-center gap-4 z-10 shrink-0">
-                <Icon className={cn("w-5 h-5 transition-transform group-hover/item:scale-110 shrink-0", isActive ? "text-white" : "text-[#D4AF37]/50")} />
+                <Icon className={cn("w-5 h-5 transition-transform group-hover/item:scale-110 shrink-0", isActive ? "text-[#0d1e30]" : "text-[#cab348]/50")} />
                 <span className="text-[10px] font-black uppercase tracking-widest opacity-0 group-hover:opacity-100 transition-opacity duration-300 whitespace-nowrap hidden md:block">
                   {displayName}
                 </span>
@@ -126,7 +126,7 @@ export function Sidebar() {
       
       <div className="p-4 group-hover:p-6 border-t border-slate-800 bg-slate-900/40 mt-auto transition-all duration-300">
         <Link href="/dashboard/profile" className="flex items-center gap-4 p-1.5 group-hover:p-2 rounded-2xl bg-white/5 border border-white/5 transition-all duration-300 overflow-hidden hover:bg-white/10">
-          <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-xs font-black text-white border-2 border-white/10 shadow-xl shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-[#cab348] flex items-center justify-center text-xs font-black text-[#0d1e30] border-2 border-white/10 shadow-xl shrink-0">
             {(profile?.fullName || profile?.name || 'US').slice(0, 2).toUpperCase()}
           </div>
           <div className="min-w-0 flex-1 opacity-0 group-hover:opacity-100 transition-opacity duration-300 whitespace-nowrap hidden md:block">

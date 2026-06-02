@@ -4,56 +4,58 @@
 
 @layer base {
   :root {
-    /* BSIHub Contrast-Optimized Light Theme */
+    /* basechan crm Brand Palette */
+    /* Navy: #0d1e30 -> 211 57% 12% */
+    /* Gold: #cab348 -> 49 55% 54% */
+    
     --background: 0 0% 100%;
-    --foreground: 222 47% 11%;
+    --foreground: 211 57% 12%;
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
+    --card-foreground: 211 57% 12%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
+    --popover-foreground: 211 57% 12%;
     
-    --primary: 221 83% 53%;
-    --primary-foreground: 210 40% 98%;
+    --primary: 211 57% 12%;
+    --primary-foreground: 0 0% 100%;
     
-    --secondary: 46 64% 52%;
-    --secondary-foreground: 222 47% 11%;
+    --secondary: 49 55% 54%;
+    --secondary-foreground: 211 57% 12%;
     
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 40%;
+    --muted: 211 20% 96%;
+    --muted-foreground: 211 20% 40%;
     
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
+    --accent: 49 55% 54%;
+    --accent-foreground: 211 57% 12%;
     
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
     
-    --border: 214.3 31.8% 85%; 
-    --input: 210 40% 94%;
-    --ring: 221 83% 53%;
+    --border: 211 20% 90%; 
+    --input: 211 20% 94%;
+    --ring: 49 55% 54%;
     --radius: 0.75rem;
   }
 
   .dark {
-    /* BSIHub High Contrast Dark Theme */
-    --background: 222 47% 4%;
+    --background: 211 57% 4%;
     --foreground: 0 0% 98%;
-    --card: 222 47% 6%;
+    --card: 211 57% 6%;
     --card-foreground: 0 0% 98%;
-    --popover: 222 47% 4%;
+    --popover: 211 57% 4%;
     --popover-foreground: 0 0% 98%;
-    --primary: 217.2 91.2% 59.8%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 46 64% 52%;
+    --primary: 49 55% 54%;
+    --primary-foreground: 211 57% 12%;
+    --secondary: 211 57% 12%;
     --secondary-foreground: 0 0% 100%;
-    --muted: 217.2 32.6% 12%;
-    --muted-foreground: 215 20.2% 80%;
-    --accent: 217.2 32.6% 12%;
+    --muted: 211 32% 12%;
+    --muted-foreground: 211 20% 80%;
+    --accent: 211 32% 12%;
     --accent-foreground: 0 0% 100%;
     --destructive: 0 62.8% 40%;
     --destructive-foreground: 0 0% 100%;
-    --border: 217.2 32.6% 25%;
-    --input: 217.2 32.6% 18%;
-    --ring: 224.3 76.3% 48%;
+    --border: 211 32% 25%;
+    --input: 211 32% 18%;
+    --ring: 49 55% 54%;
   }
 }
 
@@ -67,7 +69,7 @@
 }
 
 .sidebar-dark {
-  background-color: #000000;
+  background-color: #0d1e30;
   color: #FFFFFF;
 }
 

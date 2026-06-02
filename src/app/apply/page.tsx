@@ -14,7 +14,6 @@ import {
   ArrowLeft,
   Loader2,
   ShieldCheck,
-  Globe,
 } from "lucide-react";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Input } from "@/components/ui/input";
@@ -30,7 +29,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 /**
  * basechan crm Public Interest & Lead Ingestion Form
- * Redesigned to match the high-fidelity blueprint for formal applications.
+ * Themed with organization colors: Navy (#0d1e30) and Gold (#cab348).
  */
 function ApplyPageContent() {
   const { addLead } = useLeads();
@@ -102,17 +101,17 @@ function ApplyPageContent() {
 
   if (isSubmitted) {
     return (
-      <div className="min-h-screen bg-[#f8f9ff] flex flex-col items-center justify-center p-6 text-center animate-in fade-in zoom-in-95">
+      <div className="min-h-screen bg-[#f9fafb] flex flex-col items-center justify-center p-6 text-center animate-in fade-in zoom-in-95">
         <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mb-6">
           <CheckCircle2 className="w-12 h-12 text-green-600" />
         </div>
-        <h1 className="text-3xl font-black tracking-tighter text-[#00288e] uppercase">Transmission Successful</h1>
+        <h1 className="text-3xl font-black tracking-tighter text-[#0d1e30] uppercase">Transmission Successful</h1>
         <p className="text-slate-500 mt-4 max-w-md font-medium uppercase text-xs tracking-widest leading-relaxed">
           Thank you for choosing basechan crm. Your dossier has been registered. A counselor will contact you shortly.
         </p>
         <button 
           onClick={() => window.location.href = '/'} 
-          className="mt-8 px-10 py-4 bg-[#00288e] text-white rounded-xl font-black uppercase tracking-widest shadow-xl hover:bg-[#001d66] transition-all hover:scale-105"
+          className="mt-8 px-10 py-4 bg-[#0d1e30] text-white rounded-xl font-black uppercase tracking-widest shadow-xl hover:bg-black transition-all hover:scale-105"
         >
           Return to Hub
         </button>
@@ -121,7 +120,7 @@ function ApplyPageContent() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f8f9ff] font-sans text-[#0b1c30]">
+    <div className="min-h-screen bg-[#f9fafb] font-sans text-[#0d1e30]">
       <header className="sticky top-0 z-50 bg-white border-b border-slate-100 px-6 py-4 flex items-center justify-between shadow-sm">
         <div className="flex items-center gap-3">
           <div className="shrink-0 w-8 h-8 flex items-center justify-center">
@@ -129,13 +128,13 @@ function ApplyPageContent() {
               <Image src={logoData.imageUrl} alt="Logo" width={32} height={32} className="object-contain" data-ai-hint={logoData.imageHint} />
             )}
           </div>
-          <span className="font-black text-lg tracking-tighter text-[#00288e] uppercase">basechan crm</span>
+          <span className="font-black text-lg tracking-tighter text-[#0d1e30] uppercase">basechan crm</span>
         </div>
         <div className="hidden md:flex items-center gap-2">
-          <div className="size-2 rounded-full bg-blue-600 animate-pulse" />
+          <div className="size-2 rounded-full bg-[#cab348] animate-pulse" />
           <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">System Online</span>
         </div>
-        <button className="text-[#00288e] font-black uppercase text-[10px] tracking-widest hover:underline">Support</button>
+        <button className="text-[#0d1e30] font-black uppercase text-[10px] tracking-widest hover:underline">Support</button>
       </header>
 
       <main className="max-w-5xl mx-auto px-6 py-8 md:py-16">
@@ -143,12 +142,12 @@ function ApplyPageContent() {
           <section className="animate-in fade-in slide-in-from-bottom-4">
             <div className="grid lg:grid-cols-2 gap-12 items-center">
               <div className="space-y-8">
-                <h1 className="text-5xl md:text-6xl font-black text-[#00288e] leading-tight tracking-tighter uppercase">Your Academic Ambition, Managed.</h1>
+                <h1 className="text-5xl md:text-6xl font-black text-[#0d1e30] leading-tight tracking-tighter uppercase">Your Academic Ambition, Managed.</h1>
                 <p className="text-slate-500 text-lg leading-relaxed max-w-md font-medium uppercase text-xs tracking-widest">Authorized guidance for global education and travel dossiers.</p>
                 <div className="flex flex-col sm:flex-row gap-4 pt-4">
                   <button 
                     onClick={() => setStage(2)} 
-                    className="px-10 py-4 bg-[#00288e] text-white rounded-xl font-black uppercase tracking-widest text-sm shadow-2xl hover:scale-105 transition-transform"
+                    className="px-10 py-4 bg-[#0d1e30] text-white rounded-xl font-black uppercase tracking-widest text-sm shadow-2xl hover:scale-105 transition-transform"
                   >
                     Start Application
                   </button>
@@ -165,19 +164,19 @@ function ApplyPageContent() {
 
         {stage === 2 && (
           <section className="animate-in fade-in zoom-in-95 text-center">
-            <h2 className="text-3xl md:text-4xl font-black text-[#0b1c30] mb-12 uppercase tracking-tighter">Authorized Entry Path</h2>
+            <h2 className="text-3xl md:text-4xl font-black text-[#0d1e30] mb-12 uppercase tracking-tighter">Authorized Entry Path</h2>
             <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
-              <button onClick={() => setStage('inquiry')} className="group flex flex-col text-left bg-white rounded-3xl p-8 shadow-sm border border-slate-100 hover:border-[#00288e] hover:shadow-2xl transition-all">
-                <div className="size-16 rounded-2xl bg-slate-50 text-[#00288e] flex items-center justify-center mb-6 group-hover:bg-[#00288e] group-hover:text-white transition-colors"><MessageSquare className="w-8 h-8" /></div>
-                <h3 className="text-2xl font-black text-[#00288e] mb-3 uppercase tracking-tight">General Inquiry</h3>
+              <button onClick={() => setStage('inquiry')} className="group flex flex-col text-left bg-white rounded-3xl p-8 shadow-sm border border-slate-100 hover:border-[#cab348] hover:shadow-2xl transition-all">
+                <div className="size-16 rounded-2xl bg-slate-50 text-[#0d1e30] flex items-center justify-center mb-6 group-hover:bg-[#0d1e30] group-hover:text-white transition-colors"><MessageSquare className="w-8 h-8" /></div>
+                <h3 className="text-2xl font-black text-[#0d1e30] mb-3 uppercase tracking-tight">General Inquiry</h3>
                 <p className="text-slate-500 mb-8 flex-grow leading-relaxed font-bold uppercase text-[10px] tracking-widest">Ask questions and explore academic options with our counselors.</p>
-                <div className="flex items-center text-[#00288e] font-black uppercase text-[10px] tracking-[0.2em]">Select Path <ArrowRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" /></div>
+                <div className="flex items-center text-[#0d1e30] font-black uppercase text-[10px] tracking-[0.2em]">Select Path <ArrowRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" /></div>
               </button>
-              <button onClick={() => setStage('apply')} className="group flex flex-col text-left bg-white rounded-3xl p-8 shadow-sm border border-slate-100 hover:border-[#00288e] hover:shadow-2xl transition-all">
-                <div className="size-16 rounded-2xl bg-slate-50 text-[#00288e] flex items-center justify-center mb-6 group-hover:bg-[#00288e] group-hover:text-white transition-colors"><FileText className="w-8 h-8" /></div>
-                <h3 className="text-2xl font-black text-[#00288e] mb-3 uppercase tracking-tight">Formal Application</h3>
+              <button onClick={() => setStage('apply')} className="group flex flex-col text-left bg-white rounded-3xl p-8 shadow-sm border border-slate-100 hover:border-[#cab348] hover:shadow-2xl transition-all">
+                <div className="size-16 rounded-2xl bg-slate-50 text-[#0d1e30] flex items-center justify-center mb-6 group-hover:bg-[#0d1e30] group-hover:text-white transition-colors"><FileText className="w-8 h-8" /></div>
+                <h3 className="text-2xl font-black text-[#0d1e30] mb-3 uppercase tracking-tight">Formal Application</h3>
                 <p className="text-slate-500 mb-8 flex-grow leading-relaxed font-bold uppercase text-[10px] tracking-widest">Initialize a formal admissions path and commit your dossier to the registry.</p>
-                <div className="flex items-center text-[#00288e] font-black uppercase text-[10px] tracking-[0.2em]">Select Path <ArrowRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" /></div>
+                <div className="flex items-center text-[#0d1e30] font-black uppercase text-[10px] tracking-[0.2em]">Select Path <ArrowRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" /></div>
               </button>
             </div>
           </section>
@@ -192,9 +191,9 @@ function ApplyPageContent() {
                     onClick={() => setStage(2)} 
                     className="size-10 rounded-full flex items-center justify-center hover:bg-slate-100 transition-colors border border-slate-100 bg-white"
                   >
-                    <ArrowLeft className="w-5 h-5 text-[#00288e]" />
+                    <ArrowLeft className="w-5 h-5 text-[#0d1e30]" />
                   </button>
-                  <h2 className="text-2xl font-black text-[#00288e] uppercase tracking-tighter">
+                  <h2 className="text-2xl font-black text-[#0d1e30] uppercase tracking-tighter">
                     {stage === 'inquiry' ? 'Guidance Request' : 'Application Dossier'}
                   </h2>
                 </div>
@@ -208,7 +207,7 @@ function ApplyPageContent() {
                 <form onSubmit={handleSubmit} className="space-y-12">
                   {/* Personal Details */}
                   <div className="space-y-6">
-                    <h3 className="text-lg font-black text-[#00288e] uppercase tracking-tight border-b-2 border-slate-50 pb-2">Personal Details</h3>
+                    <h3 className="text-lg font-black text-[#0d1e30] uppercase tracking-tight border-b-2 border-slate-50 pb-2">Personal Details</h3>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                       <div className="space-y-2">
                         <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Full Name</Label>
@@ -249,7 +248,7 @@ function ApplyPageContent() {
                   
                   {/* Preferences */}
                   <div className="space-y-6">
-                    <h3 className="text-lg font-black text-[#00288e] uppercase tracking-tight border-b-2 border-slate-50 pb-2">Preferences</h3>
+                    <h3 className="text-lg font-black text-[#0d1e30] uppercase tracking-tight border-b-2 border-slate-50 pb-2">Preferences</h3>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                       <div className="space-y-2">
                         <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Category</Label>
@@ -259,7 +258,7 @@ function ApplyPageContent() {
                             onClick={() => handleValueChange("category", "STUDY")}
                             className={cn(
                               "flex-1 rounded-lg text-[10px] font-black uppercase transition-all",
-                              formData.category === "STUDY" ? "bg-white text-[#00288e] shadow-md" : "text-slate-400"
+                              formData.category === "STUDY" ? "bg-white text-[#0d1e30] shadow-md" : "text-slate-400"
                             )}
                           >
                             Study
@@ -269,7 +268,7 @@ function ApplyPageContent() {
                             onClick={() => handleValueChange("category", "TRAVEL")}
                             className={cn(
                               "flex-1 rounded-lg text-[10px] font-black uppercase transition-all",
-                              formData.category === "TRAVEL" ? "bg-white text-[#00288e] shadow-md" : "text-slate-400"
+                              formData.category === "TRAVEL" ? "bg-white text-[#0d1e30] shadow-md" : "text-slate-400"
                             )}
                           >
                             Travel
@@ -365,11 +364,11 @@ function ApplyPageContent() {
                   {/* Passport Check */}
                   <div className="p-6 md:p-8 rounded-[1.5rem] bg-[#f8faff] border border-slate-50 flex flex-col md:flex-row items-center justify-between gap-6">
                     <div className="flex items-center gap-6">
-                      <div className="size-14 rounded-2xl bg-white flex items-center justify-center text-blue-600 shadow-sm border border-slate-100 shrink-0">
+                      <div className="size-14 rounded-2xl bg-white flex items-center justify-center text-[#cab348] shadow-sm border border-slate-100 shrink-0">
                         <ShieldCheck className="w-8 h-8" />
                       </div>
                       <div>
-                        <h4 className="text-lg font-black text-[#00288e] uppercase leading-none">Valid Passport</h4>
+                        <h4 className="text-lg font-black text-[#0d1e30] uppercase leading-none">Valid Passport</h4>
                         <p className="text-[10px] font-bold text-slate-400 uppercase mt-2 tracking-widest">Do you have a current passport?</p>
                       </div>
                     </div>
@@ -379,11 +378,11 @@ function ApplyPageContent() {
                       className="flex gap-10"
                     >
                       <div className="flex items-center space-x-3">
-                        <RadioGroupItem value="yes" id="p1" className="size-5 border-2 border-blue-600 text-blue-600" />
+                        <RadioGroupItem value="yes" id="p1" className="size-5 border-2 border-[#0d1e30] text-[#0d1e30]" />
                         <Label htmlFor="p1" className="text-sm font-black uppercase tracking-widest cursor-pointer">YES</Label>
                       </div>
                       <div className="flex items-center space-x-3">
-                        <RadioGroupItem value="no" id="p2" className="size-5 border-2 border-blue-600 text-blue-600" />
+                        <RadioGroupItem value="no" id="p2" className="size-5 border-2 border-[#0d1e30] text-[#0d1e30]" />
                         <Label htmlFor="p2" className="text-sm font-black uppercase tracking-widest cursor-pointer">NO</Label>
                       </div>
                     </RadioGroup>
@@ -393,7 +392,7 @@ function ApplyPageContent() {
                     <button 
                       type="submit" 
                       disabled={loading} 
-                      className="w-full py-6 bg-[#00288e] text-white rounded-2xl font-black uppercase tracking-[0.2em] text-lg shadow-2xl flex items-center justify-center gap-3 hover:bg-[#001d66] transition-all hover:scale-[1.02] disabled:opacity-50"
+                      className="w-full py-6 bg-[#0d1e30] text-white rounded-2xl font-black uppercase tracking-[0.2em] text-lg shadow-2xl flex items-center justify-center gap-3 hover:bg-black transition-all hover:scale-[1.02] disabled:opacity-50"
                     >
                       {loading ? <Loader2 className="w-6 h-6 animate-spin" /> : "Send Application"}
                     </button>
@@ -414,8 +413,8 @@ function ApplyPageContent() {
 export default function ApplyPage() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-[#f8f9ff]">
-        <Loader2 className="w-10 h-10 animate-spin text-[#00288e]" />
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-[#f9fafb]">
+        <Loader2 className="w-10 h-10 animate-spin text-[#0d1e30]" />
         <p className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-400">Restoring Entry Node...</p>
       </div>
     }>
