@@ -13,13 +13,24 @@ import {
   ArrowRight,
   ArrowLeft,
   Loader2,
+  ShieldCheck,
+  Globe,
 } from "lucide-react";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 /**
- * Public Interest & Lead Ingestion Form
- * Fixed: Missing Input component import.
+ * basechan crm Public Interest & Lead Ingestion Form
+ * Redesigned to match the high-fidelity blueprint for formal applications.
  */
 function ApplyPageContent() {
   const { addLead } = useLeads();
@@ -28,16 +39,17 @@ function ApplyPageContent() {
   const logoData = PlaceHolderImages.find(img => img.id === 'app-logo');
   const heroData = PlaceHolderImages.find(img => img.id === 'login-hero');
   
-  const urlSource = searchParams.get('source') || "Social Media";
+  const urlSource = searchParams.get('source') || "Web Direct";
   const [stage, setStage] = useState<1 | 2 | 'inquiry' | 'apply'>(1);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const [formData, setFormData] = useState({
-    name: "", email: "", phone: "", country: "", studyGoal: "", details: "",
-    type: "Study", accompaniedBy: "Individual", degreeLevel: "Masters",
-    passportStatus: "No", englishProficiency: "IELTS/TOEFL Taken",
-    academicBackground: "", universityPreference: ""
+    name: "", email: "", phone: "", country: "", studyGoal: "", 
+    category: "STUDY", travelGroup: "Individual", destination: "",
+    universityChoice: "", level: "Undergraduate", course: "",
+    educationBackground: "", englishTest: "IELTS/TOEFL Taken",
+    hasPassport: "no"
   });
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
@@ -45,27 +57,43 @@ function ApplyPageContent() {
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
+  const handleValueChange = (name: string, value: string) => {
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     try {
+      const clinicalNotes = `
+        Category: ${formData.category}
+        Travel Group: ${formData.travelGroup}
+        Target Destination: ${formData.destination}
+        University Choice: ${formData.universityChoice}
+        Study Level: ${formData.level}
+        Course: ${formData.course}
+        Background: ${formData.educationBackground}
+        English Test: ${formData.englishTest}
+        Passport Valid: ${formData.hasPassport.toUpperCase()}
+      `;
+
       await addLead({
         name: formData.name, 
         email: formData.email, 
         phone: formData.phone,
-        country: formData.country, 
-        studyGoal: formData.studyGoal || (stage === 'inquiry' ? "General Inquiry" : "Formal Application"),
+        country: formData.country || formData.destination, 
+        studyGoal: formData.course || formData.studyGoal || "Academic Application",
         source: urlSource, 
         stage: "New",
         businessModel: "B2C",
-        notes: `Category: ${formData.type} | Intake: ${formData.degreeLevel} | Source: ${urlSource}`
+        notes: clinicalNotes.trim()
       });
       setIsSubmitted(true);
     } catch (error) {
       toast({ 
         variant: "destructive", 
-        title: "Submission Fault", 
-        description: "Problem transmitting information to the registry." 
+        title: "Transmission Fault", 
+        description: "Problem transmitting dossier to the registry." 
       });
     } finally {
       setLoading(false);
@@ -74,17 +102,19 @@ function ApplyPageContent() {
 
   if (isSubmitted) {
     return (
-      <div className="min-h-screen bg-[#f8f9ff] flex flex-col items-center justify-center p-6 text-center animate-in fade-in">
+      <div className="min-h-screen bg-[#f8f9ff] flex flex-col items-center justify-center p-6 text-center animate-in fade-in zoom-in-95">
         <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mb-6">
           <CheckCircle2 className="w-12 h-12 text-green-600" />
         </div>
-        <h1 className="text-3xl font-black tracking-tighter text-[#00288e] uppercase">Received</h1>
-        <p className="text-slate-500 mt-4 max-w-md font-medium">Thank you for choosing basechan crm. A counselor will contact you shortly.</p>
+        <h1 className="text-3xl font-black tracking-tighter text-[#00288e] uppercase">Transmission Successful</h1>
+        <p className="text-slate-500 mt-4 max-w-md font-medium uppercase text-xs tracking-widest leading-relaxed">
+          Thank you for choosing basechan crm. Your dossier has been registered. A counselor will contact you shortly.
+        </p>
         <button 
           onClick={() => window.location.href = '/'} 
-          className="mt-8 px-10 py-4 bg-[#00288e] text-white rounded-xl font-bold uppercase tracking-widest shadow-xl hover:bg-[#001d66] transition-colors"
+          className="mt-8 px-10 py-4 bg-[#00288e] text-white rounded-xl font-black uppercase tracking-widest shadow-xl hover:bg-[#001d66] transition-all hover:scale-105"
         >
-          Return to Home
+          Return to Hub
         </button>
       </div>
     );
@@ -92,47 +122,39 @@ function ApplyPageContent() {
 
   return (
     <div className="min-h-screen bg-[#f8f9ff] font-sans text-[#0b1c30]">
-      <header className="sticky top-0 z-50 bg-white/80 backdrop-blur-xl border-b border-slate-100 px-6 py-4 flex items-center justify-between">
+      <header className="sticky top-0 z-50 bg-white border-b border-slate-100 px-6 py-4 flex items-center justify-between shadow-sm">
         <div className="flex items-center gap-3">
           <div className="shrink-0 w-8 h-8 flex items-center justify-center">
             {logoData && (
               <Image src={logoData.imageUrl} alt="Logo" width={32} height={32} className="object-contain" data-ai-hint={logoData.imageHint} />
             )}
           </div>
-          <span className="font-bold text-lg tracking-tight text-[#00288e] uppercase">basechan crm</span>
+          <span className="font-black text-lg tracking-tighter text-[#00288e] uppercase">basechan crm</span>
         </div>
-        <button className="text-[#00288e] font-bold text-sm hover:underline">Support</button>
+        <div className="hidden md:flex items-center gap-2">
+          <div className="size-2 rounded-full bg-blue-600 animate-pulse" />
+          <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">System Online</span>
+        </div>
+        <button className="text-[#00288e] font-black uppercase text-[10px] tracking-widest hover:underline">Support</button>
       </header>
 
       <main className="max-w-5xl mx-auto px-6 py-8 md:py-16">
-        <div className="mb-12">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="font-semibold text-slate-500 uppercase text-[10px] tracking-widest">Step {stage === 'inquiry' || stage === 'apply' ? 3 : stage} of 3</h3>
-          </div>
-          <div className="h-1.5 w-full bg-slate-200 rounded-full overflow-hidden">
-            <div 
-              className="h-full bg-[#00288e] transition-all duration-500" 
-              style={{ width: stage === 1 ? '33%' : stage === 2 ? '66%' : '100%' }} 
-            />
-          </div>
-        </div>
-
         {stage === 1 && (
           <section className="animate-in fade-in slide-in-from-bottom-4">
             <div className="grid lg:grid-cols-2 gap-12 items-center">
               <div className="space-y-8">
-                <h1 className="text-5xl md:text-6xl font-extrabold text-[#00288e] leading-tight tracking-tight uppercase">Your Global Ambition, Managed.</h1>
-                <p className="text-slate-500 text-lg leading-relaxed max-w-md font-medium">Welcome to basechan crm. We help students move from interest to action with authorized guidance.</p>
+                <h1 className="text-5xl md:text-6xl font-black text-[#00288e] leading-tight tracking-tighter uppercase">Your Academic Ambition, Managed.</h1>
+                <p className="text-slate-500 text-lg leading-relaxed max-w-md font-medium uppercase text-xs tracking-widest">Authorized guidance for global education and travel dossiers.</p>
                 <div className="flex flex-col sm:flex-row gap-4 pt-4">
                   <button 
                     onClick={() => setStage(2)} 
-                    className="px-10 py-4 bg-[#00288e] text-white rounded-xl font-bold text-lg shadow-2xl hover:scale-[1.02] transition-transform"
+                    className="px-10 py-4 bg-[#00288e] text-white rounded-xl font-black uppercase tracking-widest text-sm shadow-2xl hover:scale-105 transition-transform"
                   >
-                    Get Started
+                    Start Application
                   </button>
                 </div>
               </div>
-              <div className="relative rounded-2xl overflow-hidden h-[500px] shadow-2xl border border-white">
+              <div className="relative rounded-3xl overflow-hidden h-[500px] shadow-2xl border-8 border-white">
                 {heroData && (
                   <Image src={heroData.imageUrl} alt="Education" fill className="object-cover" data-ai-hint={heroData.imageHint} />
                 )}
@@ -143,19 +165,19 @@ function ApplyPageContent() {
 
         {stage === 2 && (
           <section className="animate-in fade-in zoom-in-95 text-center">
-            <h2 className="text-3xl md:text-4xl font-black text-[#0b1c30] mb-12 uppercase tracking-tighter">How can we help you?</h2>
+            <h2 className="text-3xl md:text-4xl font-black text-[#0b1c30] mb-12 uppercase tracking-tighter">Authorized Entry Path</h2>
             <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
-              <button onClick={() => setStage('inquiry')} className="group flex flex-col text-left bg-white rounded-2xl p-8 shadow-sm border border-slate-100 hover:border-[#0058be] hover:shadow-xl transition-all">
-                <div className="size-16 rounded-xl bg-slate-50 text-[#0058be] flex items-center justify-center mb-6 group-hover:bg-[#0058be] group-hover:text-white transition-colors"><MessageSquare className="w-8 h-8" /></div>
-                <h3 className="text-2xl font-bold text-[#00288e] mb-3 uppercase">General Inquiry</h3>
-                <p className="text-slate-500 mb-8 flex-grow leading-relaxed font-medium">Ask questions, get authorized guidance, and explore academic options.</p>
-                <div className="flex items-center text-[#0058be] font-bold uppercase text-xs tracking-widest">Select Path <ArrowRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" /></div>
+              <button onClick={() => setStage('inquiry')} className="group flex flex-col text-left bg-white rounded-3xl p-8 shadow-sm border border-slate-100 hover:border-[#00288e] hover:shadow-2xl transition-all">
+                <div className="size-16 rounded-2xl bg-slate-50 text-[#00288e] flex items-center justify-center mb-6 group-hover:bg-[#00288e] group-hover:text-white transition-colors"><MessageSquare className="w-8 h-8" /></div>
+                <h3 className="text-2xl font-black text-[#00288e] mb-3 uppercase tracking-tight">General Inquiry</h3>
+                <p className="text-slate-500 mb-8 flex-grow leading-relaxed font-bold uppercase text-[10px] tracking-widest">Ask questions and explore academic options with our counselors.</p>
+                <div className="flex items-center text-[#00288e] font-black uppercase text-[10px] tracking-[0.2em]">Select Path <ArrowRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" /></div>
               </button>
-              <button onClick={() => setStage('apply')} className="group flex flex-col text-left bg-white rounded-2xl p-8 shadow-sm border border-slate-100 hover:border-[#0058be] hover:shadow-xl transition-all">
-                <div className="size-16 rounded-xl bg-slate-50 text-[#0058be] flex items-center justify-center mb-6 group-hover:bg-[#0058be] group-hover:text-white transition-colors"><FileText className="w-8 h-8" /></div>
-                <h3 className="text-2xl font-bold text-[#00288e] mb-3 uppercase">Formal Application</h3>
-                <p className="text-slate-500 mb-8 flex-grow leading-relaxed font-medium">Start a formal admissions path and submit your details to the registry.</p>
-                <div className="flex items-center text-[#0058be] font-bold uppercase text-xs tracking-widest">Select Path <ArrowRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" /></div>
+              <button onClick={() => setStage('apply')} className="group flex flex-col text-left bg-white rounded-3xl p-8 shadow-sm border border-slate-100 hover:border-[#00288e] hover:shadow-2xl transition-all">
+                <div className="size-16 rounded-2xl bg-slate-50 text-[#00288e] flex items-center justify-center mb-6 group-hover:bg-[#00288e] group-hover:text-white transition-colors"><FileText className="w-8 h-8" /></div>
+                <h3 className="text-2xl font-black text-[#00288e] mb-3 uppercase tracking-tight">Formal Application</h3>
+                <p className="text-slate-500 mb-8 flex-grow leading-relaxed font-bold uppercase text-[10px] tracking-widest">Initialize a formal admissions path and commit your dossier to the registry.</p>
+                <div className="flex items-center text-[#00288e] font-black uppercase text-[10px] tracking-[0.2em]">Select Path <ArrowRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" /></div>
               </button>
             </div>
           </section>
@@ -164,77 +186,219 @@ function ApplyPageContent() {
         {(stage === 'inquiry' || stage === 'apply') && (
           <section className="animate-in fade-in slide-in-from-right-4">
             <div className="max-w-4xl mx-auto">
-              <div className="flex items-center gap-4 mb-8">
-                <button 
-                  onClick={() => setStage(2)} 
-                  className="size-10 rounded-full flex items-center justify-center hover:bg-slate-100 transition-colors"
-                >
-                  <ArrowLeft className="w-5 h-5 text-[#00288e]" />
-                </button>
-                <h2 className="text-2xl font-black text-[#00288e] uppercase tracking-tight">
-                  {stage === 'inquiry' ? 'Guidance Request' : 'Profile Registration'}
-                </h2>
+              <div className="flex items-center justify-between mb-8">
+                <div className="flex items-center gap-4">
+                  <button 
+                    onClick={() => setStage(2)} 
+                    className="size-10 rounded-full flex items-center justify-center hover:bg-slate-100 transition-colors border border-slate-100 bg-white"
+                  >
+                    <ArrowLeft className="w-5 h-5 text-[#00288e]" />
+                  </button>
+                  <h2 className="text-2xl font-black text-[#00288e] uppercase tracking-tighter">
+                    {stage === 'inquiry' ? 'Guidance Request' : 'Application Dossier'}
+                  </h2>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="size-1.5 rounded-full bg-green-500" />
+                  <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">Encrypted transmission</span>
+                </div>
               </div>
-              <div className="bg-white rounded-2xl p-8 shadow-2xl border-t-4 border-[#00288e]">
-                <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="md:col-span-2 border-b pb-2">
-                    <h4 className="font-black text-[#00288e] uppercase text-xs tracking-widest">Identity Details</h4>
-                  </div>
-                  <Input 
-                    name="name" 
-                    required 
-                    value={formData.name} 
-                    onChange={handleInputChange} 
-                    placeholder="Full Legal Name" 
-                    className="h-12 font-bold bg-slate-50/50" 
-                  />
-                  <Input 
-                    name="phone" 
-                    required 
-                    value={formData.phone} 
-                    onChange={handleInputChange} 
-                    placeholder="Phone Number (e.g. +234)" 
-                    className="h-12 font-bold bg-slate-50/50" 
-                  />
-                  <Input 
-                    name="email" 
-                    required 
-                    type="email" 
-                    value={formData.email} 
-                    onChange={handleInputChange} 
-                    placeholder="Email Address" 
-                    className="h-12 font-bold md:col-span-2 bg-slate-50/50" 
-                  />
-                  
-                  <div className="md:col-span-2 border-b pb-2 pt-4">
-                    <h4 className="font-black text-[#00288e] uppercase text-xs tracking-widest">Academic Interest</h4>
-                  </div>
-                  <Input 
-                    name="country" 
-                    required 
-                    value={formData.country} 
-                    onChange={handleInputChange} 
-                    placeholder="Nationality / Resident Country" 
-                    className="h-12 font-bold bg-slate-50/50" 
-                  />
-                  <Input 
-                    name="studyGoal" 
-                    value={formData.studyGoal} 
-                    onChange={handleInputChange} 
-                    placeholder="Target Program (e.g. MSc Data Science)" 
-                    className="h-12 font-bold bg-slate-50/50" 
-                  />
 
-                  <div className="md:col-span-2 pt-6">
+              <div className="bg-white rounded-[2.5rem] p-8 md:p-12 shadow-2xl border border-slate-100">
+                <form onSubmit={handleSubmit} className="space-y-12">
+                  {/* Personal Details */}
+                  <div className="space-y-6">
+                    <h3 className="text-lg font-black text-[#00288e] uppercase tracking-tight border-b-2 border-slate-50 pb-2">Personal Details</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Full Name</Label>
+                        <Input 
+                          name="name" 
+                          required 
+                          value={formData.name} 
+                          onChange={handleInputChange} 
+                          placeholder="Legal name" 
+                          className="h-14 font-bold bg-[#f8faff] border-none rounded-xl" 
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Phone</Label>
+                        <Input 
+                          name="phone" 
+                          required 
+                          value={formData.phone} 
+                          onChange={handleInputChange} 
+                          placeholder="Contact number" 
+                          className="h-14 font-bold bg-[#f8faff] border-none rounded-xl" 
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Email Address</Label>
+                        <Input 
+                          name="email" 
+                          required 
+                          type="email" 
+                          value={formData.email} 
+                          onChange={handleInputChange} 
+                          placeholder="email@example.com" 
+                          className="h-14 font-bold bg-[#f8faff] border-none rounded-xl" 
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  
+                  {/* Preferences */}
+                  <div className="space-y-6">
+                    <h3 className="text-lg font-black text-[#00288e] uppercase tracking-tight border-b-2 border-slate-50 pb-2">Preferences</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Category</Label>
+                        <div className="flex bg-[#f8faff] p-1.5 rounded-xl h-14">
+                          <button 
+                            type="button" 
+                            onClick={() => handleValueChange("category", "STUDY")}
+                            className={cn(
+                              "flex-1 rounded-lg text-[10px] font-black uppercase transition-all",
+                              formData.category === "STUDY" ? "bg-white text-[#00288e] shadow-md" : "text-slate-400"
+                            )}
+                          >
+                            Study
+                          </button>
+                          <button 
+                            type="button" 
+                            onClick={() => handleValueChange("category", "TRAVEL")}
+                            className={cn(
+                              "flex-1 rounded-lg text-[10px] font-black uppercase transition-all",
+                              formData.category === "TRAVEL" ? "bg-white text-[#00288e] shadow-md" : "text-slate-400"
+                            )}
+                          >
+                            Travel
+                          </button>
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Travel Group</Label>
+                        <Select onValueChange={(v) => handleValueChange("travelGroup", v)} value={formData.travelGroup}>
+                          <SelectTrigger className="h-14 font-bold border-none bg-[#f8faff] rounded-xl">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="Individual">Individual</SelectItem>
+                            <SelectItem value="Family">Family</SelectItem>
+                            <SelectItem value="Group">Group</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Destination</Label>
+                        <Input 
+                          name="destination" 
+                          value={formData.destination} 
+                          onChange={handleInputChange} 
+                          placeholder="e.g. UK, Canada" 
+                          className="h-14 font-bold bg-[#f8faff] border-none rounded-xl" 
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">University Choice</Label>
+                        <Input 
+                          name="universityChoice" 
+                          value={formData.universityChoice} 
+                          onChange={handleInputChange} 
+                          placeholder="Preferred school" 
+                          className="h-14 font-bold bg-[#f8faff] border-none rounded-xl" 
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Level</Label>
+                        <Select onValueChange={(v) => handleValueChange("level", v)} value={formData.level}>
+                          <SelectTrigger className="h-14 font-bold border-none bg-[#f8faff] rounded-xl">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="Undergraduate">Undergraduate</SelectItem>
+                            <SelectItem value="Postgraduate">Postgraduate</SelectItem>
+                            <SelectItem value="PhD">PhD</SelectItem>
+                            <SelectItem value="Foundation">Foundation</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Course</Label>
+                        <Input 
+                          name="course" 
+                          value={formData.course} 
+                          onChange={handleInputChange} 
+                          placeholder="Study area" 
+                          className="h-14 font-bold bg-[#f8faff] border-none rounded-xl" 
+                        />
+                      </div>
+
+                      <div className="space-y-2 md:col-span-2">
+                        <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Education Background</Label>
+                        <Input 
+                          name="educationBackground" 
+                          value={formData.educationBackground} 
+                          onChange={handleInputChange} 
+                          placeholder="Previous degree and school" 
+                          className="h-14 font-bold bg-[#f8faff] border-none rounded-xl" 
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">English Test</Label>
+                        <Select onValueChange={(v) => handleValueChange("englishTest", v)} value={formData.englishTest}>
+                          <SelectTrigger className="h-14 font-bold border-none bg-[#f8faff] rounded-xl">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="IELTS/TOEFL Taken">IELTS/TOEFL Taken</SelectItem>
+                            <SelectItem value="Not Taken Yet">Not Taken Yet</SelectItem>
+                            <SelectItem value="WAEC/NECO Sufficient">WAEC/NECO Sufficient</SelectItem>
+                            <SelectItem value="Exempted">Exempted</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Passport Check */}
+                  <div className="p-6 md:p-8 rounded-[1.5rem] bg-[#f8faff] border border-slate-50 flex flex-col md:flex-row items-center justify-between gap-6">
+                    <div className="flex items-center gap-6">
+                      <div className="size-14 rounded-2xl bg-white flex items-center justify-center text-blue-600 shadow-sm border border-slate-100 shrink-0">
+                        <ShieldCheck className="w-8 h-8" />
+                      </div>
+                      <div>
+                        <h4 className="text-lg font-black text-[#00288e] uppercase leading-none">Valid Passport</h4>
+                        <p className="text-[10px] font-bold text-slate-400 uppercase mt-2 tracking-widest">Do you have a current passport?</p>
+                      </div>
+                    </div>
+                    <RadioGroup 
+                      value={formData.hasPassport} 
+                      onValueChange={(v) => handleValueChange("hasPassport", v)}
+                      className="flex gap-10"
+                    >
+                      <div className="flex items-center space-x-3">
+                        <RadioGroupItem value="yes" id="p1" className="size-5 border-2 border-blue-600 text-blue-600" />
+                        <Label htmlFor="p1" className="text-sm font-black uppercase tracking-widest cursor-pointer">YES</Label>
+                      </div>
+                      <div className="flex items-center space-x-3">
+                        <RadioGroupItem value="no" id="p2" className="size-5 border-2 border-blue-600 text-blue-600" />
+                        <Label htmlFor="p2" className="text-sm font-black uppercase tracking-widest cursor-pointer">NO</Label>
+                      </div>
+                    </RadioGroup>
+                  </div>
+
+                  <div className="pt-6">
                     <button 
                       type="submit" 
                       disabled={loading} 
-                      className="w-full py-4 bg-[#00288e] text-white rounded-xl font-black uppercase tracking-widest shadow-2xl flex items-center justify-center gap-3 hover:bg-[#001d66] transition-colors disabled:opacity-50"
+                      className="w-full py-6 bg-[#00288e] text-white rounded-2xl font-black uppercase tracking-[0.2em] text-lg shadow-2xl flex items-center justify-center gap-3 hover:bg-[#001d66] transition-all hover:scale-[1.02] disabled:opacity-50"
                     >
-                      {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : "Authorize Submission"}
+                      {loading ? <Loader2 className="w-6 h-6 animate-spin" /> : "Send Application"}
                     </button>
-                    <p className="text-center text-[10px] text-slate-400 font-bold uppercase mt-4 tracking-widest">
-                      Authorized by basechan crm Data Security Protocol
+                    <p className="text-center text-[9px] text-slate-400 font-black uppercase mt-6 tracking-[0.4em]">
+                      Authorized by basechan crm Registry Security Node
                     </p>
                   </div>
                 </form>
