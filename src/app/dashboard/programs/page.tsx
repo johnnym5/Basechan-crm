@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useMemo } from "react";
@@ -45,14 +44,16 @@ import { useToast } from "@/hooks/use-toast";
  * Matches the Basechan CRM Screenshot for professional recruitment oversight.
  */
 export default function ProgramFinderPage() {
-  const { institutes, loading, addInstitute } = useInstitutes();
-  const { isAdmin } = useAuth();
+  const { institutes, loading } = useInstitutes();
   const { toast } = useToast();
   
   const [searchQuery, setSearchQuery] = useState("");
   const [countryFilter, setCountryFilter] = useState("all");
   const [levelFilter, setLevelFilter] = useState("all");
   const [activeType, setActiveType] = useState("Higher Edu. Programs");
+  
+  const [isAiSearching, setIsAiSearching] = useState(false);
+  const [aiResult, setAiResult] = useState<DiscoveryOutput | null>(null);
 
   const programTypes = [
     "Higher Edu. Programs", 
@@ -98,6 +99,27 @@ export default function ProgramFinderPage() {
     [institutes]
   );
 
+  const handleAiSmartSearch = async () => {
+    if (!searchQuery.trim()) {
+      toast({ title: "Query Required", description: "Enter interests (e.g. 'Computer Science with Scholarship') to start AI scan." });
+      return;
+    }
+    
+    setIsAiSearching(true);
+    try {
+      const result = await discoverCourses({
+        query: searchQuery,
+        availableSchools: institutes.slice(0, 15) // Limit context window
+      });
+      setAiResult(result);
+      toast({ title: "AI Scan Complete", description: "Smart recommendations derived from registry." });
+    } catch (e) {
+      toast({ variant: "destructive", title: "AI Node Fault", description: "Ensure Gemini API Key is configured in environment." });
+    } finally {
+      setIsAiSearching(false);
+    }
+  };
+
   return (
     <div className="space-y-6 pb-20 animate-in fade-in duration-500">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -105,19 +127,59 @@ export default function ProgramFinderPage() {
           <LayoutGrid className="w-8 h-8 text-primary" />
           <h1 className="text-2xl font-black tracking-tighter text-foreground uppercase">Programs</h1>
         </div>
-        <div className="relative w-full md:w-96">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-          <Input 
-            placeholder="Search Programs/Institutions" 
-            className="pl-10 h-11 bg-input border-none rounded-xl text-sm font-bold shadow-sm"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
+        <div className="flex items-center gap-2 w-full md:w-auto">
+          <div className="relative flex-1 md:w-96">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Input 
+              placeholder="Search Programs/Institutions" 
+              className="pl-10 h-11 bg-input border-none rounded-xl text-sm font-bold shadow-sm"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+          <Button 
+            onClick={handleAiSmartSearch} 
+            disabled={isAiSearching}
+            className="h-11 px-6 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-black uppercase text-[10px] tracking-widest gap-2 shadow-xl shadow-blue-600/20"
+          >
+            {isAiSearching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+            Smart Scan
+          </Button>
         </div>
       </div>
 
+      {aiResult && (
+        <Card className="border-2 border-indigo-100 bg-indigo-50/30 overflow-hidden animate-in slide-in-from-top-4 duration-500">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-5 h-5 text-indigo-600" />
+                <h4 className="text-xs font-black uppercase tracking-[0.2em] text-indigo-900">AI Advisor Recommendations</h4>
+              </div>
+              <Button variant="ghost" size="sm" onClick={() => setAiResult(null)} className="h-6 w-6 p-0 text-indigo-400"><LayoutGrid className="w-4 h-4 rotate-45" /></Button>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {aiResult.recommendations.map((rec, i) => (
+                <div key={i} className="p-4 bg-white rounded-xl border border-indigo-100 shadow-sm space-y-2">
+                  <p className="text-xs font-black text-indigo-600 uppercase">{rec.title}</p>
+                  <p className="text-[10px] font-bold text-slate-500 uppercase">{rec.university}</p>
+                  <p className="text-[10px] text-slate-600 italic leading-relaxed">"{rec.reason}"</p>
+                  <div className="pt-2 flex justify-between items-center">
+                    <span className="text-[9px] font-black text-slate-400 uppercase">Estimated: {rec.tuition}</span>
+                    <Button variant="link" className="h-4 p-0 text-indigo-600 text-[9px] font-black uppercase">Apply Now</Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 pt-4 border-t border-indigo-100 flex items-center gap-2">
+              <Info className="w-4 h-4 text-indigo-400" />
+              <p className="text-[10px] text-indigo-700 font-medium">{aiResult.summary}</p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       <div className="flex flex-col space-y-6">
-        {/* Tabs */}
         <div className="flex items-center gap-8 border-b">
           <button className="pb-3 border-b-2 border-primary text-primary text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
             All Programs <Badge variant="secondary" className="bg-primary/10 text-primary h-4 px-1.5 text-[8px]">{filteredPrograms.length}</Badge>
@@ -127,7 +189,6 @@ export default function ProgramFinderPage() {
           </button>
         </div>
 
-        {/* Filter Chips */}
         <div className="flex flex-wrap gap-2">
           {programTypes.map(type => (
             <button
@@ -145,7 +206,6 @@ export default function ProgramFinderPage() {
           ))}
         </div>
 
-        {/* Filters Row */}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
           <Select value={countryFilter} onValueChange={setCountryFilter}>
             <SelectTrigger className="h-10 bg-background border-slate-200 text-[9px] font-black uppercase"><SelectValue placeholder="Destination Country" /></SelectTrigger>
@@ -177,7 +237,6 @@ export default function ProgramFinderPage() {
         </div>
       </div>
 
-      {/* Program List */}
       <div className="space-y-4">
         {loading ? (
           <div className="py-20 text-center"><Loader2 className="w-8 h-8 animate-spin mx-auto text-primary" /></div>
@@ -245,34 +304,6 @@ export default function ProgramFinderPage() {
                         <span className="text-[8px] font-black uppercase tracking-widest">Test Scores</span>
                       </div>
                       <p className="text-[10px] font-bold text-slate-900 uppercase">{prog.testScores}</p>
-                    </div>
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2 text-slate-400">
-                        <CheckCircle2 className="w-3 h-3" />
-                        <span className="text-[8px] font-black uppercase tracking-widest">Checklist</span>
-                      </div>
-                      <p className="text-[10px] font-bold text-primary hover:underline cursor-pointer uppercase">View</p>
-                    </div>
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2 text-slate-400">
-                        <Zap className="w-3 h-3" />
-                        <span className="text-[8px] font-black uppercase tracking-widest">Study Mode</span>
-                      </div>
-                      <p className="text-[10px] font-bold text-slate-900 uppercase">{prog.studyMode}</p>
-                    </div>
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2 text-slate-400">
-                        <Globe className="w-3 h-3" />
-                        <span className="text-[8px] font-black uppercase tracking-widest">Language</span>
-                      </div>
-                      <p className="text-[10px] font-bold text-slate-900 uppercase">{prog.language}</p>
-                    </div>
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2 text-slate-400">
-                        <Clock className="w-3 h-3" />
-                        <span className="text-[8px] font-black uppercase tracking-widest">Open Status</span>
-                      </div>
-                      <p className="text-[10px] font-bold text-slate-900 uppercase">{prog.openStatus}</p>
                     </div>
                   </div>
 

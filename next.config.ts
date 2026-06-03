@@ -1,9 +1,8 @@
 import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
-  // Static export enabled for standard Firebase Web Hosting (Spark Plan).
-  // Genkit AI flows and Server Actions are incompatible with this mode.
-  output: 'export',
+  // Output: 'export' removed to enable Server Actions and Genkit AI flows.
+  // Standard static export does not support AI backend logic.
   images: {
     unoptimized: true,
   },
