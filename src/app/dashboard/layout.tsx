@@ -4,11 +4,13 @@ import { AppShell } from "@/components/layout/AppShell";
 import { useSync } from "@/hooks/useSync";
 import { useNotices } from "@/hooks/useNotices";
 import { Badge } from "@/components/ui/badge";
-import { Cloud, CloudOff, RefreshCcw, Activity, Loader2, Megaphone, X } from "lucide-react";
+import { Cloud, CloudOff, RefreshCcw, Activity, Loader2, Megaphone, X, Bell } from "lucide-react";
 import { useState, useEffect, useMemo } from "react";
-import { safeExecute, cn } from "@/lib/utils";
+import { safeExecute, cn, formatDateSafe } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter, usePathname } from "next/navigation";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 
 export default function DashboardLayout({
   children,
@@ -16,12 +18,15 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const { isOnline, isSyncing } = useSync();
-  const { notices = [] } = useNotices();
+  const { notices = [], deleteNotice } = useNotices();
   const { loading: authLoading, profile, user, isSuperAdmin } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const [lastSync, setLastSync] = useState<string>("Just now");
   const [showCriticalBanner, setShowCriticalBanner] = useState(true);
+  
+  // Track which notifications have been acknowledged in the current session
+  const [acknowledgedIds, setAcknowledgedIds] = useState<Set<string>>(new Set());
 
   // Redirection Guard aligned with Master Admin bypass
   useEffect(() => {
@@ -41,6 +46,12 @@ export default function DashboardLayout({
     return notices.find(n => n.type === 'critical');
   }, [notices]);
 
+  // Find the latest unacknowledged notification for the popup
+  const latestPopupNotice = useMemo(() => {
+    if (!Array.isArray(notices)) return null;
+    return notices.find(n => !acknowledgedIds.has(n.id) && n.type !== 'critical');
+  }, [notices, acknowledgedIds]);
+
   useEffect(() => {
     if (isSyncing) {
       setLastSync("Updating...");
@@ -51,6 +62,10 @@ export default function DashboardLayout({
       return () => clearTimeout(timer);
     }
   }, [isSyncing]);
+
+  const acknowledgeNotice = (id: string) => {
+    setAcknowledgedIds(prev => new Set([...prev, id]));
+  };
 
   // Consolidated Loading State
   if (authLoading || (user && !user.isAnonymous && !profile && !isSuperAdmin)) {
@@ -91,6 +106,45 @@ export default function DashboardLayout({
         </div>
       )}
 
+      {/* Persistent Notification Popup Terminal */}
+      {latestPopupNotice && (
+        <div className="fixed bottom-24 right-6 z-[100] w-80 animate-in slide-in-from-right-4 duration-500">
+          <Card className="border-none shadow-2xl bg-card overflow-hidden ring-1 ring-primary/10">
+            <div className="h-1 bg-primary w-full"></div>
+            <CardContent className="p-5">
+              <div className="flex gap-4">
+                <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center text-primary shrink-0">
+                  <Bell className="w-5 h-5" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-black uppercase text-slate-900 truncate">{latestPopupNotice.title}</p>
+                    <button onClick={() => acknowledgeNotice(latestPopupNotice.id)} className="text-slate-300 hover:text-slate-600 transition-colors">
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-slate-500 font-medium mt-1 leading-relaxed line-clamp-3">
+                    {latestPopupNotice.content}
+                  </p>
+                  <div className="flex items-center justify-between mt-4">
+                    <span className="text-[8px] font-black uppercase text-slate-400 tracking-widest">
+                      {formatDateSafe(latestPopupNotice.createdAt, 'h:mm a')}
+                    </span>
+                    <Button 
+                      size="sm" 
+                      onClick={() => acknowledgeNotice(latestPopupNotice.id)}
+                      className="h-7 px-3 text-[9px] font-black uppercase tracking-widest"
+                    >
+                      Acknowledge
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
       <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-2">
         <div className="flex items-center gap-2">
           {isSyncing && (
@@ -120,7 +174,7 @@ export default function DashboardLayout({
         </div>
       </div>
       
-      <div className={cn("transition-all duration-500", criticalNotice && showCriticalBanner ? "pt-12" : "pt-0")}>
+      <div className={cn("transition-all duration-500", (criticalNotice && showCriticalBanner) ? "pt-12" : "pt-0")}>
         {children}
       </div>
     </AppShell>

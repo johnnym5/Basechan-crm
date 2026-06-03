@@ -5,3 +5,12 @@ runConfig:
   # Increase this value if you'd like to automatically spin up
   # more instances in response to increased traffic.
   maxInstances: 1
+  # Set memory and cpu for server actions and Genkit
+  memory: 512Mi
+  cpu: 1
+
+env:
+  - name: GOOGLE_GENAI_API_KEY
+    availability:
+      - BUILD
+      - RUNTIME
