@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Bell, Megaphone, AlertTriangle, Info, X, Clock } from "lucide-react";
@@ -17,7 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 export function NotificationDropdown() {
-  const { notices, deleteNotice } = useNotices();
+  const { notices = [], deleteNotice } = useNotices();
 
   const getNoticeIcon = (type: string) => {
     switch (type) {
@@ -40,7 +39,7 @@ export function NotificationDropdown() {
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" className="relative text-slate-500 hover:text-primary transition-colors">
           <Bell className="w-5 h-5" />
-          {notices.length > 0 && (
+          {Array.isArray(notices) && notices.length > 0 && (
             <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border-2 border-white animate-pulse"></span>
           )}
         </Button>
@@ -51,12 +50,12 @@ export function NotificationDropdown() {
             <Megaphone className="w-4 h-4 text-primary" />
             <span className="text-[10px] font-black uppercase tracking-widest text-slate-900">Agency Broadcasts</span>
           </div>
-          <Badge variant="secondary" className="text-[8px] font-black uppercase px-1.5 h-4 bg-white shadow-sm">{notices.length} Active</Badge>
+          <Badge variant="secondary" className="text-[8px] font-black uppercase px-1.5 h-4 bg-white shadow-sm">{Array.isArray(notices) ? notices.length : 0} Active</Badge>
         </DropdownMenuLabel>
         
         <ScrollArea className="h-[350px]">
           <div className="p-2 space-y-1">
-            {notices.length === 0 ? (
+            {(!Array.isArray(notices) || notices.length === 0) ? (
               <div className="py-12 text-center">
                 <Bell className="w-10 h-10 mx-auto text-slate-100 mb-3" />
                 <p className="text-[10px] font-black uppercase text-slate-400">Terminal Quiet</p>

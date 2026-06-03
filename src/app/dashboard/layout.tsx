@@ -41,16 +41,17 @@ export default function DashboardLayout({
     }
   }, [profile, user, authLoading, isSuperAdmin, router, pathname]);
 
+  // Find the latest unacknowledged notification for the popup
+  const latestPopupNotice = useMemo(() => {
+    if (!Array.isArray(notices)) return null;
+    // We filter for non-critical notices that haven't been acknowledged in this session
+    return notices.find(n => !acknowledgedIds.has(n.id) && n.type !== 'critical');
+  }, [notices, acknowledgedIds]);
+
   const criticalNotice = useMemo(() => {
     if (!Array.isArray(notices)) return null;
     return notices.find(n => n.type === 'critical');
   }, [notices]);
-
-  // Find the latest unacknowledged notification for the popup
-  const latestPopupNotice = useMemo(() => {
-    if (!Array.isArray(notices)) return null;
-    return notices.find(n => !acknowledgedIds.has(n.id) && n.type !== 'critical');
-  }, [notices, acknowledgedIds]);
 
   useEffect(() => {
     if (isSyncing) {
@@ -64,7 +65,11 @@ export default function DashboardLayout({
   }, [isSyncing]);
 
   const acknowledgeNotice = (id: string) => {
-    setAcknowledgedIds(prev => new Set([...prev, id]));
+    setAcknowledgedIds(prev => {
+      const next = new Set(prev);
+      next.add(id);
+      return next;
+    });
   };
 
   // Consolidated Loading State
