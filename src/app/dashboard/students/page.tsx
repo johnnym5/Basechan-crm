@@ -127,31 +127,46 @@ function StudentHubContent() {
 
   const copyPublicLink = async (source: string) => {
     try {
-      const origin = typeof window !== 'undefined' ? window.location.origin : '';
+      const origin = window.location.origin;
       const link = `${origin}/apply?source=${encodeURIComponent(source)}`;
       
+      let success = false;
+      
+      // Modern Clipboard API Protocol
       if (navigator.clipboard && window.isSecureContext) {
         await navigator.clipboard.writeText(link);
+        success = true;
       } else {
-        // Fallback for non-secure contexts if applicable
+        // Clinical Fallback Protocol
         const textArea = document.createElement("textarea");
         textArea.value = link;
+        textArea.style.position = "fixed";
+        textArea.style.left = "-9999px";
+        textArea.style.top = "0";
         document.body.appendChild(textArea);
         textArea.focus();
         textArea.select();
-        document.execCommand('copy');
+        try {
+          success = document.execCommand('copy');
+        } catch (err) {
+          success = false;
+        }
         document.body.removeChild(textArea);
       }
       
-      toast({
-        title: "Transmission Link Generated",
-        description: `${source} entry node copied to clipboard.`,
-      });
+      if (success) {
+        toast({
+          title: "Transmission Link Generated",
+          description: `${source} entry node copied to clipboard.`,
+        });
+      } else {
+        throw new Error("Copy permission denied");
+      }
     } catch (err) {
       toast({
         variant: "destructive",
         title: "Clipboard Fault",
-        description: "Failed to generate entry node. Please retry.",
+        description: "Failed to generate entry node. Manual copy required.",
       });
     }
   };
@@ -201,11 +216,31 @@ function StudentHubContent() {
             <DropdownMenuContent align="end" className="w-56 p-2 rounded-xl">
               <DropdownMenuLabel className="text-[10px] font-black uppercase text-muted-foreground">Select Source</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => copyPublicLink("Instagram")} className="text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer">Instagram</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => copyPublicLink("WhatsApp")} className="text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer">WhatsApp</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => copyPublicLink("Facebook")} className="text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer">Facebook</DropdownMenuItem>
+              <DropdownMenuItem 
+                onSelect={(e) => { e.preventDefault(); copyPublicLink("Instagram"); }} 
+                className="text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer"
+              >
+                Instagram
+              </DropdownMenuItem>
+              <DropdownMenuItem 
+                onSelect={(e) => { e.preventDefault(); copyPublicLink("WhatsApp"); }} 
+                className="text-[10px) font-black uppercase p-3 rounded-lg cursor-pointer"
+              >
+                WhatsApp
+              </DropdownMenuItem>
+              <DropdownMenuItem 
+                onSelect={(e) => { e.preventDefault(); copyPublicLink("Facebook"); }} 
+                className="text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer"
+              >
+                Facebook
+              </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => copyPublicLink("Direct Share")} className="text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer">Generic Link</DropdownMenuItem>
+              <DropdownMenuItem 
+                onSelect={(e) => { e.preventDefault(); copyPublicLink("Direct Share"); }} 
+                className="text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer"
+              >
+                Generic Link
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
 
