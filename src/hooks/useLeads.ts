@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -33,14 +32,15 @@ export function useLeads() {
       };
       await dbOps.save('leads', newLead);
 
-      // TRIGGER GLOBAL NOTIFICATION FOR STAFF
+      // TRIGGER GLOBAL MISSION-CRITICAL ALERT FOR STAFF
+      // Using a deterministic title 'New Lead Captured' to trigger the large overlay
       const newNotice: Notice = {
         id: crypto.randomUUID(),
         title: 'New Lead Captured',
-        content: `Candidate ${newLead.name} just submitted interest via the ${newLead.source}.`,
-        type: 'info',
+        content: `Candidate ${newLead.name} has entered the funnel via ${newLead.source}. Urgent audit required.`,
+        type: 'warning',
         target: 'staff',
-        author: 'System Automation',
+        author: 'Registry Monitor',
         createdAt: now
       };
       await dbOps.save('notices', newNotice);

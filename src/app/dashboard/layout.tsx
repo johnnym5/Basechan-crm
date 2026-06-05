@@ -4,7 +4,19 @@ import { AppShell } from "@/components/layout/AppShell";
 import { useSync } from "@/hooks/useSync";
 import { useNotices } from "@/hooks/useNotices";
 import { Badge } from "@/components/ui/badge";
-import { Cloud, CloudOff, RefreshCcw, Activity, Loader2, Megaphone, X, Bell } from "lucide-react";
+import { 
+  Cloud, 
+  CloudOff, 
+  RefreshCcw, 
+  Activity, 
+  Loader2, 
+  Megaphone, 
+  X, 
+  Bell,
+  Target,
+  ArrowRight,
+  ShieldCheck
+} from "lucide-react";
 import { useState, useEffect, useMemo } from "react";
 import { safeExecute, cn, formatDateSafe } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
@@ -41,11 +53,25 @@ export default function DashboardLayout({
     }
   }, [profile, user, authLoading, isSuperAdmin, router, pathname]);
 
-  // Find the latest unacknowledged notification for the popup
+  // Priority: High-Impact Lead Alerts
+  const leadAlert = useMemo(() => {
+    if (!Array.isArray(notices)) return null;
+    return notices.find(n => 
+      !acknowledgedIds.has(n.id) && 
+      n.title === 'New Lead Captured' && 
+      !n.readAt
+    );
+  }, [notices, acknowledgedIds]);
+
+  // Standard Popup Notices
   const latestPopupNotice = useMemo(() => {
     if (!Array.isArray(notices)) return null;
-    // We filter for non-critical notices that haven't been acknowledged in this session
-    return notices.find(n => !acknowledgedIds.has(n.id) && n.type !== 'critical');
+    // We filter for non-critical/non-lead notices that haven't been acknowledged
+    return notices.find(n => 
+      !acknowledgedIds.has(n.id) && 
+      n.type !== 'critical' && 
+      n.title !== 'New Lead Captured'
+    );
   }, [notices, acknowledgedIds]);
 
   const criticalNotice = useMemo(() => {
@@ -91,6 +117,54 @@ export default function DashboardLayout({
 
   return (
     <AppShell>
+      {/* Mission Critical Lead Overlay System */}
+      {leadAlert && (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-[#0d1e30]/80 backdrop-blur-md p-4 animate-in fade-in duration-500">
+          <Card className="w-full max-w-lg bg-card border-none shadow-[0_0_100px_rgba(0,0,0,0.5)] overflow-hidden ring-1 ring-primary/20">
+            <div className="h-2 bg-[#cab348] w-full animate-pulse"></div>
+            <CardContent className="p-10 text-center space-y-8">
+              <div className="size-24 rounded-[2rem] bg-primary/5 flex items-center justify-center mx-auto mb-4 border border-primary/10 relative overflow-hidden">
+                <div className="absolute inset-0 bg-primary/5 animate-ping" />
+                <Target className="size-12 text-primary relative z-10" />
+              </div>
+              <div className="space-y-3">
+                <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 font-black uppercase text-[9px] tracking-[0.3em] px-4 h-6">
+                  Incoming Transmission
+                </Badge>
+                <h2 className="text-4xl font-black tracking-tighter text-foreground uppercase leading-none">New Candidate Dossier</h2>
+                <p className="text-muted-foreground font-bold uppercase text-[10px] tracking-widest leading-relaxed max-w-sm mx-auto">
+                  {leadAlert.content}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4 pt-4">
+                <Button 
+                  variant="outline" 
+                  onClick={() => acknowledgeNotice(leadAlert.id)}
+                  className="h-14 font-black uppercase tracking-widest text-[10px] border-slate-200"
+                >
+                  Ignore Alert
+                </Button>
+                <Button 
+                  onClick={() => {
+                    acknowledgeNotice(leadAlert.id);
+                    router.push('/dashboard/students/?view=leads');
+                  }}
+                  className="h-14 font-black uppercase tracking-widest text-[10px] shadow-2xl shadow-primary/20 bg-primary"
+                >
+                  Access Leads Hub
+                  <ArrowRight className="w-4 h-4 ml-2" />
+                </Button>
+              </div>
+              
+              <div className="pt-2">
+                 <p className="text-[8px] font-black uppercase text-slate-300 tracking-[0.5em]">BSIhub Registry Monitor</p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
       {criticalNotice && showCriticalBanner && (
         <div className="fixed top-0 left-0 right-0 z-[100] bg-destructive text-destructive-foreground px-4 py-3 shadow-2xl animate-in slide-in-from-top duration-500">
           <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
