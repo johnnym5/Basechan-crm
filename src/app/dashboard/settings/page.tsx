@@ -11,6 +11,7 @@ import {
   Building2, 
   Shield, 
   Plus,
+  Minus,
   Trash2,
   History,
   ShieldAlert,
@@ -38,6 +39,7 @@ import { collection, query, orderBy, limit, doc, onSnapshot, deleteDoc, setDoc }
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/context/AuthContext";
 import { useNotices } from "@/hooks/useNotices";
+import { useSettings } from "@/hooks/useSettings";
 import { cn, formatDateSafe } from "@/lib/utils";
 import { EditStaffDialog } from "@/components/settings/EditStaffDialog";
 import { AddStaffDialog } from "@/components/settings/AddStaffDialog";
@@ -82,6 +84,7 @@ export default function SettingsPage() {
   const { toast } = useToast();
   const { isAdmin, profile } = useAuth();
   const { addNotice, notices, deleteNotice } = useNotices();
+  const { pipelineStages, updateSettings, loading: settingsLoading } = useSettings();
   
   const [users, setUsers] = useState<any[]>([]);
   const [branches, setBranches] = useState<any[]>([]);
@@ -90,7 +93,7 @@ export default function SettingsPage() {
   const [isSyncing, setIsSyncing] = useState(false);
   const [isProvisioning, setIsProvisioning] = useState(false);
   
-  const [pipelineStages] = useState<string[]>(['Lead', 'Contacted', 'Applied', 'Reviewing', 'Accepted', 'Enrolled']);
+  const [newStageInput, setNewStageInput] = useState("");
   
   // Notice Form State
   const [noticeTitle, setNoticeTitle] = useState("");
@@ -200,6 +203,28 @@ export default function SettingsPage() {
     }
   };
 
+  const handleAddStage = async () => {
+    if (!newStageInput.trim()) return;
+    if (pipelineStages.includes(newStageInput.trim())) {
+      toast({ variant: "destructive", title: "Protocol Duplicate", description: "This stage already exists in the pipeline." });
+      return;
+    }
+    const updatedStages = [...pipelineStages, newStageInput.trim()];
+    await updateSettings({ pipelineStages: updatedStages });
+    setNewStageInput("");
+    toast({ title: "Protocol Updated", description: `Added "${newStageInput}" to admissions pipeline.` });
+  };
+
+  const handleRemoveStage = async (stage: string) => {
+    if (pipelineStages.length <= 1) {
+      toast({ variant: "destructive", title: "Minimum Requirement", description: "The pipeline must contain at least one clinical stage." });
+      return;
+    }
+    const updatedStages = pipelineStages.filter(s => s !== stage);
+    await updateSettings({ pipelineStages: updatedStages });
+    toast({ variant: "destructive", title: "Protocol Removed", description: `Stage "${stage}" decommissioned.` });
+  };
+
   const staffMembers = users.filter(u => ['superadmin', 'admin', 'counselor', 'operations', 'finance', 'staff'].includes(u.role));
   const partnerMembers = users.filter(u => ['agent', 'sub-agent'].includes(u.role));
 
@@ -274,7 +299,7 @@ export default function SettingsPage() {
 
             <Card className="border-none shadow-sm bg-card">
               <CardHeader className="bg-muted/30 border-b">
-                <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
+                <CardTitle className="text-[10px) font-black uppercase tracking-widest flex items-center gap-2">
                   <MapPin className="w-4 h-4 text-primary" />
                   Branch Registry
                 </CardTitle>
@@ -514,14 +539,37 @@ export default function SettingsPage() {
                 <p className="text-[11px] text-slate-500 font-medium leading-relaxed">
                   Configure clinical stages for the recruitment funnel. Stage transitions trigger automated activities and personnel directives.
                 </p>
-                <div className="space-y-2">
-                  {pipelineStages.map((stage, idx) => (
+                
+                <div className="flex items-center gap-2">
+                  <Input 
+                    placeholder="New Stage Name" 
+                    value={newStageInput} 
+                    onChange={(e) => setNewStageInput(e.target.value)} 
+                    className="h-10 text-xs font-black uppercase"
+                    onKeyPress={(e) => e.key === 'Enter' && handleAddStage()}
+                  />
+                  <Button size="icon" onClick={handleAddStage} className="shrink-0 h-10 w-10">
+                    <Plus className="w-4 h-4" />
+                  </Button>
+                </div>
+
+                <div className="space-y-2 pt-2">
+                  {settingsLoading ? (
+                    <div className="py-10 text-center"><Loader2 className="w-6 h-6 animate-spin mx-auto text-primary" /></div>
+                  ) : pipelineStages.map((stage, idx) => (
                     <div key={stage} className="flex items-center justify-between p-4 bg-slate-50 border border-slate-100 rounded-xl group transition-all hover:border-primary/20">
                       <div className="flex items-center gap-4">
                         <span className="text-[10px] font-black text-slate-300">#{idx + 1}</span>
                         <span className="text-xs font-black uppercase text-slate-900 tracking-widest">{stage}</span>
                       </div>
-                      <Badge variant="secondary" className="bg-white border text-[8px] font-black uppercase opacity-0 group-hover:opacity-100 transition-opacity">Locked</Badge>
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        onClick={() => handleRemoveStage(stage)}
+                        className="size-8 text-slate-300 hover:text-destructive opacity-0 group-hover:opacity-100 transition-all"
+                      >
+                        <Minus className="w-4 h-4" />
+                      </Button>
                     </div>
                   ))}
                 </div>
@@ -547,7 +595,6 @@ export default function SettingsPage() {
                     {isSyncing ? "Node Transmitting..." : "Trigger Sequence"}
                   </Button>
                 </CardContent>
-              </Card>
 
               <Card className="border-none shadow-sm bg-card overflow-hidden">
                 <CardHeader className="bg-muted/30 border-b">
