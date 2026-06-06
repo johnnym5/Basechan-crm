@@ -44,11 +44,12 @@ import {
   Scale,
   GraduationCap,
   Handshake,
-  Key
+  Key,
+  X
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { collection, query, orderBy, limit, doc, onSnapshot, deleteDoc, setDoc } from "firebase/firestore";
+import { collection, query, orderBy, limit, doc, onSnapshot, deleteDoc, setDoc, updateDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/context/AuthContext";
 import { useNotices } from "@/hooks/useNotices";
@@ -79,6 +80,8 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuSeparator,
+  DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
 
 const PROVISIONING_LIST = [
@@ -180,6 +183,29 @@ export default function SettingsPage() {
   const handleDeleteBranch = async (id: string) => {
     await deleteDoc(doc(db, "branches", id));
     toast({ variant: "destructive", title: "Hub Decommissioned", description: "Branch node removed." });
+  };
+
+  const handleDeleteUser = async (id: string, name: string) => {
+    if (!confirm(`CRITICAL: Permanent removal of ${name} from the registry? This cannot be undone.`)) return;
+    try {
+      await deleteDoc(doc(db, "users", id));
+      toast({ variant: "destructive", title: "Identity Purged", description: "User record removed from registry." });
+    } catch (e) {
+      toast({ variant: "destructive", title: "Protocol Fault", description: "Could not remove user record." });
+    }
+  };
+
+  const handleToggleUserStatus = async (id: string, currentStatus: string) => {
+    const nextStatus = currentStatus === 'Active' ? 'Suspended' : 'Active';
+    try {
+      await updateDoc(doc(db, "users", id), { 
+        status: nextStatus, 
+        updatedAt: Date.now() 
+      });
+      toast({ title: "Status Protocol Updated", description: `Account is now ${nextStatus}.` });
+    } catch (e) {
+      toast({ variant: "destructive", title: "Protocol Fault", description: "Could not update user status." });
+    }
   };
 
   const handleCreateNotice = async () => {
@@ -352,7 +378,7 @@ export default function SettingsPage() {
                     <TableRow className="bg-muted/10">
                       <TableHead className="text-[9px] font-black uppercase">Administrator</TableHead>
                       <TableHead className="text-[9px] font-black uppercase text-center">Login ID (Username)</TableHead>
-                      <TableHead className="text-[9px] font-black uppercase text-center">Auth Key (Email)</TableHead>
+                      <TableHead className="text-[9px] font-black uppercase text-center">Status</TableHead>
                       <TableHead className="text-right text-[9px] font-black uppercase">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -364,13 +390,39 @@ export default function SettingsPage() {
                             <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary font-black text-[10px]">
                               {member.role === 'superadmin' ? 'SA' : 'AD'}
                             </div>
-                            <p className="text-xs font-black uppercase">{member.fullName || member.name}</p>
+                            <div className="flex flex-col">
+                              <p className="text-xs font-black uppercase">{member.fullName || member.name}</p>
+                              <p className="text-[8px] font-medium text-slate-400">{member.email}</p>
+                            </div>
                           </div>
                         </TableCell>
                         <TableCell className="text-center font-mono text-[10px] text-slate-500">{member.username}</TableCell>
-                        <TableCell className="text-center font-medium text-[10px] text-muted-foreground">{member.email}</TableCell>
+                        <TableCell className="text-center">
+                          <Badge variant="outline" className={cn(
+                            "text-[7px] font-black uppercase px-2 h-4 border-none",
+                            member.status === 'Active' ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
+                          )}>
+                            {member.status}
+                          </Badge>
+                        </TableCell>
                         <TableCell className="text-right">
-                          <Button variant="ghost" size="icon" onClick={() => { setSelectedStaff(member); setIsEditStaffOpen(true); }}><MoreVertical className="w-4 h-4" /></Button>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-primary"><MoreVertical className="w-4 h-4" /></Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-48 p-2 rounded-xl border-none shadow-2xl">
+                              <DropdownMenuItem onClick={() => { setSelectedStaff(member); setIsEditStaffOpen(true); }} className="text-[10px] font-black uppercase tracking-widest rounded-lg cursor-pointer">
+                                <UserCog className="w-3.5 h-3.5 mr-2" /> Edit Details
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => handleToggleUserStatus(member.id, member.status)} className="text-[10px] font-black uppercase tracking-widest rounded-lg cursor-pointer">
+                                {member.status === 'Active' ? <><X className="w-3.5 h-3.5 mr-2" /> Disable Account</> : <><CheckCircle2 className="w-3.5 h-3.5 mr-2" /> Enable Account</>}
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem onClick={() => handleDeleteUser(member.id, member.fullName || member.name)} className="text-[10px] font-black uppercase tracking-widest text-destructive focus:text-destructive rounded-lg cursor-pointer">
+                                <Trash2 className="w-3.5 h-3.5 mr-2" /> Delete Account
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </TableCell>
                       </TableRow>
                     ))}
@@ -399,7 +451,7 @@ export default function SettingsPage() {
                     <TableRow>
                       <TableHead className="text-[9px] font-black uppercase">Personnel</TableHead>
                       <TableHead className="text-[9px] font-black uppercase text-center">Login ID</TableHead>
-                      <TableHead className="text-[9px] font-black uppercase text-center">Functional Role</TableHead>
+                      <TableHead className="text-[9px] font-black uppercase text-center">Status</TableHead>
                       <TableHead className="text-right text-[9px] font-black uppercase">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -414,12 +466,31 @@ export default function SettingsPage() {
                         </TableCell>
                         <TableCell className="text-center font-mono text-[10px] text-slate-500">{member.username}</TableCell>
                         <TableCell className="text-center">
-                          <Badge variant="outline" className="text-[7px] font-black uppercase px-2 h-4 border-primary/20 bg-primary/5 text-primary">
-                            {member.role}
+                          <Badge variant="outline" className={cn(
+                            "text-[7px] font-black uppercase px-2 h-4 border-none",
+                            member.status === 'Active' ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
+                          )}>
+                            {member.status}
                           </Badge>
                         </TableCell>
                         <TableCell className="text-right">
-                          <Button variant="ghost" size="icon" onClick={() => { setSelectedStaff(member); setIsEditStaffOpen(true); }}><MoreVertical className="w-4 h-4" /></Button>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-primary"><MoreVertical className="w-4 h-4" /></Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-48 p-2 rounded-xl border-none shadow-2xl">
+                              <DropdownMenuItem onClick={() => { setSelectedStaff(member); setIsEditStaffOpen(true); }} className="text-[10px] font-black uppercase tracking-widest rounded-lg cursor-pointer">
+                                <UserCog className="w-3.5 h-3.5 mr-2" /> Edit Details
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => handleToggleUserStatus(member.id, member.status)} className="text-[10px] font-black uppercase tracking-widest rounded-lg cursor-pointer">
+                                {member.status === 'Active' ? <><X className="w-3.5 h-3.5 mr-2" /> Disable Account</> : <><CheckCircle2 className="w-3.5 h-3.5 mr-2" /> Enable Account</>}
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem onClick={() => handleDeleteUser(member.id, member.fullName || member.name)} className="text-[10px] font-black uppercase tracking-widest text-destructive focus:text-destructive rounded-lg cursor-pointer">
+                                <Trash2 className="w-3.5 h-3.5 mr-2" /> Delete Account
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </TableCell>
                       </TableRow>
                     ))}
@@ -448,8 +519,7 @@ export default function SettingsPage() {
                     <TableRow>
                       <TableHead className="text-[9px] font-black uppercase">Partner Name</TableHead>
                       <TableHead className="text-[9px] font-black uppercase text-center">Login ID</TableHead>
-                      <TableHead className="text-[9px] font-black uppercase text-center">Organization</TableHead>
-                      <TableHead className="text-[9px] font-black uppercase text-center">Tier</TableHead>
+                      <TableHead className="text-[9px] font-black uppercase text-center">Status</TableHead>
                       <TableHead className="text-right text-[9px] font-black uppercase">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -459,20 +529,39 @@ export default function SettingsPage() {
                         <TableCell>
                           <div className="flex flex-col">
                             <p className="text-xs font-black uppercase">{member.fullName || member.name}</p>
-                            <p className="text-[9px] font-bold text-muted-foreground">{member.email}</p>
+                            <p className="text-[9px] font-bold text-muted-foreground uppercase">{member.organisationName || "Direct Partner"}</p>
                           </div>
                         </TableCell>
                         <TableCell className="text-center font-mono text-[10px] text-slate-500">{member.username}</TableCell>
-                        <TableCell className="text-center"><p className="text-[10px] font-bold uppercase text-slate-500">{member.organisationName || "Direct Partner"}</p></TableCell>
-                        <TableCell className="text-center"><Badge className="text-[7px] font-black uppercase bg-amber-50 text-amber-700 border-amber-200">{member.role}</Badge></TableCell>
+                        <TableCell className="text-center">
+                          <Badge variant="outline" className={cn(
+                            "text-[7px] font-black uppercase px-2 h-4 border-none",
+                            member.status === 'Active' ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
+                          )}>
+                            {member.status}
+                          </Badge>
+                        </TableCell>
                         <TableCell className="text-right">
-                          <Button variant="ghost" size="icon" onClick={() => { setSelectedStaff(member); setIsEditStaffOpen(true); }}><MoreVertical className="w-4 h-4" /></Button>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-primary"><MoreVertical className="w-4 h-4" /></Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-48 p-2 rounded-xl border-none shadow-2xl">
+                              <DropdownMenuItem onClick={() => { setSelectedStaff(member); setIsEditStaffOpen(true); }} className="text-[10px] font-black uppercase tracking-widest rounded-lg cursor-pointer">
+                                <UserCog className="w-3.5 h-3.5 mr-2" /> Edit Details
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => handleToggleUserStatus(member.id, member.status)} className="text-[10px] font-black uppercase tracking-widest rounded-lg cursor-pointer">
+                                {member.status === 'Active' ? <><X className="w-3.5 h-3.5 mr-2" /> Disable Account</> : <><CheckCircle2 className="w-3.5 h-3.5 mr-2" /> Enable Account</>}
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem onClick={() => handleDeleteUser(member.id, member.fullName || member.name)} className="text-[10px] font-black uppercase tracking-widest text-destructive focus:text-destructive rounded-lg cursor-pointer">
+                                <Trash2 className="w-3.5 h-3.5 mr-2" /> Delete Account
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </TableCell>
                       </TableRow>
                     ))}
-                    {partnerMembers.length === 0 && (
-                      <TableRow><TableCell colSpan={5} className="h-20 text-center text-[10px] font-black uppercase text-slate-300">No external partners registered.</TableCell></TableRow>
-                    )}
                   </TableBody>
                 </Table>
               </CardContent>
@@ -492,29 +581,50 @@ export default function SettingsPage() {
                   <TableHeader>
                     <TableRow>
                       <TableHead className="text-[9px] font-black uppercase">Student</TableHead>
-                      <TableHead className="text-[9px] font-black uppercase text-center">Login ID (Username)</TableHead>
-                      <TableHead className="text-[9px] font-black uppercase text-center">Identity Key (Email)</TableHead>
-                      <TableHead className="text-[9px] font-black uppercase text-center">Last Pulse</TableHead>
+                      <TableHead className="text-[9px] font-black uppercase text-center">Login ID</TableHead>
+                      <TableHead className="text-[9px] font-black uppercase text-center">Status</TableHead>
                       <TableHead className="text-right text-[9px] font-black uppercase">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {studentMembers.map(member => (
                       <TableRow key={member.id}>
-                        <TableCell><p className="text-xs font-black uppercase">{member.fullName || member.name}</p></TableCell>
+                        <TableCell>
+                          <div className="flex flex-col">
+                            <p className="text-xs font-black uppercase">{member.fullName || member.name}</p>
+                            <p className="text-[9px] font-mono text-slate-400">{member.email}</p>
+                          </div>
+                        </TableCell>
                         <TableCell className="text-center font-mono text-[10px] text-slate-500">{member.username}</TableCell>
-                        <TableCell className="text-center font-mono text-[10px] text-slate-400">{member.email}</TableCell>
                         <TableCell className="text-center">
-                           <span className="text-[8px] font-black uppercase text-slate-400">{formatDateSafe(member.lastLoginAt, 'MMM d, HH:mm')}</span>
+                          <Badge variant="outline" className={cn(
+                            "text-[7px] font-black uppercase px-2 h-4 border-none",
+                            member.status === 'Active' ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
+                          )}>
+                            {member.status}
+                          </Badge>
                         </TableCell>
                         <TableCell className="text-right">
-                          <Button variant="ghost" size="icon" onClick={() => { setSelectedStaff(member); setIsEditStaffOpen(true); }}><MoreVertical className="w-4 h-4" /></Button>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-primary"><MoreVertical className="w-4 h-4" /></Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-48 p-2 rounded-xl border-none shadow-2xl">
+                              <DropdownMenuItem onClick={() => { setSelectedStaff(member); setIsEditStaffOpen(true); }} className="text-[10px] font-black uppercase tracking-widest rounded-lg cursor-pointer">
+                                <UserCog className="w-3.5 h-3.5 mr-2" /> Edit Details
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => handleToggleUserStatus(member.id, member.status)} className="text-[10px] font-black uppercase tracking-widest rounded-lg cursor-pointer">
+                                {member.status === 'Active' ? <><X className="w-3.5 h-3.5 mr-2" /> Disable Account</> : <><CheckCircle2 className="w-3.5 h-3.5 mr-2" /> Enable Account</>}
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem onClick={() => handleDeleteUser(member.id, member.fullName || member.name)} className="text-[10px] font-black uppercase tracking-widest text-destructive focus:text-destructive rounded-lg cursor-pointer">
+                                <Trash2 className="w-3.5 h-3.5 mr-2" /> Delete Account
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </TableCell>
                       </TableRow>
                     ))}
-                    {studentMembers.length === 0 && (
-                      <TableRow><TableCell colSpan={5} className="h-20 text-center text-[10px] font-black uppercase text-slate-300">No student identities identified.</TableCell></TableRow>
-                    )}
                   </TableBody>
                 </Table>
               </CardContent>
