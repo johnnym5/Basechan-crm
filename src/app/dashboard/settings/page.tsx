@@ -299,7 +299,7 @@ export default function SettingsPage() {
 
             <Card className="border-none shadow-sm bg-card">
               <CardHeader className="bg-muted/30 border-b">
-                <CardTitle className="text-[10px) font-black uppercase tracking-widest flex items-center gap-2">
+                <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
                   <MapPin className="w-4 h-4 text-primary" />
                   Branch Registry
                 </CardTitle>
@@ -595,6 +595,7 @@ export default function SettingsPage() {
                     {isSyncing ? "Node Transmitting..." : "Trigger Sequence"}
                   </Button>
                 </CardContent>
+              </Card>
 
               <Card className="border-none shadow-sm bg-card overflow-hidden">
                 <CardHeader className="bg-muted/30 border-b">
