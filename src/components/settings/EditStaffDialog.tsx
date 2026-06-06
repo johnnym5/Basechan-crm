@@ -28,7 +28,13 @@ import {
   Save, 
   Loader2, 
   AlertTriangle,
-  Building2
+  Building2,
+  Settings2,
+  Lock,
+  ChevronRight,
+  Shield,
+  Zap,
+  Info
 } from "lucide-react";
 import { doc, updateDoc, Timestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
@@ -40,6 +46,61 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { cn } from "@/lib/utils";
+
+const ALL_FEATURES = [
+  { id: 'overview', label: 'Dashboard', roles: ['admin', 'counselor', 'agent', 'student'] },
+  { id: 'leads', label: 'Admissions Inflow', roles: ['admin', 'counselor', 'agent'] },
+  { id: 'students', label: 'Student Hub', roles: ['admin', 'counselor', 'agent'] },
+  { id: 'discovery', label: 'Discovery Agent', roles: ['admin', 'counselor'] },
+  { id: 'attendance', label: 'Attendance Ledger', roles: ['admin', 'teacher'] },
+  { id: 'institutions', label: 'Universities', roles: ['admin', 'counselor'] },
+  { id: 'pipeline', label: 'Pipelines', roles: ['admin'] },
+  { id: 'tasks', label: 'Task Center', roles: ['admin', 'counselor', 'finance'] },
+  { id: 'finance', label: 'Financial Hub', roles: ['admin', 'finance'] },
+  { id: 'settings', label: 'Admin Center', roles: ['admin'] },
+  { id: 'programs', label: 'Course Search', roles: ['admin', 'counselor', 'student', 'agent'] },
+  { id: 'applications', label: 'My Applications', roles: ['student'] },
+  { id: 'documents', label: 'Document Vault', roles: ['student'] },
+  { id: 'services', label: 'Support Services', roles: ['student'] },
+  { id: 'visa', label: 'Visa Tracker', roles: ['admin', 'counselor'] },
+  { id: 'messages', label: 'Communication Hub', roles: ['admin', 'counselor', 'agent', 'student'] },
+  { id: 'commissions', label: 'Partner Yield', roles: ['agent', 'sub-agent'] },
+];
+
+const FEATURE_TEMPLATES: Record<string, Record<string, 'enabled' | 'disabled' | 'hidden'>> = {
+  admin: ALL_FEATURES.reduce((acc, f) => ({ ...acc, [f.id]: 'enabled' }), {}),
+  superadmin: ALL_FEATURES.reduce((acc, f) => ({ ...acc, [f.id]: 'enabled' }), {}),
+  counselor: {
+    overview: 'enabled',
+    leads: 'enabled',
+    students: 'enabled',
+    discovery: 'enabled',
+    tasks: 'enabled',
+    messages: 'enabled',
+    visa: 'enabled',
+    programs: 'enabled',
+    settings: 'hidden',
+  },
+  agent: {
+    overview: 'enabled',
+    students: 'enabled',
+    leads: 'enabled',
+    commissions: 'enabled',
+    messages: 'enabled',
+    programs: 'enabled',
+  },
+  student: {
+    overview: 'enabled',
+    applications: 'enabled',
+    documents: 'enabled',
+    services: 'enabled',
+    messages: 'enabled',
+    programs: 'enabled',
+  }
+};
 
 const formSchema = z.object({
   name: z.string().min(2, "Full legal name is required"),
@@ -47,6 +108,7 @@ const formSchema = z.object({
   passphrase: z.string().min(4, "Security passphrase must be at least 4 characters"),
   role: z.string().min(1, "Role is required"),
   organisationName: z.string().optional(),
+  features: z.record(z.string(), z.enum(["enabled", "disabled", "hidden"])).optional(),
 });
 
 interface EditStaffDialogProps {
@@ -68,6 +130,7 @@ export function EditStaffDialog({ user, open, onOpenChange }: EditStaffDialogPro
       passphrase: "",
       role: "",
       organisationName: "",
+      features: {},
     },
   });
 
@@ -79,11 +142,19 @@ export function EditStaffDialog({ user, open, onOpenChange }: EditStaffDialogPro
         passphrase: user.passphrase || "",
         role: user.role || "staff",
         organisationName: user.organisationName || "",
+        features: user.features || FEATURE_TEMPLATES[user.role] || FEATURE_TEMPLATES.student,
       });
     }
   }, [user, open, form]);
 
   const currentRole = form.watch("role");
+  const currentFeatures = form.watch("features") || {};
+
+  const handleApplyTemplate = () => {
+    const template = FEATURE_TEMPLATES[currentRole] || FEATURE_TEMPLATES.student;
+    form.setValue('features', template);
+    toast({ title: "Template Applied", description: `Applied standard ${currentRole} feature set.` });
+  };
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     const userId = user?.uid || user?.id;
@@ -99,6 +170,7 @@ export function EditStaffDialog({ user, open, onOpenChange }: EditStaffDialogPro
         passphrase: values.passphrase.trim(),
         role: values.role,
         organisationName: values.organisationName?.trim() || null,
+        features: values.features,
         updatedAt: Timestamp.now()
       });
       
@@ -121,9 +193,9 @@ export function EditStaffDialog({ user, open, onOpenChange }: EditStaffDialogPro
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[450px] border-none shadow-2xl overflow-hidden">
+      <DialogContent className="sm:max-w-[550px] max-h-[90vh] p-0 border-none shadow-2xl overflow-hidden flex flex-col">
         <div className="absolute top-0 left-0 w-full h-1.5 bg-primary"></div>
-        <DialogHeader className="pt-4">
+        <DialogHeader className="p-6 pt-8 bg-muted/20 border-b">
           <DialogTitle className="text-lg font-black uppercase tracking-widest flex items-center gap-3 text-slate-900">
             <ShieldCheck className="w-5 h-5 text-primary" />
             Edit Personnel Dossier
@@ -131,113 +203,162 @@ export function EditStaffDialog({ user, open, onOpenChange }: EditStaffDialogPro
         </DialogHeader>
         
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
-            <FormField
-              control={form.control}
-              name="role"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Authorization Role</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger className="h-11 uppercase text-[10px] font-black">
-                        <SelectValue placeholder="Select role" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="superadmin" className="text-[10px] font-black uppercase">SuperAdmin</SelectItem>
-                      <SelectItem value="admin" className="text-[10px] font-black uppercase">Admin</SelectItem>
-                      <SelectItem value="counselor" className="text-[10px] font-black uppercase">Counselor</SelectItem>
-                      <SelectItem value="agent" className="text-[10px] font-black uppercase">Agent (Partner)</SelectItem>
-                      <SelectItem value="sub-agent" className="text-[10px] font-black uppercase">Sub-Agent</SelectItem>
-                      <SelectItem value="operations" className="text-[10px] font-black uppercase">Operations</SelectItem>
-                      <SelectItem value="finance" className="text-[10px] font-black uppercase">Finance</SelectItem>
-                      <SelectItem value="student" className="text-[10px] font-black uppercase">Student</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+          <form onSubmit={form.handleSubmit(onSubmit)} className="flex-1 overflow-hidden flex flex-col">
+            <ScrollArea className="flex-1 p-6">
+              <div className="space-y-8">
+                {/* ACCOUNT IDENTITY */}
+                <div className="space-y-4">
+                  <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                    <Lock className="w-3 h-3" />
+                    Identity Node
+                  </h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="role"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-[9px] font-black uppercase tracking-widest text-slate-400">Authorization Role</FormLabel>
+                          <Select onValueChange={(val) => { field.onChange(val); handleApplyTemplate(); }} value={field.value}>
+                            <FormControl>
+                              <SelectTrigger className="h-10 uppercase text-[10px] font-black border-slate-200">
+                                <SelectValue placeholder="Select role" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="superadmin" className="text-[10px] font-black uppercase">SuperAdmin</SelectItem>
+                              <SelectItem value="admin" className="text-[10px] font-black uppercase">Admin</SelectItem>
+                              <SelectItem value="counselor" className="text-[10px] font-black uppercase">Counselor</SelectItem>
+                              <SelectItem value="agent" className="text-[10px] font-black uppercase">Agent (Partner)</SelectItem>
+                              <SelectItem value="sub-agent" className="text-[10px] font-black uppercase">Sub-Agent</SelectItem>
+                              <SelectItem value="operations" className="text-[10px] font-black uppercase">Operations</SelectItem>
+                              <SelectItem value="finance" className="text-[10px] font-black uppercase">Finance</SelectItem>
+                              <SelectItem value="student" className="text-[10px] font-black uppercase">Student</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-[9px] font-black uppercase tracking-widest text-slate-400">Legal Name</FormLabel>
+                          <FormControl><Input {...field} className="h-10 border-slate-200 text-xs font-bold" /></FormControl>
+                        </FormItem>
+                      )}
+                    />
+                  </div>
 
-            {['agent', 'sub-agent'].includes(currentRole) && (
-              <FormField
-                control={form.control}
-                name="organisationName"
-                render={({ field }) => (
-                  <FormItem className="animate-in fade-in slide-in-from-top-1">
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-primary">Organisation / Partner Name</FormLabel>
-                    <FormControl>
-                      <div className="relative">
-                        <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                        <Input {...field} className="h-11 pl-10 border-primary/20 bg-primary/5 font-bold" />
-                      </div>
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            )}
+                  {['agent', 'sub-agent'].includes(currentRole) && (
+                    <FormField
+                      control={form.control}
+                      name="organisationName"
+                      render={({ field }) => (
+                        <FormItem className="animate-in fade-in slide-in-from-top-1">
+                          <FormLabel className="text-[9px] font-black uppercase tracking-widest text-primary">Partner Organization</FormLabel>
+                          <FormControl>
+                            <div className="relative">
+                              <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+                              <Input {...field} className="h-10 pl-9 border-primary/20 bg-primary/5 text-xs font-bold" />
+                            </div>
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                  )}
 
-            <FormField
-              control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Full Legal Name</FormLabel>
-                  <FormControl>
-                    <Input {...field} className="h-11 border-slate-200" placeholder="Personnel Name" />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                  <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="username"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-[9px] font-black uppercase tracking-widest text-slate-400">Username</FormLabel>
+                          <FormControl><Input {...field} className="h-10 border-slate-200 text-xs font-mono" /></FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="passphrase"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-[9px] font-black uppercase tracking-widest text-slate-400">Passphrase</FormLabel>
+                          <div className="relative">
+                            <FormControl><Input {...field} type={showPassword ? "text" : "password"} className="h-10 border-slate-200 pr-10 font-mono text-xs" /></FormControl>
+                            <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">
+                              {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                            </button>
+                          </div>
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="username"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Username</FormLabel>
-                    <FormControl>
-                      <Input {...field} className="h-11 border-slate-200" onChange={(e) => field.onChange(e.target.value.replace(/\s/g, ""))} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="passphrase"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Passphrase</FormLabel>
-                    <div className="relative">
-                      <FormControl>
-                        <Input 
-                          {...field} 
-                          type={showPassword ? "text" : "password"} 
-                          className="h-11 border-slate-200 pr-12 font-mono" 
-                        />
-                      </FormControl>
-                      <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-primary transition-colors p-2">
-                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                      </button>
+                {/* FEATURE PERMISSIONS */}
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                      <Zap className="w-3 h-3" />
+                      Function Permissions
+                    </h4>
+                    <Button type="button" variant="ghost" size="sm" onClick={handleApplyTemplate} className="h-6 text-[8px] font-black uppercase bg-primary/5 text-primary hover:bg-primary/10">
+                      Reset to {currentRole} Template
+                    </Button>
+                  </div>
+
+                  <div className="p-4 rounded-2xl border bg-slate-50/50 space-y-4">
+                    <div className="grid grid-cols-1 gap-2">
+                      {ALL_FEATURES.map((feature) => (
+                        <div key={feature.id} className="flex items-center justify-between p-2 rounded-xl bg-white border border-slate-100 group hover:border-primary/20 transition-all">
+                          <div className="flex items-center gap-3">
+                            <div className={cn(
+                              "w-1.5 h-6 rounded-full transition-colors",
+                              (currentFeatures[feature.id] || 'hidden') === 'enabled' ? "bg-green-500" :
+                              (currentFeatures[feature.id] || 'hidden') === 'disabled' ? "bg-amber-500" : "bg-slate-200"
+                            )} />
+                            <span className="text-[10px] font-black uppercase text-slate-700">{feature.label}</span>
+                          </div>
+                          <Select 
+                            value={currentFeatures[feature.id] || 'hidden'} 
+                            onValueChange={(val: any) => {
+                              const updated = { ...currentFeatures, [feature.id]: val };
+                              form.setValue('features', updated);
+                            }}
+                          >
+                            <SelectTrigger className="h-7 w-28 text-[8px] font-black uppercase border-none bg-slate-50 focus:ring-0">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="enabled" className="text-[8px] font-black uppercase text-green-600">Enabled</SelectItem>
+                              <SelectItem value="disabled" className="text-[8px] font-black uppercase text-amber-600">Disabled</SelectItem>
+                              <SelectItem value="hidden" className="text-[8px] font-black uppercase text-slate-400">Hidden</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      ))}
                     </div>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
+                  </div>
+                  <div className="p-4 bg-blue-50 border border-blue-100 rounded-xl flex gap-3">
+                    <Info className="w-4 h-4 text-blue-600 shrink-0" />
+                    <p className="text-[9px] text-blue-700 font-bold uppercase leading-relaxed">
+                      "Disabled" features remain visible in the sidebar but are greyed out. "Hidden" features are completely removed from the user's terminal UI.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </ScrollArea>
 
-            <DialogFooter className="pt-6">
+            <DialogFooter className="p-6 bg-muted/20 border-t">
               <Button 
                 type="submit" 
                 disabled={loading}
                 className="w-full h-12 font-black uppercase tracking-widest shadow-lg shadow-primary/20 bg-primary hover:bg-primary/90"
               >
-                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Save className="mr-2 w-4 h-4" /> Commit Changes</>}
+                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Save className="mr-2 w-4 h-4" /> Finalize Override</>}
               </Button>
             </DialogFooter>
           </form>

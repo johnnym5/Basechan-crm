@@ -12,6 +12,8 @@ export type UserRole =
 
 export type UserStatus = 'Active' | 'Inactive' | 'Suspended' | 'Pending';
 
+export type FeatureStatus = 'enabled' | 'disabled' | 'hidden';
+
 export interface UserProfile {
   id: string;
   uid: string;
@@ -32,6 +34,7 @@ export interface UserProfile {
   emergencyAccessRequested?: boolean;
   emergencyAccessGranted?: boolean;
   organisationName?: string;
+  features?: Record<string, FeatureStatus>;
 }
 
 export type StudentStatus = 'Lead' | 'Contacted' | 'Applied' | 'Reviewing' | 'Accepted' | 'Enrolled' | 'Withdrawn';

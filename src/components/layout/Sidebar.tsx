@@ -21,30 +21,31 @@ import {
   Plane,
   Target,
   Globe,
-  CheckCircle2
+  CheckCircle2,
+  Lock
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 export const NAV_ITEMS = [
-  { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, studentName: 'My Portal', agentName: 'Agent Portal' },
-  { name: 'Admissions Inflow', href: '/dashboard/students/?view=leads', icon: Target, agentName: 'Leads Queue', auth: ['admin', 'superadmin', 'counselor', 'agent', 'operations'] },
-  { name: 'Student Hub', href: '/dashboard/students', icon: Users, agentName: 'My Students', auth: ['admin', 'superadmin', 'counselor', 'agent', 'operations', 'finance'] },
-  { name: 'Discovery', href: '/dashboard/discovery', icon: Globe, auth: ['admin', 'superadmin', 'counselor', 'operations'] },
-  { name: 'Attendance', href: '/dashboard/attendance', icon: CheckCircle2, auth: ['admin', 'superadmin', 'teacher', 'operations', 'counselor'] },
-  { name: 'Universities', href: '/dashboard/institutions', icon: Building2, auth: ['admin', 'superadmin', 'operations', 'counselor'] },
-  { name: 'Pipelines', href: '/dashboard/pipeline', icon: Kanban, auth: ['admin', 'superadmin', 'operations'] },
-  { name: 'Task Center', href: '/dashboard/tasks', icon: CheckSquare, auth: ['admin', 'superadmin', 'counselor', 'operations', 'finance'] },
-  { name: 'Financial Hub', href: '/dashboard/finance', icon: WalletCards, auth: ['admin', 'superadmin', 'finance'] },
-  { name: 'Admin Center', href: '/dashboard/settings', icon: Settings, auth: ['admin', 'superadmin'] },
-  { name: 'Course Search', href: '/dashboard/programs', icon: Search },
-  { name: 'My Applications', href: '/dashboard/applications', icon: FileText, auth: ['student'] },
-  { name: 'My Files', href: '/dashboard/documents', icon: ShieldCheck, auth: ['student'] },
-  { name: 'Support', href: '/dashboard/services', icon: Plane, auth: ['student'] },
-  { name: 'Visa Tracker', href: '/dashboard/visa', icon: CreditCard, auth: ['admin', 'superadmin', 'operations', 'counselor'] },
-  { name: 'Inbox', href: '/dashboard/messages', icon: MessageSquare, agentName: 'Messages' },
-  { name: 'Earnings', href: '/dashboard/commissions', icon: CreditCard, auth: ['agent', 'sub-agent'] },
+  { id: 'overview', name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, studentName: 'My Portal', agentName: 'Agent Portal' },
+  { id: 'leads', name: 'Admissions Inflow', href: '/dashboard/students/?view=leads', icon: Target, agentName: 'Leads Queue', auth: ['admin', 'superadmin', 'counselor', 'agent', 'operations'] },
+  { id: 'students', name: 'Student Hub', href: '/dashboard/students', icon: Users, agentName: 'My Students', auth: ['admin', 'superadmin', 'counselor', 'agent', 'operations', 'finance'] },
+  { id: 'discovery', name: 'Discovery', href: '/dashboard/discovery', icon: Globe, auth: ['admin', 'superadmin', 'counselor', 'operations'] },
+  { id: 'attendance', name: 'Attendance', href: '/dashboard/attendance', icon: CheckCircle2, auth: ['admin', 'superadmin', 'teacher', 'operations', 'counselor'] },
+  { id: 'institutions', name: 'Universities', href: '/dashboard/institutions', icon: Building2, auth: ['admin', 'superadmin', 'operations', 'counselor'] },
+  { id: 'pipeline', name: 'Pipelines', href: '/dashboard/pipeline', icon: Kanban, auth: ['admin', 'superadmin', 'operations'] },
+  { id: 'tasks', name: 'Task Center', href: '/dashboard/tasks', icon: CheckSquare, auth: ['admin', 'superadmin', 'counselor', 'operations', 'finance'] },
+  { id: 'finance', name: 'Financial Hub', href: '/dashboard/finance', icon: WalletCards, auth: ['admin', 'superadmin', 'finance'] },
+  { id: 'settings', name: 'Admin Center', href: '/dashboard/settings', icon: Settings, auth: ['admin', 'superadmin'] },
+  { id: 'programs', name: 'Course Search', href: '/dashboard/programs', icon: Search },
+  { id: 'applications', name: 'My Applications', href: '/dashboard/applications', icon: FileText, auth: ['student'] },
+  { id: 'documents', name: 'My Files', href: '/dashboard/documents', icon: ShieldCheck, auth: ['student'] },
+  { id: 'services', name: 'Support', href: '/dashboard/services', icon: Plane, auth: ['student'] },
+  { id: 'visa', name: 'Visa Tracker', href: '/dashboard/visa', icon: CreditCard, auth: ['admin', 'superadmin', 'operations', 'counselor'] },
+  { id: 'messages', name: 'Inbox', href: '/dashboard/messages', icon: MessageSquare, agentName: 'Messages' },
+  { id: 'commissions', name: 'Earnings', href: '/dashboard/commissions', icon: CreditCard, auth: ['agent', 'sub-agent'] },
 ];
 
 export function Sidebar() {
@@ -54,9 +55,19 @@ export function Sidebar() {
   const logoData = PlaceHolderImages.find(img => img.id === 'app-logo');
 
   const filteredNavItems = NAV_ITEMS.filter(item => {
-    if (!item.auth) return true;
-    const userRole = profile?.role || 'student';
-    return item.auth.includes(userRole);
+    // 1. Role-based baseline
+    if (item.auth && !item.auth.includes(profile?.role || 'student')) {
+      if (profile?.role !== 'superadmin' && profile?.role !== 'admin') {
+         return false;
+      }
+    }
+
+    // 2. Individual Feature Overrides (Hidden)
+    if (profile?.features && profile.features[item.id] === 'hidden') {
+      return false;
+    }
+
+    return true;
   });
 
   return (
@@ -100,21 +111,26 @@ export function Sidebar() {
           const Icon = item.icon;
           const displayName = isStudent && item.studentName ? item.studentName : (isAgent && item.agentName ? item.agentName : item.name);
           
+          // 3. Individual Feature Overrides (Disabled)
+          const isDisabled = profile?.features && profile.features[item.id] === 'disabled';
+
           return (
             <Link
               key={item.name}
-              href={item.href}
+              href={isDisabled ? '#' : item.href}
               className={cn(
                 "flex items-center justify-between px-6 group-hover:px-4 py-3.5 rounded-xl transition-all duration-300 group/item relative overflow-hidden",
                 isActive 
                   ? "bg-[#cab348] text-[#0d1e30] shadow-lg border border-white/20" 
-                  : "text-slate-400 hover:text-white hover:bg-slate-800/40"
+                  : "text-slate-400 hover:text-white hover:bg-slate-800/40",
+                isDisabled && "opacity-40 grayscale cursor-not-allowed pointer-events-none"
               )}
             >
               <div className="flex items-center gap-4 z-10 shrink-0">
                 <Icon className={cn("w-5 h-5 transition-transform group-hover/item:scale-110 shrink-0", isActive ? "text-[#0d1e30]" : "text-[#cab348]/50")} />
                 <span className="text-[10px] font-black uppercase tracking-widest opacity-0 group-hover:opacity-100 transition-opacity duration-300 whitespace-nowrap hidden md:block">
                   {displayName}
+                  {isDisabled && <Lock className="inline w-2.5 h-2.5 ml-2 opacity-50" />}
                 </span>
               </div>
               {isActive && <ChevronRight className="w-3.5 h-3.5 z-10 animate-in slide-in-from-left-2 duration-300 opacity-0 group-hover:opacity-100" />}
