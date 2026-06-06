@@ -156,17 +156,25 @@ export interface AgencySettings {
   customFields: any[];
   updatedAt?: number;
   
-  // Advanced Settings from Blueprint
+  // Tier 1 Settings
+  smtpHost?: string;
+  smtpPort?: string;
+  emailSignature?: string;
+
+  // Tier 2 Settings
+  intakeCycles: { id: string; name: string; deadline: number; cap: number }[];
+  documentRules: { condition: string; requirements: string[] }[];
+  testScoreMapping: Record<string, string>;
+  defaultCommissionRate: number;
+
+  // Tier 3 Settings
   routingMode?: 'round-robin' | 'territory' | 'manual';
   intakeCapEnabled?: boolean;
-  intakeCap?: number;
-  dualSignOffRequired?: boolean;
-  communicationFallbackEnabled?: boolean;
+  communicationFallbackPriority: string[]; // ['WhatsApp', 'SMS', 'Email']
   conflictResolutionMode?: 'crm-wins' | 'registry-wins' | 'hold';
   immutableLoggingEnabled?: boolean;
   anonymizationDays?: number;
-  mfaRequired?: boolean;
-  paymentGateway?: 'stripe' | 'flywire' | 'paystack';
+  ipWhitelist?: string[];
 }
 
 export interface Lead {
