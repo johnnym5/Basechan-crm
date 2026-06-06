@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -45,7 +46,9 @@ import {
   GraduationCap,
   Handshake,
   Key,
-  X
+  X,
+  Search,
+  Filter
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
@@ -99,16 +102,17 @@ const PROVISIONING_LIST = [
 export default function SettingsPage() {
   const { toast } = useToast();
   const { isAdmin, profile } = useAuth();
-  const { addNotice, notices, deleteNotice } = useNotices();
-  const { settings, updateSettings, pipelineStages, loading: settingsLoading } = useSettings();
+  const { addNotice } = useNotices();
+  const { settings, updateSettings, pipelineStages } = useSettings();
   
   const [users, setUsers] = useState<any[]>([]);
   const [branches, setBranches] = useState<any[]>([]);
-  const [syncLogs, setSyncLogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [isProvisioning, setIsProvisioning] = useState(false);
   
+  const [registryFilter, setRegistryFilter] = useState<"all" | "admin" | "staff" | "partner" | "student">("all");
+  const [registrySearch, setRegistrySearch] = useState("");
   const [newStageInput, setNewStageInput] = useState("");
   
   // Notice Form State
@@ -138,16 +142,9 @@ export default function SettingsPage() {
       setBranches(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
     });
 
-    const colRefSync = collection(db, "sync_logs");
-    const qSync = query(colRefSync, orderBy("timestamp", "desc"), limit(20));
-    const unsubSync = onSnapshot(qSync, (snap) => {
-      setSyncLogs(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-    });
-
     return () => {
       unsubStaff();
       unsubBranches();
-      unsubSync();
     };
   }, [isAdmin]);
 
@@ -269,11 +266,19 @@ export default function SettingsPage() {
     toast({ title: "Protocol Optimized", description: `System setting "${key}" synchronized.` });
   };
 
+  const matchesSearch = (u: any) => {
+    const q = registrySearch.toLowerCase();
+    return (u.fullName || u.name || "").toLowerCase().includes(q) ||
+           (u.email || "").toLowerCase().includes(q) ||
+           (u.username || "").toLowerCase().includes(q) ||
+           (u.organisationName || "").toLowerCase().includes(q);
+  };
+
   // Registry Split Protocol
-  const adminMembers = users.filter(u => ['superadmin', 'admin'].includes(u.role));
-  const staffMembers = users.filter(u => ['counselor', 'operations', 'finance', 'staff', 'teacher'].includes(u.role));
-  const partnerMembers = users.filter(u => ['agent', 'sub-agent'].includes(u.role));
-  const studentMembers = users.filter(u => u.role === 'student');
+  const adminMembers = users.filter(u => ['superadmin', 'admin'].includes(u.role) && matchesSearch(u));
+  const staffMembers = users.filter(u => ['counselor', 'operations', 'finance', 'staff', 'teacher'].includes(u.role) && matchesSearch(u));
+  const partnerMembers = users.filter(u => ['agent', 'sub-agent'].includes(u.role) && matchesSearch(u));
+  const studentMembers = users.filter(u => u.role === 'student' && matchesSearch(u));
 
   if (!isAdmin) return <div className="p-20 text-center font-black uppercase text-slate-400">Authorization Required</div>;
 
@@ -357,278 +362,315 @@ export default function SettingsPage() {
             </Card>
           </div>
 
-          <div className="grid grid-cols-1 gap-8">
-            {/* ADMINISTRATOR REGISTRY */}
-            <Card className="border-none shadow-sm bg-card overflow-hidden">
-              <CardHeader className="bg-slate-900 text-white border-b flex flex-row items-center justify-between">
-                <div>
-                  <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
-                    <ShieldAlert className="w-4 h-4 text-primary" />
-                    Administrative Command Registry
-                  </CardTitle>
-                  <CardDescription className="text-[8px] font-bold uppercase tracking-widest text-slate-400">Highest authority nodes & system owners</CardDescription>
+          <div className="space-y-6">
+             <div className="flex flex-col md:flex-row items-center justify-between gap-4 bg-card p-4 rounded-2xl border shadow-sm">
+                <div className="flex items-center gap-4 w-full md:w-auto">
+                   <Filter className="w-4 h-4 text-primary" />
+                   <Select value={registryFilter} onValueChange={(v: any) => setRegistryFilter(v)}>
+                      <SelectTrigger className="h-10 w-full md:w-56 font-black uppercase text-[10px] border-none bg-muted/30">
+                         <SelectValue placeholder="Filter Registry" />
+                      </SelectTrigger>
+                      <SelectContent>
+                         <SelectItem value="all" className="text-[10px] font-black uppercase">Unified Registry (All)</SelectItem>
+                         <SelectItem value="admin" className="text-[10px] font-black uppercase">Administrators Only</SelectItem>
+                         <SelectItem value="staff" className="text-[10px] font-black uppercase">Operational Staff</SelectItem>
+                         <SelectItem value="partner" className="text-[10px] font-black uppercase">Recruitment Partners</SelectItem>
+                         <SelectItem value="student" className="text-[10px] font-black uppercase">Student Accounts</SelectItem>
+                      </SelectContent>
+                   </Select>
                 </div>
-                <Button size="sm" onClick={() => setIsAddStaffOpen(true)} className="gap-2 font-black uppercase text-[10px] h-9 bg-primary">
-                  <UserPlus className="w-3.5 h-3.5" /> New Admin
-                </Button>
-              </CardHeader>
-              <CardContent className="p-0">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="bg-muted/10">
-                      <TableHead className="text-[9px] font-black uppercase">Administrator</TableHead>
-                      <TableHead className="text-[9px] font-black uppercase text-center">Login ID (Username)</TableHead>
-                      <TableHead className="text-[9px] font-black uppercase text-center">Status</TableHead>
-                      <TableHead className="text-right text-[9px] font-black uppercase">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {adminMembers.map(member => (
-                      <TableRow key={member.id} className="hover:bg-muted/5">
-                        <TableCell>
-                          <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary font-black text-[10px]">
-                              {member.role === 'superadmin' ? 'SA' : 'AD'}
-                            </div>
-                            <div className="flex flex-col">
-                              <p className="text-xs font-black uppercase">{member.fullName || member.name}</p>
-                              <p className="text-[8px] font-medium text-slate-400">{member.email}</p>
-                            </div>
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-center font-mono text-[10px] text-slate-500">{member.username}</TableCell>
-                        <TableCell className="text-center">
-                          <Badge variant="outline" className={cn(
-                            "text-[7px] font-black uppercase px-2 h-4 border-none",
-                            member.status === 'Active' ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
-                          )}>
-                            {member.status}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-primary"><MoreVertical className="w-4 h-4" /></Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-48 p-2 rounded-xl border-none shadow-2xl">
-                              <DropdownMenuItem onClick={() => { setSelectedStaff(member); setIsEditStaffOpen(true); }} className="text-[10px] font-black uppercase tracking-widest rounded-lg cursor-pointer">
-                                <UserCog className="w-3.5 h-3.5 mr-2" /> Edit Details
-                              </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => handleToggleUserStatus(member.id, member.status)} className="text-[10px] font-black uppercase tracking-widest rounded-lg cursor-pointer">
-                                {member.status === 'Active' ? <><X className="w-3.5 h-3.5 mr-2" /> Disable Account</> : <><CheckCircle2 className="w-3.5 h-3.5 mr-2" /> Enable Account</>}
-                              </DropdownMenuItem>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem onClick={() => handleDeleteUser(member.id, member.fullName || member.name)} className="text-[10px] font-black uppercase tracking-widest text-destructive focus:text-destructive rounded-lg cursor-pointer">
-                                <Trash2 className="w-3.5 h-3.5 mr-2" /> Delete Account
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
-
-            {/* OPERATIONAL STAFF REGISTRY */}
-            <Card className="border-none shadow-sm bg-card overflow-hidden">
-              <CardHeader className="bg-muted/30 border-b flex flex-row items-center justify-between">
-                <div>
-                  <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
-                    <Users className="w-4 h-4 text-primary" />
-                    Agency Personnel Hub
-                  </CardTitle>
-                  <CardDescription className="text-[8px] font-bold uppercase tracking-widest">Counselors, Finance, and Operations nodes</CardDescription>
+                <div className="relative w-full md:w-80">
+                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+                   <Input 
+                      placeholder="Search identity or email..." 
+                      className="pl-9 h-10 border-none bg-muted/30 font-bold text-xs" 
+                      value={registrySearch}
+                      onChange={(e) => setRegistrySearch(e.target.value)}
+                   />
                 </div>
-                <Button size="sm" variant="outline" onClick={() => setIsAddStaffOpen(true)} className="gap-2 font-black uppercase text-[10px] h-9 border-border">
-                  <UserPlus className="w-3.5 h-3.5" /> Register Staff
-                </Button>
-              </CardHeader>
-              <CardContent className="p-0">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="text-[9px] font-black uppercase">Personnel</TableHead>
-                      <TableHead className="text-[9px] font-black uppercase text-center">Login ID</TableHead>
-                      <TableHead className="text-[9px] font-black uppercase text-center">Status</TableHead>
-                      <TableHead className="text-right text-[9px] font-black uppercase">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {staffMembers.map(member => (
-                      <TableRow key={member.id}>
-                        <TableCell>
-                          <div className="flex flex-col">
-                            <p className="text-xs font-black uppercase">{member.fullName || member.name}</p>
-                            <p className="text-[9px] font-bold text-muted-foreground">{member.email}</p>
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-center font-mono text-[10px] text-slate-500">{member.username}</TableCell>
-                        <TableCell className="text-center">
-                          <Badge variant="outline" className={cn(
-                            "text-[7px] font-black uppercase px-2 h-4 border-none",
-                            member.status === 'Active' ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
-                          )}>
-                            {member.status}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-primary"><MoreVertical className="w-4 h-4" /></Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-48 p-2 rounded-xl border-none shadow-2xl">
-                              <DropdownMenuItem onClick={() => { setSelectedStaff(member); setIsEditStaffOpen(true); }} className="text-[10px] font-black uppercase tracking-widest rounded-lg cursor-pointer">
-                                <UserCog className="w-3.5 h-3.5 mr-2" /> Edit Details
-                              </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => handleToggleUserStatus(member.id, member.status)} className="text-[10px] font-black uppercase tracking-widest rounded-lg cursor-pointer">
-                                {member.status === 'Active' ? <><X className="w-3.5 h-3.5 mr-2" /> Disable Account</> : <><CheckCircle2 className="w-3.5 h-3.5 mr-2" /> Enable Account</>}
-                              </DropdownMenuItem>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem onClick={() => handleDeleteUser(member.id, member.fullName || member.name)} className="text-[10px] font-black uppercase tracking-widest text-destructive focus:text-destructive rounded-lg cursor-pointer">
-                                <Trash2 className="w-3.5 h-3.5 mr-2" /> Delete Account
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
+             </div>
 
-            {/* PARTNER REGISTRY */}
-            <Card className="border-none shadow-sm bg-card overflow-hidden">
-              <CardHeader className="bg-muted/30 border-b flex flex-row items-center justify-between">
-                <div>
-                  <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
-                    <Handshake className="w-4 h-4 text-primary" />
-                    Recruitment Partners
-                  </CardTitle>
-                  <CardDescription className="text-[8px] font-bold uppercase tracking-widest">External agents and sub-agency dossiers</CardDescription>
-                </div>
-                <Button variant="outline" size="sm" onClick={() => setIsAddStaffOpen(true)} className="gap-2 font-black uppercase text-[10px] h-9 border-border">
-                  <Plus className="w-3.5 h-3.5" /> Add Partner
-                </Button>
-              </CardHeader>
-              <CardContent className="p-0">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="text-[9px] font-black uppercase">Partner Name</TableHead>
-                      <TableHead className="text-[9px] font-black uppercase text-center">Login ID</TableHead>
-                      <TableHead className="text-[9px] font-black uppercase text-center">Status</TableHead>
-                      <TableHead className="text-right text-[9px] font-black uppercase">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {partnerMembers.map(member => (
-                      <TableRow key={member.id}>
-                        <TableCell>
-                          <div className="flex flex-col">
-                            <p className="text-xs font-black uppercase">{member.fullName || member.name}</p>
-                            <p className="text-[9px] font-bold text-muted-foreground uppercase">{member.organisationName || "Direct Partner"}</p>
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-center font-mono text-[10px] text-slate-500">{member.username}</TableCell>
-                        <TableCell className="text-center">
-                          <Badge variant="outline" className={cn(
-                            "text-[7px] font-black uppercase px-2 h-4 border-none",
-                            member.status === 'Active' ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
-                          )}>
-                            {member.status}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-primary"><MoreVertical className="w-4 h-4" /></Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-48 p-2 rounded-xl border-none shadow-2xl">
-                              <DropdownMenuItem onClick={() => { setSelectedStaff(member); setIsEditStaffOpen(true); }} className="text-[10px] font-black uppercase tracking-widest rounded-lg cursor-pointer">
-                                <UserCog className="w-3.5 h-3.5 mr-2" /> Edit Details
-                              </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => handleToggleUserStatus(member.id, member.status)} className="text-[10px] font-black uppercase tracking-widest rounded-lg cursor-pointer">
-                                {member.status === 'Active' ? <><X className="w-3.5 h-3.5 mr-2" /> Disable Account</> : <><CheckCircle2 className="w-3.5 h-3.5 mr-2" /> Enable Account</>}
-                              </DropdownMenuItem>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem onClick={() => handleDeleteUser(member.id, member.fullName || member.name)} className="text-[10px] font-black uppercase tracking-widest text-destructive focus:text-destructive rounded-lg cursor-pointer">
-                                <Trash2 className="w-3.5 h-3.5 mr-2" /> Delete Account
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
+            <div className="grid grid-cols-1 gap-8">
+              {/* ADMINISTRATOR REGISTRY */}
+              {(registryFilter === 'all' || registryFilter === 'admin') && (
+                <Card className="border-none shadow-sm bg-card overflow-hidden animate-in fade-in">
+                  <CardHeader className="bg-slate-900 text-white border-b flex flex-row items-center justify-between">
+                    <div>
+                      <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
+                        <ShieldAlert className="w-4 h-4 text-primary" />
+                        Administrative Command Registry
+                      </CardTitle>
+                      <CardDescription className="text-[8px] font-bold uppercase tracking-widest text-slate-400">Highest authority nodes & system owners</CardDescription>
+                    </div>
+                    <Button size="sm" onClick={() => setIsAddStaffOpen(true)} className="gap-2 font-black uppercase text-[10px] h-9 bg-primary">
+                      <UserPlus className="w-3.5 h-3.5" /> New Admin
+                    </Button>
+                  </CardHeader>
+                  <CardContent className="p-0">
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="bg-muted/10">
+                          <TableHead className="text-[9px] font-black uppercase">Administrator</TableHead>
+                          <TableHead className="text-[9px] font-black uppercase text-center">Login ID</TableHead>
+                          <TableHead className="text-[9px] font-black uppercase text-center">Status</TableHead>
+                          <TableHead className="text-right text-[9px] font-black uppercase">Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {adminMembers.map(member => (
+                          <TableRow key={member.id} className="hover:bg-muted/5">
+                            <TableCell>
+                              <div className="flex items-center gap-3">
+                                <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary font-black text-[10px]">
+                                  {member.role === 'superadmin' ? 'SA' : 'AD'}
+                                </div>
+                                <div className="flex flex-col">
+                                  <p className="text-xs font-black uppercase">{member.fullName || member.name}</p>
+                                  <p className="text-[8px] font-medium text-slate-400">{member.email}</p>
+                                </div>
+                              </div>
+                            </TableCell>
+                            <TableCell className="text-center font-mono text-[10px] text-slate-500">{member.username}</TableCell>
+                            <TableCell className="text-center">
+                              <Badge variant="outline" className={cn(
+                                "text-[7px] font-black uppercase px-2 h-4 border-none",
+                                member.status === 'Active' ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
+                              )}>
+                                {member.status}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-primary"><MoreVertical className="w-4 h-4" /></Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end" className="w-48 p-2 rounded-xl border-none shadow-2xl">
+                                  <DropdownMenuItem onClick={() => { setSelectedStaff(member); setIsEditStaffOpen(true); }} className="text-[10px] font-black uppercase tracking-widest rounded-lg cursor-pointer">
+                                    <UserCog className="w-3.5 h-3.5 mr-2" /> Edit Details
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => handleToggleUserStatus(member.id, member.status)} className="text-[10px] font-black uppercase tracking-widest rounded-lg cursor-pointer">
+                                    {member.status === 'Active' ? <><X className="w-3.5 h-3.5 mr-2" /> Disable Account</> : <><CheckCircle2 className="w-3.5 h-3.5 mr-2" /> Enable Account</>}
+                                  </DropdownMenuItem>
+                                  <DropdownMenuSeparator />
+                                  <DropdownMenuItem onClick={() => handleDeleteUser(member.id, member.fullName || member.name)} className="text-[10px] font-black uppercase tracking-widest text-destructive focus:text-destructive rounded-lg cursor-pointer">
+                                    <Trash2 className="w-3.5 h-3.5 mr-2" /> Delete Account
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </CardContent>
+                </Card>
+              )}
 
-            {/* STUDENT ACCOUNTS */}
-            <Card className="border-none shadow-sm bg-card overflow-hidden">
-              <CardHeader className="bg-muted/30 border-b">
-                <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
-                  <GraduationCap className="w-4 h-4 text-primary" />
-                  Student Portal Accounts
-                </CardTitle>
-                <CardDescription className="text-[8px] font-bold uppercase tracking-widest">Authorized student login identities</CardDescription>
-              </CardHeader>
-              <CardContent className="p-0">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="text-[9px] font-black uppercase">Student</TableHead>
-                      <TableHead className="text-[9px] font-black uppercase text-center">Login ID</TableHead>
-                      <TableHead className="text-[9px] font-black uppercase text-center">Status</TableHead>
-                      <TableHead className="text-right text-[9px] font-black uppercase">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {studentMembers.map(member => (
-                      <TableRow key={member.id}>
-                        <TableCell>
-                          <div className="flex flex-col">
-                            <p className="text-xs font-black uppercase">{member.fullName || member.name}</p>
-                            <p className="text-[9px] font-mono text-slate-400">{member.email}</p>
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-center font-mono text-[10px] text-slate-500">{member.username}</TableCell>
-                        <TableCell className="text-center">
-                          <Badge variant="outline" className={cn(
-                            "text-[7px] font-black uppercase px-2 h-4 border-none",
-                            member.status === 'Active' ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
-                          )}>
-                            {member.status}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-primary"><MoreVertical className="w-4 h-4" /></Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-48 p-2 rounded-xl border-none shadow-2xl">
-                              <DropdownMenuItem onClick={() => { setSelectedStaff(member); setIsEditStaffOpen(true); }} className="text-[10px] font-black uppercase tracking-widest rounded-lg cursor-pointer">
-                                <UserCog className="w-3.5 h-3.5 mr-2" /> Edit Details
-                              </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => handleToggleUserStatus(member.id, member.status)} className="text-[10px] font-black uppercase tracking-widest rounded-lg cursor-pointer">
-                                {member.status === 'Active' ? <><X className="w-3.5 h-3.5 mr-2" /> Disable Account</> : <><CheckCircle2 className="w-3.5 h-3.5 mr-2" /> Enable Account</>}
-                              </DropdownMenuItem>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem onClick={() => handleDeleteUser(member.id, member.fullName || member.name)} className="text-[10px] font-black uppercase tracking-widest text-destructive focus:text-destructive rounded-lg cursor-pointer">
-                                <Trash2 className="w-3.5 h-3.5 mr-2" /> Delete Account
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
+              {/* OPERATIONAL STAFF REGISTRY */}
+              {(registryFilter === 'all' || registryFilter === 'staff') && (
+                <Card className="border-none shadow-sm bg-card overflow-hidden animate-in fade-in">
+                  <CardHeader className="bg-muted/30 border-b flex flex-row items-center justify-between">
+                    <div>
+                      <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
+                        <Users className="w-4 h-4 text-primary" />
+                        Agency Personnel Hub
+                      </CardTitle>
+                      <CardDescription className="text-[8px] font-bold uppercase tracking-widest">Counselors, Finance, and Operations nodes</CardDescription>
+                    </div>
+                    <Button size="sm" variant="outline" onClick={() => setIsAddStaffOpen(true)} className="gap-2 font-black uppercase text-[10px] h-9 border-border">
+                      <UserPlus className="w-3.5 h-3.5" /> Register Staff
+                    </Button>
+                  </CardHeader>
+                  <CardContent className="p-0">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead className="text-[9px] font-black uppercase">Personnel</TableHead>
+                          <TableHead className="text-[9px] font-black uppercase text-center">Login ID</TableHead>
+                          <TableHead className="text-[9px] font-black uppercase text-center">Status</TableHead>
+                          <TableHead className="text-right text-[9px] font-black uppercase">Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {staffMembers.map(member => (
+                          <TableRow key={member.id}>
+                            <TableCell>
+                              <div className="flex flex-col">
+                                <p className="text-xs font-black uppercase">{member.fullName || member.name}</p>
+                                <p className="text-[9px] font-bold text-muted-foreground">{member.email}</p>
+                              </div>
+                            </TableCell>
+                            <TableCell className="text-center font-mono text-[10px] text-slate-500">{member.username}</TableCell>
+                            <TableCell className="text-center">
+                              <Badge variant="outline" className={cn(
+                                "text-[7px] font-black uppercase px-2 h-4 border-none",
+                                member.status === 'Active' ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
+                              )}>
+                                {member.status}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-primary"><MoreVertical className="w-4 h-4" /></Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end" className="w-48 p-2 rounded-xl border-none shadow-2xl">
+                                  <DropdownMenuItem onClick={() => { setSelectedStaff(member); setIsEditStaffOpen(true); }} className="text-[10px] font-black uppercase tracking-widest rounded-lg cursor-pointer">
+                                    <UserCog className="w-3.5 h-3.5 mr-2" /> Edit Details
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => handleToggleUserStatus(member.id, member.status)} className="text-[10px] font-black uppercase tracking-widest rounded-lg cursor-pointer">
+                                    {member.status === 'Active' ? <><X className="w-3.5 h-3.5 mr-2" /> Disable Account</> : <><CheckCircle2 className="w-3.5 h-3.5 mr-2" /> Enable Account</>}
+                                  </DropdownMenuItem>
+                                  <DropdownMenuSeparator />
+                                  <DropdownMenuItem onClick={() => handleDeleteUser(member.id, member.fullName || member.name)} className="text-[10px] font-black uppercase tracking-widest text-destructive focus:text-destructive rounded-lg cursor-pointer">
+                                    <Trash2 className="w-3.5 h-3.5 mr-2" /> Delete Account
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* PARTNER REGISTRY */}
+              {(registryFilter === 'all' || registryFilter === 'partner') && (
+                <Card className="border-none shadow-sm bg-card overflow-hidden animate-in fade-in">
+                  <CardHeader className="bg-muted/30 border-b flex flex-row items-center justify-between">
+                    <div>
+                      <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
+                        <Handshake className="w-4 h-4 text-primary" />
+                        Recruitment Partners
+                      </CardTitle>
+                      <CardDescription className="text-[8px] font-bold uppercase tracking-widest">External agents and sub-agency dossiers</CardDescription>
+                    </div>
+                    <Button variant="outline" size="sm" onClick={() => setIsAddStaffOpen(true)} className="gap-2 font-black uppercase text-[10px] h-9 border-border">
+                      <Plus className="w-3.5 h-3.5" /> Add Partner
+                    </Button>
+                  </CardHeader>
+                  <CardContent className="p-0">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead className="text-[9px] font-black uppercase">Partner Name</TableHead>
+                          <TableHead className="text-[9px] font-black uppercase text-center">Login ID</TableHead>
+                          <TableHead className="text-[9px] font-black uppercase text-center">Status</TableHead>
+                          <TableHead className="text-right text-[9px] font-black uppercase">Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {partnerMembers.map(member => (
+                          <TableRow key={member.id}>
+                            <TableCell>
+                              <div className="flex flex-col">
+                                <p className="text-xs font-black uppercase">{member.fullName || member.name}</p>
+                                <p className="text-[9px] font-bold text-muted-foreground uppercase">{member.organisationName || "Direct Partner"}</p>
+                              </div>
+                            </TableCell>
+                            <TableCell className="text-center font-mono text-[10px] text-slate-500">{member.username}</TableCell>
+                            <TableCell className="text-center">
+                              <Badge variant="outline" className={cn(
+                                "text-[7px] font-black uppercase px-2 h-4 border-none",
+                                member.status === 'Active' ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
+                              )}>
+                                {member.status}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-primary"><MoreVertical className="w-4 h-4" /></Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end" className="w-48 p-2 rounded-xl border-none shadow-2xl">
+                                  <DropdownMenuItem onClick={() => { setSelectedStaff(member); setIsEditStaffOpen(true); }} className="text-[10px] font-black uppercase tracking-widest rounded-lg cursor-pointer">
+                                    <UserCog className="w-3.5 h-3.5 mr-2" /> Edit Details
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => handleToggleUserStatus(member.id, member.status)} className="text-[10px] font-black uppercase tracking-widest rounded-lg cursor-pointer">
+                                    {member.status === 'Active' ? <><X className="w-3.5 h-3.5 mr-2" /> Disable Account</> : <><CheckCircle2 className="w-3.5 h-3.5 mr-2" /> Enable Account</>}
+                                  </DropdownMenuItem>
+                                  <DropdownMenuSeparator />
+                                  <DropdownMenuItem onClick={() => handleDeleteUser(member.id, member.fullName || member.name)} className="text-[10px] font-black uppercase tracking-widest text-destructive focus:text-destructive rounded-lg cursor-pointer">
+                                    <Trash2 className="w-3.5 h-3.5 mr-2" /> Delete Account
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* STUDENT ACCOUNTS */}
+              {(registryFilter === 'all' || registryFilter === 'student') && (
+                <Card className="border-none shadow-sm bg-card overflow-hidden animate-in fade-in">
+                  <CardHeader className="bg-muted/30 border-b">
+                    <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
+                      <GraduationCap className="w-4 h-4 text-primary" />
+                      Student Portal Accounts
+                    </CardTitle>
+                    <CardDescription className="text-[8px] font-bold uppercase tracking-widest">Authorized student login identities</CardDescription>
+                  </CardHeader>
+                  <CardContent className="p-0">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead className="text-[9px] font-black uppercase">Student</TableHead>
+                          <TableHead className="text-[9px] font-black uppercase text-center">Login ID</TableHead>
+                          <TableHead className="text-[9px] font-black uppercase text-center">Status</TableHead>
+                          <TableHead className="text-right text-[9px] font-black uppercase">Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {studentMembers.map(member => (
+                          <TableRow key={member.id}>
+                            <TableCell>
+                              <div className="flex flex-col">
+                                <p className="text-xs font-black uppercase">{member.fullName || member.name}</p>
+                                <p className="text-[9px] font-mono text-slate-400">{member.email}</p>
+                              </div>
+                            </TableCell>
+                            <TableCell className="text-center font-mono text-[10px] text-slate-500">{member.username}</TableCell>
+                            <TableCell className="text-center">
+                              <Badge variant="outline" className={cn(
+                                "text-[7px] font-black uppercase px-2 h-4 border-none",
+                                member.status === 'Active' ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
+                              )}>
+                                {member.status}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-primary"><MoreVertical className="w-4 h-4" /></Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end" className="w-48 p-2 rounded-xl border-none shadow-2xl">
+                                  <DropdownMenuItem onClick={() => { setSelectedStaff(member); setIsEditStaffOpen(true); }} className="text-[10px] font-black uppercase tracking-widest rounded-lg cursor-pointer">
+                                    <UserCog className="w-3.5 h-3.5 mr-2" /> Edit Details
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => handleToggleUserStatus(member.id, member.status)} className="text-[10px] font-black uppercase tracking-widest rounded-lg cursor-pointer">
+                                    {member.status === 'Active' ? <><X className="w-3.5 h-3.5 mr-2" /> Disable Account</> : <><CheckCircle2 className="w-3.5 h-3.5 mr-2" /> Enable Account</>}
+                                  </DropdownMenuItem>
+                                  <DropdownMenuSeparator />
+                                  <DropdownMenuItem onClick={() => handleDeleteUser(member.id, member.fullName || member.name)} className="text-[10px] font-black uppercase tracking-widest text-destructive focus:text-destructive rounded-lg cursor-pointer">
+                                    <Trash2 className="w-3.5 h-3.5 mr-2" /> Delete Account
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </CardContent>
+                </Card>
+              )}
+            </div>
           </div>
         </TabsContent>
 
