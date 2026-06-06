@@ -43,7 +43,8 @@ import {
   Workflow,
   Scale,
   GraduationCap,
-  Handshake
+  Handshake,
+  Key
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
@@ -242,7 +243,9 @@ export default function SettingsPage() {
     toast({ title: "Protocol Optimized", description: `System setting "${key}" synchronized.` });
   };
 
-  const staffMembers = users.filter(u => ['superadmin', 'admin', 'counselor', 'operations', 'finance', 'staff'].includes(u.role));
+  // Registry Split Protocol
+  const adminMembers = users.filter(u => ['superadmin', 'admin'].includes(u.role));
+  const staffMembers = users.filter(u => ['counselor', 'operations', 'finance', 'staff', 'teacher'].includes(u.role));
   const partnerMembers = users.filter(u => ['agent', 'sub-agent'].includes(u.role));
   const studentMembers = users.filter(u => u.role === 'student');
 
@@ -329,17 +332,64 @@ export default function SettingsPage() {
           </div>
 
           <div className="grid grid-cols-1 gap-8">
-            {/* STAFF & ADMIN REGISTRY */}
+            {/* ADMINISTRATOR REGISTRY */}
+            <Card className="border-none shadow-sm bg-card overflow-hidden">
+              <CardHeader className="bg-slate-900 text-white border-b flex flex-row items-center justify-between">
+                <div>
+                  <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
+                    <ShieldAlert className="w-4 h-4 text-primary" />
+                    Administrative Command Registry
+                  </CardTitle>
+                  <CardDescription className="text-[8px] font-bold uppercase tracking-widest text-slate-400">Highest authority nodes & system owners</CardDescription>
+                </div>
+                <Button size="sm" onClick={() => setIsAddStaffOpen(true)} className="gap-2 font-black uppercase text-[10px] h-9 bg-primary">
+                  <UserPlus className="w-3.5 h-3.5" /> New Admin
+                </Button>
+              </CardHeader>
+              <CardContent className="p-0">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="bg-muted/10">
+                      <TableHead className="text-[9px] font-black uppercase">Administrator</TableHead>
+                      <TableHead className="text-[9px] font-black uppercase text-center">Login ID (Username)</TableHead>
+                      <TableHead className="text-[9px] font-black uppercase text-center">Auth Key (Email)</TableHead>
+                      <TableHead className="text-right text-[9px] font-black uppercase">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {adminMembers.map(member => (
+                      <TableRow key={member.id} className="hover:bg-muted/5">
+                        <TableCell>
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary font-black text-[10px]">
+                              {member.role === 'superadmin' ? 'SA' : 'AD'}
+                            </div>
+                            <p className="text-xs font-black uppercase">{member.fullName || member.name}</p>
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-center font-mono text-[10px] text-slate-500">{member.username}</TableCell>
+                        <TableCell className="text-center font-medium text-[10px] text-muted-foreground">{member.email}</TableCell>
+                        <TableCell className="text-right">
+                          <Button variant="ghost" size="icon" onClick={() => { setSelectedStaff(member); setIsEditStaffOpen(true); }}><MoreVertical className="w-4 h-4" /></Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+
+            {/* OPERATIONAL STAFF REGISTRY */}
             <Card className="border-none shadow-sm bg-card overflow-hidden">
               <CardHeader className="bg-muted/30 border-b flex flex-row items-center justify-between">
                 <div>
                   <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-primary" />
-                    Staff & Admin Registry
+                    <Users className="w-4 h-4 text-primary" />
+                    Agency Personnel Hub
                   </CardTitle>
-                  <CardDescription className="text-[8px] font-bold uppercase tracking-widest">Authorized agency personnel nodes</CardDescription>
+                  <CardDescription className="text-[8px] font-bold uppercase tracking-widest">Counselors, Finance, and Operations nodes</CardDescription>
                 </div>
-                <Button size="sm" onClick={() => setIsAddStaffOpen(true)} className="gap-2 font-black uppercase text-[10px] h-9">
+                <Button size="sm" variant="outline" onClick={() => setIsAddStaffOpen(true)} className="gap-2 font-black uppercase text-[10px] h-9 border-border">
                   <UserPlus className="w-3.5 h-3.5" /> Register Staff
                 </Button>
               </CardHeader>
@@ -348,17 +398,26 @@ export default function SettingsPage() {
                   <TableHeader>
                     <TableRow>
                       <TableHead className="text-[9px] font-black uppercase">Personnel</TableHead>
-                      <TableHead className="text-[9px] font-black uppercase text-center">Role</TableHead>
-                      <TableHead className="text-[9px] font-black uppercase text-center">Email</TableHead>
+                      <TableHead className="text-[9px] font-black uppercase text-center">Login ID</TableHead>
+                      <TableHead className="text-[9px] font-black uppercase text-center">Functional Role</TableHead>
                       <TableHead className="text-right text-[9px] font-black uppercase">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {staffMembers.map(member => (
                       <TableRow key={member.id}>
-                        <TableCell><p className="text-xs font-black uppercase">{member.fullName || member.name}</p></TableCell>
-                        <TableCell className="text-center"><Badge variant="secondary" className="text-[7px] font-black uppercase bg-primary/5 text-primary border-primary/10">{member.role}</Badge></TableCell>
-                        <TableCell className="text-center font-medium text-[10px] text-muted-foreground">{member.email}</TableCell>
+                        <TableCell>
+                          <div className="flex flex-col">
+                            <p className="text-xs font-black uppercase">{member.fullName || member.name}</p>
+                            <p className="text-[9px] font-bold text-muted-foreground">{member.email}</p>
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-center font-mono text-[10px] text-slate-500">{member.username}</TableCell>
+                        <TableCell className="text-center">
+                          <Badge variant="outline" className="text-[7px] font-black uppercase px-2 h-4 border-primary/20 bg-primary/5 text-primary">
+                            {member.role}
+                          </Badge>
+                        </TableCell>
                         <TableCell className="text-right">
                           <Button variant="ghost" size="icon" onClick={() => { setSelectedStaff(member); setIsEditStaffOpen(true); }}><MoreVertical className="w-4 h-4" /></Button>
                         </TableCell>
@@ -388,6 +447,7 @@ export default function SettingsPage() {
                   <TableHeader>
                     <TableRow>
                       <TableHead className="text-[9px] font-black uppercase">Partner Name</TableHead>
+                      <TableHead className="text-[9px] font-black uppercase text-center">Login ID</TableHead>
                       <TableHead className="text-[9px] font-black uppercase text-center">Organization</TableHead>
                       <TableHead className="text-[9px] font-black uppercase text-center">Tier</TableHead>
                       <TableHead className="text-right text-[9px] font-black uppercase">Actions</TableHead>
@@ -396,7 +456,13 @@ export default function SettingsPage() {
                   <TableBody>
                     {partnerMembers.map(member => (
                       <TableRow key={member.id}>
-                        <TableCell><p className="text-xs font-black uppercase">{member.fullName || member.name}</p></TableCell>
+                        <TableCell>
+                          <div className="flex flex-col">
+                            <p className="text-xs font-black uppercase">{member.fullName || member.name}</p>
+                            <p className="text-[9px] font-bold text-muted-foreground">{member.email}</p>
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-center font-mono text-[10px] text-slate-500">{member.username}</TableCell>
                         <TableCell className="text-center"><p className="text-[10px] font-bold uppercase text-slate-500">{member.organisationName || "Direct Partner"}</p></TableCell>
                         <TableCell className="text-center"><Badge className="text-[7px] font-black uppercase bg-amber-50 text-amber-700 border-amber-200">{member.role}</Badge></TableCell>
                         <TableCell className="text-right">
@@ -405,7 +471,7 @@ export default function SettingsPage() {
                       </TableRow>
                     ))}
                     {partnerMembers.length === 0 && (
-                      <TableRow><TableCell colSpan={4} className="h-20 text-center text-[10px] font-black uppercase text-slate-300">No external partners registered.</TableCell></TableRow>
+                      <TableRow><TableCell colSpan={5} className="h-20 text-center text-[10px] font-black uppercase text-slate-300">No external partners registered.</TableCell></TableRow>
                     )}
                   </TableBody>
                 </Table>
@@ -426,6 +492,7 @@ export default function SettingsPage() {
                   <TableHeader>
                     <TableRow>
                       <TableHead className="text-[9px] font-black uppercase">Student</TableHead>
+                      <TableHead className="text-[9px] font-black uppercase text-center">Login ID (Username)</TableHead>
                       <TableHead className="text-[9px] font-black uppercase text-center">Identity Key (Email)</TableHead>
                       <TableHead className="text-[9px] font-black uppercase text-center">Last Pulse</TableHead>
                       <TableHead className="text-right text-[9px] font-black uppercase">Actions</TableHead>
@@ -435,6 +502,7 @@ export default function SettingsPage() {
                     {studentMembers.map(member => (
                       <TableRow key={member.id}>
                         <TableCell><p className="text-xs font-black uppercase">{member.fullName || member.name}</p></TableCell>
+                        <TableCell className="text-center font-mono text-[10px] text-slate-500">{member.username}</TableCell>
                         <TableCell className="text-center font-mono text-[10px] text-slate-400">{member.email}</TableCell>
                         <TableCell className="text-center">
                            <span className="text-[8px] font-black uppercase text-slate-400">{formatDateSafe(member.lastLoginAt, 'MMM d, HH:mm')}</span>
@@ -445,7 +513,7 @@ export default function SettingsPage() {
                       </TableRow>
                     ))}
                     {studentMembers.length === 0 && (
-                      <TableRow><TableCell colSpan={4} className="h-20 text-center text-[10px] font-black uppercase text-slate-300">No student identities identified.</TableCell></TableRow>
+                      <TableRow><TableCell colSpan={5} className="h-20 text-center text-[10px] font-black uppercase text-slate-300">No student identities identified.</TableCell></TableRow>
                     )}
                   </TableBody>
                 </Table>
