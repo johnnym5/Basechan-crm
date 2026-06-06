@@ -445,7 +445,7 @@ export default function SettingsPage() {
                   </div>
                 </div>
                 <div className="flex items-center justify-between">
-                  <Label className="text-[10px] font-black uppercase">Enable Fallback Chain</Key>
+                  <Label className="text-[10px] font-black uppercase">Enable Fallback Chain</Label>
                   <Switch checked={settings?.communicationFallbackEnabled} onCheckedChange={(val) => updateSetting('communicationFallbackEnabled', val)} />
                 </div>
               </CardContent>
@@ -472,7 +472,7 @@ export default function SettingsPage() {
                   </SelectContent>
                 </Select>
                 <div className="p-4 border border-dashed rounded-xl flex items-center gap-3 text-muted-foreground">
-                  <Settings2 className="w-4 h-4" />
+                  <Activity className="w-4 h-4" />
                   <p className="text-[10px] font-bold uppercase">Configure API Keys via environment variables</p>
                 </div>
               </CardContent>
