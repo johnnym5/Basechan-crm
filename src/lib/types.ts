@@ -152,6 +152,18 @@ export interface AgencySettings {
   pipelineStages: string[];
   customFields: any[];
   updatedAt?: number;
+  
+  // Advanced Settings from Blueprint
+  routingMode?: 'round-robin' | 'territory' | 'manual';
+  intakeCapEnabled?: boolean;
+  intakeCap?: number;
+  dualSignOffRequired?: boolean;
+  communicationFallbackEnabled?: boolean;
+  conflictResolutionMode?: 'crm-wins' | 'registry-wins' | 'hold';
+  immutableLoggingEnabled?: boolean;
+  anonymizationDays?: number;
+  mfaRequired?: boolean;
+  paymentGateway?: 'stripe' | 'flywire' | 'paystack';
 }
 
 export interface Lead {

@@ -18,7 +18,13 @@ export function useSettings() {
       return data || {
         id: 'global_config',
         pipelineStages: ['Lead', 'Contacted', 'Applied', 'Reviewing', 'Accepted', 'Enrolled'],
-        customFields: []
+        customFields: [],
+        routingMode: 'manual',
+        intakeCapEnabled: false,
+        conflictResolutionMode: 'crm-wins',
+        immutableLoggingEnabled: false,
+        anonymizationDays: 365,
+        paymentGateway: 'paystack'
       };
     },
   });
