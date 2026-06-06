@@ -41,7 +41,9 @@ import {
   Lock,
   Globe2,
   Workflow,
-  Scale
+  Scale,
+  GraduationCap,
+  Handshake
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
@@ -242,6 +244,7 @@ export default function SettingsPage() {
 
   const staffMembers = users.filter(u => ['superadmin', 'admin', 'counselor', 'operations', 'finance', 'staff'].includes(u.role));
   const partnerMembers = users.filter(u => ['agent', 'sub-agent'].includes(u.role));
+  const studentMembers = users.filter(u => u.role === 'student');
 
   if (!isAdmin) return <div className="p-20 text-center font-black uppercase text-slate-400">Authorization Required</div>;
 
@@ -325,29 +328,130 @@ export default function SettingsPage() {
             </Card>
           </div>
 
-          <Card className="border-none shadow-sm bg-card overflow-hidden">
-            <CardHeader className="bg-muted/30 border-b flex flex-row items-center justify-between">
-              <div>
+          <div className="grid grid-cols-1 gap-8">
+            {/* STAFF & ADMIN REGISTRY */}
+            <Card className="border-none shadow-sm bg-card overflow-hidden">
+              <CardHeader className="bg-muted/30 border-b flex flex-row items-center justify-between">
+                <div>
+                  <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
+                    <ShieldCheck className="w-4 h-4 text-primary" />
+                    Staff & Admin Registry
+                  </CardTitle>
+                  <CardDescription className="text-[8px] font-bold uppercase tracking-widest">Authorized agency personnel nodes</CardDescription>
+                </div>
+                <Button size="sm" onClick={() => setIsAddStaffOpen(true)} className="gap-2 font-black uppercase text-[10px] h-9">
+                  <UserPlus className="w-3.5 h-3.5" /> Register Staff
+                </Button>
+              </CardHeader>
+              <CardContent className="p-0">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="text-[9px] font-black uppercase">Personnel</TableHead>
+                      <TableHead className="text-[9px] font-black uppercase text-center">Role</TableHead>
+                      <TableHead className="text-[9px] font-black uppercase text-center">Email</TableHead>
+                      <TableHead className="text-right text-[9px] font-black uppercase">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {staffMembers.map(member => (
+                      <TableRow key={member.id}>
+                        <TableCell><p className="text-xs font-black uppercase">{member.fullName || member.name}</p></TableCell>
+                        <TableCell className="text-center"><Badge variant="secondary" className="text-[7px] font-black uppercase bg-primary/5 text-primary border-primary/10">{member.role}</Badge></TableCell>
+                        <TableCell className="text-center font-medium text-[10px] text-muted-foreground">{member.email}</TableCell>
+                        <TableCell className="text-right">
+                          <Button variant="ghost" size="icon" onClick={() => { setSelectedStaff(member); setIsEditStaffOpen(true); }}><MoreVertical className="w-4 h-4" /></Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+
+            {/* PARTNER REGISTRY */}
+            <Card className="border-none shadow-sm bg-card overflow-hidden">
+              <CardHeader className="bg-muted/30 border-b flex flex-row items-center justify-between">
+                <div>
+                  <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
+                    <Handshake className="w-4 h-4 text-primary" />
+                    Recruitment Partners
+                  </CardTitle>
+                  <CardDescription className="text-[8px] font-bold uppercase tracking-widest">External agents and sub-agency dossiers</CardDescription>
+                </div>
+                <Button variant="outline" size="sm" onClick={() => setIsAddStaffOpen(true)} className="gap-2 font-black uppercase text-[10px] h-9 border-border">
+                  <Plus className="w-3.5 h-3.5" /> Add Partner
+                </Button>
+              </CardHeader>
+              <CardContent className="p-0">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="text-[9px] font-black uppercase">Partner Name</TableHead>
+                      <TableHead className="text-[9px] font-black uppercase text-center">Organization</TableHead>
+                      <TableHead className="text-[9px] font-black uppercase text-center">Tier</TableHead>
+                      <TableHead className="text-right text-[9px] font-black uppercase">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {partnerMembers.map(member => (
+                      <TableRow key={member.id}>
+                        <TableCell><p className="text-xs font-black uppercase">{member.fullName || member.name}</p></TableCell>
+                        <TableCell className="text-center"><p className="text-[10px] font-bold uppercase text-slate-500">{member.organisationName || "Direct Partner"}</p></TableCell>
+                        <TableCell className="text-center"><Badge className="text-[7px] font-black uppercase bg-amber-50 text-amber-700 border-amber-200">{member.role}</Badge></TableCell>
+                        <TableCell className="text-right">
+                          <Button variant="ghost" size="icon" onClick={() => { setSelectedStaff(member); setIsEditStaffOpen(true); }}><MoreVertical className="w-4 h-4" /></Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                    {partnerMembers.length === 0 && (
+                      <TableRow><TableCell colSpan={4} className="h-20 text-center text-[10px] font-black uppercase text-slate-300">No external partners registered.</TableCell></TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+
+            {/* STUDENT ACCOUNTS */}
+            <Card className="border-none shadow-sm bg-card overflow-hidden">
+              <CardHeader className="bg-muted/30 border-b">
                 <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
-                  <Users className="w-4 h-4 text-primary" />
-                  Staff Registry
+                  <GraduationCap className="w-4 h-4 text-primary" />
+                  Student Portal Accounts
                 </CardTitle>
-              </div>
-              <Button size="sm" onClick={() => setIsAddStaffOpen(true)} className="gap-2 font-black uppercase text-[10px] h-9">
-                <UserPlus className="w-3.5 h-3.5" /> Register Staff
-              </Button>
-            </CardHeader>
-            <CardContent className="p-0">
-              <Table>
-                <TableHeader><TableRow><TableHead className="text-[9px] font-black uppercase">Personnel</TableHead><TableHead className="text-[9px] font-black uppercase text-center">Role</TableHead><TableHead className="text-right text-[9px] font-black uppercase">Actions</TableHead></TableRow></TableHeader>
-                <TableBody>
-                  {staffMembers.map(member => (
-                    <TableRow key={member.id}><TableCell><p className="text-xs font-black uppercase">{member.fullName}</p></TableCell><TableCell className="text-center"><Badge variant="secondary" className="text-[7px] font-black uppercase">{member.role}</Badge></TableCell><TableCell className="text-right"><Button variant="ghost" size="icon" onClick={() => { setSelectedStaff(member); setIsEditStaffOpen(true); }}><MoreVertical className="w-4 h-4" /></Button></TableCell></TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
+                <CardDescription className="text-[8px] font-bold uppercase tracking-widest">Authorized student login identities</CardDescription>
+              </CardHeader>
+              <CardContent className="p-0">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="text-[9px] font-black uppercase">Student</TableHead>
+                      <TableHead className="text-[9px] font-black uppercase text-center">Identity Key (Email)</TableHead>
+                      <TableHead className="text-[9px] font-black uppercase text-center">Last Pulse</TableHead>
+                      <TableHead className="text-right text-[9px] font-black uppercase">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {studentMembers.map(member => (
+                      <TableRow key={member.id}>
+                        <TableCell><p className="text-xs font-black uppercase">{member.fullName || member.name}</p></TableCell>
+                        <TableCell className="text-center font-mono text-[10px] text-slate-400">{member.email}</TableCell>
+                        <TableCell className="text-center">
+                           <span className="text-[8px] font-black uppercase text-slate-400">{formatDateSafe(member.lastLoginAt, 'MMM d, HH:mm')}</span>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Button variant="ghost" size="icon" onClick={() => { setSelectedStaff(member); setIsEditStaffOpen(true); }}><MoreVertical className="w-4 h-4" /></Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                    {studentMembers.length === 0 && (
+                      <TableRow><TableCell colSpan={4} className="h-20 text-center text-[10px] font-black uppercase text-slate-300">No student identities identified.</TableCell></TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          </div>
         </TabsContent>
 
         <TabsContent value="recruitment" className="space-y-8 mt-0">
