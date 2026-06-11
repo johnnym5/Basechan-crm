@@ -27,6 +27,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { FEATURE_TEMPLATES } from '@/lib/rbac';
 
 export const NAV_ITEMS = [
   { id: 'overview', name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, studentName: 'My Portal', agentName: 'Agent Portal' },
@@ -54,16 +55,25 @@ export function Sidebar() {
   const { profile, isStudent, isAgent } = useAuth();
   const logoData = PlaceHolderImages.find(img => img.id === 'app-logo');
 
+  const resolvedRole = profile?.role || 'student';
+  const roleTemplate = FEATURE_TEMPLATES[resolvedRole] || FEATURE_TEMPLATES.student;
+  const featureStatus = (itemId: string) => {
+    if (profile?.features && profile.features[itemId]) {
+      return profile.features[itemId];
+    }
+    return roleTemplate[itemId] ?? 'hidden';
+  };
+
   const filteredNavItems = NAV_ITEMS.filter(item => {
     // 1. Role-based baseline
-    if (item.auth && !item.auth.includes(profile?.role || 'student')) {
-      if (profile?.role !== 'superadmin' && profile?.role !== 'admin') {
-         return false;
+    if (item.auth && !item.auth.includes(resolvedRole)) {
+      if (resolvedRole !== 'superadmin' && resolvedRole !== 'admin') {
+        return false;
       }
     }
 
     // 2. Individual Feature Overrides (Hidden)
-    if (profile?.features && profile.features[item.id] === 'hidden') {
+    if (featureStatus(item.id) === 'hidden') {
       return false;
     }
 
@@ -112,7 +122,7 @@ export function Sidebar() {
           const displayName = isStudent && item.studentName ? item.studentName : (isAgent && item.agentName ? item.agentName : item.name);
           
           // 3. Individual Feature Overrides (Disabled)
-          const isDisabled = profile?.features && profile.features[item.id] === 'disabled';
+          const isDisabled = featureStatus(item.id) === 'disabled';
 
           return (
             <Link

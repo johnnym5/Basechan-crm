@@ -49,6 +49,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
+import { FEATURE_TEMPLATES } from "@/lib/rbac";
 
 const ALL_FEATURES = [
   { id: 'overview', label: 'Dashboard', roles: ['admin', 'counselor', 'agent', 'student'] },
@@ -136,13 +137,17 @@ export function EditStaffDialog({ user, open, onOpenChange }: EditStaffDialogPro
 
   useEffect(() => {
     if (user && open) {
+      const roleTemplate = FEATURE_TEMPLATES[user.role] || FEATURE_TEMPLATES.student;
       form.reset({
         name: user.name || user.fullName || "",
         username: user.username || "",
         passphrase: user.passphrase || "",
         role: user.role || "staff",
         organisationName: user.organisationName || "",
-        features: user.features || FEATURE_TEMPLATES[user.role] || FEATURE_TEMPLATES.student,
+        features: {
+          ...roleTemplate,
+          ...user.features,
+        },
       });
     }
   }, [user, open, form]);
