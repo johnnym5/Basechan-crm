@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 460" role="img" aria-labelledby="title desc">
+  <title>Basechan Loading Screen</title>
+  <desc>Basechan International branded loading splash screen</desc>
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A" />
+      <stop offset="100%" stop-color="#111827" />
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#D9B34A" />
+      <stop offset="100%" stop-color="#B38B2B" />
+    </linearGradient>
+    <style>
+      .logo-text { font-family: Inter, sans-serif; font-weight: 800; letter-spacing: 0.2em; }
+      .subtext { font-family: Inter, sans-serif; font-weight: 700; letter-spacing: 0.18em; font-size: 22px; fill: #CEC283; }
+      .loading { font-family: Inter, sans-serif; font-weight: 700; font-size: 26px; fill: #ffffff; opacity: 0.9; }
+    </style>
+  </defs>
+  <rect width="760" height="460" fill="url(#bgGrad)" rx="32" />
+  <circle cx="170" cy="170" r="100" fill="url(#goldGrad)" opacity="0.95" />
+  <path d="M170 90c44 0 80 36 80 80s-36 80-80 80-80-36-80-80 36-80 80-80z" fill="#0F172A" opacity="0.65" />
+  <path d="M170 70c55 0 100 45 100 100s-45 100-100 100-100-45-100-100 45-100 100-100z" fill="none" stroke="#fff" stroke-width="8" opacity="0.45" />
+  <g transform="translate(430 120)">
+    <text x="0" y="0" class="logo-text" font-size="64" fill="#D9B34A">BASECHAN</text>
+    <text x="0" y="76" class="subtext">INTERNATIONAL</text>
+    <text x="0" y="148" class="loading">Loading the CRM experience...</text>
+  </g>
+  <g transform="translate(480 280)">
+    <circle cx="0" cy="0" r="14" fill="#D9B34A" opacity="0.7" />
+    <circle cx="45" cy="0" r="14" fill="#D9B34A" opacity="0.5" />
+    <circle cx="90" cy="0" r="14" fill="#D9B34A" opacity="0.3" />
+  </g>
+</svg>

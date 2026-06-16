@@ -1,3 +1,16 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "app-logo",
+      "description": "Basechan International Official Logo (Gold and Black)",
+      "imageUrl": "/images/basechan-logo.svg",
+      "imageHint": "basechan international logo"
+    },
+    {
+      "id": "login-hero",
+      "description": "Professional university campus background",
+      "imageUrl": "/images/basechan-loading.svg",
+      "imageHint": "university campus"
+    }
+  ]
 }
