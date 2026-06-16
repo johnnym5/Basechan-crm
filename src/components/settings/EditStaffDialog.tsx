@@ -71,38 +71,6 @@ const ALL_FEATURES = [
   { id: 'commissions', label: 'Partner Yield', roles: ['agent', 'sub-agent'] },
 ];
 
-const FEATURE_TEMPLATES: Record<string, Record<string, 'enabled' | 'disabled' | 'hidden'>> = {
-  admin: ALL_FEATURES.reduce((acc, f) => ({ ...acc, [f.id]: 'enabled' }), {}),
-  superadmin: ALL_FEATURES.reduce((acc, f) => ({ ...acc, [f.id]: 'enabled' }), {}),
-  counselor: {
-    overview: 'enabled',
-    leads: 'enabled',
-    students: 'enabled',
-    discovery: 'enabled',
-    tasks: 'enabled',
-    messages: 'enabled',
-    visa: 'enabled',
-    programs: 'enabled',
-    settings: 'hidden',
-  },
-  agent: {
-    overview: 'enabled',
-    students: 'enabled',
-    leads: 'enabled',
-    commissions: 'enabled',
-    messages: 'enabled',
-    programs: 'enabled',
-  },
-  student: {
-    overview: 'enabled',
-    applications: 'enabled',
-    documents: 'enabled',
-    services: 'enabled',
-    messages: 'enabled',
-    programs: 'enabled',
-  }
-};
-
 const formSchema = z.object({
   name: z.string().min(2, "Full legal name is required"),
   username: z.string().min(2, "Terminal username is required"),

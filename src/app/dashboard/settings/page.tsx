@@ -387,7 +387,7 @@ export default function SettingsPage() {
               </CardHeader>
               <CardContent className="pt-6 space-y-4">
                 <div className="space-y-2">
-                  <Label className="text-[9px] font-black uppercase">Default Commission Rate ($r_{\text{rate}}$)</Label>
+                  <Label className="text-[9px] font-black uppercase">Default Commission Rate (percentage)</Label>
                   <div className="relative">
                     <Percent className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                     <Input type="number" defaultValue={15} className="h-11 pl-10 font-black" />
