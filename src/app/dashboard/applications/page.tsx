@@ -24,7 +24,7 @@ import { StudentApplications } from "@/components/students/StudentApplications";
 import Link from "next/link";
 
 /**
- * Student Application Management Terminal
+ * Student Application Management Portal
  */
 export default function MyApplicationsPage() {
   const { profile } = useAuth();
@@ -49,8 +49,8 @@ export default function MyApplicationsPage() {
       <div className="h-[70vh] flex items-center justify-center text-center p-4">
         <div className="max-w-md space-y-4">
           <Building2 className="w-12 h-12 text-muted-foreground mx-auto mb-4 opacity-20" />
-          <h2 className="text-xl font-bold">Registry Node Not Found</h2>
-          <p className="text-sm text-muted-foreground font-medium uppercase tracking-widest text-[10px]">Your application dossier is not yet linked to this identity node.</p>
+          <h2 className="text-xl font-bold">Registry Record Not Found</h2>
+          <p className="text-sm text-muted-foreground font-medium uppercase tracking-widest text-[10px]">Your application Profile is not yet linked to this identity record.</p>
           <Button asChild variant="outline" className="mt-4 font-black uppercase text-[10px] tracking-widest">
             <Link href="/dashboard">Return to Hub</Link>
           </Button>

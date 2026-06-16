@@ -102,7 +102,7 @@ export default function StaffChatPage() {
             <MessageSquare className="w-7 h-7 text-primary" />
             Communication Hub
           </h1>
-          <p className="text-muted-foreground text-xs font-bold uppercase tracking-widest mt-1">Unified Message Terminal for Students & Staff.</p>
+          <p className="text-muted-foreground text-xs font-bold uppercase tracking-widest mt-1">Unified Message Portal for Students & Staff.</p>
         </div>
         <Badge variant="outline" className="gap-2 px-3 py-1 text-[10px] font-black uppercase tracking-widest bg-card border-primary/20">
           <ShieldCheck className="w-3.5 h-3.5 text-primary" />
@@ -354,7 +354,7 @@ export default function StaffChatPage() {
             <div className="p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800 rounded-xl flex gap-3">
               <Info className="w-4 h-4 text-blue-600 shrink-0" />
               <p className="text-[9px] text-blue-700 dark:text-blue-400 font-bold uppercase leading-relaxed">
-                Messages via WhatsApp or Email are simulated for this terminal session.
+                Messages via WhatsApp or Email are simulated for this portal session.
               </p>
             </div>
           </div>

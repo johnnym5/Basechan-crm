@@ -9,7 +9,7 @@ basechan crm transforms agency operations by centralizing fragmented workflows i
 ## 🛠️ Core Modules
 
 ### 1. Recruitment CRM (Student Hub)
-- **Dossier Management**: High-fidelity tracking of student profiles, academic history, and funding sources.
+- **Profile Management**: High-fidelity tracking of student profiles, academic history, and funding sources.
 - **University Application Tracker**: Manage multiple simultaneous applications per student with specific institutional statuses (Conditional, Unconditional, Rejected).
 - **Advisor Assignment**: Explicitly link students to authorized counselors for portfolio management and performance tracking.
 
@@ -29,26 +29,26 @@ basechan crm transforms agency operations by centralizing fragmented workflows i
 
 ### 5. Intelligence Reports
 - **Yield Analytics**: Monitor recruitment velocity and conversion rates across different branches and advisors.
-- **Dossier Export**: One-click export of recruitment data to **XLSX** format for offline auditing and reporting.
+- **Profile Export**: One-click export of recruitment data to **XLSX** format for offline auditing and reporting.
 
 ### 6. Admin Control Center (Agency Governance)
 - **Personnel Registry**: Manage authorized staff identities with custom Username/Password credentials.
 - **Branch Management**: Organize agency operations across regional hubs (e.g., Lagos, Abuja, London).
-- **System Audit Log**: A transparent terminal recording all critical actions (Identity purges, dossier modifications, system configuration changes).
+- **System Audit Log**: A transparent terminal recording all critical actions (Identity purges, Profile modifications, system configuration changes).
 - **Agency Broadcasts**: Transmit high-priority notices to all staff or students via the dashboard notice board.
 
 ### 7. Student Self-Service Portal
 - **Transmission Node**: Secure chat-based communication with assigned counselors.
-- **Document Vault**: Students can upload academic and identity assets directly to their dossier for verification.
+- **Document Vault**: Students can upload academic and identity assets directly to their Profile for verification.
 - **Application Roadmap**: Real-time transparency into university offer statuses.
 
 ## 🔐 Roles & Permissions
 
 - **SuperAdmin**: Total system oversight and global configuration.
 - **Admin**: Personnel management, agency branch configuration, and deep audit access.
-- **Counselor**: Recruitment CRM access, student dossier management, and task execution.
+- **Counselor**: Recruitment CRM access, student Profile management, and task execution.
 - **Finance**: Invoice management, voucher verification, and POF auditing.
-- **Student**: Authorized portal access for personal dossier tracking and document uploads.
+- **Student**: Authorized portal access for personal Profile tracking and document uploads.
 
 ## 💻 Tech Stack
 

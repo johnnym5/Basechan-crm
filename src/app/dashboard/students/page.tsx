@@ -157,7 +157,7 @@ function StudentHubContent() {
       if (success) {
         toast({
           title: "Transmission Link Generated",
-          description: `${source} entry node copied to clipboard.`,
+          description: `${source} entry record copied to clipboard.`,
         });
       } else {
         throw new Error("Copy permission denied");
@@ -166,7 +166,7 @@ function StudentHubContent() {
       toast({
         variant: "destructive",
         title: "Clipboard Fault",
-        description: "Failed to generate entry node. Manual copy required.",
+        description: "Failed to generate entry record. Manual copy required.",
       });
     }
   };

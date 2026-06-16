@@ -42,7 +42,7 @@ const CRM_FIELDS = [
 ];
 
 /**
- * Universal Data Migration Terminal
+ * Universal Data Migration Portal
  * Supports Excel and CSV ingestion with a clinical mapping protocol.
  */
 export function CSVImportWizard() {
@@ -152,7 +152,7 @@ export function CSVImportWizard() {
 
     toast({
       title: "Ingestion Sequence Complete",
-      description: `Successfully synchronized ${importedCount} lead nodes. ${errorCount} records were dismissed due to invalid metadata.`,
+      description: `Successfully synchronized ${importedCount} lead records. ${errorCount} records were dismissed due to invalid metadata.`,
     });
 
     setImporting(false);
@@ -196,8 +196,8 @@ export function CSVImportWizard() {
             <FileUp className="w-5 h-5" />
           </div>
           <div>
-            <CardTitle className="text-md font-black uppercase tracking-widest text-foreground">CRM Migration Node</CardTitle>
-            <CardDescription className="text-[10px] font-bold uppercase tracking-widest">Universal migration terminal for CSV and Excel manifests.</CardDescription>
+            <CardTitle className="text-md font-black uppercase tracking-widest text-foreground">CRM Migration Hub</CardTitle>
+            <CardDescription className="text-[10px] font-bold uppercase tracking-widest">Universal migration portal for CSV and Excel manifests.</CardDescription>
           </div>
         </div>
       </CardHeader>
@@ -278,7 +278,7 @@ export function CSVImportWizard() {
               <div>
                 <p className="text-[10px] font-black uppercase text-amber-900">Inflow Validation</p>
                 <p className="text-[9px] font-bold text-amber-700 uppercase mt-0.5 leading-relaxed">
-                  Mapping must include 'Full Name' and 'Email Address'. All imported dossiers will be initialized as B2C leads in the 'New' stage.
+                  Mapping must include 'Full Name' and 'Email Address'. All imported Profiles will be initialized as B2C leads in the 'New' stage.
                 </p>
               </div>
             </div>
@@ -291,7 +291,7 @@ export function CSVImportWizard() {
               {importing ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Synchronizing Dossiers...
+                  Synchronizing Profiles...
                 </>
               ) : (
                 <>

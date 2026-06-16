@@ -51,7 +51,7 @@ export function useServiceRequests(studentId?: string) {
         studentId: newRequest.studentId,
         type: 'status_change',
         title: `${newRequest.type} Request Initiated`,
-        description: `Student submitted a request for ${newRequest.type.toLowerCase()} assistance. Node established.`,
+        description: `Student submitted a request for ${newRequest.type.toLowerCase()} assistance. Request recorded.`,
         createdBy: profile?.name || 'Student',
         createdAt: now
       };

@@ -20,7 +20,7 @@ export function useInstitutes() {
       const data = await dbOps.getAll<School>('schools');
       setInstitutes(data.sort((a, b) => (b.lastUpdated || 0) - (a.lastUpdated || 0)));
     } catch (error) {
-      console.error('[Registry Error] Failed to access schools dossier:', error);
+      console.error('[Registry Error] Failed to access schools Profile:', error);
     } finally {
       setLoading(false);
     }

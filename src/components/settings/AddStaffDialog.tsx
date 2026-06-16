@@ -35,7 +35,7 @@ import {
 
 const formSchema = z.object({
   name: z.string().min(2, "Full legal name is required"),
-  username: z.string().min(2, "Terminal username is required"),
+  username: z.string().min(2, "Portal username is required"),
   email: z.string().email("Authorized email is required"),
   role: z.enum(["admin", "counselor", "finance", "staff", "student", "agent", "sub-agent", "operations"]),
   organisationName: z.string().optional(),

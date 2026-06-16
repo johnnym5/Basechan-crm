@@ -13,7 +13,7 @@ import { GlobalErrorBoundary } from '@/components/GlobalErrorBoundary';
  */
 export const metadata: Metadata = {
   title: 'basechan crm | Student Recruitment ERP',
-  description: 'Authorized terminal for Global Student Recruitment and SIS management.',
+  description: 'Authorized portal for Global Student Recruitment and SIS management.',
   icons: {
     icon: 'https://picsum.photos/seed/basechan-logo/32/32',
     shortcut: 'https://picsum.photos/seed/basechan-logo/32/32',

@@ -67,7 +67,7 @@ A modern, offline-first Student CRM that manages student lifecycle from lead →
 ### 6. Reports & Analytics (Data Aggregation)
 - Conversion rates (Total vs Enrolled)
 - Enrollment trends (Volume over time)
-- Staff performance (Counselor dossier counts)
+- Staff performance (Counselor Profile counts)
 
 ---
 

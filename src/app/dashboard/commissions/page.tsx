@@ -83,7 +83,7 @@ export default function AgentCommissionsPage() {
             </CardHeader>
             <CardContent className="pt-4">
               <div className="text-3xl font-black text-slate-900">£{stat.value.toLocaleString()}</div>
-              <p className="text-[10px] text-slate-400 font-bold uppercase mt-1">Registry Balance Node</p>
+              <p className="text-[10px] text-slate-400 font-bold uppercase mt-1">Registry Balance Record</p>
             </CardContent>
           </Card>
         ))}
@@ -96,7 +96,7 @@ export default function AgentCommissionsPage() {
             <div className="relative flex-1 w-full">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
               <Input 
-                placeholder="Filter by student dossier..." 
+                placeholder="Filter by student Profile..." 
                 className="pl-12 h-12 bg-muted/30 border-none font-bold text-sm rounded-xl"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -117,7 +117,7 @@ export default function AgentCommissionsPage() {
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/30">
-                <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Dossier Association</TableHead>
+                <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Profile Association</TableHead>
                 <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Calculated Yield</TableHead>
                 <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Initialized</TableHead>
                 <TableHead className="text-[10px] font-black uppercase tracking-widest text-center h-14">Status</TableHead>
@@ -138,7 +138,7 @@ export default function AgentCommissionsPage() {
                       </div>
                       <div>
                         <p className="text-sm font-black text-slate-900 uppercase">{getStudentName(rec.studentId)}</p>
-                        <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Dossier ID: {rec.studentId.slice(0, 8)}</p>
+                        <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Profile ID: {rec.studentId.slice(0, 8)}</p>
                       </div>
                     </div>
                   </TableCell>

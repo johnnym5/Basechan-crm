@@ -33,7 +33,7 @@ export function useTranscriptAnalysis() {
       toast({
         variant: "destructive",
         title: "Audit Fault",
-        description: "The intelligence node could not establish a reliable parse of this document.",
+        description: "The intelligence service could not establish a reliable parse of this document.",
       });
       return null;
     } finally {

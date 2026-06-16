@@ -37,7 +37,7 @@ import {
 } from "@/components/ui/select";
 
 /**
- * Student Support Services Terminal
+ * Student Support Services Portal
  * Unified node for Accommodation, Travel, and Visa guidance requests.
  */
 export default function StudentServicesPage() {
@@ -49,7 +49,7 @@ export default function StudentServicesPage() {
   const [activeView, setActiveTab] = useState<"accommodation" | "travel" | "visa">("accommodation");
   const [loading, setLoading] = useState(false);
 
-  // Identify Student Dossier
+  // Identify Student Profile
   const studentRecord = useMemo(() => {
     if (!profile) return null;
     return students.find(s => s.email.toLowerCase() === profile.email.toLowerCase());
@@ -71,13 +71,13 @@ export default function StudentServicesPage() {
       });
       toast({
         title: "Request Transmitted",
-        description: `Your ${type.toLowerCase()} assistance node has been initialized.`,
+        description: `Your ${type.toLowerCase()} assistance record has been initialized.`,
       });
     } catch (error) {
       toast({
         variant: "destructive",
         title: "Transmission Error",
-        description: "Could not establish service node.",
+        description: "Could not establish service record.",
       });
     } finally {
       setLoading(false);
@@ -88,7 +88,7 @@ export default function StudentServicesPage() {
     return (
       <div className="h-[70vh] flex flex-col items-center justify-center gap-4 text-center">
         <Briefcase className="w-12 h-12 text-slate-200" />
-        <h2 className="text-xl font-black uppercase tracking-tighter">Authorized Personnel Node</h2>
+        <h2 className="text-xl font-black uppercase tracking-tighter">Authorized Personnel Record</h2>
         <p className="text-muted-foreground max-w-sm font-bold uppercase text-[10px] tracking-widest">
           Personnel logistics management is handled via the specific command centers.
         </p>
@@ -102,7 +102,7 @@ export default function StudentServicesPage() {
         <div>
           <h1 className="text-3xl font-black tracking-tighter text-foreground uppercase flex items-center gap-3">
             <ShieldCheck className="w-8 h-8 text-primary" />
-            Logistical Support Terminal
+            Logistical Support Portal
           </h1>
           <p className="text-muted-foreground text-xs md:text-sm font-bold uppercase tracking-widest mt-1">Coordinate accommodation, travel, and visa milestones.</p>
         </div>
@@ -164,7 +164,7 @@ export default function StudentServicesPage() {
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div className="space-y-2">
-                        <Label className="text-[10px] font-black uppercase text-slate-400">Monthly Budget Node</Label>
+                        <Label className="text-[10px] font-black uppercase text-slate-400">Monthly Budget Record</Label>
                         <div className="relative">
                           <Banknote className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-primary" />
                           <Input name="budget" placeholder="£ 800 - 1,200" className="h-11 pl-10 bg-muted/30 border-none font-bold" />
@@ -187,7 +187,7 @@ export default function StudentServicesPage() {
               <Card className="border-none shadow-xl bg-card overflow-hidden">
                 <div className="h-1 bg-blue-500/20"></div>
                 <CardHeader>
-                  <CardTitle className="text-lg font-black uppercase tracking-widest">Travel & Logistics Node</CardTitle>
+                  <CardTitle className="text-lg font-black uppercase tracking-widest">Travel & Logistics Record</CardTitle>
                   <CardDescription className="text-[10px] font-bold uppercase">Coordinate airport pickup and mandatory insurance assets.</CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -217,7 +217,7 @@ export default function StudentServicesPage() {
                       </div>
                     </div>
                     <Button type="submit" className="w-full h-12 font-black uppercase text-[10px] tracking-widest bg-blue-600 hover:bg-blue-700 shadow-lg shadow-blue-600/20" disabled={loading}>
-                      {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Transmit Travel Dossier"}
+                      {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Transmit Travel Profile"}
                     </Button>
                   </form>
                 </CardContent>
@@ -271,7 +271,7 @@ export default function StudentServicesPage() {
             </div>
             <CardHeader className="relative z-10">
               <CardTitle className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Transmission Queue</CardTitle>
-              <CardDescription className="text-[9px] text-slate-400 uppercase font-bold">Active Support Nodes</CardDescription>
+              <CardDescription className="text-[9px] text-slate-400 uppercase font-bold">Active Support Records</CardDescription>
             </CardHeader>
             <CardContent className="relative z-10 space-y-4">
               {reqsLoading ? (

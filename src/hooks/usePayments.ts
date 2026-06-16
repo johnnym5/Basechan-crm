@@ -27,7 +27,7 @@ export function usePayments() {
       
       toast({
         title: "Payment Gateway Active",
-        description: "Paystack node initialized. Awaiting user authorization.",
+        description: "Paystack transaction initialized. Awaiting user authorization.",
       });
 
       return transactionData;

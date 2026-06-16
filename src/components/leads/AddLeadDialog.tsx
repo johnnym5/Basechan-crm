@@ -78,7 +78,7 @@ export function AddLeadDialog({ open, onOpenChange }: { open: boolean; onOpenCha
         <DialogHeader>
           <DialogTitle className="text-lg font-black uppercase tracking-widest flex items-center gap-3">
             <UserPlus className="w-5 h-5 text-primary" />
-            Initialize Lead Node
+            Initialize Lead Record
           </DialogTitle>
         </DialogHeader>
         <Form {...form}>

@@ -169,7 +169,7 @@ export default function SettingsPage() {
     <div className="space-y-8 pb-20 animate-in fade-in duration-500">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black tracking-tighter text-foreground uppercase">Agency Command Terminal</h1>
+          <h1 className="text-2xl font-black tracking-tighter text-foreground uppercase">Agency Command Portal</h1>
           <p className="text-muted-foreground text-xs font-black uppercase tracking-widest mt-1">Multi-Tiered CRM Governance & Protocols</p>
         </div>
         <Badge variant="outline" className="h-9 px-4 bg-primary text-primary-foreground border-none font-black uppercase text-[10px] tracking-widest gap-2">
@@ -293,7 +293,7 @@ export default function SettingsPage() {
                   </div>
                   <div className="space-y-2">
                     <Label className="text-[9px] font-black uppercase">Global Email Signature</Label>
-                    <Textarea placeholder="Authorized Counselor signature node..." className="min-h-[100px] text-xs" />
+                    <Textarea placeholder="Authorized Counselor signature record..." className="min-h-[100px] text-xs" />
                   </div>
                 </CardContent>
               </Card>

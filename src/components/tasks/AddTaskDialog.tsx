@@ -98,7 +98,7 @@ export function AddTaskDialog({ open, onOpenChange }: AddTaskDialogProps) {
               name="studentId"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[10px] font-black uppercase tracking-widest">Linked Dossier</FormLabel>
+                  <FormLabel className="text-[10px] font-black uppercase tracking-widest">Linked Profile</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
                       <SelectTrigger className="h-11">

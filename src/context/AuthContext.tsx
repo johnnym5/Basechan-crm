@@ -77,7 +77,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const logout = async () => {
     try {
       const currentName = profile?.fullName || user?.email || "User";
-      await logSystemAction("Session Terminated", "User disconnected from terminal.", currentName);
+      await logSystemAction("Session Terminated", "User disconnected from portal.", currentName);
       
       if (typeof window !== 'undefined') {
         localStorage.removeItem('bsihub_session_uid');

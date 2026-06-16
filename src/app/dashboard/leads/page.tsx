@@ -22,7 +22,7 @@ export default function LeadsRedirectPage() {
     <div className="h-[80vh] flex flex-col items-center justify-center gap-4">
       <RefreshCw className="w-8 h-8 animate-spin text-primary opacity-20" />
       <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">
-        Synchronizing Funnel Node...
+        Synchronizing Funnel Record...
       </p>
     </div>
   );

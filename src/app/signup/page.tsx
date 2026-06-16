@@ -99,9 +99,9 @@ export default function SignupPage() {
             <CardTitle className="text-2xl font-black tracking-tighter text-slate-900 uppercase">Awaiting Activation</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <p className="text-sm text-slate-600 font-medium">Welcome to the registry, <span className="font-bold text-slate-900">{name}</span>. Your dossier is awaiting authorization.</p>
+            <p className="text-sm text-slate-600 font-medium">Welcome to the registry, <span className="font-bold text-slate-900">{name}</span>. Your Profile is awaiting authorization.</p>
           </CardContent>
-          <CardFooter><Button asChild className="w-full h-12 font-black uppercase tracking-widest bg-primary"><Link href="/login">Return to Terminal</Link></Button></CardFooter>
+          <CardFooter><Button asChild className="w-full h-12 font-black uppercase tracking-widest bg-primary"><Link href="/login">Return to Portal</Link></Button></CardFooter>
         </Card>
       </div>
     );

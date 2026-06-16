@@ -130,7 +130,7 @@ export function ViewLeadDialog({ lead, open, onOpenChange, onConvert }: ViewLead
               </div>
 
               <div className="space-y-4">
-                <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 border-b pb-2">Terminal History</h4>
+                <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 border-b pb-2">Portal History</h4>
                 <div className="space-y-3">
                   <div className="flex items-center justify-between text-[10px] font-bold uppercase">
                     <span className="text-slate-400">Captured:</span>
@@ -145,7 +145,7 @@ export function ViewLeadDialog({ lead, open, onOpenChange, onConvert }: ViewLead
             </div>
           </div>
 
-          {/* Clinical Notes Terminal */}
+          {/* Clinical Notes Portal */}
           <div className="space-y-4">
             <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 border-b pb-2 flex items-center gap-2">
               <StickyNote className="w-3.5 h-3.5" />

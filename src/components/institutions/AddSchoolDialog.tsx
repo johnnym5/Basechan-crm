@@ -74,7 +74,7 @@ export function AddSchoolDialog({ open, onOpenChange }: { open: boolean; onOpenC
         <DialogHeader>
           <DialogTitle className="text-lg font-black uppercase tracking-widest flex items-center gap-3">
             <Building2 className="w-5 h-5 text-primary" />
-            Initialize Partner Node
+            Initialize Partner Record
           </DialogTitle>
         </DialogHeader>
         <Form {...form}>
@@ -173,7 +173,7 @@ export function AddSchoolDialog({ open, onOpenChange }: { open: boolean; onOpenC
 
             <DialogFooter className="pt-4 border-t">
               <Button type="submit" className="w-full h-12 font-black uppercase tracking-widest shadow-lg" disabled={loading}>
-                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Authorize Institution Node"}
+                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Authorize Institution Record"}
               </Button>
             </DialogFooter>
           </form>

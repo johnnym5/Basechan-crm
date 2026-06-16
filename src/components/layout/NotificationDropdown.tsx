@@ -58,7 +58,7 @@ export function NotificationDropdown() {
             {(!Array.isArray(notices) || notices.length === 0) ? (
               <div className="py-12 text-center">
                 <Bell className="w-10 h-10 mx-auto text-slate-100 mb-3" />
-                <p className="text-[10px] font-black uppercase text-slate-400">Terminal Quiet</p>
+                <p className="text-[10px] font-black uppercase text-slate-400">Portal Quiet</p>
                 <p className="text-[8px] text-slate-300 uppercase mt-1">No active transmissions</p>
               </div>
             ) : notices.map((notice) => {
@@ -96,7 +96,7 @@ export function NotificationDropdown() {
         </ScrollArea>
         <DropdownMenuSeparator className="m-0" />
         <div className="p-3 bg-slate-50/50 text-center">
-          <p className="text-[8px] font-black uppercase text-slate-400 tracking-[0.2em]">Authorized Transmission Node</p>
+          <p className="text-[8px] font-black uppercase text-slate-400 tracking-[0.2em]">Authorized Transmission Record</p>
         </div>
       </DropdownMenuContent>
     </DropdownMenu>

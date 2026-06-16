@@ -29,7 +29,7 @@ export function StudentTasks({ studentId }: { studentId: string }) {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-black uppercase tracking-widest text-slate-900">Dossier Directives</h3>
+        <h3 className="text-sm font-black uppercase tracking-widest text-slate-900">Profile Directives</h3>
         <Button onClick={() => setIsAddDialogOpen(true)} size="sm" className="gap-2 font-black uppercase text-[10px] tracking-widest">
           <Plus className="w-3.5 h-3.5" />
           Assign Directive
@@ -47,7 +47,7 @@ export function StudentTasks({ studentId }: { studentId: string }) {
         ) : tasks.length === 0 ? (
           <div className="h-64 border-2 border-dashed rounded-xl flex flex-col items-center justify-center text-muted-foreground bg-white/50">
             <ListTodo className="w-12 h-12 mb-3 opacity-20" />
-            <p className="text-sm font-bold text-slate-400 uppercase tracking-widest">No active directives for this node.</p>
+            <p className="text-sm font-bold text-slate-400 uppercase tracking-widest">No active directives for this record.</p>
           </div>
         ) : (
           tasks.map((task) => (

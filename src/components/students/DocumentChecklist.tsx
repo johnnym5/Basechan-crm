@@ -83,7 +83,7 @@ export function DocumentChecklist({ studentName = "Student" }: DocumentChecklist
     if (!file) return;
 
     if (!file.name.toLowerCase().endsWith('.pdf')) {
-      toast({ variant: "destructive", title: "Format Error", description: "Only PDF transmissions are authorized for this node." });
+      toast({ variant: "destructive", title: "Format Error", description: "Only PDF transmissions are authorized for this record." });
       return;
     }
 
@@ -125,7 +125,7 @@ export function DocumentChecklist({ studentName = "Student" }: DocumentChecklist
           <div>
             <CardTitle className="text-md font-black uppercase tracking-widest text-foreground flex items-center gap-2">
               <FileUp className="w-5 h-5 text-primary" />
-              Document Verification Node
+              Document Verification Record
             </CardTitle>
             <CardDescription className="text-[10px] font-bold uppercase tracking-widest mt-1">
               PROTOCOL: Files are automatically renamed to "[Student Name] [Requirement].pdf"
@@ -262,7 +262,7 @@ export function DocumentChecklist({ studentName = "Student" }: DocumentChecklist
         <div className="p-4 rounded-xl bg-blue-50 border border-blue-100 flex gap-3">
           <AlertCircle className="w-5 h-5 text-blue-600 shrink-0" />
           <p className="text-[9px] text-blue-700 font-bold uppercase leading-relaxed">
-            All documents must be clear, legible PDF scans. Files are renamed to match the authorized student identity node upon ingestion.
+            All documents must be clear, legible PDF scans. Files are renamed to match the authorized student identity record upon ingestion.
           </p>
         </div>
       </CardContent>

@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 
 /**
- * Student Document Vault Terminal
+ * Student Document Vault Portal
  * Standalone page optimized for all devices.
  */
 export default function MyDocumentsPage() {
@@ -44,8 +44,8 @@ export default function MyDocumentsPage() {
       <div className="h-[70vh] flex items-center justify-center text-center p-4">
         <div className="max-w-md space-y-4">
           <ShieldCheck className="w-12 h-12 text-muted-foreground mx-auto mb-4 opacity-20" />
-          <h2 className="text-xl font-bold">Secure Node Not Initialized</h2>
-          <p className="text-sm text-muted-foreground font-medium uppercase tracking-widest text-[10px]">Your identity node does not have a linked document registry.</p>
+          <h2 className="text-xl font-bold">Secure Record Not Initialized</h2>
+          <p className="text-sm text-muted-foreground font-medium uppercase tracking-widest text-[10px]">Your identity record does not have a linked document registry.</p>
           <Button asChild variant="outline" className="mt-4 font-black uppercase text-[10px] tracking-widest">
             <Link href="/dashboard">Return to Hub</Link>
           </Button>
@@ -66,7 +66,7 @@ export default function MyDocumentsPage() {
         </div>
         <Badge variant="outline" className="bg-card text-primary border-primary/20 h-9 px-4 font-black uppercase text-[10px] tracking-widest gap-2">
           <FileText className="w-3.5 h-3.5" />
-          Encryption Node Active
+          Encryption Record Active
         </Badge>
       </div>
 

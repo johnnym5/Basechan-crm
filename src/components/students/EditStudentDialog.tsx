@@ -125,7 +125,7 @@ export function EditStudentDialog({ student, open, onOpenChange }: EditStudentDi
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="text-lg font-black uppercase tracking-widest text-slate-900">Update Dossier Metadata</DialogTitle>
+          <DialogTitle className="text-lg font-black uppercase tracking-widest text-slate-900">Update Profile Metadata</DialogTitle>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">

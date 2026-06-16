@@ -85,7 +85,7 @@ export function EditSchoolDialog({ school, open, onOpenChange }: { school: any; 
         <DialogHeader>
           <DialogTitle className="text-lg font-black uppercase tracking-widest flex items-center gap-3">
             <Building2 className="w-5 h-5 text-primary" />
-            Update Institutional Dossier
+            Update Institutional Profile
           </DialogTitle>
         </DialogHeader>
         <Form {...form}>

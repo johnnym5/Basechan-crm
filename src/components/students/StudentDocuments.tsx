@@ -124,7 +124,7 @@ export function StudentDocuments({ studentId }: StudentDocumentsProps) {
         <div className="flex items-center justify-between">
           <div>
             <h3 className="text-sm font-black uppercase tracking-widest text-slate-900">Agency Requirements</h3>
-            <p className="text-[10px] text-muted-foreground font-bold uppercase mt-0.5">Targeted credentials requested by the operations node.</p>
+            <p className="text-[10px] text-muted-foreground font-bold uppercase mt-0.5">Targeted credentials requested by the operations record.</p>
           </div>
           {!isStudent && (isAdmin || isCounselor) && !isAddingRequest && (
             <Button size="sm" onClick={() => setIsAddingRequest(true)} className="gap-2 font-black uppercase text-[10px] tracking-widest h-9">
@@ -212,7 +212,7 @@ export function StudentDocuments({ studentId }: StudentDocumentsProps) {
         <div className="flex items-center justify-between border-t pt-8">
           <div>
             <h3 className="text-sm font-black uppercase tracking-widest text-slate-900">Secured Asset Vault</h3>
-            <p className="text-[10px] text-muted-foreground font-bold uppercase mt-0.5">Clinical metadata registry for all verified dossiers.</p>
+            <p className="text-[10px] text-muted-foreground font-bold uppercase mt-0.5">Clinical metadata registry for all verified Profiles.</p>
           </div>
           {isStudent && (
             <Button variant="outline" size="sm" className="gap-2 font-black uppercase text-[10px] tracking-widest h-9 border-slate-200" onClick={() => {
@@ -296,7 +296,7 @@ export function StudentDocuments({ studentId }: StudentDocumentsProps) {
             <div className="py-20 text-center border-2 border-dashed rounded-3xl bg-slate-50/50">
               <FileText className="w-12 h-12 mx-auto text-slate-200 mb-3" />
               <p className="text-sm font-black text-slate-400 uppercase tracking-widest">Vault Unpopulated</p>
-              <p className="text-[10px] text-slate-300 uppercase font-bold mt-1">No assets have been committed to this registry node.</p>
+              <p className="text-[10px] text-slate-300 uppercase font-bold mt-1">No assets have been committed to this registry record.</p>
             </div>
           )}
         </div>

@@ -151,14 +151,14 @@ function StudentProfileContent() {
 
   const handlePurge = async () => {
     if (!id) return;
-    if (!confirm("CRITICAL: Permanent removal of this dossier from the registry? This cannot be undone.")) return;
+    if (!confirm("CRITICAL: Permanent removal of this Profile from the registry? This cannot be undone.")) return;
     
     try {
       await deleteStudent(id);
-      toast({ title: "Dossier Purged", description: "Record has been successfully removed from the central registry." });
+      toast({ title: "Profile Purged", description: "Record has been successfully removed from the central registry." });
       router.replace('/dashboard/students');
     } catch (e) {
-      toast({ variant: "destructive", title: "Purge Failed", description: "The node could not be decommissioned." });
+      toast({ variant: "destructive", title: "Purge Failed", description: "The record could not be decommissioned." });
     }
   };
 
@@ -201,7 +201,7 @@ function StudentProfileContent() {
                 <PulseIcon className="w-4 h-4 animate-pulse" />
               </div>
               <div>
-                <p className="text-[10px] font-black uppercase text-slate-900">Active Node</p>
+                <p className="text-[10px] font-black uppercase text-slate-900">Active Record</p>
                 <p className="text-[8px] font-bold text-slate-400 uppercase">System Verified</p>
               </div>
             </div>
@@ -327,7 +327,7 @@ function StudentProfileContent() {
                 <SheetContent side="right" className="w-[90%] sm:max-w-[450px] overflow-y-auto">
                   <div className="h-1.5 bg-primary absolute top-0 left-0 w-full" />
                   <SheetHeader className="mt-6 mb-8">
-                    <SheetTitle className="text-xl font-black uppercase tracking-tight">Dossier Intelligence</SheetTitle>
+                    <SheetTitle className="text-xl font-black uppercase tracking-tight">Profile Intelligence</SheetTitle>
                     <SheetDescription className="text-[10px] font-bold uppercase tracking-widest">Comprehensive metadata for {student.name}</SheetDescription>
                   </SheetHeader>
                   <MetadataPanel />
@@ -481,7 +481,7 @@ function StudentProfileContent() {
 
               <Card className="border-none shadow-sm overflow-hidden bg-card">
                 <CardHeader className="bg-muted/30 border-b py-3 px-4 md:px-6">
-                  <CardTitle className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Registry Node</CardTitle>
+                  <CardTitle className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Registry Record</CardTitle>
                 </CardHeader>
                 <CardContent className="p-4 md:p-6 space-y-4">
                   <div className="flex justify-between items-center py-2 border-b border-dashed border-slate-100">

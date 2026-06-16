@@ -73,7 +73,7 @@ const ALL_FEATURES = [
 
 const formSchema = z.object({
   name: z.string().min(2, "Full legal name is required"),
-  username: z.string().min(2, "Terminal username is required"),
+  username: z.string().min(2, "Portal username is required"),
   passphrase: z.string().min(4, "Security passphrase must be at least 4 characters"),
   role: z.string().min(1, "Role is required"),
   organisationName: z.string().optional(),
@@ -148,7 +148,7 @@ export function EditStaffDialog({ user, open, onOpenChange }: EditStaffDialogPro
       });
       
       toast({
-        title: "Dossier Updated",
+        title: "Profile Updated",
         description: `Personnel registry for ${values.name} successfully modified.`,
       });
       
@@ -171,19 +171,19 @@ export function EditStaffDialog({ user, open, onOpenChange }: EditStaffDialogPro
         <DialogHeader className="p-6 pt-8 bg-muted/20 border-b">
           <DialogTitle className="text-lg font-black uppercase tracking-widest flex items-center gap-3 text-slate-900">
             <ShieldCheck className="w-5 h-5 text-primary" />
-            Edit Personnel Dossier
+            Edit Personnel Profile
           </DialogTitle>
         </DialogHeader>
         
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="flex-1 overflow-hidden flex flex-col">
-            <ScrollArea className="flex-1 p-6">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="flex-1 min-h-0 overflow-hidden flex flex-col">
+            <ScrollArea className="flex-1 min-h-0 p-6 scrollbar-visible">
               <div className="space-y-8">
                 {/* ACCOUNT IDENTITY */}
                 <div className="space-y-4">
                   <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
                     <Lock className="w-3 h-3" />
-                    Identity Node
+                    Identity Record
                   </h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormField
@@ -318,7 +318,7 @@ export function EditStaffDialog({ user, open, onOpenChange }: EditStaffDialogPro
                   <div className="p-4 bg-blue-50 border border-blue-100 rounded-xl flex gap-3">
                     <Info className="w-4 h-4 text-blue-600 shrink-0" />
                     <p className="text-[9px] text-blue-700 font-bold uppercase leading-relaxed">
-                      "Disabled" features remain visible in the sidebar but are greyed out. "Hidden" features are completely removed from the user's terminal UI.
+                      "Disabled" features remain visible in the sidebar but are greyed out. "Hidden" features are completely removed from the user's portal interface.
                     </p>
                   </div>
                 </div>

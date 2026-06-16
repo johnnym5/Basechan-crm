@@ -4,7 +4,7 @@ import { Student } from '@/lib/types';
 
 /**
  * Clinical Student SIS Module
- * Manages core student dossiers and academic routing.
+ * Manages core student Profiles and academic routing.
  */
 class StudentService extends BaseService<Student> {
   constructor() {

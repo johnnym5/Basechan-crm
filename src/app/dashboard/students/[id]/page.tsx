@@ -4,7 +4,7 @@ import { Redirector } from './redirector';
  * Static Parameter Generation for production builds.
  * This satisfies the 'output: export' requirement for dynamic routes.
  * We generate a dummy path to pass build validation while the client-side 
- * Redirector handles the actual dossier routing.
+ * Redirector handles the actual Profile routing.
  */
 export function generateStaticParams() {
   return [{ id: 'redirect' }];
@@ -17,7 +17,7 @@ export function generateStaticParams() {
 export const dynamicParams = false;
 
 /**
- * Legacy Dossier Redirector Shell
+ * Legacy Profile Redirector Shell
  * Facilitates the transition from /students/[id] to /students/profile/?id=[id].
  */
 export default function LegacyProfilePage() {

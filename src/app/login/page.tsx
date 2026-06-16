@@ -112,13 +112,13 @@ export default function LoginPage() {
       // Ensure user matches the path they selected
       const userRole = userData.role;
       if (selectedRole === 'staff' && !['admin', 'superadmin', 'counselor', 'operations', 'finance'].includes(userRole)) {
-        throw new Error("Dossier mismatch: Staff entry path required.");
+        throw new Error("Profile mismatch: Staff entry path required.");
       }
       if (selectedRole === 'student' && userRole !== 'student') {
-        throw new Error("Dossier mismatch: Student entry path required.");
+        throw new Error("Profile mismatch: Student entry path required.");
       }
       if (selectedRole === 'partner') {
-        if (!['agent', 'sub-agent'].includes(userRole)) throw new Error("Dossier mismatch: Partner entry path required.");
+        if (!['agent', 'sub-agent'].includes(userRole)) throw new Error("Profile mismatch: Partner entry path required.");
         if (userData.organisationName !== selectedOrg) throw new Error("Organization protocol mismatch.");
       }
 
@@ -262,7 +262,7 @@ export default function LoginPage() {
 
         <CardFooter className="flex flex-col gap-4 text-center border-t bg-slate-50/50 p-6">
           <p className="text-xs text-slate-500 font-medium">Don't have an account? <Link href="/signup" className="text-primary font-bold hover:underline">Request Access</Link></p>
-          <p className="text-[9px] text-slate-400 font-black uppercase tracking-[0.3em]">basechan crm Protected Terminal</p>
+          <p className="text-[9px] text-slate-400 font-black uppercase tracking-[0.3em]">basechan crm Secure Portal</p>
         </CardFooter>
       </Card>
     </div>

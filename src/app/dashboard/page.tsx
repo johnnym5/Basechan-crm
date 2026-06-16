@@ -95,7 +95,7 @@ export default function DashboardPage() {
     return (
       <div className="h-[70vh] flex flex-col items-center justify-center gap-4">
         <Loader2 className="w-10 h-10 animate-spin text-primary" />
-        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-400 animate-pulse">Synchronizing Terminal...</p>
+        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-400 animate-pulse">Syncing Portal...</p>
       </div>
     );
   }
@@ -109,9 +109,9 @@ export default function DashboardPage() {
         <div className="h-[70vh] flex items-center justify-center text-center p-4">
           <div className="max-w-md space-y-4">
             <Clock className="w-12 h-12 text-muted-foreground mx-auto mb-4 opacity-20" />
-            <h2 className="text-xl font-bold uppercase tracking-tighter">Initializing Identity Node</h2>
+            <h2 className="text-xl font-bold uppercase tracking-tighter">Initializing Identity Record</h2>
             <p className="text-sm text-muted-foreground font-medium uppercase tracking-widest text-[10px]">Your information is being synchronized with the registry.</p>
-            <Button variant="outline" className="mt-4 font-black uppercase text-[10px] tracking-widest" onClick={() => window.location.reload()}>Refresh Terminal</Button>
+            <Button variant="outline" className="mt-4 font-black uppercase text-[10px] tracking-widest" onClick={() => window.location.reload()}>Refresh Portal</Button>
           </div>
         </div>
       );
@@ -131,7 +131,7 @@ export default function DashboardPage() {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div className="space-y-2">
             <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 font-black uppercase text-[9px] tracking-[0.3em] px-4 py-1 mb-2">
-              <ShieldCheck className="w-3 h-3 mr-2" /> Authorized User Terminal
+              <ShieldCheck className="w-3 h-3 mr-2" /> Authorized Portal User
             </Badge>
             <h1 className="text-3xl md:text-6xl font-black tracking-tighter text-foreground uppercase leading-tight">
               Hello, <span className="text-[#cab348]">{studentRecord.name.split(' ')[0]}</span>
@@ -270,7 +270,7 @@ export default function DashboardPage() {
   return (
     <div className="w-full space-y-6 md:space-y-8 animate-in fade-in duration-500">
       <div className="flex flex-col gap-1">
-        <h1 className="text-xl md:text-2xl font-black text-foreground tracking-tight uppercase">Terminal Control</h1>
+        <h1 className="text-xl md:text-2xl font-black text-foreground tracking-tight uppercase">Portal Control</h1>
         <p className="text-muted-foreground text-[10px] md:text-sm font-bold uppercase tracking-widest">Real-time recruitment telemetry & personnel activity.</p>
       </div>
 

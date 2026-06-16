@@ -131,7 +131,7 @@ export default function DashboardLayout({
                 <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 font-black uppercase text-[9px] tracking-[0.3em] px-4 h-6">
                   Incoming Transmission
                 </Badge>
-                <h2 className="text-4xl font-black tracking-tighter text-foreground uppercase leading-none">New Candidate Dossier</h2>
+                <h2 className="text-4xl font-black tracking-tighter text-foreground uppercase leading-none">New Candidate Profile</h2>
                 <p className="text-muted-foreground font-bold uppercase text-[10px] tracking-widest leading-relaxed max-w-sm mx-auto">
                   {leadAlert.content}
                 </p>

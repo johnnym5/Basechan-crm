@@ -93,7 +93,7 @@ export function ServicesSelector() {
           </div>
           <div>
             <CardTitle className="text-md font-black uppercase tracking-widest text-foreground">Service Yield Calculator</CardTitle>
-            <CardDescription className="text-[10px] font-bold uppercase tracking-widest">Configure specific service costs and interest nodes.</CardDescription>
+            <CardDescription className="text-[10px] font-bold uppercase tracking-widest">Configure specific service costs and interest details.</CardDescription>
           </div>
         </div>
       </CardHeader>

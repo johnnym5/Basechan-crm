@@ -63,7 +63,7 @@ export function SchoolReviewDrawer({ school, open, onOpenChange, onRefresh }: Sc
     try {
       await schoolDiscoveryService.ingestSchool(formData, profile.uid);
       toast({
-        title: "Node Authorized",
+        title: "Record Authorized",
         description: `${formData.name} has been synchronized with the SIS registry.`,
       });
       onRefresh();
@@ -97,7 +97,7 @@ export function SchoolReviewDrawer({ school, open, onOpenChange, onRefresh }: Sc
                   Institutional Audit
                 </SheetTitle>
                 <SheetDescription className="text-[10px] font-bold uppercase tracking-widest mt-2">
-                  Reviewing discovered dossier for {formData.name}
+                  Reviewing discovered Profile for {formData.name}
                 </SheetDescription>
               </div>
             </div>
@@ -107,9 +107,9 @@ export function SchoolReviewDrawer({ school, open, onOpenChange, onRefresh }: Sc
             <div className="p-4 bg-amber-50 border border-amber-100 rounded-2xl flex gap-4 animate-in zoom-in-95">
               <AlertTriangle className="w-6 h-6 text-amber-600 shrink-0" />
               <div>
-                <p className="text-[10px] font-black uppercase text-amber-900">Duplicate Node Detected</p>
+                <p className="text-[10px] font-black uppercase text-amber-900">Duplicate Record Detected</p>
                 <p className="text-[11px] font-bold text-amber-700 uppercase mt-1 leading-relaxed">
-                  The registry identifies a similarity match: "{formData.matchReason}". Saving this node will create a linked dossier.
+                  The registry identifies a similarity match: "{formData.matchReason}". Saving this record will create a linked Profile.
                 </p>
               </div>
             </div>
@@ -228,7 +228,7 @@ export function SchoolReviewDrawer({ school, open, onOpenChange, onRefresh }: Sc
               className="h-14 font-black uppercase tracking-widest text-[10px] border-slate-200"
               onClick={() => onOpenChange(false)}
             >
-              Discard Node
+              Discard Record
             </Button>
             <Button 
               className="h-14 font-black uppercase tracking-widest text-[10px] shadow-2xl shadow-primary/20 bg-primary hover:bg-primary/90"

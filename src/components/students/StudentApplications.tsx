@@ -84,7 +84,7 @@ export function StudentApplications({ student }: StudentApplicationsProps) {
     if (!confirm("Decommission this application path?")) return;
     const updated = applications.filter(app => app.id !== appId);
     await updateStudent(student.id, { applications: updated });
-    toast({ variant: "destructive", title: "Path Decommissioned", description: "Application node purged." });
+    toast({ variant: "destructive", title: "Path Decommissioned", description: "Application record removed." });
   };
 
   const getStatusColor = (status: Application['status']) => {

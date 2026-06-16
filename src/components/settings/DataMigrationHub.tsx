@@ -76,7 +76,7 @@ export function DataMigrationHub() {
       toast({
         variant: "destructive",
         title: "Export Fault",
-        description: "The migration node failed to package the registry.",
+        description: "The migration process failed to package the registry.",
       });
     } finally {
       setExporting(false);
@@ -85,7 +85,7 @@ export function DataMigrationHub() {
 
   /**
    * Protocol: Registry Ingestion
-   * Parses a manifest and synchronizes it with the active database node.
+   * Parses a manifest and synchronizes it with the active database record.
    */
   const handleImport = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -119,7 +119,7 @@ export function DataMigrationHub() {
 
         toast({
           title: "Migration Successful",
-          description: `Synchronized ${totalImported} records with the new project node.`,
+          description: `Synchronized ${totalImported} records with the new project record.`,
         });
         
         setTimeout(() => window.location.reload(), 2000);
@@ -144,7 +144,7 @@ export function DataMigrationHub() {
             <Database className="w-5 h-5" />
           </div>
           <div>
-            <CardTitle className="text-md font-black uppercase tracking-widest text-foreground">Migration & Backup Node</CardTitle>
+            <CardTitle className="text-md font-black uppercase tracking-widest text-foreground">Migration & Backup Hub</CardTitle>
             <CardDescription className="text-[10px] font-bold uppercase tracking-widest">Clinical protocol for project-to-project data transitions.</CardDescription>
           </div>
         </div>
@@ -178,7 +178,7 @@ export function DataMigrationHub() {
                 <h4 className="text-sm font-black uppercase tracking-widest">Restore Registry</h4>
               </div>
               <p className="text-[11px] text-slate-500 font-medium leading-relaxed">
-                Ingest a previously exported manifest into this project. Records will be synchronized with the active Firestore node immediately. Existing records will be updated.
+                Ingest a previously exported manifest into this project. Records will be synchronized with the active Firestore record immediately. Existing records will be updated.
               </p>
             </div>
             <div className="relative">
@@ -207,7 +207,7 @@ export function DataMigrationHub() {
         <div className="p-4 bg-amber-50 border border-amber-100 rounded-xl flex gap-3">
           <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0" />
           <p className="text-[9px] text-amber-700 font-bold uppercase leading-relaxed">
-            CRITICAL PROTOCOL: After importing a manifest, ensure you are online so the synchronization engine can push the new dossiers to the cloud project. Manifest ingestion is permanent.
+            CRITICAL PROTOCOL: After importing a manifest, ensure you are online so the synchronization engine can push the new Profiles to the cloud project. Manifest ingestion is permanent.
           </p>
         </div>
       </CardContent>

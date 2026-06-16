@@ -92,7 +92,7 @@ function ApplyPageContent() {
       toast({ 
         variant: "destructive", 
         title: "Transmission Fault", 
-        description: "Problem transmitting dossier to the registry." 
+        description: "Problem transmitting Profile to the registry." 
       });
     } finally {
       setLoading(false);
@@ -107,7 +107,7 @@ function ApplyPageContent() {
         </div>
         <h1 className="text-3xl font-black tracking-tighter text-[#0d1e30] uppercase">Transmission Successful</h1>
         <p className="text-slate-500 mt-4 max-w-md font-medium uppercase text-xs tracking-widest leading-relaxed">
-          Thank you for choosing basechan crm. Your dossier has been registered. A counselor will contact you shortly.
+          Thank you for choosing basechan crm. Your Profile has been registered. A counselor will contact you shortly.
         </p>
         <button 
           onClick={() => window.location.href = '/'} 
@@ -143,7 +143,7 @@ function ApplyPageContent() {
             <div className="grid lg:grid-cols-2 gap-12 items-center">
               <div className="space-y-8">
                 <h1 className="text-5xl md:text-6xl font-black text-[#0d1e30] leading-tight tracking-tighter uppercase">Your Academic Ambition, Managed.</h1>
-                <p className="text-slate-500 text-lg leading-relaxed max-w-md font-medium uppercase text-xs tracking-widest">Authorized guidance for global education and travel dossiers.</p>
+                <p className="text-slate-500 text-lg leading-relaxed max-w-md font-medium uppercase text-xs tracking-widest">Authorized guidance for global education and travel Profiles.</p>
                 <div className="flex flex-col sm:flex-row gap-4 pt-4">
                   <button 
                     onClick={() => setStage(2)} 
@@ -175,7 +175,7 @@ function ApplyPageContent() {
               <button onClick={() => setStage('apply')} className="group flex flex-col text-left bg-white rounded-3xl p-8 shadow-sm border border-slate-100 hover:border-[#cab348] hover:shadow-2xl transition-all">
                 <div className="size-16 rounded-2xl bg-slate-50 text-[#0d1e30] flex items-center justify-center mb-6 group-hover:bg-[#0d1e30] group-hover:text-white transition-colors"><FileText className="w-8 h-8" /></div>
                 <h3 className="text-2xl font-black text-[#0d1e30] mb-3 uppercase tracking-tight">Formal Application</h3>
-                <p className="text-slate-500 mb-8 flex-grow leading-relaxed font-bold uppercase text-[10px] tracking-widest">Initialize a formal admissions path and commit your dossier to the registry.</p>
+                <p className="text-slate-500 mb-8 flex-grow leading-relaxed font-bold uppercase text-[10px] tracking-widest">Initialize a formal admissions path and commit your Profile to the registry.</p>
                 <div className="flex items-center text-[#0d1e30] font-black uppercase text-[10px] tracking-[0.2em]">Select Path <ArrowRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" /></div>
               </button>
             </div>
@@ -194,7 +194,7 @@ function ApplyPageContent() {
                     <ArrowLeft className="w-5 h-5 text-[#0d1e30]" />
                   </button>
                   <h2 className="text-2xl font-black text-[#0d1e30] uppercase tracking-tighter">
-                    {stage === 'inquiry' ? 'Guidance Request' : 'Application Dossier'}
+                    {stage === 'inquiry' ? 'Guidance Request' : 'Application Profile'}
                   </h2>
                 </div>
                 <div className="flex items-center gap-2">
@@ -397,7 +397,7 @@ function ApplyPageContent() {
                       {loading ? <Loader2 className="w-6 h-6 animate-spin" /> : "Send Application"}
                     </button>
                     <p className="text-center text-[9px] text-slate-400 font-black uppercase mt-6 tracking-[0.4em]">
-                      Authorized by basechan crm Registry Security Node
+                      Authorized by basechan crm Registry Security Record
                     </p>
                   </div>
                 </form>
@@ -415,7 +415,7 @@ export default function ApplyPage() {
     <Suspense fallback={
       <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-[#f9fafb]">
         <Loader2 className="w-10 h-10 animate-spin text-[#0d1e30]" />
-        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-400">Restoring Entry Node...</p>
+        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-400">Restoring Entry Record...</p>
       </div>
     }>
       <ApplyPageContent />

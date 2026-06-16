@@ -46,7 +46,7 @@ export function useDocuments(studentId?: string) {
         studentId: newDoc.studentId,
         type: 'document_uploaded',
         title: 'Asset Ingested',
-        description: `Document "${newDoc.fileName}" was added to the dossier vault. Category: ${newDoc.documentType}`,
+        description: `Document "${newDoc.fileName}" was added to the Profile vault. Category: ${newDoc.documentType}`,
         createdBy: profile?.uid || 'System',
         createdAt: now
       };

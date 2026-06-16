@@ -171,7 +171,7 @@ export default function ProfilePage() {
                   </div>
                   <div>
                     <p className="text-sm font-bold dark:text-white">Session Active</p>
-                    <p className="text-[10px] text-slate-500 uppercase font-medium">Logged in via terminal</p>
+                    <p className="text-[10px] text-slate-500 uppercase font-medium">Logged in via portal</p>
                   </div>
                 </div>
               </div>

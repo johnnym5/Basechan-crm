@@ -114,7 +114,7 @@ export default function ProgramFinderPage() {
       setAiResult(result);
       toast({ title: "AI Scan Complete", description: "Smart recommendations derived from registry." });
     } catch (e) {
-      toast({ variant: "destructive", title: "AI Node Fault", description: "Ensure Gemini API Key is configured in environment." });
+      toast({ variant: "destructive", title: "AI Record Fault", description: "Ensure Gemini API Key is configured in environment." });
     } finally {
       setIsAiSearching(false);
     }

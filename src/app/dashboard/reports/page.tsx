@@ -116,7 +116,7 @@ export default function ReportsPage() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         {[
-          { title: "Network Volume", val: analytics.total, icon: Users, color: "bg-blue-600", desc: "Total Dossiers" },
+          { title: "Network Volume", val: analytics.total, icon: Users, color: "bg-blue-600", desc: "Total Profiles" },
           { title: "Cumulative Yield", val: analytics.enrolled, icon: Target, color: "bg-green-600", desc: "Enrolled Students" },
           { title: "Conversion Ratio", val: `${analytics.conversionRate}%`, icon: TrendingUp, color: "bg-[#D4AF37]", desc: "Lead Acceleration" },
           { title: "Operational Pulse", val: analytics.pulseStatus, icon: Zap, color: "bg-indigo-600", desc: `${analytics.pulseValue}% Task Velocity` },

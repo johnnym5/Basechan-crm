@@ -38,7 +38,7 @@ export function ConvertLeadDialog({ lead, open, onOpenChange }: { lead: Lead | n
     try {
       const university = selectedSchool?.name || "TBD";
       
-      // 1. Establish Student Dossier
+      // 1. Establish Student Profile
       await addStudent({
         name: lead.name,
         email: lead.email,
@@ -92,7 +92,7 @@ export function ConvertLeadDialog({ lead, open, onOpenChange }: { lead: Lead | n
             </div>
             <div>
               <p className="text-[10px] font-black uppercase text-slate-400">Target Pipeline</p>
-              <p className="text-sm font-black text-slate-900 uppercase">Student Registry Terminal</p>
+              <p className="text-sm font-black text-slate-900 uppercase">Student Registry Portal</p>
             </div>
           </div>
 

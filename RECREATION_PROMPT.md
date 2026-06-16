@@ -26,7 +26,7 @@ Use the following detailed instructions to recreate the professional-grade basec
 
 ### B. Student Hub & Admissions Inflow
 - Unified registry for "Student Profiles" and "Incoming Leads."
-- **Lead Conversion**: Protocol to transition a lead into a registered student dossier.
+- **Lead Conversion**: Protocol to transition a lead into a registered student Profile.
 - **Public Lead Form**: `/apply` page for students to submit interest, automatically captured as "New" leads.
 - **Profile View**: Deep-dive terminal with tabs for Timeline (History), Intelligence (AI Matching), Applications, Vault (Files), Notes, Tasks, and Chat.
 

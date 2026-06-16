@@ -19,7 +19,7 @@ export function StudentNotes({ studentId }: { studentId: string }) {
     await logActivity({
       studentId,
       type: 'note',
-      title: 'Dossier Observation',
+      title: 'Profile Observation',
       description: newNote.trim()
     });
     setNewNote("");
@@ -30,7 +30,7 @@ export function StudentNotes({ studentId }: { studentId: string }) {
       <Card className="border-slate-200 bg-slate-50/50">
         <CardContent className="p-4 space-y-4">
           <Textarea 
-            placeholder="Document an internal observation for this dossier..." 
+            placeholder="Document an internal observation for this Profile..." 
             className="min-h-[100px] bg-white border-slate-200"
             value={newNote}
             onChange={(e) => setNewNote(e.target.value)}

@@ -6,7 +6,7 @@ import { Student, Activity, Task, Notice } from '@/lib/types';
 import { useAuth } from '@/context/AuthContext';
 
 /**
- * Hook to manage Student dossiers.
+ * Hook to manage Student Profiles.
  * Implements Production Schema and Automated Activity/Task/Notice Generation for Milestones.
  * Hardened to log all metadata changes as deterministic activities.
  */
@@ -39,8 +39,8 @@ export function useStudents() {
         id: crypto.randomUUID(),
         studentId: newStudent.id,
         type: 'status_change',
-        title: 'Dossier Initialized',
-        description: `Student record established by ${profile?.name || 'Authorized Personnel'}. Registry node active.`,
+        title: 'Profile Initialized',
+        description: `Student record established by ${profile?.name || 'Authorized Personnel'}. Registry record active.`,
         createdBy: profile?.name || 'System',
         createdAt: now
       };
@@ -57,7 +57,7 @@ export function useStudents() {
   const updateStudentMutation = useMutation({
     mutationFn: async ({ id, updates }: { id: string; updates: Partial<Student> }) => {
       const existing = await dbOps.getById<Student>('students', id);
-      if (!existing) throw new Error('Student dossier not identified in registry.');
+      if (!existing) throw new Error('Student Profile not identified in registry.');
       
       const now = Date.now();
       const stageUpdate = updates.status ? { stage: updates.status } : {};
@@ -149,7 +149,7 @@ export function useStudents() {
           id: crypto.randomUUID(),
           studentId: id,
           type: 'note',
-          title: 'Dossier Metadata Synchronized',
+          title: 'Profile Metadata Synchronized',
           description: `Authorized update to clinical fields: ${changedFields.join(', ')}.`,
           createdBy: profile?.name || 'Authorized Personnel',
           createdAt: now

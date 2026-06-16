@@ -3,7 +3,7 @@
 
 ## Root Collections
 - `users`: Personnel registry (staff, students, parents).
-- `students`: SIS core dossiers.
+- `students`: SIS core Profiles.
 - `schools`: Tenant settings and school metadata.
 - `attendance`: Daily logs keyed by `studentId` and `date`.
 - `invoices`: Financial transmissions and fee ledgers.
