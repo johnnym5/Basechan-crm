@@ -13,6 +13,7 @@ interface ContextMenuActionWrapperProps {
   content: React.ReactNode;
   className?: string;
   as?: React.ElementType;
+  [key: string]: any;
 }
 
 /**
@@ -24,7 +25,8 @@ export function ContextMenuActionWrapper({
   children, 
   content, 
   className,
-  as: Component = "div" 
+  as: Component = "div",
+  ...props
 }: ContextMenuActionWrapperProps) {
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -61,6 +63,7 @@ export function ContextMenuActionWrapper({
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
           onTouchMove={handleTouchEnd}
+          {...props}
         >
           {children}
         </Component>

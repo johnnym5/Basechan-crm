@@ -32,6 +32,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [userFound, setUserFound] = useState<any>(null);
+  const [hasError, setHasError] = useState(false);
   
   // Multi-step Login State
   const [loginStep, setLoginStep] = useState<"role" | "org" | "credentials">("role");
@@ -125,7 +126,8 @@ export default function LoginPage() {
       await signInWithEmailAndPassword(auth, emailToUse, password);
     } catch (error: any) {
       setLoading(false);
-      toast({ variant: "destructive", title: "Entry Denied", description: error.message || "Invalid credentials." });
+      setHasError(true);
+      toast({ variant: "destructive", title: "Entry Denied", description: "Wrong input or password" });
     }
   };
 
@@ -239,14 +241,38 @@ export default function LoginPage() {
                   Username or Email
                   {userFound && <Badge className="bg-green-100 text-green-700 border-none text-[8px] h-4">ID Verified</Badge>}
                 </Label>
-                <Input id="identifier" placeholder="Registry ID" value={identifier} onChange={(e) => setIdentifier(e.target.value)} onBlur={checkUserStatus} required disabled={loading} className="h-12 border-slate-200 font-bold" />
+                <Input 
+                  id="identifier" 
+                  placeholder="Registry ID" 
+                  value={identifier} 
+                  onChange={(e) => { setIdentifier(e.target.value); setHasError(false); }} 
+                  onBlur={checkUserStatus} 
+                  required 
+                  disabled={loading} 
+                  className={cn("h-12 border-slate-200 font-bold transition-all", hasError && "wrong-input-pulse border-red-500 bg-red-50/10")} 
+                />
               </div>
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="password" className="text-[10px] font-black uppercase tracking-widest">Password</Label>
                 </div>
-                <Input id="password" type="password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} required disabled={loading} className="h-12 border-slate-200" />
+                <Input 
+                  id="password" 
+                  type="password" 
+                  placeholder="••••••••" 
+                  value={password} 
+                  onChange={(e) => { setPassword(e.target.value); setHasError(false); }} 
+                  required 
+                  disabled={loading} 
+                  className={cn("h-12 border-slate-200 transition-all", hasError && "wrong-input-pulse border-red-500 bg-red-50/10")} 
+                />
               </div>
+
+              {hasError && (
+                <div className="text-[10px] font-black text-red-500 uppercase tracking-widest text-center py-2 px-3 bg-red-50 rounded-xl border border-red-100 animate-pulse">
+                  Wrong input or password
+                </div>
+              )}
               
               <div className="flex gap-2 pt-2">
                  <Button type="button" variant="ghost" onClick={() => setLoginStep(selectedRole === 'partner' ? 'org' : 'role')} className="h-14 px-4 uppercase font-black text-[10px]">

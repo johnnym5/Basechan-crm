@@ -14,7 +14,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Suspense fallback={<div className="h-20 bg-background border-b" />}>
           <Topbar />
         </Suspense>
-        <main className="flex-1 w-full overflow-y-auto px-4 py-6 md:px-8 md:py-8 lg:px-10">
+        <main className="w-full overflow-y-auto px-4 py-6 md:px-8 md:py-8 lg:px-10 h-[calc(100vh-5rem)] scrollbar-thin scrollbar-thumb-slate-300 scrollbar-track-transparent">
           <div className="mx-auto w-full max-w-[1600px] h-full">
             {children}
           </div>

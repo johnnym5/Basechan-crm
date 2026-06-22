@@ -134,7 +134,7 @@ function ApplyPageContent() {
           <div className="size-2 rounded-full bg-[#cab348] animate-pulse" />
           <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">System Online</span>
         </div>
-        <button className="text-[#0d1e30] font-black uppercase text-[10px] tracking-widest hover:underline">Support</button>
+        <a href="mailto:support@basechan.com" className="text-[#0d1e30] font-black uppercase text-[10px] tracking-widest hover:underline">Support</a>
       </header>
 
       <main className="max-w-5xl mx-auto px-6 py-8 md:py-16">
@@ -397,7 +397,7 @@ function ApplyPageContent() {
                       {loading ? <Loader2 className="w-6 h-6 animate-spin" /> : "Send Application"}
                     </button>
                     <p className="text-center text-[9px] text-slate-400 font-black uppercase mt-6 tracking-[0.4em]">
-                      Authorized by basechan crm Registry Security Record
+                      Authorized by basechan crm Registry Security Record © 2026
                     </p>
                   </div>
                 </form>

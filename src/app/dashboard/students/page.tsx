@@ -62,6 +62,8 @@ import Link from "next/link";
 import { Student, Lead } from "@/lib/types";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/hooks/use-toast";
+import { useSettings } from "@/hooks/useSettings";
+import { CompareModal } from "@/components/CompareModal";
 import { cn } from "@/lib/utils";
 
 /**
@@ -94,6 +96,24 @@ function StudentHubContent() {
   const [isCascadeModalOpen, setIsCascadeModalOpen] = useState(false);
   const [cascadeIndex, setCascadeIndex] = useState(0);
   const [cascadeType, setCascadeType] = useState<'student'|'lead'>('student');
+
+  const { pipelineStages } = useSettings();
+  
+  // Compare States
+  const [selectedForCompare, setSelectedForCompare] = useState<any[]>([]);
+  const [isCompareModalOpen, setIsCompareModalOpen] = useState(false);
+
+  const toggleCompare = (user: any) => {
+    setSelectedForCompare(prev => {
+      const exists = prev.find(p => p.id === user.id);
+      if (exists) return prev.filter(p => p.id !== user.id);
+      if (prev.length >= 4) {
+        toast({ variant: 'destructive', title: 'Comparison Limit', description: 'Maximum 4 profiles can be compared.' });
+        return prev;
+      }
+      return [...prev, user];
+    });
+  };
 
   useEffect(() => {
     const view = searchParams.get("view");
@@ -229,7 +249,7 @@ function StudentHubContent() {
               </DropdownMenuItem>
               <DropdownMenuItem 
                 onSelect={(e) => { e.preventDefault(); copyPublicLink("WhatsApp"); }} 
-                className="text-[10px) font-black uppercase p-3 rounded-lg cursor-pointer"
+                className="text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer"
               >
                 WhatsApp
               </DropdownMenuItem>
@@ -294,14 +314,17 @@ function StudentHubContent() {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
                 <DropdownMenuLabel className="text-[10px] font-black uppercase">Filter Status</DropdownMenuLabel>
-                {['Lead', 'Contacted', 'Applied', 'Reviewing', 'Accepted', 'Enrolled'].map(status => (
+                {pipelineStages.map(stage => (
                   <DropdownMenuCheckboxItem 
-                    key={status} 
-                    checked={statusFilter.includes(status)}
-                    onCheckedChange={() => setStatusFilter(prev => prev.includes(status) ? prev.filter(i => i !== status) : [...prev, status])}
+                    key={stage.id} 
+                    checked={statusFilter.includes(stage.name)}
+                    onCheckedChange={(checked) => {
+                      if (checked) setStatusFilter([...statusFilter, stage.name]);
+                      else setStatusFilter(statusFilter.filter(s => s !== stage.name));
+                    }}
                     className="text-[10px] font-black uppercase"
                   >
-                    {status}
+                    {stage.name}
                   </DropdownMenuCheckboxItem>
                 ))}
               </DropdownMenuContent>
@@ -448,16 +471,17 @@ function StudentHubContent() {
           setIsConvertLeadOpen(true);
         }}
       />
+      
       <StudentCascadeModal
         isOpen={isCascadeModalOpen}
         onClose={() => setIsCascadeModalOpen(false)}
-        items={cascadeType === 'student' ? filteredStudents : filteredLeads.filter(l => l.stage !== 'Converted')}
-        initialIndex={cascadeIndex}
+        student={cascadeType === 'student' ? filteredStudents[cascadeIndex] : filteredLeads.filter(l => l.stage !== 'Converted')[cascadeIndex]}
         type={cascadeType}
-        onViewProfile={(item) => {
+        onEditProfile={(item) => {
           setIsCascadeModalOpen(false);
           if (cascadeType === 'student') {
-            router.push(`/dashboard/students/profile/?id=${item.id}`);
+            setSelectedStudent(item as Student);
+            setIsEditStudentOpen(true);
           } else {
             setSelectedLead(item as Lead);
             setIsViewLeadOpen(true);

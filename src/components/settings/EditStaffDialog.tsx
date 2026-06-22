@@ -168,9 +168,9 @@ export function EditStaffDialog({ user, open, onOpenChange }: EditStaffDialogPro
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[550px] max-h-[90vh] p-0 border-none shadow-2xl overflow-hidden flex flex-col">
+      <DialogContent className="sm:max-w-[550px] max-h-[85vh] p-0 border-none shadow-2xl overflow-hidden flex flex-col">
         <div className="absolute top-0 left-0 w-full h-1.5 bg-primary"></div>
-        <DialogHeader className="p-6 pt-8 bg-muted/20 border-b">
+        <DialogHeader className="p-6 pt-8 bg-muted/20 border-b shrink-0">
           <DialogTitle className="text-lg font-black uppercase tracking-widest flex items-center gap-3 text-slate-900">
             <ShieldCheck className="w-5 h-5 text-primary" />
             Edit Personnel Profile
@@ -179,8 +179,8 @@ export function EditStaffDialog({ user, open, onOpenChange }: EditStaffDialogPro
         
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="flex-1 min-h-0 overflow-hidden flex flex-col">
-            <ScrollArea className="flex-1 min-h-0 p-6 scrollbar-visible">
-              <div className="space-y-8">
+            <ScrollArea className="flex-1 min-h-0 scrollbar-visible">
+              <div className="p-6 space-y-8">
                 {/* ACCOUNT IDENTITY */}
                 <div className="space-y-4">
                   <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
