@@ -105,6 +105,7 @@ export const dbOps = {
         retryCount: 0,
         timestamp: Date.now()
       });
+      notifySyncQueueChange();
     }
   },
   
@@ -122,6 +123,7 @@ export const dbOps = {
         retryCount: 0,
         timestamp: Date.now()
       });
+      notifySyncQueueChange();
     }
   },
 
@@ -134,13 +136,15 @@ export const dbOps = {
   async removeFromSyncQueue(id: string) {
     const db = await getDB();
     if (!db) return;
-    return db.delete('sync_queue', id);
+    await db.delete('sync_queue', id);
+    notifySyncQueueChange();
   },
 
   async updateSyncQueueItem(item: any) {
     const db = await getDB();
     if (!db) return;
-    return db.put('sync_queue', item);
+    await db.put('sync_queue', item);
+    notifySyncQueueChange();
   },
 
   async moveToFailedSyncs(item: any) {
@@ -151,6 +155,7 @@ export const dbOps = {
       failedAt: Date.now()
     });
     await db.delete('sync_queue', item.id);
+    notifySyncQueueChange();
   },
 
   async getFailedSyncs() {
@@ -159,3 +164,10 @@ export const dbOps = {
     return db.getAll('failed_syncs');
   }
 };
+
+function notifySyncQueueChange() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('basechan-sync-queue-changed'));
+  }
+}
+

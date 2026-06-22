@@ -3,11 +3,25 @@
 import { useEffect, useState, useCallback } from 'react';
 import { processSyncQueue, setupRemoteListeners } from '@/lib/sync';
 import { useAuth } from '@/context/AuthContext';
+import { dbOps } from '@/lib/db';
 
 export function useSync() {
   const [isOnline, setIsOnline] = useState(true);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [queueLength, setQueueLength] = useState(0);
+  const [failedLength, setFailedLength] = useState(0);
   const { profile } = useAuth();
+
+  const updateLengths = useCallback(async () => {
+    try {
+      const queue = await dbOps.getSyncQueue();
+      const failed = await dbOps.getFailedSyncs();
+      setQueueLength(queue.length);
+      setFailedLength(failed.length);
+    } catch (e) {
+      console.error("Failed to fetch sync queue lengths", e);
+    }
+  }, []);
 
   const triggerSync = useCallback(async () => {
     if (typeof window !== 'undefined' && navigator.onLine) {
@@ -16,9 +30,10 @@ export function useSync() {
         await processSyncQueue();
       } finally {
         setIsSyncing(false);
+        updateLengths();
       }
     }
-  }, []);
+  }, [updateLengths]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -29,8 +44,13 @@ export function useSync() {
     };
     const handleOffline = () => setIsOnline(false);
 
+    const handleQueueChange = () => {
+      updateLengths();
+    };
+
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
+    window.addEventListener('basechan-sync-queue-changed', handleQueueChange);
     
     // Only update state if it actually changed to prevent render loops
     const currentOnline = navigator.onLine;
@@ -38,7 +58,8 @@ export function useSync() {
       setIsOnline(currentOnline);
     }
 
-    // Initial sync
+    // Initial load of lengths and trigger sync
+    updateLengths();
     triggerSync();
 
     // Setup remote listeners for real-time updates from other staff
@@ -50,10 +71,12 @@ export function useSync() {
     return () => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('basechan-sync-queue-changed', handleQueueChange);
       unsubscribe();
       clearInterval(interval);
     };
-  }, [profile, triggerSync]);
+  }, [profile, triggerSync, updateLengths]);
 
-  return { isOnline, isSyncing, triggerSync };
+  return { isOnline, isSyncing, queueLength, failedLength, triggerSync };
 }
+

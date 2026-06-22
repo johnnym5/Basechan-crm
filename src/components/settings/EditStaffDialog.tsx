@@ -75,8 +75,7 @@ const formSchema = z.object({
   name: z.string().min(2, "Full legal name is required"),
   username: z.string().min(2, "Portal username is required"),
   passphrase: z.string().min(4, "Security passphrase must be at least 4 characters"),
-  role: z.string().min(1, "Role is required"),
-  organisationName: z.string().optional(),
+  role: z.string().min(1, "Role is required"),  status: z.enum(['Active', 'Disabled']).default('Active'),  organisationName: z.string().optional(),
   features: z.record(z.string(), z.enum(["enabled", "disabled", "hidden"])).optional(),
 });
 
@@ -98,6 +97,7 @@ export function EditStaffDialog({ user, open, onOpenChange }: EditStaffDialogPro
       username: "",
       passphrase: "",
       role: "",
+      status: 'Active',
       organisationName: "",
       features: {},
     },
@@ -111,6 +111,7 @@ export function EditStaffDialog({ user, open, onOpenChange }: EditStaffDialogPro
         username: user.username || "",
         passphrase: user.passphrase || "",
         role: user.role || "staff",
+        status: user.status || 'Active',
         organisationName: user.organisationName || "",
         features: {
           ...roleTemplate,
@@ -142,6 +143,7 @@ export function EditStaffDialog({ user, open, onOpenChange }: EditStaffDialogPro
         username: values.username.trim().toLowerCase(),
         passphrase: values.passphrase.trim(),
         role: values.role,
+        status: values.status,
         organisationName: values.organisationName?.trim() || null,
         features: values.features,
         updatedAt: Timestamp.now()
@@ -255,6 +257,24 @@ export function EditStaffDialog({ user, open, onOpenChange }: EditStaffDialogPro
                     />
                     <FormField
                       control={form.control}
+                      name="status"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-[9px] font-black uppercase tracking-widest text-slate-400">Account Status</FormLabel>
+                          <Select value={field.value} onValueChange={field.onChange}>
+                            <SelectTrigger className="h-10 border-slate-200 text-xs font-black uppercase">
+                              <SelectValue placeholder="Select status" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="Active" className="text-[10px] font-black uppercase">Active</SelectItem>
+                              <SelectItem value="Disabled" className="text-[10px] font-black uppercase">Disabled</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
                       name="passphrase"
                       render={({ field }) => (
                         <FormItem>
@@ -331,7 +351,7 @@ export function EditStaffDialog({ user, open, onOpenChange }: EditStaffDialogPro
                 disabled={loading}
                 className="w-full h-12 font-black uppercase tracking-widest shadow-lg shadow-primary/20 bg-primary hover:bg-primary/90"
               >
-                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Save className="mr-2 w-4 h-4" /> Finalize Override</>}
+                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Save className="mr-2 w-4 h-4" /> Update</>}
               </Button>
             </DialogFooter>
           </form>

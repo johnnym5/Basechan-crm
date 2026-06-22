@@ -15,9 +15,9 @@ export const metadata: Metadata = {
   title: 'basechan crm | Student Recruitment ERP',
   description: 'Authorized portal for Global Student Recruitment and SIS management.',
   icons: {
-    icon: 'https://picsum.photos/seed/basechan-logo/32/32',
-    shortcut: 'https://picsum.photos/seed/basechan-logo/32/32',
-    apple: 'https://picsum.photos/seed/basechan-logo/180/180',
+    icon: '/images/logo.png',
+    shortcut: '/images/logo.png',
+    apple: '/images/logo.png',
   }
 };
 

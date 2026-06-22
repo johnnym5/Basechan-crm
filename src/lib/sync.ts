@@ -2,6 +2,7 @@ import {
   collection, 
   doc, 
   setDoc, 
+  getDoc,
   deleteDoc, 
   onSnapshot, 
   query, 
@@ -16,6 +17,42 @@ import { errorEmitter, FirestorePermissionError } from '@/firebase';
  * BSIHub Synchronization Protocol
  * Manages bi-directional data flow between IndexedDB and Firestore.
  */
+
+/**
+ * Performs a deep merge of two objects (attribute-level conflict resolution),
+ * preserving arrays and Timestamp instances.
+ */
+function deepMerge(target: any, source: any): any {
+  if (!target) return source;
+  if (!source) return target;
+  
+  const output = { ...target };
+  
+  if (typeof target === 'object' && typeof source === 'object') {
+    if (target instanceof Timestamp || target instanceof Date || Array.isArray(target)) {
+      return source;
+    }
+    if (source instanceof Timestamp || source instanceof Date || Array.isArray(source)) {
+      return source;
+    }
+    
+    Object.keys(source).forEach(key => {
+      const targetVal = target[key];
+      const sourceVal = source[key];
+      
+      if (sourceVal && typeof sourceVal === 'object' && !Array.isArray(sourceVal) && !(sourceVal instanceof Timestamp) && !(sourceVal instanceof Date)) {
+        if (!targetVal || typeof targetVal !== 'object') {
+          output[key] = sourceVal;
+        } else {
+          output[key] = deepMerge(targetVal, sourceVal);
+        }
+      } else {
+        output[key] = sourceVal;
+      }
+    });
+  }
+  return output;
+}
 
 /**
  * Recursive utility to remove undefined values and replace local timestamps
@@ -61,13 +98,26 @@ export async function processSyncQueue() {
       
       if (op.action === 'save') {
         const firestoreData = sanitizeForFirestore(op.data);
-        await setDoc(docRef, firestoreData, { merge: true });
+        try {
+          const docSnap = await getDoc(docRef);
+          if (docSnap.exists()) {
+            const remoteData = docSnap.data();
+            const mergedData = deepMerge(remoteData, firestoreData);
+            await setDoc(docRef, mergedData, { merge: true });
+          } else {
+            await setDoc(docRef, firestoreData, { merge: true });
+          }
+        } catch (readError) {
+          // Fallback if read permissions prevent reading or database offline state
+          await setDoc(docRef, firestoreData, { merge: true });
+        }
       } else if (op.action === 'delete') {
         await deleteDoc(docRef);
       }
       
       await dbOps.removeFromSyncQueue(op.id);
     } catch (error: any) {
+
       const retryCount = (op.retryCount || 0) + 1;
       
       if (retryCount >= 3) {

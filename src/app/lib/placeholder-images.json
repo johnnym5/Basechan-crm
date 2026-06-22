@@ -3,7 +3,7 @@
     {
       "id": "app-logo",
       "description": "Basechan International Official Logo (Gold and Black)",
-      "imageUrl": "https://picsum.photos/seed/basechan-logo/300/100",
+      "imageUrl": "/images/logo.png",
       "imageHint": "basechan international logo"
     },
     {

@@ -43,11 +43,28 @@ service cloud.firestore {
     }
 
     match /tasks/{taskId} {
-      allow read, write: if isSignedIn();
+      allow read: if isSignedIn() && (
+        isAdmin() || 
+        hasRole('counselor') || 
+        request.auth.uid == resource.data.studentId
+      );
+      allow write: if isSignedIn() && (
+        isAdmin() || 
+        hasRole('counselor')
+      );
     }
 
     match /documents/{docId} {
-      allow read, write: if isSignedIn();
+      allow read: if isSignedIn() && (
+        isAdmin() || 
+        hasRole('counselor') || 
+        request.auth.uid == resource.data.studentId
+      );
+      allow create: if isSignedIn();
+      allow update, delete: if isSignedIn() && (
+        isAdmin() || 
+        hasRole('counselor')
+      );
     }
 
     match /invoices/{invoiceId} {

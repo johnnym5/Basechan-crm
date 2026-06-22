@@ -26,6 +26,21 @@ export class GlobalErrorBoundary extends Component<Props, State> {
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error("basechan crm Portal Anomaly Detected:", error, errorInfo);
+    
+    // Persist locally in IndexedDB to prevent loss during crash/refresh
+    if (typeof window !== 'undefined') {
+      import('@/lib/db').then(({ dbOps }) => {
+        dbOps.save('system_logs', {
+          id: crypto.randomUUID(),
+          type: 'error',
+          message: error.message,
+          stack: error.stack,
+          componentStack: errorInfo.componentStack,
+          timestamp: Date.now(),
+          updatedAt: Date.now()
+        }, false); // skipQueue = false, so it syncs up to Firestore when online
+      }).catch((e) => console.error("Failed to write to local system logs:", e));
+    }
   }
 
   private handleReset = () => {

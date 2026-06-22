@@ -191,7 +191,6 @@ export default function ProfilePage() {
               {[
                 { id: 'light', name: 'Light Mode', icon: Sun, color: 'text-amber-500' },
                 { id: 'dark', name: 'Dark Mode', icon: Moon, color: 'text-indigo-400' },
-                { id: 'amoled', name: 'AMOLED Mode', icon: Smartphone, color: 'text-slate-900 dark:text-white' },
               ].map((t) => {
                 const Icon = t.icon;
                 const isActive = theme === t.id;

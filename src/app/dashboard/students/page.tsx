@@ -49,6 +49,7 @@ import { EditStudentDialog } from "@/components/students/EditStudentDialog";
 import { AddLeadDialog } from "@/components/leads/AddLeadDialog";
 import { ConvertLeadDialog } from "@/components/leads/ConvertLeadDialog";
 import { ViewLeadDialog } from "@/components/leads/ViewLeadDialog";
+import { StudentCascadeModal } from "@/components/students/StudentCascadeModal";
 import { ContextMenuActionWrapper } from "@/components/ContextMenuActionWrapper";
 import {
   Select,
@@ -89,6 +90,10 @@ function StudentHubContent() {
   
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
+  
+  const [isCascadeModalOpen, setIsCascadeModalOpen] = useState(false);
+  const [cascadeIndex, setCascadeIndex] = useState(0);
+  const [cascadeType, setCascadeType] = useState<'student'|'lead'>('student');
 
   useEffect(() => {
     const view = searchParams.get("view");
@@ -316,179 +321,117 @@ function StudentHubContent() {
         </div>
 
         <TabsContent value="students" className="mt-0">
-          <div className="bg-card rounded-2xl border shadow-sm overflow-hidden">
-            <div className="overflow-x-auto relative">
-              <Table className="min-w-[800px]">
-                <TableHeader>
-                  <TableRow className="bg-muted/30">
-                    <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Full Name</TableHead>
-                    <TableHead className="text-[10px] font-black uppercase tracking-widest text-center h-14">Status</TableHead>
-                    <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Academic Path</TableHead>
-                    <TableHead className="text-[10px] font-black uppercase tracking-widest text-center h-14">Branch</TableHead>
-                    <TableHead className="text-right text-[10px] font-black uppercase tracking-widest h-14">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {studentsLoading ? (
-                    <TableRow><TableCell colSpan={5} className="h-32 text-center"><RefreshCw className="w-5 h-5 animate-spin mx-auto text-primary" /></TableCell></TableRow>
-                  ) : filteredStudents.length === 0 ? (
-                    <TableRow><TableCell colSpan={5} className="h-32 text-center text-muted-foreground font-black uppercase text-[10px]">No registry records found.</TableCell></TableRow>
-                  ) : filteredStudents.map((student) => (
-                    <ContextMenuActionWrapper 
-                      key={student.id} 
-                      as="tr"
-                      className="hover:bg-muted/20 border-b last:border-0 group"
-                      content={
-                        <>
-                          <DropdownMenuLabel className="text-[10px] font-black uppercase px-2 py-1">Quick Action</DropdownMenuLabel>
-                          <ContextMenuItem asChild>
-                            <Link href={`/dashboard/students/profile/?id=${student.id}`} className="flex items-center gap-2">
-                              <Eye className="w-3.5 h-3.5" /> View Profile
-                            </Link>
-                          </ContextMenuItem>
-                          <ContextMenuItem onClick={() => { setSelectedStudent(student); setIsEditStudentOpen(true); }} className="flex items-center gap-2">
-                            <UserCog className="w-3.5 h-3.5" /> Edit Metadata
-                          </ContextMenuItem>
-                          <ContextMenuSeparator />
-                          <ContextMenuItem className="text-destructive flex items-center gap-2" onClick={() => deleteStudent(student.id)}>
-                            <Trash2 className="w-3.5 h-3.5" /> Delete Profile
-                          </ContextMenuItem>
-                        </>
-                      }
-                    >
-                      <TableCell className="py-4">
-                        <Link href={`/dashboard/students/profile/?id=${student.id}`} className="group">
-                          <div className="flex items-center gap-4 hover:bg-muted/50 p-2 rounded-xl transition-all">
-                            <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center text-primary font-black text-xs shrink-0">
-                              {(student.name || "ST").slice(0, 2).toUpperCase()}
-                            </div>
-                            <div className="min-w-0">
-                              <p className="font-black text-foreground text-sm group-hover:text-primary transition-colors uppercase truncate">{student.name}</p>
-                              <div className="flex items-center gap-2">
-                                <p className="text-[10px] text-muted-foreground font-bold truncate">{student.email}</p>
-                                {getModelBadge(student.businessModel)}
-                              </div>
-                            </div>
-                          </div>
+          {studentsLoading ? (
+            <div className="h-64 flex items-center justify-center bg-card rounded-2xl border shadow-sm"><RefreshCw className="w-8 h-8 animate-spin text-primary" /></div>
+          ) : filteredStudents.length === 0 ? (
+            <div className="h-64 flex items-center justify-center bg-card rounded-2xl border shadow-sm text-muted-foreground font-black uppercase text-[10px]">No registry records found.</div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+              {filteredStudents.map((student, index) => (
+                <ContextMenuActionWrapper 
+                  key={student.id} 
+                  as="div"
+                  className="bg-card hover:bg-muted/30 border shadow-sm rounded-2xl p-5 cursor-pointer transition-all hover:shadow-md hover:-translate-y-1 group"
+                  onClick={() => {
+                    setCascadeType('student');
+                    setCascadeIndex(index);
+                    setIsCascadeModalOpen(true);
+                  }}
+                  content={
+                    <>
+                      <DropdownMenuLabel className="text-[10px] font-black uppercase px-2 py-1">Quick Action</DropdownMenuLabel>
+                      <ContextMenuItem asChild>
+                        <Link href={`/dashboard/students/profile/?id=${student.id}`} className="flex items-center gap-2">
+                          <Eye className="w-3.5 h-3.5" /> View Profile
                         </Link>
-                      </TableCell>
-                      <TableCell className="text-center">{getStatusBadge(student.status)}</TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <Building2 className="w-3 h-3 text-primary/60" />
-                          <span className="text-xs font-bold text-foreground uppercase truncate max-w-[200px]">{student.university || "TBD"}</span>
-                        </div>
-                        <p className="text-[10px] font-bold text-muted-foreground uppercase truncate max-w-[150px] mt-0.5">{student.program}</p>
-                      </TableCell>
-                      <TableCell className="text-center">
-                        <Badge variant="secondary" className="text-[8px] font-black uppercase bg-muted/50 border-none">
-                          {student.branch || "Head Office"}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary"><MoreVertical className="w-4 h-4" /></Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-48">
-                            <DropdownMenuItem asChild className="text-[10px] font-black uppercase"><Link href={`/dashboard/students/profile/?id=${student.id}`}>View Profile</Link></DropdownMenuItem>
-                            {isAdmin && (
-                              <DropdownMenuItem onClick={() => { setSelectedStudent(student); setIsEditStudentOpen(true); }} className="text-[10px] font-black uppercase">
-                                <UserCog className="w-3.5 h-3.5 mr-2" /> Edit Metadata
-                              </DropdownMenuItem>
-                            )}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </ContextMenuActionWrapper>
-                  ))}
-                </TableBody>
-              </Table>
+                      </ContextMenuItem>
+                      <ContextMenuItem onClick={() => { setSelectedStudent(student); setIsEditStudentOpen(true); }} className="flex items-center gap-2">
+                        <UserCog className="w-3.5 h-3.5" /> Edit Metadata
+                      </ContextMenuItem>
+                      <ContextMenuSeparator />
+                      <ContextMenuItem className="text-destructive flex items-center gap-2" onClick={() => deleteStudent(student.id)}>
+                        <Trash2 className="w-3.5 h-3.5" /> Delete Profile
+                      </ContextMenuItem>
+                    </>
+                  }
+                >
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary font-black text-sm shrink-0">
+                      {(student.name || "ST").slice(0, 2).toUpperCase()}
+                    </div>
+                    {getStatusBadge(student.status)}
+                  </div>
+                  <h3 className="font-black text-foreground text-lg group-hover:text-primary transition-colors uppercase truncate mb-1">{student.name}</h3>
+                  <p className="text-[10px] text-muted-foreground font-bold truncate mb-3">{student.email}</p>
+                  <div className="flex items-center gap-2 mb-2">
+                    <Building2 className="w-3 h-3 text-primary/60" />
+                    <span className="text-xs font-bold text-foreground uppercase truncate">{student.university || "TBD"}</span>
+                  </div>
+                  <div className="flex items-center justify-between mt-4 pt-4 border-t border-border/50">
+                    {getModelBadge(student.businessModel)}
+                    <Badge variant="secondary" className="text-[8px] font-black uppercase bg-muted/50 border-none">{student.branch || "Head Office"}</Badge>
+                  </div>
+                </ContextMenuActionWrapper>
+              ))}
             </div>
-          </div>
+          )}
         </TabsContent>
 
         <TabsContent value="leads" className="mt-0">
-          <div className="bg-card rounded-2xl border shadow-sm overflow-hidden">
-            <div className="overflow-x-auto relative">
-              <Table className="min-w-[800px]">
-                <TableHeader>
-                  <TableRow className="bg-muted/30">
-                    <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Candidate</TableHead>
-                    <TableHead className="text-[10px] font-black uppercase tracking-widest text-center h-14">Status</TableHead>
-                    <TableHead className="text-[10px] font-black uppercase tracking-widest h-14">Interest Area</TableHead>
-                    <TableHead className="text-[10px] font-black uppercase tracking-widest text-center h-14">Source</TableHead>
-                    <TableHead className="text-right text-[10px] font-black uppercase tracking-widest h-14">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {leadsLoading ? (
-                    <TableRow><TableCell colSpan={5} className="h-32 text-center"><RefreshCw className="w-5 h-5 animate-spin mx-auto text-primary" /></TableCell></TableRow>
-                  ) : filteredLeads.filter(l => l.stage !== 'Converted').length === 0 ? (
-                    <TableRow><TableCell colSpan={5} className="h-32 text-center text-muted-foreground font-black uppercase text-[10px]">No active leads identified.</TableCell></TableRow>
-                  ) : filteredLeads.filter(l => l.stage !== 'Converted').map((lead) => (
-                    <ContextMenuActionWrapper 
-                      key={lead.id} 
-                      as="tr"
-                      className="hover:bg-muted/20 border-b last:border-0 group"
-                      content={
-                        <>
-                          <DropdownMenuLabel className="text-[10px] font-black uppercase px-2 py-1">Lead Review</DropdownMenuLabel>
-                          <ContextMenuItem onClick={() => { setSelectedLead(lead); setIsViewLeadOpen(true); }} className="flex items-center gap-2">
-                            <Eye className="w-3.5 h-3.5" /> View Details
-                          </ContextMenuItem>
-                          <ContextMenuItem onClick={() => { setSelectedLead(lead); setIsConvertLeadOpen(true); }} className="flex items-center gap-2 text-green-600 font-bold">
-                            <Target className="w-3.5 h-3.5" /> Convert to Student
-                          </ContextMenuItem>
-                          <ContextMenuSeparator />
-                          <ContextMenuItem className="text-destructive flex items-center gap-2" onClick={() => deleteLead(lead.id)}>
-                            <Trash2 className="w-3.5 h-3.5" /> Archive Lead
-                          </ContextMenuItem>
-                        </>
-                      }
-                    >
-                      <TableCell className="py-4" onClick={() => { setSelectedLead(lead); setIsViewLeadOpen(true); }}>
-                        <div className="flex items-center gap-4 cursor-pointer hover:bg-muted/50 p-2 rounded-xl transition-all">
-                          <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center text-primary font-black text-xs shrink-0">{(lead.name || "LD").slice(0, 2).toUpperCase()}</div>
-                          <div className="min-w-0">
-                            <p className="font-black text-foreground text-sm uppercase truncate">{lead.name}</p>
-                            <div className="flex items-center gap-2">
-                              <p className="text-[10px] text-muted-foreground font-bold truncate">{lead.email}</p>
-                              {getModelBadge(lead.businessModel)}
-                            </div>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-center">
-                        <Badge className={cn("text-[8px] font-black uppercase border-none px-2", lead.stage === 'New' ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700')}>
-                          {lead.stage}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2 text-xs font-black text-foreground uppercase">
-                          <span className="text-primary/60">{lead.country}</span>
-                        </div>
-                        <p className="text-[9px] font-bold text-muted-foreground uppercase mt-1 truncate max-w-[150px]">{lead.studyGoal}</p>
-                      </TableCell>
-                      <TableCell className="text-center">
-                        <Badge variant="outline" className="text-[8px] font-black uppercase border-border bg-muted/50">{lead.source}</Badge>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          <Button size="sm" variant="ghost" className="h-8 px-3 text-[9px] font-black uppercase gap-2 hidden sm:flex" onClick={() => { setSelectedLead(lead); setIsViewLeadOpen(true); }}>
-                            <Eye className="w-3.5 h-3.5" /> Details
-                          </Button>
-                          <Button size="sm" className="h-8 px-3 text-[9px] font-black uppercase bg-green-600 hover:bg-green-700 gap-2 shadow-lg" onClick={() => { setSelectedLead(lead); setIsConvertLeadOpen(true); }}>
-                            <Target className="w-3.5 h-3.5" /> Convert
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </ContextMenuActionWrapper>
-                  ))}
-                </TableBody>
-              </Table>
+          {leadsLoading ? (
+            <div className="h-64 flex items-center justify-center bg-card rounded-2xl border shadow-sm"><RefreshCw className="w-8 h-8 animate-spin text-primary" /></div>
+          ) : filteredLeads.filter(l => l.stage !== 'Converted').length === 0 ? (
+            <div className="h-64 flex items-center justify-center bg-card rounded-2xl border shadow-sm text-muted-foreground font-black uppercase text-[10px]">No active leads identified.</div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+              {filteredLeads.filter(l => l.stage !== 'Converted').map((lead, index) => (
+                <ContextMenuActionWrapper 
+                  key={lead.id} 
+                  as="div"
+                  className="bg-card hover:bg-muted/30 border shadow-sm rounded-2xl p-5 cursor-pointer transition-all hover:shadow-md hover:-translate-y-1 group relative overflow-hidden"
+                  onClick={() => {
+                    setCascadeType('lead');
+                    setCascadeIndex(index);
+                    setIsCascadeModalOpen(true);
+                  }}
+                  content={
+                    <>
+                      <DropdownMenuLabel className="text-[10px] font-black uppercase px-2 py-1">Lead Review</DropdownMenuLabel>
+                      <ContextMenuItem onClick={() => { setSelectedLead(lead); setIsViewLeadOpen(true); }} className="flex items-center gap-2">
+                        <Eye className="w-3.5 h-3.5" /> View Details
+                      </ContextMenuItem>
+                      <ContextMenuItem onClick={() => { setSelectedLead(lead); setIsConvertLeadOpen(true); }} className="flex items-center gap-2 text-green-600 font-bold">
+                        <Target className="w-3.5 h-3.5" /> Convert to Student
+                      </ContextMenuItem>
+                      <ContextMenuSeparator />
+                      <ContextMenuItem className="text-destructive flex items-center gap-2" onClick={() => deleteLead(lead.id)}>
+                        <Trash2 className="w-3.5 h-3.5" /> Archive Lead
+                      </ContextMenuItem>
+                    </>
+                  }
+                >
+                  <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
+                    <Target className="w-16 h-16" />
+                  </div>
+                  <div className="flex items-start justify-between mb-4 relative z-10">
+                    <div className="w-12 h-12 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-600 font-black text-sm shrink-0">
+                      {(lead.name || "LD").slice(0, 2).toUpperCase()}
+                    </div>
+                    <Badge className={cn("text-[8px] font-black uppercase border-none", lead.stage === 'New' ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700')}>{lead.stage}</Badge>
+                  </div>
+                  <h3 className="font-black text-foreground text-lg group-hover:text-amber-600 transition-colors uppercase truncate mb-1 relative z-10">{lead.name}</h3>
+                  <p className="text-[10px] text-muted-foreground font-bold truncate mb-3 relative z-10">{lead.email}</p>
+                  <div className="flex items-center gap-2 mb-2 relative z-10">
+                    <span className="text-xs font-black text-primary/80 uppercase truncate">{lead.country || "Unknown Location"}</span>
+                  </div>
+                  <div className="flex items-center justify-between mt-4 pt-4 border-t border-border/50 relative z-10">
+                    <p className="text-[9px] font-bold text-muted-foreground uppercase truncate max-w-[120px]">{lead.studyGoal || "General Interest"}</p>
+                    <Badge variant="outline" className="text-[8px] font-black uppercase border-border bg-muted/50">{lead.source}</Badge>
+                  </div>
+                </ContextMenuActionWrapper>
+              ))}
             </div>
-          </div>
+          )}
         </TabsContent>
       </Tabs>
 
@@ -503,6 +446,29 @@ function StudentHubContent() {
         onConvert={() => {
           setIsViewLeadOpen(false);
           setIsConvertLeadOpen(true);
+        }}
+      />
+      <StudentCascadeModal
+        isOpen={isCascadeModalOpen}
+        onClose={() => setIsCascadeModalOpen(false)}
+        items={cascadeType === 'student' ? filteredStudents : filteredLeads.filter(l => l.stage !== 'Converted')}
+        initialIndex={cascadeIndex}
+        type={cascadeType}
+        onViewProfile={(item) => {
+          setIsCascadeModalOpen(false);
+          if (cascadeType === 'student') {
+            router.push(`/dashboard/students/profile/?id=${item.id}`);
+          } else {
+            setSelectedLead(item as Lead);
+            setIsViewLeadOpen(true);
+          }
+        }}
+        onDelete={(item) => {
+          if (cascadeType === 'student') {
+            deleteStudent(item.id);
+          } else {
+            deleteLead(item.id);
+          }
         }}
       />
     </div>

@@ -24,12 +24,15 @@ import { useStudents } from '@/hooks/useStudents';
 import { useAuth } from '@/context/AuthContext';
 import Link from 'next/link';
 import { getInitials, cn } from '@/lib/utils';
-import { AddStudentDialog } from '@/components/students/AddStudentDialog';
-import { AddLeadDialog } from '@/components/leads/AddLeadDialog';
-import { AddInvoiceDialog } from '@/components/finance/AddInvoiceDialog';
-import { AddTaskDialog } from '@/components/tasks/AddTaskDialog';
+import dynamic from 'next/dynamic';
+
+const AddStudentDialog = dynamic(() => import('@/components/students/AddStudentDialog').then((mod) => mod.AddStudentDialog), { ssr: false });
+const AddLeadDialog = dynamic(() => import('@/components/leads/AddLeadDialog').then((mod) => mod.AddLeadDialog), { ssr: false });
+const AddInvoiceDialog = dynamic(() => import('@/components/finance/AddInvoiceDialog').then((mod) => mod.AddInvoiceDialog), { ssr: false });
+const AddTaskDialog = dynamic(() => import('@/components/tasks/AddTaskDialog').then((mod) => mod.AddTaskDialog), { ssr: false });
 import { ConnectExistingDialog } from '@/components/layout/ConnectExistingDialog';
 import { NotificationDropdown } from './NotificationDropdown';
+import { useSync } from '@/hooks/useSync';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -61,6 +64,7 @@ export function Topbar() {
   
   const { students } = useStudents();
   const { profile, isStudent, logout, isSuperAdmin } = useAuth();
+  const { isOnline, isSyncing, queueLength, triggerSync } = useSync();
   const searchRef = useRef<HTMLDivElement>(null);
   const logoData = PlaceHolderImages.find(img => img.id === 'app-logo');
 
@@ -183,6 +187,32 @@ export function Topbar() {
       </div>
       
       <div className="flex items-center gap-1 md:gap-6 ml-2">
+        {/* Sync & Connection Status Indicator */}
+        <div className="flex items-center gap-1.5 px-2 py-1 md:px-3 md:py-1.5 rounded-xl border bg-muted/35 text-xs font-bold transition-all duration-200">
+          <div className={cn(
+            "w-2.5 h-2.5 rounded-full animate-pulse",
+            !isOnline ? "bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.5)] animate-none" :
+            isSyncing ? "bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.5)]" :
+            queueLength > 0 ? "bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.5)]" :
+            "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)] animate-none"
+          )} />
+          <span className="hidden sm:inline text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+            {!isOnline ? "Offline" :
+             isSyncing ? "Syncing" :
+             queueLength > 0 ? `${queueLength} Queue` :
+             "Synced"}
+          </span>
+          {isOnline && queueLength > 0 && (
+            <button 
+              onClick={triggerSync} 
+              disabled={isSyncing}
+              className="text-[9px] uppercase tracking-widest text-primary hover:underline ml-1 font-black transition-opacity disabled:opacity-50"
+            >
+              Sync
+            </button>
+          )}
+        </div>
+
         <NotificationDropdown />
         
         <div className="flex items-center gap-1 md:gap-4">

@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -59,7 +58,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { collection, query, orderBy, limit, doc, onSnapshot, deleteDoc, setDoc, updateDoc } from "firebase/firestore";
+import { collection, query, orderBy, limit, doc, onSnapshot, deleteDoc, setDoc, updateDoc, Timestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/context/AuthContext";
 import { useNotices } from "@/hooks/useNotices";
@@ -139,6 +138,44 @@ export default function SettingsPage() {
     toast({ title: "Protocol Optimized", description: `Setting "${key}" synchronized.` });
   };
 
+  const handleToggleStatus = async (user: any) => {
+    const userId = user?.id || user?.uid;
+    if (!userId) return;
+
+    const nextStatus = user.status === 'Disabled' ? 'Active' : 'Disabled';
+    try {
+      setLoading(true);
+      const userRef = doc(db, 'users', userId);
+      await updateDoc(userRef, {
+        status: nextStatus,
+        updatedAt: Timestamp.now(),
+      });
+      toast({ title: 'Account Status Updated', description: `${user.fullName || user.name} is now ${nextStatus}.` });
+    } catch (error) {
+      toast({ variant: 'destructive', title: 'Status Update Failed', description: 'Unable to update account status right now.' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDeleteUser = async (user: any) => {
+    const userId = user?.id || user?.uid;
+    if (!userId) return;
+    const confirmed = window.confirm(`Delete ${user.fullName || user.name || user.email}? This action cannot be undone.`);
+    if (!confirmed) return;
+
+    try {
+      setLoading(true);
+      const userRef = doc(db, 'users', userId);
+      await deleteDoc(userRef);
+      toast({ title: 'Account Removed', description: `${user.fullName || user.name} has been deleted from the registry.` });
+    } catch (error) {
+      toast({ variant: 'destructive', title: 'Delete Failed', description: 'Unable to delete this account at this time.' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleAddStage = async () => {
     if (!newStageInput.trim()) return;
     const updatedStages = [...pipelineStages, newStageInput.trim()];
@@ -178,23 +215,16 @@ export default function SettingsPage() {
         </Badge>
       </div>
 
-      <Tabs defaultValue="tier1" className="w-full">
-        <TabsList className="bg-transparent border-b rounded-none h-14 p-0 gap-8 mb-8 overflow-x-auto scrollbar-hide flex flex-nowrap">
-          <TabsTrigger value="tier1" className="border-b-2 border-transparent data-[state=active]:border-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest shrink-0">Tier 1: Core CRM</TabsTrigger>
-          <TabsTrigger value="tier2" className="border-b-2 border-transparent data-[state=active]:border-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest shrink-0">Tier 2: Student SIS</TabsTrigger>
-          <TabsTrigger value="tier3" className="border-b-2 border-transparent data-[state=active]:border-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest shrink-0">Tier 3: Enterprise</TabsTrigger>
-          <TabsTrigger value="migration" className="border-b-2 border-transparent data-[state=active]:border-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest shrink-0">Data Migration</TabsTrigger>
-        </TabsList>
-
-        {/* TIER 1: FOUNDATIONAL CORE */}
-        <TabsContent value="tier1" className="space-y-8 mt-0">
+      {/* TIER 1: FOUNDATIONAL CORE */}
+      <div className="space-y-8">
+        <h2 className="text-xl font-black uppercase text-foreground/80 mt-10 border-b pb-2">Core System Controls</h2>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             <Card className="lg:col-span-2 border-none shadow-sm bg-card overflow-hidden">
               <CardHeader className="bg-muted/30 border-b flex flex-row items-center justify-between">
                 <div>
                   <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
                     <Users className="w-4 h-4 text-primary" />
-                    Identity & Access Matrix
+                    Identity & Access 
                   </CardTitle>
                 </div>
                 <div className="flex gap-2">
@@ -239,9 +269,26 @@ export default function SettingsPage() {
                           <div className={cn("size-2 rounded-full mx-auto", u.status === 'Active' ? 'bg-green-500' : 'bg-red-500')} />
                         </TableCell>
                         <TableCell className="text-right">
-                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { setSelectedStaff(u); setIsEditStaffOpen(true); }}>
-                            <Settings2 className="w-4 h-4 text-slate-400" />
-                          </Button>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon" className="h-8 w-8">
+                                <MoreVertical className="w-4 h-4 text-slate-400" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuLabel className="uppercase text-[9px] font-black text-slate-500">Account actions</DropdownMenuLabel>
+                              <DropdownMenuItem onClick={() => { setSelectedStaff(u); setIsEditStaffOpen(true); }}>
+                                <UserCog className="w-4 h-4 mr-2" /> Rename / edit profile
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => handleToggleStatus(u)}>
+                                <ShieldAlert className="w-4 h-4 mr-2" /> {u.status === 'Disabled' ? 'Enable account' : 'Disable account'}
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem className="text-destructive" onClick={() => handleDeleteUser(u)}>
+                                <Trash2 className="w-4 h-4 mr-2" /> Delete account
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </TableCell>
                       </TableRow>
                     ))}
@@ -299,11 +346,12 @@ export default function SettingsPage() {
               </Card>
             </div>
           </div>
-        </TabsContent>
+      </div>
 
-        {/* TIER 2: STUDENT CRM DOMAIN */}
-        <TabsContent value="tier2" className="space-y-8 mt-0">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+      {/* TIER 2: STUDENT CRM DOMAIN */}
+      <div className="space-y-8">
+        <h2 className="text-xl font-black uppercase text-foreground/80 mt-10 border-b pb-2">Student Information Systems</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             <Card className="border-none shadow-sm bg-card overflow-hidden">
               <CardHeader className="bg-muted/30 border-b">
                 <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
@@ -393,15 +441,17 @@ export default function SettingsPage() {
                     <Input type="number" defaultValue={15} className="h-11 pl-10 font-black" />
                   </div>
                 </div>
-                <Button variant="outline" className="w-full h-11 text-[10px] font-black uppercase">Configure Tiered Commission Matrix</Button>
+                <Button variant="outline" className="w-full h-11 text-[10px] font-black uppercase">Configure Tiered Commission </Button>
               </CardContent>
             </Card>
           </div>
-        </TabsContent>
+          </div>
+      </div>
 
-        {/* TIER 3: ADVANCED ENTERPRISE ENGINE */}
-        <TabsContent value="tier3" className="space-y-8 mt-0">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+      {/* TIER 3: ADVANCED ENTERPRISE ENGINE */}
+      <div className="space-y-8">
+        <h2 className="text-xl font-black uppercase text-foreground/80 mt-10 border-b pb-2">Enterprise Automation & Security</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             <Card className="border-none shadow-sm bg-card overflow-hidden">
               <CardHeader className="bg-muted/30 border-b">
                 <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
@@ -418,7 +468,7 @@ export default function SettingsPage() {
                   <Switch />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[9px] font-black uppercase">Territory Auto-Route Matrix</Label>
+                  <Label className="text-[9px] font-black uppercase">Territory Auto-Route </Label>
                   <Select defaultValue="manual">
                     <SelectTrigger className="h-11 text-[10px] font-black uppercase"><SelectValue /></SelectTrigger>
                     <SelectContent>
@@ -508,12 +558,13 @@ export default function SettingsPage() {
               </CardContent>
             </Card>
           </div>
-        </TabsContent>
+          </div>
+      </div>
 
-        <TabsContent value="migration" className="mt-0">
-          <DataMigrationHub />
-        </TabsContent>
-      </Tabs>
+      <div className="space-y-8">
+        <h2 className="text-xl font-black uppercase text-foreground/80 mt-10 border-b pb-2">Data Management & Migration</h2>
+        <DataMigrationHub />
+      </div>
 
       <EditStaffDialog user={selectedStaff} open={isEditStaffOpen} onOpenChange={setIsEditStaffOpen} />
       <AddStaffDialog open={isAddStaffOpen} onOpenChange={setIsAddStaffOpen} onRefresh={() => {}} />
