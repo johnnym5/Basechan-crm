@@ -31,8 +31,12 @@ import {
 import { AddSchoolDialog } from "@/components/institutions/AddSchoolDialog";
 import { EditSchoolDialog } from "@/components/institutions/EditSchoolDialog";
 import { useAuth } from "@/context/AuthContext";
+import { useToast } from "@/hooks/use-toast";
+import { CompareModal } from "@/components/CompareModal";
+import { cn } from "@/lib/utils";
 import { ContextMenuActionWrapper } from "@/components/ContextMenuActionWrapper";
 import { ContextMenuItem, ContextMenuSeparator, ContextMenuLabel } from "@/components/ui/context-menu";
+import { Layers, X, Columns } from "lucide-react";
 
 /**
  * University Directory
@@ -41,10 +45,27 @@ import { ContextMenuItem, ContextMenuSeparator, ContextMenuLabel } from "@/compo
 export default function InstitutionsPage() {
   const { institutes, loading, deleteInstitute } = useInstitutes();
   const { isAdmin } = useAuth();
+  const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [selectedSchool, setSelectedSchool] = useState<any>(null);
+
+  // Compare States
+  const [selectedForCompare, setSelectedForCompare] = useState<any[]>([]);
+  const [isCompareModalOpen, setIsCompareModalOpen] = useState(false);
+
+  const toggleCompare = (inst: any) => {
+    setSelectedForCompare(prev => {
+      const exists = prev.find(p => p.id === inst.id);
+      if (exists) return prev.filter(p => p.id !== inst.id);
+      if (prev.length >= 4) {
+        toast({ variant: 'destructive', title: 'Comparison Limit', description: 'Maximum 4 institutions can be compared.' });
+        return prev;
+      }
+      return [...prev, inst];
+    });
+  };
 
   const filteredInstitutes = institutes.filter(inst => 
     inst.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -99,7 +120,9 @@ export default function InstitutionsPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredInstitutes.map((inst) => (
+          {filteredInstitutes.map((inst) => {
+            const isCompared = selectedForCompare.some(p => p.id === inst.id);
+            return (
             <ContextMenuActionWrapper
               key={inst.id}
               content={
@@ -126,23 +149,36 @@ export default function InstitutionsPage() {
                     <div className="w-12 h-12 rounded-2xl bg-primary/5 flex items-center justify-center shrink-0 border border-primary/10 group-hover:scale-110 transition-transform">
                       <GraduationCap className="w-6 h-6 text-primary" />
                     </div>
-                    {isAdmin && (
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-300 hover:text-primary rounded-lg">
-                            <MoreVertical className="w-4 h-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-48 p-2 rounded-xl border-none shadow-2xl">
-                          <DropdownMenuItem onClick={() => handleEdit(inst)} className="text-[10px] font-black uppercase tracking-widest rounded-lg cursor-pointer">
-                            <Settings2 className="w-3.5 h-3.5 mr-2" /> Edit Details
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => deleteInstitute(inst.id)} className="text-[10px] font-black uppercase tracking-widest text-destructive focus:text-destructive rounded-lg cursor-pointer">
-                            <Trash2 className="w-3.5 h-3.5 mr-2" /> Delete
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    )}
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); toggleCompare(inst); }}
+                        className={cn(
+                          "inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[9px] font-black uppercase tracking-widest transition shadow-sm",
+                          isCompared ? 'bg-primary text-white border-primary' : 'bg-slate-50 text-slate-600 border-border hover:bg-slate-100'
+                        )}
+                      >
+                        <Columns className="w-3 h-3" />
+                        {isCompared ? 'On' : 'Cmp'}
+                      </button>
+                      {isAdmin && (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-300 hover:text-primary rounded-lg">
+                              <MoreVertical className="w-4 h-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-48 p-2 rounded-xl border-none shadow-2xl">
+                            <DropdownMenuItem onClick={() => handleEdit(inst)} className="text-[10px] font-black uppercase tracking-widest rounded-lg cursor-pointer">
+                              <Settings2 className="w-3.5 h-3.5 mr-2" /> Edit Details
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => deleteInstitute(inst.id)} className="text-[10px] font-black uppercase tracking-widest text-destructive focus:text-destructive rounded-lg cursor-pointer">
+                              <Trash2 className="w-3.5 h-3.5 mr-2" /> Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      )}
+                    </div>
                   </div>
                   <div className="mt-4">
                     <CardTitle className="text-lg font-black tracking-tight text-slate-900 group-hover:text-primary transition-colors uppercase leading-tight">
@@ -189,12 +225,52 @@ export default function InstitutionsPage() {
                 </CardContent>
               </Card>
             </ContextMenuActionWrapper>
-          ))}
+            );
+          })}
         </div>
       )}
 
       <AddSchoolDialog open={isAddOpen} onOpenChange={setIsAddOpen} />
       <EditSchoolDialog school={selectedSchool} open={isEditOpen} onOpenChange={setIsEditOpen} />
+
+      {/* Compare Floating Bar */}
+      {selectedForCompare.length > 0 && (
+        <div className="fixed inset-x-0 bottom-0 z-50 px-4 pb-4">
+          <div className="mx-auto max-w-7xl rounded-3xl border border-border bg-background/95 backdrop-blur-xl shadow-2xl p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-3">
+              <div className="flex -space-x-2">
+                {selectedForCompare.map((inst, idx) => (
+                  <div key={idx} className="w-8 h-8 rounded-full border-2 border-background bg-primary/10 flex items-center justify-center">
+                    <Layers className="w-4 h-4 text-primary" />
+                  </div>
+                ))}
+              </div>
+              <p className="text-sm font-black uppercase tracking-widest">
+                {selectedForCompare.length} Institutions Selected
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                onClick={() => setIsCompareModalOpen(true)}
+                disabled={selectedForCompare.length < 2}
+                className="gap-2 font-black uppercase text-[10px] tracking-widest h-11 bg-emerald-500 hover:bg-emerald-600 text-white"
+              >
+                <Columns className="w-4 h-4" /> Compare {selectedForCompare.length}
+              </Button>
+              <Button variant="outline" onClick={() => setSelectedForCompare([])} className="font-black uppercase text-[10px] tracking-widest h-11">
+                Clear
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <CompareModal
+        isOpen={isCompareModalOpen}
+        onClose={() => setIsCompareModalOpen(false)}
+        items={selectedForCompare}
+        type="institution"
+      />
     </div>
   );
 }
