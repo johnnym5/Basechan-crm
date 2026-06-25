@@ -37,7 +37,8 @@ export const getDB = () => {
           { name: 'schoolSearchLogs', key: 'id' },
           { name: 'failed_syncs', key: 'id' },
           { name: 'attendance', key: 'id', indices: ['studentId', 'date'] },
-          { name: 'sync_logs', key: 'id', indices: ['source', 'status'] }
+          { name: 'sync_logs', key: 'id', indices: ['source', 'status'] },
+          { name: 'tracking_tokens', key: 'id', indices: ['studentId'] }
         ];
 
         stores.forEach(s => {

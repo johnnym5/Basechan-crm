@@ -427,7 +427,7 @@ function StudentHubContent() {
                     <Badge variant="secondary" className="text-[8px] font-black uppercase bg-muted/50 border-none">{student.branch || "Head Office"}</Badge>
                   </div>
                 </ContextMenuActionWrapper>
-              ))}
+              )})}
             </div>
           )}
         </TabsContent>
@@ -502,7 +502,7 @@ function StudentHubContent() {
                     <Badge variant="outline" className="text-[8px] font-black uppercase border-border bg-muted/50">{lead.source}</Badge>
                   </div>
                 </ContextMenuActionWrapper>
-              ))}
+              )})}
             </div>
           )}
         </TabsContent>

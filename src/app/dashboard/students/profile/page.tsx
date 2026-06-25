@@ -20,6 +20,7 @@ import { StudentChat } from "@/components/students/StudentChat";
 import { StudentApplications } from "@/components/students/StudentApplications";
 import { DocumentChecklist } from "@/components/students/DocumentChecklist";
 import { EditStudentDialog } from "@/components/students/EditStudentDialog";
+import { TrackingHub } from "@/components/students/TrackingHub";
 import { useActivities } from "@/hooks/useActivities";
 
 function StudentProfileContent() {
@@ -36,6 +37,7 @@ function StudentProfileContent() {
 
   const tabs = [
     { id: 'overview', label: 'Metadata' },
+    { id: 'tracking', label: 'Access Control' },
     { id: 'applications', label: 'Applications' },
     { id: 'documents', label: 'Vault' },
     { id: 'notes', label: 'Notes' },
@@ -233,6 +235,7 @@ function StudentProfileContent() {
           
           {activeTabId !== 'overview' && (
             <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-md rounded-2xl p-4 sm:p-6 shadow-inner border border-white/40 dark:border-white/10">
+              {activeTabId === 'tracking' && <TrackingHub studentId={student.id} agencyId={student.agencyId} />}
               {activeTabId === 'applications' && <StudentApplications student={student} />}
               {activeTabId === 'documents' && (
                 <div className="space-y-6">

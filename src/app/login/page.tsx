@@ -36,9 +36,9 @@ export default function LoginPage() {
   
   // Multi-step Login State
   const [loginStep, setLoginStep] = useState<"role" | "org" | "credentials">("role");
-  const [selectedRole, setSelectedRole] = useState<"staff" | "student" | "partner" | null>(null);
-  const [selectedOrg, setSelectedOrg] = useState<string>("");
+  const [selectedRole, setSelectedRole] = useState<"staff" | "partner" | null>(null);
   const [availableOrgs, setAvailableOrgs] = useState<string[]>([]);
+  const [selectedOrg, setSelectedOrg] = useState<string | null>(null);
   
   const router = useRouter();
   const { toast } = useToast();
@@ -115,9 +115,6 @@ export default function LoginPage() {
       if (selectedRole === 'staff' && !['admin', 'superadmin', 'counselor', 'operations', 'finance'].includes(userRole)) {
         throw new Error("Profile mismatch: Staff entry path required.");
       }
-      if (selectedRole === 'student' && userRole !== 'student') {
-        throw new Error("Profile mismatch: Student entry path required.");
-      }
       if (selectedRole === 'partner') {
         if (!['agent', 'sub-agent'].includes(userRole)) throw new Error("Profile mismatch: Partner entry path required.");
         if (userData.organisationName !== selectedOrg) throw new Error("Organization protocol mismatch.");
@@ -131,7 +128,7 @@ export default function LoginPage() {
     }
   };
 
-  const handleRoleSelect = (role: "staff" | "student" | "partner") => {
+  const handleRoleSelect = (role: "staff" | "partner") => {
     setSelectedRole(role);
     if (role === 'partner') setLoginStep("org");
     else setLoginStep("credentials");
@@ -175,7 +172,6 @@ export default function LoginPage() {
             <div className="grid grid-cols-1 gap-3 animate-in slide-in-from-bottom-2">
               {[
                 { id: 'staff', label: 'Agency Staff', icon: ShieldCheck, desc: 'Personnel & Admins' },
-                { id: 'student', label: 'Student Portal', icon: UserCircle, desc: 'Application Tracking' },
                 { id: 'partner', label: 'Recruitment Partner', icon: Handshake, desc: 'External Agencies' },
               ].map((role) => (
                 <button

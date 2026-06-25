@@ -25,7 +25,7 @@ export default function SignupPage() {
   const [organisationName, setOrganisationName] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [role, setRole] = useState<"student" | "agent">("student");
+  const [role, setRole] = useState<"agent">("agent");
   const [loading, setLoading] = useState(false);
   const [isPendingApproval, setIsPendingApproval] = useState(false);
   
@@ -65,17 +65,14 @@ export default function SignupPage() {
         name: name.trim(), 
         email: email.trim().toLowerCase(), 
         phoneNumber: phoneNumber.trim(),
-        role: role,
+        role: 'agent',
         status: 'Pending', 
         isActive: false, 
         agencyId: 'BSI_GLOBAL_DEFAULT', 
         createdAt: Date.now(), 
         updatedAt: Date.now(),
+        organisationName: organisationName.trim()
       };
-
-      if (role === 'agent') {
-        userData.organisationName = organisationName.trim();
-      }
 
       await setDoc(doc(db, "users", uid), userData);
       setIsPendingApproval(true);
@@ -126,33 +123,25 @@ export default function SignupPage() {
           <CardTitle className="text-3xl font-black tracking-tighter text-slate-900 uppercase">basechan crm</CardTitle>
         </CardHeader>
         <CardContent>
-          <Tabs defaultValue="student" className="w-full mb-8" onValueChange={(v) => setRole(v as any)}>
-            <TabsList className="grid w-full grid-cols-2 h-14 bg-slate-100 p-1.5 rounded-xl">
-              <TabsTrigger value="student" className="rounded-lg gap-2 font-black uppercase text-[9px] tracking-widest"><GraduationCap className="w-3.5 h-3.5" />Student</TabsTrigger>
-              <TabsTrigger value="agent" className="rounded-lg gap-2 font-black uppercase text-[9px] tracking-widest"><Handshake className="w-3.5 h-3.5" />Partner</TabsTrigger>
-            </TabsList>
-          </Tabs>
-          <form onSubmit={handleSignup} className="space-y-4">
+          <div className="space-y-4">
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest">Full Legal Name</Label>
               <Input value={name} onChange={(e) => setName(e.target.value)} required className="h-12 border-slate-200 font-bold" />
             </div>
 
-            {role === 'agent' && (
-              <div className="space-y-2 animate-in fade-in slide-in-from-top-1">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Organisation or Partner Name</Label>
-                <div className="relative">
-                  <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                  <Input 
-                    value={organisationName} 
-                    onChange={(e) => setOrganisationName(e.target.value)} 
-                    required 
-                    className="h-12 pl-10 border-primary/20 bg-primary/5 font-bold" 
-                    placeholder="Enter agency or company name"
-                  />
-                </div>
+            <div className="space-y-2 animate-in fade-in slide-in-from-top-1">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Organisation or Partner Name</Label>
+              <div className="relative">
+                <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <Input
+                  value={organisationName}
+                  onChange={(e) => setOrganisationName(e.target.value)}
+                  required
+                  className="h-12 pl-10 border-primary/20 bg-primary/5 font-bold"
+                  placeholder="Enter agency or company name"
+                />
               </div>
-            )}
+            </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
@@ -181,7 +170,7 @@ export default function SignupPage() {
             <Button type="submit" className="w-full h-14 text-sm font-black uppercase tracking-widest bg-primary" disabled={loading}>
               {loading ? <Loader2 className="mr-2 w-5 h-5 animate-spin" /> : <>Sign Up<ArrowRight className="ml-2 w-5 h-5" /></>}
             </Button>
-          </form>
+          </div>
         </CardContent>
         <CardFooter className="text-center"><p className="text-xs text-slate-500 w-full">Already registered? <Link href="/login" className="text-primary font-bold hover:underline">Sign In</Link></p></CardFooter>
       </Card>

@@ -442,6 +442,7 @@ export default function SettingsPage() {
               ))}
             </div>
           </div>
+          </div>
         </TabsContent>
 
         <TabsContent value="branding" className={cn("space-y-6", !showBranding && "hidden")}>
@@ -777,6 +778,7 @@ export default function SettingsPage() {
                 </Card>
               ))}
             </div>
+          </div>
           </div>
         </TabsContent>
 

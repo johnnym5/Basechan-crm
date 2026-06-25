@@ -230,6 +230,15 @@ export interface ServiceRequest {
   [key: string]: any;
 }
 
+export interface TrackingToken {
+  id: string; // Cryptographically secure token string
+  studentId: string;
+  agencyId: string;
+  createdAt: number;
+  expiresAt: number;
+  active: boolean;
+}
+
 export interface CommissionRule {
   id: string;
   agencyId: string;
