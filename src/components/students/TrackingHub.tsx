@@ -66,25 +66,37 @@ export function TrackingHub({ studentId, agencyId }: TrackingHubProps) {
   const generateLink = async () => {
     setGenerating(true);
     try {
-      const res = await fetch("/api/tracking/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          studentId,
-          agencyId: agencyId || "BSI_GLOBAL_DEFAULT",
-          expiryDays: parseInt(expiryDays)
-        })
+      // Deactivate existing tokens for this student
+      const tokensRef = collection(db, "tracking_tokens");
+      const q = query(tokensRef, where("studentId", "==", studentId), where("active", "==", true));
+      const activeTokensSnap = await getDocs(q);
+
+      const { doc: firestoreDoc, setDoc, updateDoc } = await import("firebase/firestore");
+
+      const deactivatePromises = activeTokensSnap.docs.map(tokenDoc =>
+        updateDoc(firestoreDoc(db, "tracking_tokens", tokenDoc.id), { active: false })
+      );
+      await Promise.all(deactivatePromises);
+
+      const tokenId = crypto.randomUUID();
+      const now = Date.now();
+      const expiresAt = now + parseInt(expiryDays) * 24 * 60 * 60 * 1000;
+
+      await setDoc(firestoreDoc(db, "tracking_tokens", tokenId), {
+        id: tokenId,
+        studentId,
+        agencyId: agencyId || "BSI_GLOBAL_DEFAULT",
+        createdAt: now,
+        expiresAt,
+        active: true,
       });
-      const data = await res.json();
-      if (data.success) {
-        setActiveLink(data.trackingUrl);
-        setTokenId(data.token);
-        setExpiresAt(data.expiresAt);
-        setIsActive(true);
-        toast({ title: "Link Created", description: "Secure tracking link generated successfully." });
-      } else {
-        throw new Error(data.error || "Generation error");
-      }
+
+      const trackingUrl = `${window.location.origin}/track/${tokenId}`;
+      setActiveLink(trackingUrl);
+      setTokenId(tokenId);
+      setExpiresAt(expiresAt);
+      setIsActive(true);
+      toast({ title: "Link Created", description: "Secure tracking link generated successfully." });
     } catch (e: any) {
       toast({ variant: "destructive", title: "Protocol Fault", description: e.message });
     } finally {
@@ -96,21 +108,13 @@ export function TrackingHub({ studentId, agencyId }: TrackingHubProps) {
     if (!tokenId) return;
     setToggling(true);
     try {
-      const res = await fetch("/api/tracking/revoke", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tokenId })
-      });
-      const data = await res.json();
-      if (data.success) {
-        setIsActive(false);
-        setActiveLink(null);
-        setTokenId(null);
-        setExpiresAt(null);
-        toast({ title: "Link Disabled", description: "The student tracking link has been instantly revoked." });
-      } else {
-        throw new Error(data.error || "Revocation error");
-      }
+      const { doc: firestoreDoc, updateDoc } = await import("firebase/firestore");
+      await updateDoc(firestoreDoc(db, "tracking_tokens", tokenId), { active: false });
+      setIsActive(false);
+      setActiveLink(null);
+      setTokenId(null);
+      setExpiresAt(null);
+      toast({ title: "Link Disabled", description: "The student tracking link has been instantly revoked." });
     } catch (e: any) {
       toast({ variant: "destructive", title: "Action Denied", description: e.message });
     } finally {
