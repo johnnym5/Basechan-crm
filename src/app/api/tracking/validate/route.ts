@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
-import { db } from '@/lib/firebase';
-import { doc, getDoc, collection, query, where, getDocs } from 'firebase/firestore';
+import { serverDb } from '@/lib/firebase-server-sdk';
+import { doc, getDoc, collection, query, where, getDocs, limit } from 'firebase/firestore';
 import { TrackingToken, Student } from '@/lib/types';
 
 /**
  * API Route: Validate Tracking Token & Fetch Read-Only Snapshot
- * Publicly accessible but cryptographically protected endpoint.
+ * Using high-compatibility query logic to bypass potential indexing hurdles.
  */
 export async function POST(request: Request) {
   try {
@@ -15,58 +15,67 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Token missing' }, { status: 400 });
     }
 
-    const tokenDoc = await getDoc(doc(db, 'tracking_tokens', token));
+    // 1. Fetch Token Record
+    const tokenSnap = await getDoc(doc(serverDb, 'tracking_tokens', token));
 
-    if (!tokenDoc.exists()) {
+    if (!tokenSnap.exists()) {
       return NextResponse.json({ error: 'Invalid or expired tracking link' }, { status: 403 });
     }
 
-    const tokenData = tokenDoc.data() as TrackingToken;
+    const tokenData = tokenSnap.data() as TrackingToken;
 
-    if (!tokenData.active || tokenData.expiresAt < Date.now()) {
+    if (!tokenData.active || (tokenData.expiresAt && tokenData.expiresAt < Date.now())) {
       return NextResponse.json({ error: 'Tracking link has expired or been disabled' }, { status: 403 });
     }
 
-    // Fetch Student Data Snapshot
-    const studentDoc = await getDoc(doc(db, 'students', tokenData.studentId));
+    // 2. Fetch Student Data Snapshot
+    const studentSnap = await getDoc(doc(serverDb, 'students', tokenData.studentId));
 
-    if (!studentDoc.exists()) {
+    if (!studentSnap.exists()) {
       return NextResponse.json({ error: 'Student record not identified' }, { status: 404 });
     }
 
-    const studentData = studentDoc.data() as Student;
+    const studentData = studentSnap.data() as Student;
 
-    // Fetch relevant sub-collections for tracking
-    // 1. Applications
-    const appsRef = collection(db, 'applications'); // Assuming a collection for apps, or if they are in student object
-    // If student object has applications as array (per types.ts: applications?: any[])
+    // 3. Fetch Applications
     const applications = studentData.applications || [];
 
-    // 2. Activities (Filter for public visible ones if necessary, or just timeline)
-    const activitiesRef = collection(db, 'activities');
-    const q = query(activitiesRef, where('studentId', '==', tokenData.studentId));
-    const activitiesSnap = await getDocs(q);
-    const activities = activitiesSnap.docs
-      .map(d => d.data())
-      .sort((a, b) => b.createdAt - a.createdAt);
+    // 4. Fetch Activities Timeline (Simplified for index-less safety)
+    let activities: any[] = [];
+    try {
+      const q = query(
+        collection(serverDb, 'activities'),
+        where('studentId', '==', tokenData.studentId),
+        limit(10)
+      );
+      const activitiesSnap = await getDocs(q);
+      activities = activitiesSnap.docs
+        .map(d => d.data())
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    } catch (e: any) {
+      console.warn('[Tracking API] Activities bypassed:', e.message);
+    }
 
     // Return strict read-only snapshot
     const payload = {
       name: studentData.name,
       status: studentData.status,
-      university: studentData.university,
-      program: studentData.program,
-      intake: studentData.intake,
-      pofStatus: studentData.pofStatus,
-      casStatus: studentData.casStatus,
+      university: studentData.university || 'TBD',
+      program: studentData.program || 'TBD',
+      intake: studentData.intake || 'TBD',
+      pofStatus: studentData.pofStatus || 'Pending',
+      casStatus: studentData.casStatus || 'Standby',
       applications,
-      activities: activities.slice(0, 10), // Limit history for public view
-      lastUpdated: studentData.updatedAt
+      activities,
+      lastUpdated: studentData.updatedAt || Date.now()
     };
 
     return NextResponse.json({ success: true, data: payload });
   } catch (error: any) {
-    console.error('Tracking Validation Fault:', error);
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+    console.error('Tracking API Error:', error);
+    return NextResponse.json({
+      error: 'Internal Server Error',
+      details: error.message
+    }, { status: 500 });
   }
 }

@@ -364,59 +364,57 @@ function StudentHubContent() {
             <div className="h-64 flex items-center justify-center bg-card rounded-2xl border shadow-sm text-muted-foreground font-black uppercase text-[10px]">No registry records found.</div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              {filteredStudents.map((student, index) => {
-                const isCompared = selectedForCompare.some((item) => item.id === student.id);
-                return (
-                  <ContextMenuActionWrapper 
-                    key={student.id} 
-                    as="div"
-                    className="relative bg-card hover:bg-muted/30 border shadow-sm rounded-2xl p-5 cursor-pointer transition-all hover:shadow-md hover:-translate-y-1 group"
-                    onClick={() => {
-                      setCascadeType('student');
-                      setCascadeIndex(index);
-                      setIsCascadeModalOpen(true);
-                    }}
-                    content={
-                      <>
-                        <DropdownMenuLabel className="text-[10px] font-black uppercase px-2 py-1">Quick Action</DropdownMenuLabel>
-                        <ContextMenuItem asChild>
-                          <Link href={`/dashboard/students/profile/?id=${student.id}`} className="flex items-center gap-2">
-                            <Eye className="w-3.5 h-3.5" /> View Profile
-                          </Link>
-                        </ContextMenuItem>
-                        <ContextMenuItem onClick={() => { setSelectedStudent(student); setIsEditStudentOpen(true); }} className="flex items-center gap-2">
-                          <UserCog className="w-3.5 h-3.5" /> Edit Metadata
-                        </ContextMenuItem>
-                        <ContextMenuSeparator />
-                        <ContextMenuItem className="text-destructive flex items-center gap-2" onClick={() => deleteStudent(student.id)}>
-                          <Trash2 className="w-3.5 h-3.5" /> Delete Profile
-                        </ContextMenuItem>
-                      </>
-                    }
-                  >
-                    <div className="absolute top-5 right-5 z-10">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          toggleCompare(student);
-                        }}
-                        className={cn(
-                          "inline-flex items-center gap-1 rounded-full border px-3 py-1 text-[10px] font-black uppercase tracking-widest transition",
-                          isCompared ? 'bg-primary text-white border-primary' : 'bg-background text-slate-600 border-border hover:bg-slate-100'
-                        )}
-                      >
-                        <Columns className="w-3.5 h-3.5" />
-                        {isCompared ? 'Selected' : 'Compare'}
-                      </button>
+              {filteredStudents.map((student, index) => (
+                <ContextMenuActionWrapper
+                  key={student.id}
+                  as="div"
+                  className="relative bg-card hover:bg-muted/30 border shadow-sm rounded-2xl p-5 cursor-pointer transition-all hover:shadow-md hover:-translate-y-1 group"
+                  onClick={() => {
+                    setCascadeType('student');
+                    setCascadeIndex(index);
+                    setIsCascadeModalOpen(true);
+                  }}
+                  content={
+                    <>
+                      <DropdownMenuLabel className="text-[10px] font-black uppercase px-2 py-1">Quick Action</DropdownMenuLabel>
+                      <ContextMenuItem asChild>
+                        <Link href={`/dashboard/students/profile/?id=${student.id}`} className="flex items-center gap-2">
+                          <Eye className="w-3.5 h-3.5" /> View Profile
+                        </Link>
+                      </ContextMenuItem>
+                      <ContextMenuItem onClick={() => { setSelectedStudent(student); setIsEditStudentOpen(true); }} className="flex items-center gap-2">
+                        <UserCog className="w-3.5 h-3.5" /> Edit Metadata
+                      </ContextMenuItem>
+                      <ContextMenuSeparator />
+                      <ContextMenuItem className="text-destructive flex items-center gap-2" onClick={() => deleteStudent(student.id)}>
+                        <Trash2 className="w-3.5 h-3.5" /> Delete Profile
+                      </ContextMenuItem>
+                    </>
+                  }
+                >
+                  <div className="absolute top-5 right-5 z-10">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleCompare(student);
+                      }}
+                      className={cn(
+                        "inline-flex items-center gap-1 rounded-full border px-3 py-1 text-[10px] font-black uppercase tracking-widest transition",
+                        selectedForCompare.some((item) => item.id === student.id) ? 'bg-primary text-white border-primary' : 'bg-background text-slate-600 border-border hover:bg-slate-100'
+                      )}
+                    >
+                      <Columns className="w-3.5 h-3.5" />
+                      {selectedForCompare.some((item) => item.id === student.id) ? 'Selected' : 'Compare'}
+                    </button>
+                  </div>
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary font-black text-sm shrink-0">
+                      {(student.name || "ST").slice(0, 2).toUpperCase()}
                     </div>
-                    <div className="flex items-start justify-between mb-4">
-                      <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary font-black text-sm shrink-0">
-                        {(student.name || "ST").slice(0, 2).toUpperCase()}
-                      </div>
-                      {getStatusBadge(student.status)}
-                    </div>
-                    <h3 className="font-black text-foreground text-lg group-hover:text-primary transition-colors uppercase truncate mb-1">{student.name}</h3>
+                    {getStatusBadge(student.status)}
+                  </div>
+                  <h3 className="font-black text-foreground text-lg group-hover:text-primary transition-colors uppercase truncate mb-1">{student.name}</h3>
                   <p className="text-[10px] text-muted-foreground font-bold truncate mb-3">{student.email}</p>
                   <div className="flex items-center gap-2 mb-2">
                     <Building2 className="w-3 h-3 text-primary/60" />
@@ -427,7 +425,7 @@ function StudentHubContent() {
                     <Badge variant="secondary" className="text-[8px] font-black uppercase bg-muted/50 border-none">{student.branch || "Head Office"}</Badge>
                   </div>
                 </ContextMenuActionWrapper>
-              )})}
+              ))}
             </div>
           )}
         </TabsContent>
@@ -439,9 +437,7 @@ function StudentHubContent() {
             <div className="h-64 flex items-center justify-center bg-card rounded-2xl border shadow-sm text-muted-foreground font-black uppercase text-[10px]">No active leads identified.</div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              {filteredLeads.filter(l => l.stage !== 'Converted').map((lead, index) => {
-                const isCompared = selectedForCompare.some((item) => item.id === lead.id);
-                return (
+              {filteredLeads.filter(l => l.stage !== 'Converted').map((lead, index) => (
                   <ContextMenuActionWrapper 
                     key={lead.id} 
                     as="div"
@@ -476,11 +472,11 @@ function StudentHubContent() {
                         }}
                         className={cn(
                           "inline-flex items-center gap-1 rounded-full border px-3 py-1 text-[10px] font-black uppercase tracking-widest transition",
-                          isCompared ? 'bg-primary text-white border-primary' : 'bg-background text-slate-600 border-border hover:bg-slate-100'
+                          selectedForCompare.some((item) => item.id === lead.id) ? 'bg-primary text-white border-primary' : 'bg-background text-slate-600 border-border hover:bg-slate-100'
                         )}
                       >
                         <Columns className="w-3.5 h-3.5" />
-                        {isCompared ? 'Selected' : 'Compare'}
+                        {selectedForCompare.some((item) => item.id === lead.id) ? 'Selected' : 'Compare'}
                       </button>
                     </div>
                     <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
@@ -502,7 +498,7 @@ function StudentHubContent() {
                     <Badge variant="outline" className="text-[8px] font-black uppercase border-border bg-muted/50">{lead.source}</Badge>
                   </div>
                 </ContextMenuActionWrapper>
-              )})}
+              ))}
             </div>
           )}
         </TabsContent>

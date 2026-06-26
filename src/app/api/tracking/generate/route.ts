@@ -1,11 +1,10 @@
 import { NextResponse } from 'next/server';
-import { db } from '@/lib/firebase';
-import { doc, setDoc, collection, query, where, getDocs, updateDoc } from 'firebase/firestore';
+import { serverDb } from '@/lib/firebase-server-sdk';
+import { doc, setDoc, collection, query, where, getDocs, writeBatch } from 'firebase/firestore';
 import { TrackingToken } from '@/lib/types';
 
 /**
  * API Route: Generate Tracking Token
- * Counselor-authorized endpoint to mint a new secure tracking link.
  */
 export async function POST(request: Request) {
   try {
@@ -15,15 +14,17 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Missing studentId or agencyId' }, { status: 400 });
     }
 
-    // Inactivate existing tokens for this student to ensure only one active link exists
-    const tokensRef = collection(db, 'tracking_tokens');
+    const tokensRef = collection(serverDb, 'tracking_tokens');
     const q = query(tokensRef, where('studentId', '==', studentId), where('active', '==', true));
     const activeTokensSnap = await getDocs(q);
 
-    const deactivatePromises = activeTokensSnap.docs.map(tokenDoc =>
-      updateDoc(doc(db, 'tracking_tokens', tokenDoc.id), { active: false })
-    );
-    await Promise.all(deactivatePromises);
+    if (!activeTokensSnap.empty) {
+      const batch = writeBatch(serverDb);
+      activeTokensSnap.docs.forEach(tokenDoc => {
+        batch.update(tokenDoc.ref, { active: false });
+      });
+      await batch.commit();
+    }
 
     const tokenId = crypto.randomUUID();
     const now = Date.now();
@@ -38,7 +39,7 @@ export async function POST(request: Request) {
       active: true
     };
 
-    await setDoc(doc(db, 'tracking_tokens', tokenId), newToken);
+    await setDoc(doc(serverDb, 'tracking_tokens', tokenId), newToken);
 
     const trackingUrl = `${new URL(request.url).origin}/track/${tokenId}`;
 
@@ -49,7 +50,7 @@ export async function POST(request: Request) {
       expiresAt
     });
   } catch (error: any) {
-    console.error('Token Generation Fault:', error);
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+    console.error('Token Generation Error:', error);
+    return NextResponse.json({ error: 'Internal Server Error', details: error.message }, { status: 500 });
   }
 }

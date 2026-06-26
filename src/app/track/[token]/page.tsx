@@ -40,6 +40,8 @@ export default function PublicTrackingPage({ params }: { params: Promise<{ token
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<StudentSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [errorDetails, setErrorDetails] = useState<string | null>(null);
+  const [errorHint, setErrorHint] = useState<string | null>(null);
   const [requestingUpdate, setRequestingUpdate] = useState(false);
   const { toast } = useToast();
 
@@ -48,6 +50,8 @@ export default function PublicTrackingPage({ params }: { params: Promise<{ token
   const fetchTrackingData = async () => {
     setLoading(true);
     setError(null);
+    setErrorDetails(null);
+    setErrorHint(null);
     try {
       const res = await fetch("/api/tracking/validate", {
         method: "POST",
@@ -59,9 +63,12 @@ export default function PublicTrackingPage({ params }: { params: Promise<{ token
         setData(result.data);
       } else {
         setError(result.error || "Access Denied");
+        setErrorDetails(result.details || null);
+        setErrorHint(result.hint || null);
       }
-    } catch (e) {
+    } catch (e: any) {
       setError("Failed to verify tracking protocol. Please ensure your internet connection is stable.");
+      setErrorDetails(e.message);
     } finally {
       setLoading(false);
     }
@@ -102,7 +109,23 @@ export default function PublicTrackingPage({ params }: { params: Promise<{ token
             <AlertCircle className="size-10 text-red-600" />
           </div>
           <CardTitle className="text-2xl font-black tracking-tighter uppercase text-slate-900 mb-2">Access Denied</CardTitle>
-          <p className="text-sm text-slate-500 font-bold uppercase tracking-widest text-[11px] mb-8">{error}</p>
+          <p className="text-sm text-slate-500 font-bold uppercase tracking-widest text-[11px] mb-4">{error}</p>
+          {(errorDetails || errorHint) && (
+            <div className="bg-amber-50 border border-amber-100 rounded-xl p-4 mb-8 text-left space-y-2">
+              {errorDetails && (
+                <div>
+                  <p className="text-[10px] font-black uppercase text-amber-800 mb-0.5">Error Detail:</p>
+                  <p className="text-[10px] font-bold text-amber-700 leading-relaxed uppercase">{errorDetails}</p>
+                </div>
+              )}
+              {errorHint && (
+                <div>
+                  <p className="text-[10px] font-black uppercase text-amber-800 mb-0.5">Developer Hint:</p>
+                  <p className="text-[10px] font-bold text-amber-700 leading-relaxed uppercase">{errorHint}</p>
+                </div>
+              )}
+            </div>
+          )}
           <Button onClick={() => window.location.reload()} variant="outline" className="w-full h-14 font-black uppercase text-[10px] tracking-widest rounded-2xl">
             Retry Protocol
           </Button>
