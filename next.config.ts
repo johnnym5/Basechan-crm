@@ -1,4 +1,4 @@
-import type {NextConfig} from 'next';
+import type { NextConfig } from 'next';
 
 const securityHeaders = [
   { key: 'X-DNS-Prefetch-Control', value: 'on' },
@@ -10,6 +10,9 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // firebase-admin uses native node modules — must NOT be bundled by webpack.
+  serverExternalPackages: ['firebase-admin', '@google-cloud/firestore', '@google-cloud/storage'],
+
   // Output: 'export' removed to enable Server Actions and Genkit AI flows.
   // Standard static export does not support AI backend logic.
   async headers() {

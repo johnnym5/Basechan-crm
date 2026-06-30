@@ -125,7 +125,7 @@ export function EditStudentDialog({ student, open, onOpenChange }: EditStudentDi
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="text-lg font-black uppercase tracking-widest text-slate-900">Update Profile Metadata</DialogTitle>
+          <DialogTitle className="text-lg font-black uppercase tracking-widest text-white">Update Profile Metadata</DialogTitle>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
@@ -134,9 +134,9 @@ export function EditStudentDialog({ student, open, onOpenChange }: EditStudentDi
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Full Legal Name</FormLabel>
+                  <FormLabel className="text-[10px] font-black uppercase tracking-widest text-white/70">Full Legal Name</FormLabel>
                   <FormControl>
-                    <Input placeholder="John Doe" {...field} className="h-11 border-slate-200" />
+                    <Input placeholder="John Doe" {...field} className="h-11 border-white/20 bg-white/5 text-white" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -148,9 +148,9 @@ export function EditStudentDialog({ student, open, onOpenChange }: EditStudentDi
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Authorized Email</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-white/70">Authorized Email</FormLabel>
                     <FormControl>
-                      <Input placeholder="john@example.com" {...field} className="h-11 border-slate-200" />
+                      <Input placeholder="john@example.com" {...field} className="h-11 border-white/20 bg-white/5 text-white" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -161,9 +161,9 @@ export function EditStudentDialog({ student, open, onOpenChange }: EditStudentDi
                 name="phone"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Phone Contact</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-white/70">Phone Contact</FormLabel>
                     <FormControl>
-                      <Input placeholder="+234..." {...field} className="h-11 border-slate-200" />
+                      <Input placeholder="+234..." {...field} className="h-11 border-white/20 bg-white/5 text-white" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -177,7 +177,7 @@ export function EditStudentDialog({ student, open, onOpenChange }: EditStudentDi
                 name="schoolId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Primary University</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-white/70">Primary University</FormLabel>
                     <Select 
                       onValueChange={(val) => {
                         field.onChange(val);
@@ -187,7 +187,7 @@ export function EditStudentDialog({ student, open, onOpenChange }: EditStudentDi
                       value={field.value}
                     >
                       <FormControl>
-                        <SelectTrigger className="h-11 border-slate-200">
+                        <SelectTrigger className="h-11 border-white/20 bg-white/5 text-white">
                           <SelectValue placeholder="Select School" />
                         </SelectTrigger>
                       </FormControl>
@@ -206,10 +206,10 @@ export function EditStudentDialog({ student, open, onOpenChange }: EditStudentDi
                 name="program"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Academic Programme</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-white/70">Academic Programme</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value} disabled={!selectedSchoolId}>
                       <FormControl>
-                        <SelectTrigger className="h-11 border-slate-200">
+                        <SelectTrigger className="h-11 border-white/20 bg-white/5 text-white">
                           <SelectValue placeholder="Select Course" />
                         </SelectTrigger>
                       </FormControl>
@@ -231,9 +231,9 @@ export function EditStudentDialog({ student, open, onOpenChange }: EditStudentDi
                 name="intake"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Target Intake</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-white/70">Target Intake</FormLabel>
                     <FormControl>
-                      <Input placeholder="Sept 2025" {...field} className="h-11 border-slate-200" />
+                      <Input placeholder="Sept 2025" {...field} className="h-11 border-white/20 bg-white/5 text-white" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -244,9 +244,9 @@ export function EditStudentDialog({ student, open, onOpenChange }: EditStudentDi
                 name="country"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Origin Region</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-white/70">Origin Region</FormLabel>
                     <FormControl>
-                      <Input placeholder="Nigeria" {...field} className="h-11 border-slate-200" />
+                      <Input placeholder="Nigeria" {...field} className="h-11 border-white/20 bg-white/5 text-white" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -260,10 +260,10 @@ export function EditStudentDialog({ student, open, onOpenChange }: EditStudentDi
                 name="branch"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Agency Branch</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-white/70">Agency Branch</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
-                        <SelectTrigger className="h-11 border-slate-200">
+                        <SelectTrigger className="h-11 border-white/20 bg-white/5 text-white">
                           <SelectValue placeholder="Select Hub" />
                         </SelectTrigger>
                       </FormControl>
@@ -283,10 +283,10 @@ export function EditStudentDialog({ student, open, onOpenChange }: EditStudentDi
                 name="counselorId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Personnel assigned</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-white/70">Personnel assigned</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
-                        <SelectTrigger className="h-11 border-slate-200">
+                        <SelectTrigger className="h-11 border-white/20 bg-white/5 text-white">
                           <SelectValue placeholder="Select Personnel" />
                         </SelectTrigger>
                       </FormControl>
@@ -307,10 +307,10 @@ export function EditStudentDialog({ student, open, onOpenChange }: EditStudentDi
               name="status"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Pipeline Stage</FormLabel>
+                  <FormLabel className="text-[10px] font-black uppercase tracking-widest text-white/70">Pipeline Stage</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
-                      <SelectTrigger className="h-11 border-slate-200">
+                      <SelectTrigger className="h-11 border-white/20 bg-white/5 text-white">
                         <SelectValue placeholder="Select status" />
                       </SelectTrigger>
                     </FormControl>

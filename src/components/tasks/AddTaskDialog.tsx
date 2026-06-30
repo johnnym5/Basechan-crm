@@ -75,7 +75,7 @@ export function AddTaskDialog({ open, onOpenChange }: AddTaskDialogProps) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
-          <DialogTitle className="text-lg font-black uppercase tracking-widest text-slate-900">Initialize Operational Task</DialogTitle>
+          <DialogTitle className="text-lg font-black uppercase tracking-widest text-white">Initialize Operational Task</DialogTitle>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">

@@ -59,6 +59,20 @@
   }
 }
 
+/* Glassmorphism overrides */
+@layer utilities {
+  .bg-card {
+    background-color: hsl(var(--card) / 0.6) !important;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+  .bg-background {
+    background-color: hsl(var(--background) / 0.6) !important;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+}
+
 @layer base {
   * {
     @apply border-border;
@@ -73,11 +87,19 @@
   }
 
   body {
-    @apply bg-background text-foreground antialiased;
+    @apply text-foreground antialiased;
+    background-image: url('/images/bg-light.png');
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
     min-height: 100vh;
     width: 100%;
     overflow-x: hidden;
     line-height: 1.5;
+  }
+  
+  .dark body {
+    background-image: url('/images/bg-dark.png');
   }
 
   *, *::before, *::after {
@@ -99,6 +121,7 @@
 .sidebar-dark {
   background-color: #0d1e30;
   color: #FFFFFF;
+  z-index: 50;
 }
 
 .scrollbar-hide::-webkit-scrollbar {
@@ -145,7 +168,7 @@
   }
 
   .registry-card {
-    @apply rounded-2xl border border-border bg-card shadow-sm transition-all hover:shadow-md;
+    @apply rounded-2xl border border-border/50 bg-card/60 backdrop-blur-xl shadow-sm transition-all hover:shadow-md;
   }
 
   .scrollbar-thin {

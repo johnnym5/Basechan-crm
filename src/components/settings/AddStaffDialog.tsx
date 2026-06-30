@@ -112,7 +112,7 @@ export function AddStaffDialog({ open, onOpenChange, onRefresh }: AddStaffDialog
       <DialogContent className="sm:max-w-[500px] border-none shadow-2xl overflow-hidden">
         <div className="absolute top-0 left-0 w-full h-1.5 bg-primary"></div>
         <DialogHeader className="pt-4">
-          <DialogTitle className="text-lg font-black uppercase tracking-widest flex items-center gap-3 text-slate-900">
+          <DialogTitle className="text-lg font-black uppercase tracking-widest flex items-center gap-3 text-white">
             <UserPlus className="w-5 h-5 text-primary" />
             Initialize Account
           </DialogTitle>
@@ -125,10 +125,10 @@ export function AddStaffDialog({ open, onOpenChange, onRefresh }: AddStaffDialog
               name="role"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Operational Role</FormLabel>
+                  <FormLabel className="text-[10px] font-black uppercase tracking-widest text-white/70">Operational Role</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
-                      <SelectTrigger className="h-11 border-slate-200 uppercase text-[10px] font-black">
+                      <SelectTrigger className="h-11 border-white/20 bg-white/5 text-white uppercase text-[10px] font-black">
                         <SelectValue />
                       </SelectTrigger>
                     </FormControl>
@@ -156,7 +156,7 @@ export function AddStaffDialog({ open, onOpenChange, onRefresh }: AddStaffDialog
                     <FormLabel className="text-[10px] font-black uppercase tracking-widest text-primary">Organisation / Partner Name</FormLabel>
                     <FormControl>
                       <div className="relative">
-                        <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                        <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/70" />
                         <Input {...field} className="h-11 pl-10 border-primary/20 bg-primary/5 font-bold" placeholder="e.g., Global Admissions Ltd" />
                       </div>
                     </FormControl>
@@ -171,9 +171,9 @@ export function AddStaffDialog({ open, onOpenChange, onRefresh }: AddStaffDialog
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Full Legal Name</FormLabel>
+                  <FormLabel className="text-[10px] font-black uppercase tracking-widest text-white/70">Full Legal Name</FormLabel>
                   <FormControl>
-                    <Input {...field} className="h-11 border-slate-200" placeholder="John Doe" />
+                    <Input {...field} className="h-11 border-white/20 bg-white/5 text-white" placeholder="John Doe" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -186,9 +186,9 @@ export function AddStaffDialog({ open, onOpenChange, onRefresh }: AddStaffDialog
                 name="username"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Username</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-white/70">Username</FormLabel>
                     <FormControl>
-                      <Input {...field} className="h-11 border-slate-200" placeholder="jdoe" onChange={(e) => field.onChange(e.target.value.replace(/\s/g, ""))} />
+                      <Input {...field} className="h-11 border-white/20 bg-white/5 text-white" placeholder="jdoe" onChange={(e) => field.onChange(e.target.value.replace(/\s/g, ""))} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -199,9 +199,9 @@ export function AddStaffDialog({ open, onOpenChange, onRefresh }: AddStaffDialog
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Email Address</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-white/70">Email Address</FormLabel>
                     <FormControl>
-                      <Input {...field} type="email" className="h-11 border-slate-200" placeholder="user@basechancrm.com" />
+                      <Input {...field} type="email" className="h-11 border-white/20 bg-white/5 text-white" placeholder="user@basechancrm.com" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -214,9 +214,9 @@ export function AddStaffDialog({ open, onOpenChange, onRefresh }: AddStaffDialog
               name="password"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Registry Passphrase</FormLabel>
+                  <FormLabel className="text-[10px] font-black uppercase tracking-widest text-white/70">Registry Passphrase</FormLabel>
                   <FormControl>
-                    <Input {...field} className="h-11 border-slate-200 font-mono" />
+                    <Input {...field} className="h-11 border-white/20 bg-white/5 text-white font-mono" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

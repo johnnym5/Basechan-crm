@@ -89,7 +89,7 @@ export function AddLeadDialog({ open, onOpenChange }: { open: boolean; onOpenCha
                 name="businessModel"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Business Model</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-white/70">Business Model</FormLabel>
                     <Select onValueChange={field.onChange} defaultValue={field.value}>
                       <FormControl>
                         <SelectTrigger className="h-11 font-black uppercase text-[10px]">
@@ -110,7 +110,7 @@ export function AddLeadDialog({ open, onOpenChange }: { open: boolean; onOpenCha
                 name="stage"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Pipeline Stage</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-white/70">Pipeline Stage</FormLabel>
                     <Select onValueChange={field.onChange} defaultValue={field.value}>
                       <FormControl>
                         <SelectTrigger className="h-11 text-[10px] font-black uppercase">
@@ -133,7 +133,7 @@ export function AddLeadDialog({ open, onOpenChange }: { open: boolean; onOpenCha
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Candidate Name</FormLabel>
+                  <FormLabel className="text-[10px] font-black uppercase tracking-widest text-white/70">Candidate Name</FormLabel>
                   <FormControl><Input placeholder="John Doe" {...field} className="h-11 font-bold" /></FormControl>
                   <FormMessage />
                 </FormItem>
@@ -145,7 +145,7 @@ export function AddLeadDialog({ open, onOpenChange }: { open: boolean; onOpenCha
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Email Address</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-white/70">Email Address</FormLabel>
                     <FormControl><Input placeholder="john@example.com" {...field} className="h-11 font-bold" /></FormControl>
                     <FormMessage />
                   </FormItem>
@@ -156,7 +156,7 @@ export function AddLeadDialog({ open, onOpenChange }: { open: boolean; onOpenCha
                 name="phone"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Phone Number</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-white/70">Phone Number</FormLabel>
                     <FormControl><Input placeholder="+234..." {...field} className="h-11 font-bold" /></FormControl>
                     <FormMessage />
                   </FormItem>
@@ -168,7 +168,7 @@ export function AddLeadDialog({ open, onOpenChange }: { open: boolean; onOpenCha
               name="country"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Country</FormLabel>
+                  <FormLabel className="text-[10px] font-black uppercase tracking-widest text-white/70">Country</FormLabel>
                   <FormControl><Input placeholder="Nigeria" {...field} className="h-11 font-bold" /></FormControl>
                   <FormMessage />
                 </FormItem>
@@ -179,7 +179,7 @@ export function AddLeadDialog({ open, onOpenChange }: { open: boolean; onOpenCha
               name="studyGoal"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Academic Interest</FormLabel>
+                  <FormLabel className="text-[10px] font-black uppercase tracking-widest text-white/70">Academic Interest</FormLabel>
                   <FormControl><Input placeholder="MSc Data Science" {...field} className="h-11 font-bold" /></FormControl>
                   <FormMessage />
                 </FormItem>

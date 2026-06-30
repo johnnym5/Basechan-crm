@@ -81,7 +81,7 @@ export function Sidebar() {
   });
 
   return (
-    <aside className="hidden md:flex w-20 hover:w-64 sidebar-dark h-screen flex-col fixed left-0 top-0 z-50 border-r border-slate-800 dark:border-slate-900 shadow-2xl transition-all duration-300 group overflow-x-hidden">
+    <aside className="hidden md:flex w-20 hover:w-64 bg-white dark:bg-[#0d1e30] h-screen flex-col fixed left-0 top-0 z-50 border-r border-slate-200 dark:border-slate-900 shadow-2xl transition-all duration-300 group overflow-x-hidden">
       <div className="p-4 group-hover:p-6 flex items-center gap-4 transition-all duration-300">
         <div className="shrink-0 w-12 h-12 flex items-center justify-center">
           {logoData && (
@@ -96,7 +96,7 @@ export function Sidebar() {
           )}
         </div>
         <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300 whitespace-nowrap overflow-hidden text-left">
-          <h1 className="text-xl font-black tracking-tighter text-white leading-none uppercase">basechan crm</h1>
+          <h1 className="text-xl font-black tracking-tighter text-slate-900 dark:text-white leading-none uppercase">basechan crm</h1>
           <p className="text-[9px] uppercase font-black tracking-[0.3em] text-[#cab348] mt-1 opacity-80">
             {isStudent ? 'User Portal' : isAgent ? 'Agent Portal' : 'Staff Portal'}
           </p>
@@ -131,8 +131,8 @@ export function Sidebar() {
               className={cn(
                 "flex items-center justify-between px-6 group-hover:px-4 py-3.5 rounded-xl transition-all duration-300 group/item relative overflow-hidden",
                 isActive 
-                  ? "bg-[#cab348] text-[#0d1e30] shadow-lg border border-white/20" 
-                  : "text-slate-400 hover:text-white hover:bg-slate-800/40",
+                  ? "bg-[#cab348] text-[#0d1e30] shadow-lg border border-slate-200 dark:border-white/20" 
+                  : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/40",
                 isDisabled && "opacity-40 grayscale cursor-not-allowed pointer-events-none"
               )}
             >
@@ -149,13 +149,13 @@ export function Sidebar() {
         })}
       </nav>
       
-      <div className="p-4 group-hover:p-6 border-t border-slate-800 bg-slate-900/40 mt-auto transition-all duration-300">
-        <Link href="/dashboard/profile" className="flex items-center gap-4 p-1.5 group-hover:p-2 rounded-2xl bg-white/5 border border-white/5 transition-all duration-300 overflow-hidden hover:bg-white/10">
+      <div className="p-4 group-hover:p-6 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/40 mt-auto transition-all duration-300">
+        <Link href="/dashboard/profile" className="flex items-center gap-4 p-1.5 group-hover:p-2 rounded-2xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/5 transition-all duration-300 overflow-hidden hover:bg-slate-200 dark:hover:bg-white/10">
           <div className="w-10 h-10 rounded-xl bg-[#cab348] flex items-center justify-center text-xs font-black text-[#0d1e30] border-2 border-white/10 shadow-xl shrink-0">
             {(profile?.fullName || profile?.name || 'US').slice(0, 2).toUpperCase()}
           </div>
           <div className="min-w-0 flex-1 opacity-0 group-hover:opacity-100 transition-opacity duration-300 whitespace-nowrap hidden md:block">
-            <p className="text-[10px] font-black text-white uppercase tracking-wider truncate">{profile?.fullName || profile?.name || 'User'}</p>
+            <p className="text-[10px] font-black text-slate-900 dark:text-white uppercase tracking-wider truncate">{profile?.fullName || profile?.name || 'User'}</p>
             <div className="flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
               <p className="text-slate-500 text-[9px] truncate uppercase font-black tracking-tighter">

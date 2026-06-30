@@ -19,7 +19,9 @@ import { StudentTasks } from "@/components/students/StudentTasks";
 import { StudentChat } from "@/components/students/StudentChat";
 import { StudentApplications } from "@/components/students/StudentApplications";
 import { DocumentChecklist } from "@/components/students/DocumentChecklist";
+import { TrackingHub } from "@/components/students/TrackingHub";
 import { useActivities } from "@/hooks/useActivities";
+import { useAuth } from "@/context/AuthContext";
 
 interface StudentCascadeModalProps {
   isOpen: boolean;
@@ -32,6 +34,7 @@ interface StudentCascadeModalProps {
 
 const STUDENT_TABS = [
   { id: 'overview', label: 'Metadata' },
+  { id: 'access_control', label: 'Access Control' },
   { id: 'applications', label: 'Applications' },
   { id: 'documents', label: 'Vault' },
   { id: 'notes', label: 'Notes' },
@@ -46,6 +49,8 @@ const LEAD_TABS = [
 
 export function StudentCascadeModal({ isOpen, onClose, student, type, onEditProfile, onDelete }: StudentCascadeModalProps) {
   const [tabIndex, setTabIndex] = useState(0);
+  const { profile } = useAuth();
+  const agencyId = profile?.agencyId || 'default';
 
   const tabs = type === 'student' ? STUDENT_TABS : LEAD_TABS;
 
@@ -256,6 +261,9 @@ export function StudentCascadeModal({ isOpen, onClose, student, type, onEditProf
           <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar">
             {activeTabId === 'overview' && renderOverview()}
             <div className="bg-white/95 dark:bg-slate-900/95 rounded-2xl p-4 sm:p-6 mt-4 shadow-inner">
+              {activeTabId === 'access_control' && type === 'student' && (
+                <TrackingHub studentId={student.id} agencyId={agencyId} />
+              )}
               {activeTabId === 'applications' && <StudentApplications student={student} />}
               {activeTabId === 'documents' && (
                 <div className="space-y-6">

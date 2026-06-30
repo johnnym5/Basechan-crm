@@ -171,7 +171,7 @@ export function EditStaffDialog({ user, open, onOpenChange }: EditStaffDialogPro
       <DialogContent className="sm:max-w-[550px] max-h-[85vh] p-0 border-none shadow-2xl overflow-hidden flex flex-col">
         <div className="absolute top-0 left-0 w-full h-1.5 bg-primary"></div>
         <DialogHeader className="p-6 pt-8 bg-muted/20 border-b shrink-0">
-          <DialogTitle className="text-lg font-black uppercase tracking-widest flex items-center gap-3 text-slate-900">
+          <DialogTitle className="text-lg font-black uppercase tracking-widest flex items-center gap-3 text-white">
             <ShieldCheck className="w-5 h-5 text-primary" />
             Edit Personnel Profile
           </DialogTitle>
@@ -193,10 +193,10 @@ export function EditStaffDialog({ user, open, onOpenChange }: EditStaffDialogPro
                       name="role"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-[9px] font-black uppercase tracking-widest text-slate-400">Authorization Role</FormLabel>
+                          <FormLabel className="text-[9px] font-black uppercase tracking-widest text-white/70">Authorization Role</FormLabel>
                           <Select onValueChange={(val) => { field.onChange(val); handleApplyTemplate(); }} value={field.value}>
                             <FormControl>
-                              <SelectTrigger className="h-10 uppercase text-[10px] font-black border-slate-200">
+                              <SelectTrigger className="h-10 uppercase text-[10px] font-black border-white/20 bg-white/5 text-white">
                                 <SelectValue placeholder="Select role" />
                               </SelectTrigger>
                             </FormControl>
@@ -219,8 +219,8 @@ export function EditStaffDialog({ user, open, onOpenChange }: EditStaffDialogPro
                       name="name"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-[9px] font-black uppercase tracking-widest text-slate-400">Legal Name</FormLabel>
-                          <FormControl><Input {...field} className="h-10 border-slate-200 text-xs font-bold" /></FormControl>
+                          <FormLabel className="text-[9px] font-black uppercase tracking-widest text-white/70">Legal Name</FormLabel>
+                          <FormControl><Input {...field} className="h-10 border-white/20 bg-white/5 text-white text-xs font-bold" /></FormControl>
                         </FormItem>
                       )}
                     />
@@ -235,7 +235,7 @@ export function EditStaffDialog({ user, open, onOpenChange }: EditStaffDialogPro
                           <FormLabel className="text-[9px] font-black uppercase tracking-widest text-primary">Partner Organization</FormLabel>
                           <FormControl>
                             <div className="relative">
-                              <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+                              <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-white/70" />
                               <Input {...field} className="h-10 pl-9 border-primary/20 bg-primary/5 text-xs font-bold" />
                             </div>
                           </FormControl>
@@ -250,8 +250,8 @@ export function EditStaffDialog({ user, open, onOpenChange }: EditStaffDialogPro
                       name="username"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-[9px] font-black uppercase tracking-widest text-slate-400">Username</FormLabel>
-                          <FormControl><Input {...field} className="h-10 border-slate-200 text-xs font-mono" /></FormControl>
+                          <FormLabel className="text-[9px] font-black uppercase tracking-widest text-white/70">Username</FormLabel>
+                          <FormControl><Input {...field} className="h-10 border-white/20 bg-white/5 text-white text-xs font-mono" /></FormControl>
                         </FormItem>
                       )}
                     />
@@ -260,9 +260,9 @@ export function EditStaffDialog({ user, open, onOpenChange }: EditStaffDialogPro
                       name="status"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-[9px] font-black uppercase tracking-widest text-slate-400">Account Status</FormLabel>
+                          <FormLabel className="text-[9px] font-black uppercase tracking-widest text-white/70">Account Status</FormLabel>
                           <Select value={field.value} onValueChange={field.onChange}>
-                            <SelectTrigger className="h-10 border-slate-200 text-xs font-black uppercase">
+                            <SelectTrigger className="h-10 border-white/20 bg-white/5 text-white text-xs font-black uppercase">
                               <SelectValue placeholder="Select status" />
                             </SelectTrigger>
                             <SelectContent>
@@ -278,10 +278,10 @@ export function EditStaffDialog({ user, open, onOpenChange }: EditStaffDialogPro
                       name="passphrase"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-[9px] font-black uppercase tracking-widest text-slate-400">Passphrase</FormLabel>
+                          <FormLabel className="text-[9px] font-black uppercase tracking-widest text-white/70">Passphrase</FormLabel>
                           <div className="relative">
-                            <FormControl><Input {...field} type={showPassword ? "text" : "password"} className="h-10 border-slate-200 pr-10 font-mono text-xs" /></FormControl>
-                            <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">
+                            <FormControl><Input {...field} type={showPassword ? "text" : "password"} className="h-10 border-white/20 bg-white/5 text-white pr-10 font-mono text-xs" /></FormControl>
+                            <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-white/70">
                               {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                             </button>
                           </div>
@@ -328,7 +328,7 @@ export function EditStaffDialog({ user, open, onOpenChange }: EditStaffDialogPro
                             <SelectContent>
                               <SelectItem value="enabled" className="text-[8px] font-black uppercase text-green-600">Enabled</SelectItem>
                               <SelectItem value="disabled" className="text-[8px] font-black uppercase text-amber-600">Disabled</SelectItem>
-                              <SelectItem value="hidden" className="text-[8px] font-black uppercase text-slate-400">Hidden</SelectItem>
+                              <SelectItem value="hidden" className="text-[8px] font-black uppercase text-white/70">Hidden</SelectItem>
                             </SelectContent>
                           </Select>
                         </div>

@@ -91,8 +91,8 @@ export function ConvertLeadDialog({ lead, open, onOpenChange }: { lead: Lead | n
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-[10px] font-black uppercase text-slate-400">Target Pipeline</p>
-              <p className="text-sm font-black text-slate-900 uppercase">Student Registry Portal</p>
+              <p className="text-[10px] font-black uppercase text-white/70">Target Pipeline</p>
+              <p className="text-sm font-black text-white uppercase">Student Registry Portal</p>
             </div>
           </div>
 

@@ -134,7 +134,7 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="text-lg font-black uppercase tracking-widest text-slate-900">Register New Student</DialogTitle>
+          <DialogTitle className="text-lg font-black uppercase tracking-widest text-white">Register New Student</DialogTitle>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
@@ -144,7 +144,7 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                 name="businessModel"
                 render={({ field }) => (
                   <FormItem className="space-y-3">
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Recruitment Business Model</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-white/70">Recruitment Business Model</FormLabel>
                     <FormControl>
                       <RadioGroup
                         onValueChange={field.onChange}
@@ -197,9 +197,9 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Full Name</FormLabel>
+                  <FormLabel className="text-[10px] font-black uppercase tracking-widest text-white/70">Full Name</FormLabel>
                   <FormControl>
-                    <Input placeholder="John Doe" {...field} className="h-11 border-slate-200 font-bold" />
+                    <Input placeholder="John Doe" {...field} className="h-11 border-white/20 bg-white/5 text-white font-bold" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -211,9 +211,9 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Email Address</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-white/70">Email Address</FormLabel>
                     <FormControl>
-                      <Input placeholder="john@example.com" {...field} className="h-11 border-slate-200 font-bold" />
+                      <Input placeholder="john@example.com" {...field} className="h-11 border-white/20 bg-white/5 text-white font-bold" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -224,9 +224,9 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                 name="phone"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Phone Number</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-white/70">Phone Number</FormLabel>
                     <FormControl>
-                      <Input placeholder="+234..." {...field} className="h-11 border-slate-200 font-bold" />
+                      <Input placeholder="+234..." {...field} className="h-11 border-white/20 bg-white/5 text-white font-bold" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -240,7 +240,7 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                 name="schoolId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">University</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-white/70">University</FormLabel>
                     <Select 
                       onValueChange={(val) => {
                         field.onChange(val);
@@ -250,7 +250,7 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                       defaultValue={field.value}
                     >
                       <FormControl>
-                        <SelectTrigger className="h-11 border-slate-200">
+                        <SelectTrigger className="h-11 border-white/20 bg-white/5 text-white">
                           <SelectValue placeholder="Select School" />
                         </SelectTrigger>
                       </FormControl>
@@ -269,10 +269,10 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                 name="program"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Course</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-white/70">Course</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value} disabled={!selectedSchoolId}>
                       <FormControl>
-                        <SelectTrigger className="h-11 border-slate-200">
+                        <SelectTrigger className="h-11 border-white/20 bg-white/5 text-white">
                           <SelectValue placeholder="Select Course" />
                         </SelectTrigger>
                       </FormControl>
@@ -294,9 +294,9 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                 name="intake"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Intake</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-white/70">Intake</FormLabel>
                     <FormControl>
-                      <Input placeholder="Sept 2025" {...field} className="h-11 border-slate-200 font-bold" />
+                      <Input placeholder="Sept 2025" {...field} className="h-11 border-white/20 bg-white/5 text-white font-bold" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -307,9 +307,9 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                 name="country"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Nationality</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-white/70">Nationality</FormLabel>
                     <FormControl>
-                      <Input placeholder="Nigeria" {...field} className="h-11 border-slate-200 font-bold" />
+                      <Input placeholder="Nigeria" {...field} className="h-11 border-white/20 bg-white/5 text-white font-bold" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -323,10 +323,10 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                 name="branch"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Branch Office</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-white/70">Branch Office</FormLabel>
                     <Select onValueChange={field.onChange} defaultValue={field.value}>
                       <FormControl>
-                        <SelectTrigger className="h-11 border-slate-200">
+                        <SelectTrigger className="h-11 border-white/20 bg-white/5 text-white">
                           <SelectValue placeholder="Select Branch" />
                         </SelectTrigger>
                       </FormControl>
@@ -346,10 +346,10 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                 name="counselorId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Assigned Counselor</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-widest text-white/70">Assigned Counselor</FormLabel>
                     <Select onValueChange={field.onChange} defaultValue={field.value}>
                       <FormControl>
-                        <SelectTrigger className="h-11 border-slate-200">
+                        <SelectTrigger className="h-11 border-white/20 bg-white/5 text-white">
                           <SelectValue placeholder="Select Counselor" />
                         </SelectTrigger>
                       </FormControl>
@@ -370,10 +370,10 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
               name="status"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-400">Initial Status</FormLabel>
+                  <FormLabel className="text-[10px] font-black uppercase tracking-widest text-white/70">Initial Status</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
-                      <SelectTrigger className="h-11 border-slate-200">
+                      <SelectTrigger className="h-11 border-white/20 bg-white/5 text-white">
                         <SelectValue placeholder="Select status" />
                       </SelectTrigger>
                     </FormControl>

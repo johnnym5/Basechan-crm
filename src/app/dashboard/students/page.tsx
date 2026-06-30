@@ -50,7 +50,6 @@ import { EditStudentDialog } from "@/components/students/EditStudentDialog";
 import { AddLeadDialog } from "@/components/leads/AddLeadDialog";
 import { ConvertLeadDialog } from "@/components/leads/ConvertLeadDialog";
 import { ViewLeadDialog } from "@/components/leads/ViewLeadDialog";
-import { StudentCascadeModal } from "@/components/students/StudentCascadeModal";
 import { ContextMenuActionWrapper } from "@/components/ContextMenuActionWrapper";
 import {
   Select,
@@ -93,10 +92,6 @@ function StudentHubContent() {
   
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
-  
-  const [isCascadeModalOpen, setIsCascadeModalOpen] = useState(false);
-  const [cascadeIndex, setCascadeIndex] = useState(0);
-  const [cascadeType, setCascadeType] = useState<'student'|'lead'>('student');
 
   const { pipelineStages } = useSettings();
   
@@ -369,11 +364,7 @@ function StudentHubContent() {
                   key={student.id}
                   as="div"
                   className="relative bg-card hover:bg-muted/30 border shadow-sm rounded-2xl p-5 cursor-pointer transition-all hover:shadow-md hover:-translate-y-1 group"
-                  onClick={() => {
-                    setCascadeType('student');
-                    setCascadeIndex(index);
-                    setIsCascadeModalOpen(true);
-                  }}
+                  onClick={() => router.push(`/dashboard/students/profile/?id=${student.id}`)}
                   content={
                     <>
                       <DropdownMenuLabel className="text-[10px] font-black uppercase px-2 py-1">Quick Action</DropdownMenuLabel>
@@ -442,11 +433,7 @@ function StudentHubContent() {
                     key={lead.id} 
                     as="div"
                     className="relative bg-card hover:bg-muted/30 border shadow-sm rounded-2xl p-5 cursor-pointer transition-all hover:shadow-md hover:-translate-y-1 group overflow-hidden"
-                    onClick={() => {
-                      setCascadeType('lead');
-                      setCascadeIndex(index);
-                      setIsCascadeModalOpen(true);
-                    }}
+                    onClick={() => router.push(`/dashboard/students/profile/?id=${lead.id}`)}
                     content={
                       <>
                         <DropdownMenuLabel className="text-[10px] font-black uppercase px-2 py-1">Lead Review</DropdownMenuLabel>
@@ -518,29 +505,7 @@ function StudentHubContent() {
         }}
       />
       
-      <StudentCascadeModal
-        isOpen={isCascadeModalOpen}
-        onClose={() => setIsCascadeModalOpen(false)}
-        student={cascadeType === 'student' ? filteredStudents[cascadeIndex] : filteredLeads.filter(l => l.stage !== 'Converted')[cascadeIndex]}
-        type={cascadeType}
-        onEditProfile={(item) => {
-          setIsCascadeModalOpen(false);
-          if (cascadeType === 'student') {
-            setSelectedStudent(item as Student);
-            setIsEditStudentOpen(true);
-          } else {
-            setSelectedLead(item as Lead);
-            setIsViewLeadOpen(true);
-          }
-        }}
-        onDelete={(item) => {
-          if (cascadeType === 'student') {
-            deleteStudent(item.id);
-          } else {
-            deleteLead(item.id);
-          }
-        }}
-      />
+
 
       {selectedForCompare.length > 0 && (
         <div className="fixed inset-x-0 bottom-0 z-50 px-4 pb-4">

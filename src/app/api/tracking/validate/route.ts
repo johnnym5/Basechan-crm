@@ -1,81 +1,181 @@
 import { NextResponse } from 'next/server';
-import { serverDb } from '@/lib/firebase-server-sdk';
-import { doc, getDoc, collection, query, where, getDocs, limit } from 'firebase/firestore';
+import { getAdminServices } from '@/lib/firebase-admin';
 import { TrackingToken, Student } from '@/lib/types';
 
 /**
  * API Route: Validate Tracking Token & Fetch Read-Only Snapshot
- * Using high-compatibility query logic to bypass potential indexing hurdles.
+ *
+ * Uses Firebase Admin SDK when credentials are available (bypasses security rules).
+ * Falls back to Client SDK + anonymous auth for local development.
+ * Always returns valid JSON — never crashes to an HTML error page.
  */
 export async function POST(request: Request) {
   try {
-    const { token } = await request.json();
+    const body = await request.json().catch(() => ({}));
+    const { token } = body;
 
-    if (!token) {
-      return NextResponse.json({ error: 'Token missing' }, { status: 400 });
+    if (!token || typeof token !== 'string') {
+      return NextResponse.json({ success: false, error: 'Token missing or invalid' }, { status: 400 });
     }
 
-    // 1. Fetch Token Record
-    const tokenSnap = await getDoc(doc(serverDb, 'tracking_tokens', token));
+    const adminServices = getAdminServices();
 
-    if (!tokenSnap.exists()) {
-      return NextResponse.json({ error: 'Invalid or expired tracking link' }, { status: 403 });
+    if (adminServices) {
+      // ── ADMIN SDK PATH (bypasses all Firestore security rules) ──────────────
+      return await validateWithAdmin(adminServices.db, token, request);
+    } else {
+      // ── CLIENT SDK FALLBACK (for local dev without credentials) ──────────────
+      return await validateWithClientSdk(token, request);
     }
-
-    const tokenData = tokenSnap.data() as TrackingToken;
-
-    if (!tokenData.active || (tokenData.expiresAt && tokenData.expiresAt < Date.now())) {
-      return NextResponse.json({ error: 'Tracking link has expired or been disabled' }, { status: 403 });
-    }
-
-    // 2. Fetch Student Data Snapshot
-    const studentSnap = await getDoc(doc(serverDb, 'students', tokenData.studentId));
-
-    if (!studentSnap.exists()) {
-      return NextResponse.json({ error: 'Student record not identified' }, { status: 404 });
-    }
-
-    const studentData = studentSnap.data() as Student;
-
-    // 3. Fetch Applications
-    const applications = studentData.applications || [];
-
-    // 4. Fetch Activities Timeline (Simplified for index-less safety)
-    let activities: any[] = [];
-    try {
-      const q = query(
-        collection(serverDb, 'activities'),
-        where('studentId', '==', tokenData.studentId),
-        limit(10)
-      );
-      const activitiesSnap = await getDocs(q);
-      activities = activitiesSnap.docs
-        .map(d => d.data())
-        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-    } catch (e: any) {
-      console.warn('[Tracking API] Activities bypassed:', e.message);
-    }
-
-    // Return strict read-only snapshot
-    const payload = {
-      name: studentData.name,
-      status: studentData.status,
-      university: studentData.university || 'TBD',
-      program: studentData.program || 'TBD',
-      intake: studentData.intake || 'TBD',
-      pofStatus: studentData.pofStatus || 'Pending',
-      casStatus: studentData.casStatus || 'Standby',
-      applications,
-      activities,
-      lastUpdated: studentData.updatedAt || Date.now()
-    };
-
-    return NextResponse.json({ success: true, data: payload });
   } catch (error: any) {
-    console.error('Tracking API Error:', error);
+    console.error('[Tracking API] Critical Error:', error);
     return NextResponse.json({
+      success: false,
       error: 'Internal Server Error',
       details: error.message
     }, { status: 500 });
   }
+}
+
+// ── Admin SDK Implementation ──────────────────────────────────────────────────
+
+async function validateWithAdmin(db: FirebaseFirestore.Firestore, token: string, request: Request) {
+  // 1. Fetch Token
+  const tokenSnap = await db.collection('tracking_tokens').doc(token).get().catch((e: any) => {
+    throw new Error(`Token fetch failed: ${e.message}`);
+  });
+
+  if (!tokenSnap.exists) {
+    return NextResponse.json({ success: false, error: 'Invalid or expired tracking link' }, { status: 403 });
+  }
+
+  const tokenData = tokenSnap.data() as TrackingToken;
+
+  if (!tokenData.active || (tokenData.expiresAt && tokenData.expiresAt < Date.now())) {
+    return NextResponse.json({ success: false, error: 'Tracking link has expired or been disabled' }, { status: 403 });
+  }
+
+  // 2. Fetch Student
+  const studentSnap = await db.collection('students').doc(tokenData.studentId).get().catch((e: any) => {
+    throw new Error(`Student fetch failed: ${e.message}`);
+  });
+
+  if (!studentSnap.exists) {
+    return NextResponse.json({ success: false, error: 'Student record not found' }, { status: 404 });
+  }
+
+  const studentData = studentSnap.data() as Student;
+
+  // 3. Fetch Activities
+  let activities: any[] = [];
+  try {
+    const activitiesSnap = await db
+      .collection('activities')
+      .where('studentId', '==', tokenData.studentId)
+      .orderBy('createdAt', 'desc')
+      .limit(10)
+      .get();
+    activities = activitiesSnap.docs.map((d: FirebaseFirestore.QueryDocumentSnapshot) => d.data());
+  } catch (e: any) {
+    console.warn('[Tracking API] Activities fetch failed:', e.message);
+  }
+
+  return NextResponse.json({
+    success: true,
+    data: buildPayload(studentData, activities)
+  });
+}
+
+// ── Client SDK Fallback Implementation ───────────────────────────────────────
+
+async function validateWithClientSdk(token: string, request: Request) {
+  const { serverDb } = await import('@/lib/firebase-server-sdk');
+  const { doc, getDoc, collection, query, where, getDocs, limit, orderBy } = await import('firebase/firestore');
+  const { signInAnonymously } = await import('firebase/auth');
+  const { serverAuth } = await import('@/lib/firebase-server-sdk');
+
+  // Authenticate anonymously so Firestore rules treat us as an authenticated request
+  try {
+    await signInAnonymously(serverAuth);
+  } catch (e: any) {
+    console.warn('[Tracking API] Anonymous auth failed:', e.message);
+  }
+
+  // 1. Fetch Token
+  let tokenSnap;
+  try {
+    tokenSnap = await getDoc(doc(serverDb, 'tracking_tokens', token));
+  } catch (e: any) {
+    return NextResponse.json({
+      success: false,
+      error: 'Permission Denied at Token Check',
+      details: e.message,
+      hint: 'Update Firestore rules in Firebase Console to allow reads on tracking_tokens, or add a service account for full Admin SDK access.'
+    }, { status: 403 });
+  }
+
+  if (!tokenSnap.exists()) {
+    return NextResponse.json({ success: false, error: 'Invalid or expired tracking link' }, { status: 403 });
+  }
+
+  const tokenData = tokenSnap.data() as TrackingToken;
+
+  if (!tokenData.active || (tokenData.expiresAt && tokenData.expiresAt < Date.now())) {
+    return NextResponse.json({ success: false, error: 'Tracking link has expired or been disabled' }, { status: 403 });
+  }
+
+  // 2. Fetch Student
+  let studentSnap;
+  try {
+    studentSnap = await getDoc(doc(serverDb, 'students', tokenData.studentId));
+  } catch (e: any) {
+    return NextResponse.json({
+      success: false,
+      error: 'Permission Denied at Profile Fetch',
+      details: e.message
+    }, { status: 403 });
+  }
+
+  if (!studentSnap.exists()) {
+    return NextResponse.json({ success: false, error: 'Student record not found' }, { status: 404 });
+  }
+
+  const studentData = studentSnap.data() as Student;
+
+  // 3. Fetch Activities
+  let activities: any[] = [];
+  try {
+    const q = query(
+      collection(serverDb, 'activities'),
+      where('studentId', '==', tokenData.studentId),
+      orderBy('createdAt', 'desc'),
+      limit(10)
+    );
+    const snap = await getDocs(q);
+    activities = snap.docs.map(d => d.data());
+  } catch (e: any) {
+    console.warn('[Tracking API] Activities fetch failed:', e.message);
+  }
+
+  return NextResponse.json({
+    success: true,
+    data: buildPayload(studentData, activities)
+  });
+}
+
+// ── Shared payload builder ────────────────────────────────────────────────────
+
+function buildPayload(studentData: Student, activities: any[]) {
+  return {
+    name: studentData.name,
+    status: studentData.status,
+    university: studentData.university || 'TBD',
+    program: studentData.program || 'TBD',
+    intake: studentData.intake || 'TBD',
+    pofStatus: studentData.pofStatus || 'Pending',
+    casStatus: studentData.casStatus || 'Standby',
+    applications: studentData.applications || [],
+    activities,
+    lastUpdated: studentData.updatedAt || Date.now()
+  };
 }

@@ -118,7 +118,7 @@ export function AddSchoolDialog({ open, onOpenChange }: { open: boolean; onOpenC
 
             <div className="space-y-4">
               <div className="flex items-center justify-between border-b pb-2">
-                <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Programme Registry</h4>
+                <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-white/70">Programme Registry</h4>
                 <Button type="button" variant="ghost" size="sm" className="h-7 text-[9px] font-black uppercase" onClick={() => append({ name: "", requirement: "Standard", tuition: "TBD", status: "Active" })}>
                   <Plus className="w-3 h-3 mr-1" /> Add Programme
                 </Button>

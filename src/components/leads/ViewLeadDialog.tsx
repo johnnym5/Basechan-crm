@@ -52,7 +52,7 @@ export function ViewLeadDialog({ lead, open, onOpenChange, onConvert }: ViewLead
                   {lead.name.slice(0, 2).toUpperCase()}
                 </div>
                 <div>
-                  <DialogTitle className="text-2xl font-black tracking-tighter uppercase text-slate-900">
+                  <DialogTitle className="text-2xl font-black tracking-tighter uppercase text-white">
                     {lead.name}
                   </DialogTitle>
                   <div className="flex items-center gap-2 mt-1">
@@ -62,7 +62,7 @@ export function ViewLeadDialog({ lead, open, onOpenChange, onConvert }: ViewLead
                     )}>
                       {lead.stage} Stage
                     </Badge>
-                    <Badge variant="outline" className="text-[8px] font-black uppercase border-slate-200 text-slate-400">
+                    <Badge variant="outline" className="text-[8px] font-black uppercase border-white/20 bg-white/5 text-white text-white/70">
                       ID: {lead.id.slice(0, 8)}
                     </Badge>
                   </div>
@@ -81,22 +81,22 @@ export function ViewLeadDialog({ lead, open, onOpenChange, onConvert }: ViewLead
             {/* Primary Contact Node */}
             <div className="space-y-6">
               <div className="space-y-4">
-                <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 border-b pb-2">Contact Channels</h4>
+                <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-white/70 border-b pb-2">Contact Channels</h4>
                 <div className="space-y-3">
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-slate-50 border flex items-center justify-center text-slate-400">
+                    <div className="w-8 h-8 rounded-lg bg-slate-50 border flex items-center justify-center text-white/70">
                       <Mail className="w-4 h-4" />
                     </div>
                     <span className="text-sm font-bold text-slate-700">{lead.email}</span>
                   </div>
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-slate-50 border flex items-center justify-center text-slate-400">
+                    <div className="w-8 h-8 rounded-lg bg-slate-50 border flex items-center justify-center text-white/70">
                       <Phone className="w-4 h-4" />
                     </div>
                     <span className="text-sm font-bold text-slate-700">{lead.phone}</span>
                   </div>
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-slate-50 border flex items-center justify-center text-slate-400">
+                    <div className="w-8 h-8 rounded-lg bg-slate-50 border flex items-center justify-center text-white/70">
                       <Globe className="w-4 h-4" />
                     </div>
                     <span className="text-sm font-bold text-slate-700 uppercase">{lead.country}</span>
@@ -105,12 +105,12 @@ export function ViewLeadDialog({ lead, open, onOpenChange, onConvert }: ViewLead
               </div>
 
               <div className="space-y-4">
-                <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 border-b pb-2">Inflow Origin</h4>
+                <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-white/70 border-b pb-2">Inflow Origin</h4>
                 <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-dashed">
                   <Share2 className="w-4 h-4 text-primary" />
                   <div>
-                    <p className="text-[10px] font-black uppercase text-slate-900">{lead.source}</p>
-                    <p className="text-[8px] font-bold text-slate-400 uppercase">Registered Tracking Node</p>
+                    <p className="text-[10px] font-black uppercase text-white">{lead.source}</p>
+                    <p className="text-[8px] font-bold text-white/70 uppercase">Registered Tracking Node</p>
                   </div>
                 </div>
               </div>
@@ -119,25 +119,25 @@ export function ViewLeadDialog({ lead, open, onOpenChange, onConvert }: ViewLead
             {/* Interest & Timeline Node */}
             <div className="space-y-6">
               <div className="space-y-4">
-                <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 border-b pb-2">Primary Ambition</h4>
+                <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-white/70 border-b pb-2">Primary Ambition</h4>
                 <div className="p-4 rounded-xl bg-primary/5 border border-primary/10">
                   <div className="flex items-center gap-2 mb-2">
                     <Target className="w-3.5 h-3.5 text-primary" />
                     <span className="text-[9px] font-black uppercase text-primary">Goal Identified</span>
                   </div>
-                  <p className="text-sm font-black text-slate-900 leading-tight">{lead.studyGoal}</p>
+                  <p className="text-sm font-black text-white leading-tight">{lead.studyGoal}</p>
                 </div>
               </div>
 
               <div className="space-y-4">
-                <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 border-b pb-2">Portal History</h4>
+                <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-white/70 border-b pb-2">Portal History</h4>
                 <div className="space-y-3">
                   <div className="flex items-center justify-between text-[10px] font-bold uppercase">
-                    <span className="text-slate-400">Captured:</span>
+                    <span className="text-white/70">Captured:</span>
                     <span className="text-slate-700">{formatDateSafe(lead.createdAt, 'MMM d, yyyy')}</span>
                   </div>
                   <div className="flex items-center justify-between text-[10px] font-bold uppercase">
-                    <span className="text-slate-400">Last Pulse:</span>
+                    <span className="text-white/70">Last Pulse:</span>
                     <span className="text-slate-700">{formatDateSafe(lead.updatedAt, 'MMM d, HH:mm')}</span>
                   </div>
                 </div>
@@ -147,7 +147,7 @@ export function ViewLeadDialog({ lead, open, onOpenChange, onConvert }: ViewLead
 
           {/* Clinical Notes Portal */}
           <div className="space-y-4">
-            <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 border-b pb-2 flex items-center gap-2">
+            <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-white/70 border-b pb-2 flex items-center gap-2">
               <StickyNote className="w-3.5 h-3.5" />
               Clinical Insights
             </h4>
@@ -158,7 +158,7 @@ export function ViewLeadDialog({ lead, open, onOpenChange, onConvert }: ViewLead
         </div>
 
         <div className="p-4 bg-slate-50 border-t flex justify-center">
-          <p className="text-[8px] font-black uppercase text-slate-400 tracking-[0.4em]">BSIhub Recruitment Intelligence Active</p>
+          <p className="text-[8px] font-black uppercase text-white/70 tracking-[0.4em]">BSIhub Recruitment Intelligence Active</p>
         </div>
       </DialogContent>
     </Dialog>
