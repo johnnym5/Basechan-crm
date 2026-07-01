@@ -24,14 +24,15 @@ jobs:
       - name: Install Firebase CLI
         run: npm install -g firebase-tools
 
-      - name: Deploy to Firebase Hosting (Next.js framework-aware)
+      - name: Deploy to Firebase Hosting
         env:
           FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
-          NEXT_PUBLIC_FIREBASE_API_KEY: ${{ secrets.NEXT_PUBLIC_FIREBASE_API_KEY }}
-          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ secrets.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN }}
-          NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_PROJECT_ID }}
-          NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: ${{ secrets.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET }}
-          NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID }}
-          NEXT_PUBLIC_FIREBASE_APP_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_APP_ID }}
+          NEXT_PUBLIC_FIREBASE_API_KEY: "AIzaSyAilbYzutws5TPt5FbnXx0wYW4SwcknvbQ"
+          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: "basechan-crm.firebaseapp.com"
+          NEXT_PUBLIC_FIREBASE_PROJECT_ID: "basechan-crm"
+          NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: "basechan-crm.firebasestorage.app"
+          NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: "593967590237"
+          NEXT_PUBLIC_FIREBASE_APP_ID: "1:593967590237:web:4ae55312a72766fb7b96b4"
+          NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID: "G-SZV19H1M13"
           GOOGLE_GENAI_API_KEY: ${{ secrets.GOOGLE_GENAI_API_KEY }}
         run: firebase deploy --only hosting --project basechan-crm --token "$FIREBASE_TOKEN"
