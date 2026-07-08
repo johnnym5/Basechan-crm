@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, useMemo, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useStudents } from "@/hooks/useStudents";
 import { useLeads } from "@/hooks/useLeads";
@@ -20,7 +20,10 @@ import {
   Eye,
   Share2,
   Columns,
-  ChevronDown
+  ChevronDown,
+  FileSpreadsheet,
+  ChevronLeft,
+  ChevronRight
 } from "lucide-react";
 import {
   Table,
@@ -67,6 +70,32 @@ import { CompareModal } from "@/components/CompareModal";
 import { cn } from "@/lib/utils";
 
 /**
+ * Pagination Component
+ */
+const PaginationBar = ({ page, totalPages, totalItems, pageSize, pageSizeOptions, onPageChange, onPageSizeChange }: any) => (
+  <div className="flex items-center justify-between pt-6 border-t border-border mt-6">
+    <div className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">
+      Showing {Math.min((page - 1) * pageSize + 1, totalItems)} - {Math.min(page * pageSize, totalItems)} of {totalItems}
+    </div>
+    <div className="flex items-center gap-2">
+      <Select value={pageSize.toString()} onValueChange={(v) => onPageSizeChange(Number(v))}>
+        <SelectTrigger className="w-[80px] h-9 text-[10px] font-black uppercase border-border">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {pageSizeOptions.map((opt: number) => <SelectItem key={opt} value={opt.toString()} className="text-[10px] font-black uppercase">{opt} / pg</SelectItem>)}
+        </SelectContent>
+      </Select>
+      <div className="flex bg-card border rounded-lg overflow-hidden">
+        <Button variant="ghost" className="h-9 w-9 p-0" disabled={page === 1} onClick={() => onPageChange(page - 1)}><ChevronLeft className="w-4 h-4" /></Button>
+        <div className="flex items-center px-3 text-[10px] font-black">{page} / {totalPages}</div>
+        <Button variant="ghost" className="h-9 w-9 p-0" disabled={page >= totalPages} onClick={() => onPageChange(page + 1)}><ChevronRight className="w-4 h-4" /></Button>
+      </div>
+    </div>
+  </div>
+);
+
+/**
  * Student Hub
  * Unified management for Student Profiles and Incoming Leads.
  */
@@ -83,6 +112,12 @@ function StudentHubContent() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string[]>([]);
   const [modelFilter, setModelFilter] = useState<string>("all");
+
+  // ── Pagination state ──────────────────────────────────────────────────────
+  const PAGE_SIZE_OPTIONS = [12, 24, 48] as const;
+  const [studentPage, setStudentPage] = useState(1);
+  const [leadPage, setLeadPage] = useState(1);
+  const [pageSize, setPageSize] = useState<number>(24);
   
   const [isAddStudentOpen, setIsAddStudentOpen] = useState(false);
   const [isEditStudentOpen, setIsEditStudentOpen] = useState(false);
@@ -132,32 +167,51 @@ function StudentHubContent() {
     setSearchQuery("");
     setStatusFilter([]);
     setSelectedForCompare([]);
+    setStudentPage(1);
+    setLeadPage(1);
   };
 
   const stageOptions = activeTab === 'students'
     ? pipelineStages
     : Array.from(new Set(leads.map((lead) => lead.stage)));
 
-  const filteredStudents = students.filter(student => {
+  const filteredStudents = useMemo(() => students.filter(student => {
     const queryLower = searchQuery.toLowerCase();
     const matchesSearch = (student.name || "").toLowerCase().includes(queryLower) ||
       (student.email || "").toLowerCase().includes(queryLower) ||
       (student.university || "").toLowerCase().includes(queryLower);
-    
     const matchesStatus = statusFilter.length === 0 || statusFilter.includes(student.status);
     const matchesModel = modelFilter === 'all' || student.businessModel === modelFilter;
     return matchesSearch && matchesStatus && matchesModel;
-  });
+  }), [students, searchQuery, statusFilter, modelFilter]);
 
-  const filteredLeads = leads.filter(lead => {
+  const filteredLeads = useMemo(() => leads.filter(lead => {
     const queryLower = searchQuery.toLowerCase();
     const matchesSearch = (lead.name || "").toLowerCase().includes(queryLower) ||
       (lead.email || "").toLowerCase().includes(queryLower) ||
       (lead.country || "").toLowerCase().includes(queryLower);
     const matchesStatus = statusFilter.length === 0 || statusFilter.includes(lead.stage);
     const matchesModel = modelFilter === 'all' || lead.businessModel === modelFilter;
-    return matchesSearch && matchesStatus && matchesModel;
-  });
+    return matchesSearch && matchesStatus && matchesModel && lead.stage !== 'Converted';
+  }), [leads, searchQuery, statusFilter, modelFilter]);
+
+  // Reset pages when filters change
+  useEffect(() => { setStudentPage(1); }, [searchQuery, statusFilter, modelFilter]);
+  useEffect(() => { setLeadPage(1); }, [searchQuery, statusFilter, modelFilter]);
+
+  // ── Paginated slices ───────────────────────────────────────────────────────
+  const studentTotalPages = Math.max(1, Math.ceil(filteredStudents.length / pageSize));
+  const leadTotalPages    = Math.max(1, Math.ceil(filteredLeads.length / pageSize));
+
+  const pagedStudents = useMemo(() => {
+    const start = (studentPage - 1) * pageSize;
+    return filteredStudents.slice(start, start + pageSize);
+  }, [filteredStudents, studentPage, pageSize]);
+
+  const pagedLeads = useMemo(() => {
+    const start = (leadPage - 1) * pageSize;
+    return filteredLeads.slice(start, start + pageSize);
+  }, [filteredLeads, leadPage, pageSize]);
 
   const copyPublicLink = async (source: string) => {
     try {
@@ -278,6 +332,17 @@ function StudentHubContent() {
             </DropdownMenuContent>
           </DropdownMenu>
 
+          <Link href="/dashboard/students/import">
+            <Button
+              id="import-leads-btn"
+              variant="outline"
+              className="gap-2 font-black uppercase text-[10px] tracking-widest h-11 border-border flex-1 sm:flex-none"
+            >
+              <FileSpreadsheet className="w-4 h-4 text-primary" />
+              Import Leads
+            </Button>
+          </Link>
+
           {activeTab === 'students' ? (
             <Button onClick={() => setIsAddStudentOpen(true)} className="gap-2 font-black uppercase text-[10px] tracking-widest h-11 shadow-lg flex-1 sm:flex-none">
               <Plus className="w-4 h-4" /> Add Profile
@@ -294,11 +359,11 @@ function StudentHubContent() {
         <TabsList className="bg-transparent border-b rounded-none h-12 p-0 gap-8 mb-6 overflow-x-auto scrollbar-hide flex">
           <TabsTrigger value="students" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
             Student Profiles
-            <Badge variant="secondary" className="ml-2 bg-muted text-[8px] h-4 font-black">{students.length}</Badge>
+            <Badge variant="secondary" className="ml-2 bg-muted text-[8px] h-4 font-black">{filteredStudents.length}</Badge>
           </TabsTrigger>
           <TabsTrigger value="leads" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
             Incoming Leads
-            <Badge variant="secondary" className="ml-2 bg-muted text-[8px] h-4 font-black">{leads.filter(l => l.stage !== 'Converted').length}</Badge>
+            <Badge variant="secondary" className="ml-2 bg-muted text-[8px] h-4 font-black">{filteredLeads.length}</Badge>
           </TabsTrigger>
         </TabsList>
 
@@ -358,94 +423,28 @@ function StudentHubContent() {
           ) : filteredStudents.length === 0 ? (
             <div className="h-64 flex items-center justify-center bg-card rounded-2xl border shadow-sm text-muted-foreground font-black uppercase text-[10px]">No registry records found.</div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              {filteredStudents.map((student, index) => (
-                <ContextMenuActionWrapper
-                  key={student.id}
-                  as="div"
-                  className="relative bg-card hover:bg-muted/30 border shadow-sm rounded-2xl p-5 cursor-pointer transition-all hover:shadow-md hover:-translate-y-1 group"
-                  onClick={() => router.push(`/dashboard/students/profile/?id=${student.id}`)}
-                  content={
-                    <>
-                      <DropdownMenuLabel className="text-[10px] font-black uppercase px-2 py-1">Quick Action</DropdownMenuLabel>
-                      <ContextMenuItem asChild>
-                        <Link href={`/dashboard/students/profile/?id=${student.id}`} className="flex items-center gap-2">
-                          <Eye className="w-3.5 h-3.5" /> View Profile
-                        </Link>
-                      </ContextMenuItem>
-                      <ContextMenuItem onClick={() => { setSelectedStudent(student); setIsEditStudentOpen(true); }} className="flex items-center gap-2">
-                        <UserCog className="w-3.5 h-3.5" /> Edit Metadata
-                      </ContextMenuItem>
-                      <ContextMenuSeparator />
-                      <ContextMenuItem className="text-destructive flex items-center gap-2" onClick={() => deleteStudent(student.id)}>
-                        <Trash2 className="w-3.5 h-3.5" /> Delete Profile
-                      </ContextMenuItem>
-                    </>
-                  }
-                >
-                  <div className="absolute top-5 right-5 z-10">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggleCompare(student);
-                      }}
-                      className={cn(
-                        "inline-flex items-center gap-1 rounded-full border px-3 py-1 text-[10px] font-black uppercase tracking-widest transition",
-                        selectedForCompare.some((item) => item.id === student.id) ? 'bg-primary text-white border-primary' : 'bg-background text-slate-600 border-border hover:bg-slate-100'
-                      )}
-                    >
-                      <Columns className="w-3.5 h-3.5" />
-                      {selectedForCompare.some((item) => item.id === student.id) ? 'Selected' : 'Compare'}
-                    </button>
-                  </div>
-                  <div className="flex items-start justify-between mb-4">
-                    <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary font-black text-sm shrink-0">
-                      {(student.name || "ST").slice(0, 2).toUpperCase()}
-                    </div>
-                    {getStatusBadge(student.status)}
-                  </div>
-                  <h3 className="font-black text-foreground text-lg group-hover:text-primary transition-colors uppercase truncate mb-1">{student.name}</h3>
-                  <p className="text-[10px] text-muted-foreground font-bold truncate mb-3">{student.email}</p>
-                  <div className="flex items-center gap-2 mb-2">
-                    <Building2 className="w-3 h-3 text-primary/60" />
-                    <span className="text-xs font-bold text-foreground uppercase truncate">{student.university || "TBD"}</span>
-                  </div>
-                  <div className="flex items-center justify-between mt-4 pt-4 border-t border-border/50">
-                    {getModelBadge(student.businessModel)}
-                    <Badge variant="secondary" className="text-[8px] font-black uppercase bg-muted/50 border-none">{student.branch || "Head Office"}</Badge>
-                  </div>
-                </ContextMenuActionWrapper>
-              ))}
-            </div>
-          )}
-        </TabsContent>
-
-        <TabsContent value="leads" className="mt-0">
-          {leadsLoading ? (
-            <div className="h-64 flex items-center justify-center bg-card rounded-2xl border shadow-sm"><RefreshCw className="w-8 h-8 animate-spin text-primary" /></div>
-          ) : filteredLeads.filter(l => l.stage !== 'Converted').length === 0 ? (
-            <div className="h-64 flex items-center justify-center bg-card rounded-2xl border shadow-sm text-muted-foreground font-black uppercase text-[10px]">No active leads identified.</div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              {filteredLeads.filter(l => l.stage !== 'Converted').map((lead, index) => (
-                  <ContextMenuActionWrapper 
-                    key={lead.id} 
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                {pagedStudents.map((student) => (
+                  <ContextMenuActionWrapper
+                    key={student.id}
                     as="div"
-                    className="relative bg-card hover:bg-muted/30 border shadow-sm rounded-2xl p-5 cursor-pointer transition-all hover:shadow-md hover:-translate-y-1 group overflow-hidden"
-                    onClick={() => router.push(`/dashboard/students/profile/?id=${lead.id}`)}
+                    className="relative bg-card hover:bg-muted/30 border shadow-sm rounded-2xl p-5 cursor-pointer transition-all hover:shadow-md hover:-translate-y-1 group"
+                    onClick={() => router.push(`/dashboard/students/profile/?id=${student.id}`)}
                     content={
                       <>
-                        <DropdownMenuLabel className="text-[10px] font-black uppercase px-2 py-1">Lead Review</DropdownMenuLabel>
-                        <ContextMenuItem onClick={() => { setSelectedLead(lead); setIsViewLeadOpen(true); }} className="flex items-center gap-2">
-                          <Eye className="w-3.5 h-3.5" /> View Details
+                        <DropdownMenuLabel className="text-[10px] font-black uppercase px-2 py-1">Quick Action</DropdownMenuLabel>
+                        <ContextMenuItem asChild>
+                          <Link href={`/dashboard/students/profile/?id=${student.id}`} className="flex items-center gap-2">
+                            <Eye className="w-3.5 h-3.5" /> View Profile
+                          </Link>
                         </ContextMenuItem>
-                        <ContextMenuItem onClick={() => { setSelectedLead(lead); setIsConvertLeadOpen(true); }} className="flex items-center gap-2 text-green-600 font-bold">
-                          <Target className="w-3.5 h-3.5" /> Convert to Student
+                        <ContextMenuItem onClick={() => { setSelectedStudent(student); setIsEditStudentOpen(true); }} className="flex items-center gap-2">
+                          <UserCog className="w-3.5 h-3.5" /> Edit Metadata
                         </ContextMenuItem>
                         <ContextMenuSeparator />
-                        <ContextMenuItem className="text-destructive flex items-center gap-2" onClick={() => deleteLead(lead.id)}>
-                          <Trash2 className="w-3.5 h-3.5" /> Archive Lead
+                        <ContextMenuItem className="text-destructive flex items-center gap-2" onClick={() => deleteStudent(student.id)}>
+                          <Trash2 className="w-3.5 h-3.5" /> Delete Profile
                         </ContextMenuItem>
                       </>
                     }
@@ -455,37 +454,125 @@ function StudentHubContent() {
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          toggleCompare(lead);
+                          toggleCompare(student);
                         }}
                         className={cn(
                           "inline-flex items-center gap-1 rounded-full border px-3 py-1 text-[10px] font-black uppercase tracking-widest transition",
-                          selectedForCompare.some((item) => item.id === lead.id) ? 'bg-primary text-white border-primary' : 'bg-background text-slate-600 border-border hover:bg-slate-100'
+                          selectedForCompare.some((item) => item.id === student.id) ? 'bg-primary text-white border-primary' : 'bg-background text-slate-600 border-border hover:bg-slate-100'
                         )}
                       >
                         <Columns className="w-3.5 h-3.5" />
-                        {selectedForCompare.some((item) => item.id === lead.id) ? 'Selected' : 'Compare'}
+                        {selectedForCompare.some((item) => item.id === student.id) ? 'Selected' : 'Compare'}
                       </button>
                     </div>
-                    <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
-                      <Target className="w-16 h-16" />
-                    </div>
-                    <div className="flex items-start justify-between mb-4 relative z-10">
-                      <div className="w-12 h-12 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-600 font-black text-sm shrink-0">
-                        {(lead.name || "LD").slice(0, 2).toUpperCase()}
+                    <div className="flex items-start justify-between mb-4">
+                      <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary font-black text-sm shrink-0">
+                        {(student.name || "ST").slice(0, 2).toUpperCase()}
                       </div>
-                      <Badge className={cn("text-[8px] font-black uppercase border-none", lead.stage === 'New' ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700')}>{lead.stage}</Badge>
+                      {getStatusBadge(student.status)}
                     </div>
-                    <h3 className="font-black text-foreground text-lg group-hover:text-amber-600 transition-colors uppercase truncate mb-1 relative z-10">{lead.name}</h3>
-                  <p className="text-[10px] text-muted-foreground font-bold truncate mb-3 relative z-10">{lead.email}</p>
-                  <div className="flex items-center gap-2 mb-2 relative z-10">
-                    <span className="text-xs font-black text-primary/80 uppercase truncate">{lead.country || "Unknown Location"}</span>
-                  </div>
-                  <div className="flex items-center justify-between mt-4 pt-4 border-t border-border/50 relative z-10">
-                    <p className="text-[9px] font-bold text-muted-foreground uppercase truncate max-w-[120px]">{lead.studyGoal || "General Interest"}</p>
-                    <Badge variant="outline" className="text-[8px] font-black uppercase border-border bg-muted/50">{lead.source}</Badge>
-                  </div>
-                </ContextMenuActionWrapper>
-              ))}
+                    <h3 className="font-black text-foreground text-lg group-hover:text-primary transition-colors uppercase truncate mb-1">{student.name}</h3>
+                    <p className="text-[10px] text-muted-foreground font-bold truncate mb-3">{student.email}</p>
+                    <div className="flex items-center gap-2 mb-2">
+                      <Building2 className="w-3 h-3 text-primary/60" />
+                      <span className="text-xs font-bold text-foreground uppercase truncate">{student.university || "TBD"}</span>
+                    </div>
+                    <div className="flex items-center justify-between mt-4 pt-4 border-t border-border/50">
+                      {getModelBadge(student.businessModel)}
+                      <Badge variant="secondary" className="text-[8px] font-black uppercase bg-muted/50 border-none">{student.branch || "Head Office"}</Badge>
+                    </div>
+                  </ContextMenuActionWrapper>
+                ))}
+              </div>
+              <PaginationBar
+                page={studentPage}
+                totalPages={studentTotalPages}
+                totalItems={filteredStudents.length}
+                pageSize={pageSize}
+                pageSizeOptions={PAGE_SIZE_OPTIONS}
+                onPageChange={setStudentPage}
+                onPageSizeChange={(s) => { setPageSize(s); setStudentPage(1); }}
+              />
+            </div>
+          )}
+        </TabsContent>
+
+        <TabsContent value="leads" className="mt-0">
+          {leadsLoading ? (
+            <div className="h-64 flex items-center justify-center bg-card rounded-2xl border shadow-sm"><RefreshCw className="w-8 h-8 animate-spin text-primary" /></div>
+          ) : filteredLeads.length === 0 ? (
+            <div className="h-64 flex items-center justify-center bg-card rounded-2xl border shadow-sm text-muted-foreground font-black uppercase text-[10px]">No active leads identified.</div>
+          ) : (
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                {pagedLeads.map((lead) => (
+                    <ContextMenuActionWrapper 
+                      key={lead.id} 
+                      as="div"
+                      className="relative bg-card hover:bg-muted/30 border shadow-sm rounded-2xl p-5 cursor-pointer transition-all hover:shadow-md hover:-translate-y-1 group overflow-hidden"
+                      onClick={() => router.push(`/dashboard/students/profile/?id=${lead.id}`)}
+                      content={
+                        <>
+                          <DropdownMenuLabel className="text-[10px] font-black uppercase px-2 py-1">Lead Review</DropdownMenuLabel>
+                          <ContextMenuItem onClick={() => { setSelectedLead(lead); setIsViewLeadOpen(true); }} className="flex items-center gap-2">
+                            <Eye className="w-3.5 h-3.5" /> View Details
+                          </ContextMenuItem>
+                          <ContextMenuItem onClick={() => { setSelectedLead(lead); setIsConvertLeadOpen(true); }} className="flex items-center gap-2 text-green-600 font-bold">
+                            <Target className="w-3.5 h-3.5" /> Convert to Student
+                          </ContextMenuItem>
+                          <ContextMenuSeparator />
+                          <ContextMenuItem className="text-destructive flex items-center gap-2" onClick={() => deleteLead(lead.id)}>
+                            <Trash2 className="w-3.5 h-3.5" /> Archive Lead
+                          </ContextMenuItem>
+                        </>
+                      }
+                    >
+                      <div className="absolute top-5 right-5 z-10">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleCompare(lead);
+                          }}
+                          className={cn(
+                            "inline-flex items-center gap-1 rounded-full border px-3 py-1 text-[10px] font-black uppercase tracking-widest transition",
+                            selectedForCompare.some((item) => item.id === lead.id) ? 'bg-primary text-white border-primary' : 'bg-background text-slate-600 border-border hover:bg-slate-100'
+                          )}
+                        >
+                          <Columns className="w-3.5 h-3.5" />
+                          {selectedForCompare.some((item) => item.id === lead.id) ? 'Selected' : 'Compare'}
+                        </button>
+                      </div>
+                      <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
+                        <Target className="w-16 h-16" />
+                      </div>
+                      <div className="flex items-start justify-between mb-4 relative z-10">
+                        <div className="w-12 h-12 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-600 font-black text-sm shrink-0">
+                          {(lead.name || "LD").slice(0, 2).toUpperCase()}
+                        </div>
+                        <Badge className={cn("text-[8px] font-black uppercase border-none", lead.stage === 'New' ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700')}>{lead.stage}</Badge>
+                      </div>
+                      <h3 className="font-black text-foreground text-lg group-hover:text-amber-600 transition-colors uppercase truncate mb-1 relative z-10">{lead.name}</h3>
+                    <p className="text-[10px] text-muted-foreground font-bold truncate mb-3 relative z-10">{lead.email}</p>
+                    <div className="flex items-center gap-2 mb-2 relative z-10">
+                      <span className="text-xs font-black text-primary/80 uppercase truncate">{lead.country || "Unknown Location"}</span>
+                    </div>
+                    <div className="flex items-center justify-between mt-4 pt-4 border-t border-border/50 relative z-10">
+                      <p className="text-[9px] font-bold text-muted-foreground uppercase truncate max-w-[120px]">{lead.studyGoal || "General Interest"}</p>
+                      <Badge variant="outline" className="text-[8px] font-black uppercase border-border bg-muted/50">{lead.source}</Badge>
+                    </div>
+                  </ContextMenuActionWrapper>
+                ))}
+              </div>
+              <PaginationBar
+                page={leadPage}
+                totalPages={leadTotalPages}
+                totalItems={filteredLeads.length}
+                pageSize={pageSize}
+                pageSizeOptions={PAGE_SIZE_OPTIONS}
+                onPageChange={setLeadPage}
+                onPageSizeChange={(s) => { setPageSize(s); setLeadPage(1); }}
+              />
             </div>
           )}
         </TabsContent>

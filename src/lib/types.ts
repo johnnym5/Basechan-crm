@@ -188,6 +188,7 @@ export interface Lead {
   source: string;
   stage: 'New' | 'Contacted' | 'Qualified' | 'Nurturing' | 'Converted';
   notes?: string;
+  counselorName?: string;
   createdAt: number;
   updatedAt: number;
   businessModel: BusinessModel;
@@ -345,4 +346,32 @@ export interface SchoolSearchLog {
   };
   sourceUrls: string[];
   status: "success" | "partial" | "failed";
+}
+
+export interface ImportBatch {
+  id: string;
+  agencyId: string;
+  fileName: string;
+  sheetsImported: string[];
+  totalRows: number;
+  importedCount: number;
+  skippedCount: number;
+  errorCount: number;
+  importedBy: string;
+  createdAt: number;
+}
+
+export interface ImportRowPreview {
+  rowIndex: number;
+  name: string;
+  email: string;
+  phone: string;
+  course: string;
+  fundingStatus: string;
+  counselorName: string;
+  channel: string;
+  notes: string;
+  stage: Lead['stage'];
+  /** Populated during deduplication pass */
+  duplicate?: boolean;
 }

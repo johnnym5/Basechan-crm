@@ -29,7 +29,7 @@ jobs:
 
       - name: Deploy to Firebase Hosting
         env:
-          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+          FIREBASE_TOKEN: ${{ 1//03bJoeOI0ZtARCgYIARAAGAMSNwF-L9IrDBvJ-OGa6nW28Fmw8ZCf6s8DonBzGWqk1zodyjnhR_zpqhUZogJw60EwauH_FtrQmRM}}
           NEXT_PUBLIC_FIREBASE_API_KEY: "AIzaSyAilbYzutws5TPt5FbnXx0wYW4SwcknvbQ"
           NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: "basechan-crm.firebaseapp.com"
           NEXT_PUBLIC_FIREBASE_PROJECT_ID: "basechan-crm"
