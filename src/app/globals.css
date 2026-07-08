@@ -4,72 +4,53 @@
 
 @layer base {
   :root {
-    /* basechan crm Brand Palette */
-    /* Navy: #0d1e30 -> 211 57% 12% */
-    /* Gold: #cab348 -> 49 55% 54% */
+    /* Material You (MD3) Palette - Dynamic Fallbacks/Pointers */
+    --background: var(--md-sys-color-background, 300 100% 98%);
+    --foreground: var(--md-sys-color-on-background, 270 15% 10%);
     
-    --background: 0 0% 100%;
-    --foreground: 211 57% 12%;
-    --card: 0 0% 100%;
-    --card-foreground: 211 57% 12%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 211 57% 12%;
+    --card: var(--md-sys-color-surface-container-low, 300 24% 95%);
+    --card-foreground: var(--md-sys-color-on-surface, 270 15% 10%);
     
-    --primary: 211 57% 12%;
-    --primary-foreground: 0 0% 100%;
+    --popover: var(--md-sys-color-surface-container, 300 24% 95%);
+    --popover-foreground: var(--md-sys-color-on-surface, 270 15% 10%);
     
-    --secondary: 49 55% 54%;
-    --secondary-foreground: 211 57% 12%;
+    --primary: var(--md-sys-color-primary, 260 80% 60%);
+    --primary-foreground: var(--md-sys-color-on-primary, 0 0% 100%);
     
-    --muted: 211 20% 96%;
-    --muted-foreground: 211 20% 40%;
+    --secondary: var(--md-sys-color-secondary-container, 270 30% 90%);
+    --secondary-foreground: var(--md-sys-color-on-secondary-container, 270 50% 20%);
     
-    --accent: 49 55% 54%;
-    --accent-foreground: 211 57% 12%;
+    --muted: var(--md-sys-color-surface-variant, 300 20% 92%);
+    --muted-foreground: var(--md-sys-color-on-surface-variant, 270 10% 40%);
     
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
+    --accent: var(--md-sys-color-tertiary-container, 280 40% 85%);
+    --accent-foreground: var(--md-sys-color-on-tertiary-container, 270 40% 15%);
     
-    --border: 211 20% 90%; 
-    --input: 211 20% 94%;
-    --ring: 49 55% 54%;
-    --radius: 0.75rem;
+    --destructive: var(--md-sys-color-error, 0 84.2% 60.2%);
+    --destructive-foreground: var(--md-sys-color-on-error, 210 40% 98%);
+    
+    --border: var(--md-sys-color-outline-variant, 300 15% 85%);
+    --input: var(--md-sys-color-outline-variant, 300 15% 85%);
+    --ring: var(--md-sys-color-primary, 260 80% 60%);
+    
+    --radius: 1.5rem; /* rounded-2xl / 3xl */
   }
 
   .dark {
-    --background: 211 57% 4%;
-    --foreground: 0 0% 98%;
-    --card: 211 57% 6%;
-    --card-foreground: 0 0% 98%;
-    --popover: 211 57% 4%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 49 55% 54%;
-    --primary-foreground: 211 57% 12%;
-    --secondary: 211 57% 12%;
-    --secondary-foreground: 0 0% 100%;
-    --muted: 211 32% 12%;
-    --muted-foreground: 211 20% 80%;
-    --accent: 211 32% 12%;
-    --accent-foreground: 0 0% 100%;
-    --destructive: 0 62.8% 40%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 211 32% 25%;
-    --input: 211 32% 18%;
-    --ring: 49 55% 54%;
+    /* Dynamic pointers are the same, CSS var injection handles the palette switch */
   }
 }
 
-/* Glassmorphism overrides */
+/* Material You (MD3) Elevation */
 @layer utilities {
   .bg-card {
-    background-color: hsl(var(--card) / 0.6) !important;
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    background-color: hsl(var(--card)) !important;
   }
   .bg-background {
-    background-color: hsl(var(--background) / 0.6) !important;
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    background-color: hsl(var(--background)) !important;
+  }
+  .shadow-sm, .shadow, .shadow-md, .shadow-lg, .shadow-xl {
+    box-shadow: none !important;
   }
 }
 
@@ -87,11 +68,8 @@
   }
 
   body {
-    @apply text-foreground antialiased;
-    background-image: url('/images/bg-light.png');
-    background-size: cover;
-    background-position: center;
-    background-attachment: fixed;
+    @apply text-foreground antialiased bg-background;
+    font-family: 'Roboto', 'Google Sans', sans-serif;
     min-height: 100vh;
     width: 100%;
     overflow-x: hidden;

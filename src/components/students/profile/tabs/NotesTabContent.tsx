@@ -1,51 +1,93 @@
-"use client";
-
-import { useMemo } from "react";
-import { Student } from "@/lib/types";
+import { useState } from "react";
 import { TabDataTable } from "../table/TabDataTable";
-import { notesColumns, StudentNoteRow } from "./notesColumns";
+import { ColumnDef } from "@tanstack/react-table";
+import { format } from "date-fns";
+import { MoreHorizontal } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
-interface NotesTabContentProps {
-  student: Student;
+export interface Note {
+  id: string;
+  title: string;
+  content: string;
+  author: string;
+  createdAt: number;
 }
 
-export function NotesTabContent({ student }: NotesTabContentProps) {
-  const notes = useMemo<StudentNoteRow[]>(
-    () => [
-      {
-        id: `${student.id}-note-1`,
-        date: student.updatedAt,
-        author: student.counselorName || "Assigned Staff",
-        snippet:
-          student.notes ||
-          `${student.name} is awaiting follow-up on programme fit and preferred destination.`,
-        pinned: Boolean(student.notes),
-      },
-      {
-        id: `${student.id}-note-2`,
-        date: Math.max(student.updatedAt - 1000 * 60 * 60 * 24 * 4, student.createdAt),
-        author: "Admissions Desk",
-        snippet: "Initial intake review completed. Confirm academic documents before next counselling touchpoint.",
-        pinned: false,
-      },
-      {
-        id: `${student.id}-note-3`,
-        date: student.createdAt,
-        author: "System",
-        snippet: "Student profile created and added to the operational registry.",
-        pinned: false,
-      },
-    ],
-    [student]
-  );
+const mockNotes: Note[] = [
+  {
+    id: "1",
+    title: "Initial Consultation",
+    content: "Student is highly interested in Computer Science programs in the UK.",
+    author: "Sarah Jenkins",
+    createdAt: Date.now() - 86400000 * 2,
+  },
+  {
+    id: "2",
+    title: "Missing Documents",
+    content: "Needs to upload valid IELTS score and latest transcript.",
+    author: "Mike Ross",
+    createdAt: Date.now() - 86400000 * 5,
+  },
+];
+
+export function NotesTabContent() {
+  const [notes, setNotes] = useState<Note[]>(mockNotes);
+
+  const columns: ColumnDef<Note>[] = [
+    {
+      accessorKey: "title",
+      header: "Title",
+      cell: ({ row }) => <span className="font-semibold">{row.original.title}</span>,
+    },
+    {
+      accessorKey: "content",
+      header: "Snippet",
+      cell: ({ row }) => (
+        <span className="truncate max-w-[300px] block text-slate-500">
+          {row.original.content}
+        </span>
+      ),
+    },
+    {
+      accessorKey: "author",
+      header: "Author",
+    },
+    {
+      accessorKey: "createdAt",
+      header: "Date Added",
+      cell: ({ row }) => format(new Date(row.original.createdAt), "MMM d, yyyy"),
+    },
+    {
+      id: "actions",
+      cell: () => (
+        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full">
+          <MoreHorizontal className="h-4 w-4" />
+        </Button>
+      ),
+    },
+  ];
 
   return (
-    <TabDataTable
-      title="Notes"
-      data={notes}
-      columns={notesColumns}
-      getRowId={(row) => row.id}
-      emptyMessage="No notes have been recorded for this student."
-    />
+    <div className="p-1 relative min-h-[500px]">
+      <div className="flex justify-between items-center mb-6 px-2">
+        <h2 className="text-xl font-medium tracking-tight">Clinical Notes</h2>
+      </div>
+      <div className="rounded-3xl overflow-hidden bg-card">
+        <TabDataTable 
+          columns={columns} 
+          data={notes} 
+          getRowId={(row) => row.id} 
+        />
+      </div>
+
+      <div className="absolute bottom-4 right-4 sm:bottom-8 sm:right-8">
+        <Button 
+          size="icon" 
+          className="h-16 w-16 rounded-2xl shadow-lg hover:shadow-xl transition-shadow bg-primary text-primary-foreground"
+        >
+          <MoreHorizontal className="h-8 w-8" />
+        </Button>
+      </div>
+    </div>
   );
 }

@@ -60,7 +60,7 @@ function BatchActionBar({
 
   return (
     <>
-      <div className="mb-4 flex flex-col gap-3 rounded-[8px] border border-slate-200 bg-white p-3 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+      <div className="mb-4 flex flex-col gap-3 rounded-2xl bg-card p-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
           <Badge className="bg-blue-50 text-[10px] font-bold uppercase tracking-wider text-blue-700 hover:bg-blue-50">
             {selectedCount} {selectedCount === 1 ? "item" : "items"} selected
@@ -75,7 +75,7 @@ function BatchActionBar({
             type="button"
             variant="outline"
             onClick={onBatchEdit}
-            className="h-9 gap-2 rounded-[8px] text-xs font-semibold"
+            className="h-9 gap-2 rounded-full text-xs font-semibold"
           >
             <Edit className="h-4 w-4" />
             Batch Edit
@@ -84,7 +84,7 @@ function BatchActionBar({
             type="button"
             variant="destructive"
             onClick={() => setDeleteOpen(true)}
-            className="h-9 gap-2 rounded-[8px] text-xs font-semibold"
+            className="h-9 gap-2 rounded-full text-xs font-semibold"
           >
             <Trash2 className="h-4 w-4" />
             Batch Delete
@@ -93,7 +93,7 @@ function BatchActionBar({
             type="button"
             variant="ghost"
             onClick={onClearSelection}
-            className="h-9 gap-2 rounded-[8px] text-xs font-semibold text-slate-500"
+            className="h-9 gap-2 rounded-full text-xs font-semibold text-slate-500 hover:bg-slate-100"
           >
             <X className="h-4 w-4" />
             Clear
@@ -102,7 +102,7 @@ function BatchActionBar({
       </div>
 
       <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <AlertDialogContent className="rounded-[8px] border-slate-200 bg-white">
+        <AlertDialogContent className="rounded-3xl border-none bg-card">
           <AlertDialogHeader>
             <AlertDialogTitle>Delete selected rows?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -111,7 +111,7 @@ function BatchActionBar({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="rounded-[8px]">
+            <AlertDialogCancel className="rounded-full">
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction
@@ -119,7 +119,7 @@ function BatchActionBar({
                 onConfirmDelete();
                 setDeleteOpen(false);
               }}
-              className="rounded-[8px] bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               Delete Rows
             </AlertDialogAction>
@@ -219,9 +219,9 @@ export function TabDataTable<TData, TValue>({
   };
 
   return (
-    <div className="rounded-[8px] border border-slate-200 bg-white shadow-sm">
+    <div className="rounded-2xl bg-card overflow-hidden">
       {(title || selectedCount > 0) && (
-        <div className="border-b border-slate-100 p-4">
+        <div className="border-b border-border/40 p-4">
           {title && (
             <div className={cn(selectedCount > 0 && "mb-4")}>
               <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
@@ -241,16 +241,16 @@ export function TabDataTable<TData, TValue>({
 
       <div className="overflow-x-auto">
         <Table className="min-w-[760px]">
-          <TableHeader className="bg-slate-50">
+          <TableHeader className="bg-primary/5">
             {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id} className="hover:bg-slate-50">
+              <TableRow key={headerGroup.id} className="hover:bg-primary/5 border-b border-border/40">
                 {headerGroup.headers.map((header) => (
                   <TableHead
                     key={header.id}
                     className={cn(
                       "h-11 whitespace-nowrap px-4 text-[11px] font-bold uppercase tracking-wider text-slate-500",
                       header.column.id === "select" &&
-                        "sticky left-0 z-20 w-12 bg-slate-50"
+                        "sticky left-0 z-20 w-12 bg-primary/5"
                     )}
                   >
                     {header.isPlaceholder
@@ -267,7 +267,7 @@ export function TabDataTable<TData, TValue>({
                 <TableRow
                   key={row.id}
                   data-state={row.getIsSelected() && "selected"}
-                  className="hover:bg-blue-50/40 data-[state=selected]:bg-blue-50"
+                  className="hover:bg-black/5 dark:hover:bg-white/5 data-[state=selected]:bg-primary/10 border-b border-border/20 transition-colors"
                 >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell
@@ -275,7 +275,7 @@ export function TabDataTable<TData, TValue>({
                       className={cn(
                         "px-4 py-3 text-sm text-slate-700",
                         cell.column.id === "select" &&
-                          cn("sticky left-0 z-10 w-12", row.getIsSelected() ? "bg-blue-50" : "bg-white")
+                          cn("sticky left-0 z-10 w-12", row.getIsSelected() ? "bg-primary/10" : "bg-card")
                       )}
                     >
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
