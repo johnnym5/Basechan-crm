@@ -52,16 +52,32 @@ export function useMaterialTheme(seedHex: string = "#6750A4") {
   const [isDark, setIsDark] = useState(false);
 
   useEffect(() => {
-    // Check if system is dark
-    const matchMedia = window.matchMedia("(prefers-color-scheme: dark)");
-    setIsDark(matchMedia.matches || document.documentElement.classList.contains("dark"));
-
-    const listener = (e: MediaQueryListEvent) => {
-      setIsDark(e.matches);
+    const root = document.documentElement;
+    // Check if system is dark or class is present
+    const checkDark = () => {
+      const matchMedia = window.matchMedia("(prefers-color-scheme: dark)");
+      setIsDark(root.classList.contains("dark") || matchMedia.matches);
     };
 
-    matchMedia.addEventListener("change", listener);
-    return () => matchMedia.removeEventListener("change", listener);
+    checkDark();
+
+    const listener = (e: MediaQueryListEvent) => {
+      if (!root.classList.contains("dark") && !root.classList.contains("light")) {
+         setIsDark(e.matches);
+      }
+    };
+    
+    const observer = new MutationObserver(() => {
+      checkDark();
+    });
+    
+    observer.observe(root, { attributes: true, attributeFilter: ["class"] });
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", listener);
+    
+    return () => {
+      observer.disconnect();
+      window.matchMedia("(prefers-color-scheme: dark)").removeEventListener("change", listener);
+    };
   }, []);
 
   useEffect(() => {

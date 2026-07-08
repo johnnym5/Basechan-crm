@@ -81,7 +81,7 @@ export function Sidebar() {
   });
 
   return (
-    <aside className="hidden md:flex w-20 hover:w-64 bg-white dark:bg-[#0d1e30] h-screen flex-col fixed left-0 top-0 z-50 border-r border-slate-200 dark:border-slate-900 shadow-2xl transition-all duration-300 group overflow-x-hidden">
+    <aside className="hidden md:flex w-20 hover:w-64 bg-slate-200 dark:bg-slate-900 h-screen flex-col fixed left-0 top-0 z-50 border-r border-slate-300 dark:border-slate-950 shadow-2xl transition-all duration-300 group overflow-x-hidden">
       <div className="p-4 group-hover:p-6 flex items-center gap-4 transition-all duration-300">
         <div className="shrink-0 w-12 h-12 flex items-center justify-center">
           {logoData && (
