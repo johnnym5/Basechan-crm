@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Student } from "@/lib/types";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -53,7 +53,7 @@ interface EditStudentFormProps {
   student: Student;
   isOpen: boolean;
   onClose: () => void;
-  onSave: (data: Partial<Student>) => void;
+  onSave: (data: Partial<Student>) => Promise<void> | void;
 }
 
 export function EditStudentForm({ student, isOpen, onClose, onSave }: EditStudentFormProps) {
@@ -85,6 +85,31 @@ export function EditStudentForm({ student, isOpen, onClose, onSave }: EditStuden
     },
   });
 
+  useEffect(() => {
+    form.reset({
+      firstName: student.name.split(' ')[0] || '',
+      lastName: student.name.split(' ').slice(1).join(' ') || '',
+      dob: student.dob ? new Date(student.dob).toISOString().split('T')[0] : '',
+      gender: student.gender || '',
+      email: student.email || '',
+      alternateEmail: student.alternateEmail || '',
+      phone: student.phone || '',
+      alternateMobile: student.alternateMobile || '',
+      country: student.country || '',
+      state: student.state || '',
+      city: student.city || '',
+      highestEducation: student.highestEducation || '',
+      areaOfInterest: student.areaOfInterest || student.course || '',
+      intake: student.intake || '',
+      preferredIntakeYear: student.preferredIntakeYear || '',
+      destinationCountry: student.destinationCountry || '',
+      testScore: student.testScore || '',
+      utmSource: student.utmSource || '',
+      branch: student.branch || '',
+      notes: student.notes || '',
+    });
+  }, [form, student]);
+
   const onSubmit = async (data: StudentFormValues) => {
     setIsSubmitting(true);
     // Construct updated student object
@@ -110,14 +135,16 @@ export function EditStudentForm({ student, isOpen, onClose, onSave }: EditStuden
       notes: data.notes,
     };
     
-    // Call the parent handler which will do the optimistic UI update
-    onSave(updatedData);
-    setIsSubmitting(false);
-    onClose();
+    try {
+      await onSave(updatedData);
+      onClose();
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
-    <Sheet open={isOpen} onOpenChange={onClose}>
+    <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <SheetContent side="right" className="w-[500px] sm:max-w-[500px] p-0 flex flex-col bg-slate-50 border-l border-slate-200">
         <SheetHeader className="p-6 pb-4 border-b border-slate-200 bg-white shadow-sm z-10">
           <SheetTitle className="text-xl font-bold text-slate-800">Edit Student Details</SheetTitle>

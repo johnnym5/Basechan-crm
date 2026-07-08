@@ -62,6 +62,7 @@ export interface Student {
   counselorId?: string;
   counselorName?: string;
   assignedAgentId?: string;
+  country?: string;
   state?: string;
   city?: string;
   highestEducation?: string;
@@ -85,6 +86,7 @@ export interface Student {
   biometricsDate?: number;
   visaDecision?: string;
   applications?: any[];
+  notes?: string;
   createdAt: number;
   updatedAt: number;
   sortOrder?: number;

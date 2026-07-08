@@ -23,7 +23,10 @@ import {
   ChevronDown,
   FileSpreadsheet,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  CheckCircle2,
+  Circle,
+  Pencil
 } from "lucide-react";
 import {
   Table,
@@ -44,6 +47,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import {
   ContextMenuItem,
+  ContextMenuLabel,
   ContextMenuSeparator,
 } from "@/components/ui/context-menu";
 import { Badge } from "@/components/ui/badge";
@@ -61,7 +65,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
 import Link from "next/link";
 import { Student, Lead } from "@/lib/types";
 import { useAuth } from "@/context/AuthContext";
@@ -134,7 +137,6 @@ function StudentHubContent() {
   // Selection States
   const [selectedItems, setSelectedItems] = useState<(Student | Lead)[]>([]);
   const [isCompareModalOpen, setIsCompareModalOpen] = useState(false);
-  const currentCompareType = activeTab === 'students' ? 'student' : 'lead';
 
   const toggleSelection = (item: any) => {
     setSelectedItems(prev => {
@@ -144,16 +146,21 @@ function StudentHubContent() {
     });
   };
 
-  const handleSelectAll = (checked: boolean) => {
+  const handleSelectPage = () => {
     const itemsToSelect = activeTab === 'students' ? pagedStudents : pagedLeads;
-    if (checked) {
-      const allIds = new Set(selectedItems.map(i => i.id));
-      const newItems = itemsToSelect.filter(i => !allIds.has(i.id));
-      setSelectedItems(prev => [...prev, ...newItems]);
-    } else {
-      const currentIds = new Set(itemsToSelect.map(i => i.id));
-      setSelectedItems(prev => prev.filter(p => !currentIds.has(p.id)));
-    }
+    const allIds = new Set(selectedItems.map(i => i.id));
+    const newItems = itemsToSelect.filter(i => !allIds.has(i.id));
+    setSelectedItems(prev => [...prev, ...newItems]);
+  };
+
+  const handleSelectAll = () => {
+    const itemsToSelect = activeTab === 'students' ? filteredStudents : filteredLeads;
+    setSelectedItems(itemsToSelect);
+  };
+
+  const handleClearPageSelection = () => {
+    const currentIds = new Set((activeTab === 'students' ? pagedStudents : pagedLeads).map(i => i.id));
+    setSelectedItems(prev => prev.filter(item => !currentIds.has(item.id)));
   };
 
   const handleBatchDelete = async () => {
@@ -168,6 +175,71 @@ function StudentHubContent() {
       toast({ title: 'Success', description: `${selectedItems.length} items deleted successfully.` });
     } catch (e) {
       toast({ variant: 'destructive', title: 'Error', description: 'Failed to delete some items.' });
+    }
+  };
+
+  const handleEditSelected = () => {
+    if (selectedItems.length !== 1) return;
+
+    const item = selectedItems[0];
+    if (activeTab === 'students') {
+      setSelectedStudent(item as Student);
+      setIsEditStudentOpen(true);
+    } else {
+      setSelectedLead(item as Lead);
+      setIsViewLeadOpen(true);
+    }
+  };
+
+  const handleCompareSelected = () => {
+    if (selectedItems.length < 2) return;
+    if (selectedItems.length > 4) {
+      toast({ variant: 'destructive', title: 'Limit Exceeded', description: 'Max 4 items allowed for compare.' });
+      return;
+    }
+
+    setIsCompareModalOpen(true);
+  };
+
+  const handleBatchEdit = () => {
+    toast({
+      title: 'Batch Edit',
+      description: 'Batch edit controls are not available yet.',
+    });
+  };
+
+  const handleDeleteAll = async () => {
+    const itemsToDelete = activeTab === 'students' ? filteredStudents : filteredLeads;
+    const itemLabel = activeTab === 'students' ? 'student profiles' : 'leads';
+
+    if (itemsToDelete.length === 0) return;
+
+    const confirmed = confirm(
+      `Delete all ${itemsToDelete.length} ${itemLabel} matching the current view? This action cannot be undone.`
+    );
+
+    if (!confirmed) return;
+
+    try {
+      if (activeTab === 'students') {
+        await Promise.all(itemsToDelete.map((item) => deleteStudent(item.id)));
+        setStudentPage(1);
+      } else {
+        await Promise.all(itemsToDelete.map((item) => deleteLead(item.id)));
+        setLeadPage(1);
+      }
+
+      setSelectedItems([]);
+      toast({
+        title: 'Success',
+        description: `${itemsToDelete.length} ${itemLabel} deleted successfully.`,
+      });
+    } catch (e) {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: `Failed to delete all ${itemLabel}.`,
+      });
     }
   };
 
@@ -306,6 +378,26 @@ function StudentHubContent() {
     }
   };
 
+  const renderSelectionMenu = (item: Student | Lead) => {
+    const isSelected = selectedItems.some((selected) => selected.id === item.id);
+
+    return (
+      <>
+        <ContextMenuLabel className="text-[10px] font-black uppercase text-muted-foreground">
+          Selection
+        </ContextMenuLabel>
+        <ContextMenuItem
+          onClick={() => toggleSelection(item)}
+          className="flex items-center gap-2 text-[10px] font-black uppercase"
+        >
+          {isSelected ? <CheckCircle2 className="w-3.5 h-3.5 text-primary" /> : <Circle className="w-3.5 h-3.5" />}
+          {isSelected ? 'Unselect Item' : 'Select Item'}
+        </ContextMenuItem>
+        <ContextMenuSeparator />
+      </>
+    );
+  };
+
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -392,22 +484,6 @@ function StudentHubContent() {
         </TabsList>
 
         <div className="flex flex-col lg:flex-row items-center gap-4 mb-6">
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2 px-3 h-11 bg-card border rounded-xl shadow-sm">
-              <Checkbox 
-                id="select-all" 
-                checked={
-                  (activeTab === 'students' && pagedStudents.length > 0 && pagedStudents.every(s => selectedItems.find(i => i.id === s.id))) ||
-                  (activeTab === 'leads' && pagedLeads.length > 0 && pagedLeads.every(l => selectedItems.find(i => i.id === l.id)))
-                }
-                onCheckedChange={handleSelectAll}
-              />
-              <label htmlFor="select-all" className="text-[10px] font-black uppercase whitespace-nowrap cursor-pointer">
-                Select Page
-              </label>
-            </div>
-          </div>
-          
           <div className="relative flex-1 w-full">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input 
@@ -419,6 +495,132 @@ function StudentHubContent() {
           </div>
           
           <div className="flex items-center gap-2 w-full lg:w-auto">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="outline"
+                  disabled={selectedItems.length === 0}
+                  className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl border-border text-[10px] font-black uppercase tracking-widest lg:w-auto"
+                >
+                  <MoreVertical className="w-4 h-4" />
+                  Actions
+                  {selectedItems.length > 0 && (
+                    <Badge variant="secondary" className="ml-1 h-4 bg-primary/15 px-1.5 text-[8px] font-black text-primary">
+                      {selectedItems.length}
+                    </Badge>
+                  )}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-60 p-2 rounded-xl">
+                <DropdownMenuLabel className="text-[10px] font-black uppercase text-muted-foreground">
+                  Selected Actions
+                </DropdownMenuLabel>
+                <DropdownMenuItem
+                  onSelect={(event) => {
+                    event.preventDefault();
+                    handleEditSelected();
+                  }}
+                  disabled={selectedItems.length !== 1}
+                  className="gap-2 text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer"
+                >
+                  <Pencil className="w-4 h-4" />
+                  Edit
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={(event) => {
+                    event.preventDefault();
+                    handleBatchDelete();
+                  }}
+                  className="gap-2 text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer text-destructive focus:text-destructive"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  Delete
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={(event) => {
+                    event.preventDefault();
+                    handleCompareSelected();
+                  }}
+                  disabled={selectedItems.length < 2}
+                  className="gap-2 text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer"
+                >
+                  <Columns className="w-4 h-4" />
+                  Compare
+                </DropdownMenuItem>
+
+                {selectedItems.length > 1 && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuLabel className="text-[10px] font-black uppercase text-muted-foreground">
+                      Multi Select
+                    </DropdownMenuLabel>
+                    <DropdownMenuItem
+                      onSelect={(event) => {
+                        event.preventDefault();
+                        handleSelectPage();
+                      }}
+                      className="gap-2 text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer"
+                    >
+                      <CheckCircle2 className="w-4 h-4" />
+                      Select All On Page
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onSelect={(event) => {
+                        event.preventDefault();
+                        handleSelectAll();
+                      }}
+                      className="gap-2 text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer"
+                    >
+                      <CheckCircle2 className="w-4 h-4" />
+                      Select All
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onSelect={(event) => {
+                        event.preventDefault();
+                        handleBatchEdit();
+                      }}
+                      className="gap-2 text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer"
+                    >
+                      <Pencil className="w-4 h-4" />
+                      Batch Edit
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onSelect={(event) => {
+                        event.preventDefault();
+                        handleBatchDelete();
+                      }}
+                      className="gap-2 text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer text-destructive focus:text-destructive"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      Batch Delete
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onSelect={(event) => {
+                        event.preventDefault();
+                        handleDeleteAll();
+                      }}
+                      className="gap-2 text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer text-destructive focus:text-destructive"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      Delete All
+                    </DropdownMenuItem>
+                  </>
+                )}
+
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onSelect={(event) => {
+                    event.preventDefault();
+                    setSelectedItems([]);
+                  }}
+                  className="gap-2 text-[10px] font-black uppercase p-3 rounded-lg cursor-pointer"
+                >
+                  <Circle className="w-4 h-4" />
+                  Clear Selection
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" className="flex items-center gap-2 flex-1 lg:w-auto justify-center font-black uppercase text-[10px] tracking-widest h-11 rounded-xl border-border">
@@ -469,11 +671,15 @@ function StudentHubContent() {
                   <ContextMenuActionWrapper
                     key={student.id}
                     as="div"
-                    className="relative bg-card hover:bg-muted/30 border shadow-sm rounded-2xl p-5 cursor-pointer transition-all hover:shadow-md hover:-translate-y-1 group"
+                    className={cn(
+                      "relative bg-card hover:bg-muted/30 border shadow-sm rounded-2xl p-5 cursor-pointer transition-all hover:shadow-md hover:-translate-y-1 group",
+                      selectedItems.some((item) => item.id === student.id) && "border-primary bg-primary/5 ring-2 ring-primary/20"
+                    )}
                     onClick={() => router.push(`/dashboard/students/profile/?id=${student.id}`)}
                     content={
                       <>
-                        <DropdownMenuLabel className="text-[10px] font-black uppercase px-2 py-1">Quick Action</DropdownMenuLabel>
+                        {renderSelectionMenu(student)}
+                        <ContextMenuLabel className="text-[10px] font-black uppercase text-muted-foreground">Quick Action</ContextMenuLabel>
                         <ContextMenuItem asChild>
                           <Link href={`/dashboard/students/profile/?id=${student.id}`} className="flex items-center gap-2">
                             <Eye className="w-3.5 h-3.5" /> View Profile
@@ -489,14 +695,6 @@ function StudentHubContent() {
                       </>
                     }
                   >
-                    <div className="absolute top-5 right-5 z-10">
-                      <div className="bg-background/80 backdrop-blur-sm p-1 rounded-md border shadow-sm" onClick={(e) => e.stopPropagation()}>
-                        <Checkbox 
-                          checked={selectedItems.some((item) => item.id === student.id)}
-                          onCheckedChange={() => toggleSelection(student)}
-                        />
-                      </div>
-                    </div>
                     <div className="flex items-start justify-between mb-4">
                       <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary font-black text-sm shrink-0">
                         {(student.name || "ST").slice(0, 2).toUpperCase()}
@@ -523,7 +721,7 @@ function StudentHubContent() {
                 pageSize={pageSize}
                 pageSizeOptions={PAGE_SIZE_OPTIONS}
                 onPageChange={setStudentPage}
-                onPageSizeChange={(s) => { setPageSize(s); setStudentPage(1); }}
+                onPageSizeChange={(s: number) => { setPageSize(s); setStudentPage(1); }}
               />
             </div>
           )}
@@ -541,11 +739,15 @@ function StudentHubContent() {
                     <ContextMenuActionWrapper 
                       key={lead.id} 
                       as="div"
-                      className="relative bg-card hover:bg-muted/30 border shadow-sm rounded-2xl p-5 cursor-pointer transition-all hover:shadow-md hover:-translate-y-1 group overflow-hidden"
+                      className={cn(
+                        "relative bg-card hover:bg-muted/30 border shadow-sm rounded-2xl p-5 cursor-pointer transition-all hover:shadow-md hover:-translate-y-1 group overflow-hidden",
+                        selectedItems.some((item) => item.id === lead.id) && "border-primary bg-primary/5 ring-2 ring-primary/20"
+                      )}
                       onClick={() => { setSelectedLead(lead); setIsViewLeadOpen(true); }}
                       content={
                         <>
-                          <DropdownMenuLabel className="text-[10px] font-black uppercase px-2 py-1">Lead Review</DropdownMenuLabel>
+                          {renderSelectionMenu(lead)}
+                          <ContextMenuLabel className="text-[10px] font-black uppercase text-muted-foreground">Lead Review</ContextMenuLabel>
                           <ContextMenuItem onClick={() => { setSelectedLead(lead); setIsViewLeadOpen(true); }} className="flex items-center gap-2">
                             <Eye className="w-3.5 h-3.5" /> View Details
                           </ContextMenuItem>
@@ -559,14 +761,6 @@ function StudentHubContent() {
                         </>
                       }
                     >
-                      <div className="absolute top-5 right-5 z-10">
-                        <div className="bg-background/80 backdrop-blur-sm p-1 rounded-md border shadow-sm" onClick={(e) => e.stopPropagation()}>
-                          <Checkbox 
-                            checked={selectedItems.some((item) => item.id === lead.id)}
-                            onCheckedChange={() => toggleSelection(lead)}
-                          />
-                        </div>
-                      </div>
                       <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
                         <Target className="w-16 h-16" />
                       </div>
@@ -595,7 +789,7 @@ function StudentHubContent() {
                 pageSize={pageSize}
                 pageSizeOptions={PAGE_SIZE_OPTIONS}
                 onPageChange={setLeadPage}
-                onPageSizeChange={(s) => { setPageSize(s); setLeadPage(1); }}
+                onPageSizeChange={(s: number) => { setPageSize(s); setLeadPage(1); }}
               />
             </div>
           )}
@@ -623,47 +817,6 @@ function StudentHubContent() {
       />
       
 
-
-      {selectedItems.length > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-50 px-4 pb-4">
-          <div className="mx-auto max-w-7xl rounded-3xl border border-border bg-background/95 backdrop-blur-xl shadow-2xl p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-              <Badge variant="secondary" className="bg-primary/20 text-primary text-[10px] uppercase font-black">{selectedItems.length} selected</Badge>
-              <p className="text-sm font-black uppercase tracking-widest text-foreground">
-                Batch actions available
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button 
-                variant="outline"
-                onClick={() => {
-                  if (selectedItems.length > 4) {
-                    toast({ variant: 'destructive', title: 'Limit Exceeded', description: 'Max 4 items allowed for compare.' });
-                    return;
-                  }
-                  setIsCompareModalOpen(true);
-                }}
-                disabled={selectedItems.length < 2}
-                className="gap-2 font-black uppercase text-[10px] tracking-widest h-11"
-              >
-                <Columns className="w-4 h-4" />
-                Compare {selectedItems.length <= 4 ? selectedItems.length : '(Max 4)'}
-              </Button>
-              <Button 
-                variant="destructive" 
-                onClick={handleBatchDelete} 
-                className="gap-2 font-black uppercase text-[10px] tracking-widest h-11"
-              >
-                <Trash2 className="w-4 h-4" />
-                Delete Selected
-              </Button>
-              <Button variant="ghost" onClick={() => setSelectedItems([])} className="font-black uppercase text-[10px] tracking-widest h-11">
-                Clear Selection
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
 
       <CompareModal
         isOpen={isCompareModalOpen}
