@@ -1,51 +1,35 @@
-'use server';
-/**
- * @fileOverview Intelligence Node: School Discovery.
- *
- * Analyzes web search parameters to find and categorize global institutions.
- */
+export interface SchoolDiscoveryInput {
+  name?: string;
+  city?: string;
+  country?: string;
+  type: string;
+  keywords?: string;
+}
 
-import { ai } from '@/ai/genkit';
-import { z } from 'genkit';
+export interface SchoolDiscoveryOutput {
+  schools: Array<{
+    name: string;
+    city: string;
+    country: string;
+    website: string;
+    type: string;
+    description: string;
+    intakeStatus: "accepting" | "not_accepting" | "unknown" | "needs_review";
+    programmes: Array<{
+      name: string;
+      level: string;
+      tuition: string;
+    }>;
+    tags: string[];
+  }>;
+  summary: string;
+}
 
-const SchoolDiscoveryInputSchema = z.object({
-  name: z.string().optional(),
-  city: z.string().optional(),
-  country: z.string().optional(),
-  type: z.string(),
-  keywords: z.string().optional(),
-});
-export type SchoolDiscoveryInput = z.infer<typeof SchoolDiscoveryInputSchema>;
-
-const SchoolDiscoveryOutputSchema = z.object({
-  schools: z.array(z.object({
-    name: z.string(),
-    city: z.string(),
-    country: z.string(),
-    website: z.string(),
-    type: z.string(),
-    description: z.string(),
-    intakeStatus: z.enum(['accepting', 'not_accepting', 'unknown', 'needs_review']),
-    programmes: z.array(z.object({
-      name: z.string(),
-      level: z.string(),
-      tuition: z.string()
-    })),
-    tags: z.array(z.string())
-  })),
-  summary: z.string(),
-});
-export type SchoolDiscoveryOutput = z.infer<typeof SchoolDiscoveryOutputSchema>;
-
-export async function discoverSchools(input: SchoolDiscoveryInput): Promise<SchoolDiscoveryOutput> {
-  const { output } = await ai.generate({
-    prompt: `Act as a global institutional researcher. Find information about ${input.type} institutions in ${input.city || 'any city'}, ${input.country || 'any country'}.
-    Specific focus: ${input.name || 'none'}
-    Additional criteria: ${input.keywords || 'none'}
-    
-    Return a list of institutions with their current intake status, brief description, and 3-5 example programs they offer.
-    Categorize intake as 'accepting' if it's currently open for applications.`,
-    output: { schema: SchoolDiscoveryOutputSchema }
-  });
-  return output!;
+export async function discoverSchools(
+  input: SchoolDiscoveryInput
+): Promise<SchoolDiscoveryOutput> {
+  return {
+    schools: [],
+    summary: `School discovery is disabled in the current static hosting build for ${input.type}.`,
+  };
 }

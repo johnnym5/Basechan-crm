@@ -5,6 +5,7 @@ import {
   Bot,
   FileText,
   Mail,
+  MessageCircle,
   MessageSquareText,
   Phone,
   RefreshCw,
@@ -21,6 +22,7 @@ export type FeedItemType =
   | "document"
   | "message"
   | "email"
+  | "whatsapp"
   | "sms"
   | "ai-call"
   | "phone-call"
@@ -65,6 +67,10 @@ const typeConfig: Record<
   email: {
     icon: Mail,
     nodeClassName: "bg-sky-50 text-sky-700 ring-sky-100",
+  },
+  whatsapp: {
+    icon: MessageCircle,
+    nodeClassName: "bg-emerald-50 text-emerald-700 ring-emerald-100",
   },
   sms: {
     icon: MessageSquareText,

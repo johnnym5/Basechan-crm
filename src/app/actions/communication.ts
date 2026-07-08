@@ -1,21 +1,12 @@
-"use server";
-
 import { Message } from "@/lib/types";
-import { revalidatePath } from "next/cache";
 
-/**
- * Standardized Response Interface
- */
-export interface ActionResponse<T = any> {
+export interface ActionResponse<T = unknown> {
   success: boolean;
   message: string;
   data?: T;
   error?: string;
 }
 
-/**
- * Payload for Email Transmission
- */
 export interface EmailPayload {
   studentId: string;
   agencyId: string;
@@ -27,9 +18,6 @@ export interface EmailPayload {
   senderRole: string;
 }
 
-/**
- * Payload for WhatsApp Transmission
- */
 export interface WhatsAppPayload {
   studentId: string;
   agencyId: string;
@@ -40,85 +28,107 @@ export interface WhatsAppPayload {
   senderRole: string;
 }
 
-/**
- * Server Action: Send Email (Resend Skeleton)
- */
-export async function sendEmailAction(payload: EmailPayload): Promise<ActionResponse<Message>> {
-  try {
-    // 1. Validation Logic
-    if (!payload.to || !payload.subject || !payload.body) {
-      return { success: false, message: "Missing required clinical fields for email transmission.", error: "Incomplete Payload" };
-    }
-
-    // 2. Resend API Integration Skeleton
-    // TODO: const resend = new Resend(process.env.RESEND_API_KEY);
-    // TODO: await resend.emails.send({ from: 'Admissions <onboarding@basechan.com>', to: payload.to, subject: payload.subject, html: payload.body });
-    console.log(`[Email Protocol] Outbound transmission to ${payload.to}: ${payload.subject}`);
-
-    // 3. Persist to Data Layer (Firebase/IndexedDB Simulation)
-    const newMessage: Message = {
-      id: crypto.randomUUID(),
-      agencyId: payload.agencyId,
-      studentId: payload.studentId,
-      text: `[Subject: ${payload.subject}] ${payload.body}`,
-      senderId: payload.senderId,
-      senderName: payload.senderName,
-      senderRole: payload.senderRole,
-      type: 'student-staff',
-      channel: 'Email',
-      status: 'Sent',
-      timestamp: Date.now(),
-      updatedAt: Date.now()
-    };
-
-    // TODO: await dbOps.save('messages', newMessage);
-    // In production, this would use the Firebase Admin SDK or a server-side DB adapter
-
-    revalidatePath(`/dashboard/students/profile?id=${payload.studentId}`);
-    return { success: true, message: "Email transmission successfully dispatched.", data: newMessage };
-  } catch (error: any) {
-    console.error("[Email Fault]", error);
-    return { success: false, message: "Email transmission failed to initialize.", error: error.message };
+function createMessageId() {
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
+    return crypto.randomUUID();
   }
+
+  return `message_${Date.now()}`;
 }
 
-/**
- * Server Action: Send WhatsApp (Twilio Skeleton)
- */
-export async function sendWhatsAppAction(payload: WhatsAppPayload): Promise<ActionResponse<Message>> {
-  try {
-    // 1. Validation Logic
-    if (!payload.phone || !payload.body) {
-      return { success: false, message: "Missing required clinical fields for WhatsApp transmission.", error: "Incomplete Payload" };
-    }
+function buildMessageRecord(
+  payload: Pick<
+    EmailPayload | WhatsAppPayload,
+    "studentId" | "agencyId" | "body" | "senderId" | "senderName" | "senderRole"
+  >,
+  channel: Message["channel"],
+  text: string
+): Message {
+  const now = Date.now();
 
-    // 2. Twilio API Integration Skeleton
-    // TODO: const client = require('twilio')(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN);
-    // TODO: await client.messages.create({ from: 'whatsapp:+14155238886', body: payload.body, to: `whatsapp:${payload.phone}` });
-    console.log(`[WhatsApp Protocol] Outbound transmission to ${payload.phone}: ${payload.body}`);
+  return {
+    id: createMessageId(),
+    agencyId: payload.agencyId,
+    studentId: payload.studentId,
+    text,
+    senderId: payload.senderId,
+    senderName: payload.senderName,
+    senderRole: payload.senderRole,
+    type: "student-staff",
+    channel,
+    status: "Sent",
+    timestamp: now,
+    updatedAt: now,
+  };
+}
 
-    // 3. Persist to Data Layer
-    const newMessage: Message = {
-      id: crypto.randomUUID(),
-      agencyId: payload.agencyId,
-      studentId: payload.studentId,
-      text: payload.body,
-      senderId: payload.senderId,
-      senderName: payload.senderName,
-      senderRole: payload.senderRole,
-      type: 'student-staff',
-      channel: 'WhatsApp',
-      status: 'Sent',
-      timestamp: Date.now(),
-      updatedAt: Date.now()
+export async function sendEmailAction(
+  payload: EmailPayload
+): Promise<ActionResponse<Message>> {
+  if (!payload.to.trim() || !payload.subject.trim() || !payload.body.trim()) {
+    return {
+      success: false,
+      message: "Email requires a recipient, subject, and body.",
+      error: "EMAIL_PAYLOAD_INVALID",
     };
-
-    // TODO: await dbOps.save('messages', newMessage);
-
-    revalidatePath(`/dashboard/students/profile?id=${payload.studentId}`);
-    return { success: true, message: "WhatsApp message successfully dispatched.", data: newMessage };
-  } catch (error: any) {
-    console.error("[WhatsApp Fault]", error);
-    return { success: false, message: "WhatsApp transmission failed to initialize.", error: error.message };
   }
+
+  const messageRecord = buildMessageRecord(
+    payload,
+    "Email",
+    `Subject: ${payload.subject.trim()}\n\n${payload.body.trim()}`
+  );
+
+  // Future dynamic-hosting integration:
+  // await resend.emails.send({
+  //   from: "Basechan CRM <noreply@basechan.com>",
+  //   to: payload.to,
+  //   subject: payload.subject,
+  //   html: payload.body,
+  // });
+
+  // Future persistence handoff:
+  // await dbOps.save("messages", messageRecord);
+  // or await firebaseMessageRepository.save(messageRecord);
+
+  return {
+    success: true,
+    message: "Email queued locally. Resend delivery is not active in static hosting.",
+    data: messageRecord,
+  };
+}
+
+export async function sendWhatsAppAction(
+  payload: WhatsAppPayload
+): Promise<ActionResponse<Message>> {
+  if (!payload.phone.trim() || !payload.body.trim()) {
+    return {
+      success: false,
+      message: "WhatsApp requires a phone number and message body.",
+      error: "WHATSAPP_PAYLOAD_INVALID",
+    };
+  }
+
+  const messageRecord = buildMessageRecord(
+    payload,
+    "WhatsApp",
+    payload.body.trim()
+  );
+
+  // Future dynamic-hosting integration:
+  // await twilioClient.messages.create({
+  //   from: `whatsapp:${process.env.TWILIO_WHATSAPP_FROM}`,
+  //   to: `whatsapp:${payload.phone}`,
+  //   body: payload.body,
+  // });
+
+  // Future persistence handoff:
+  // await dbOps.save("messages", messageRecord);
+  // or await firebaseMessageRepository.save(messageRecord);
+
+  return {
+    success: true,
+    message: "WhatsApp queued locally. Twilio delivery is not active in static hosting.",
+    data: messageRecord,
+  };
 }

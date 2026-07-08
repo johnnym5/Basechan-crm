@@ -55,12 +55,15 @@ export function useMessages(studentId?: string, type: 'student-staff' | 'staff-i
 
     const cleanText = sanitizeString(text);
     const now = Date.now();
+    const agencyId = profile.agencyId || 'BSI_GLOBAL_DEFAULT';
+    const senderName = profile.fullName || "System";
 
     const newMessage: Message = {
       id: crypto.randomUUID(),
+      agencyId,
       text: cleanText,
       senderId: profile.uid,
-      senderName: profile.name,
+      senderName,
       senderRole: profile.role,
       type: type,
       channel: channel,
@@ -77,11 +80,12 @@ export function useMessages(studentId?: string, type: 'student-staff' | 'staff-i
     if (type === 'student-staff' && studentId) {
       const activity: Activity = {
         id: crypto.randomUUID(),
+        agencyId,
         studentId: studentId,
         type: 'email', // Categorized as communication
         title: `Message Transmitted (${channel})`,
         description: cleanText.slice(0, 100) + (cleanText.length > 100 ? "..." : ""),
-        createdBy: profile.name,
+        createdBy: senderName,
         createdAt: now
       };
       await dbOps.save('activities', activity);
