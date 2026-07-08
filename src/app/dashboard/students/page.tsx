@@ -61,6 +61,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
 import Link from "next/link";
 import { Student, Lead } from "@/lib/types";
 import { useAuth } from "@/context/AuthContext";
@@ -130,21 +131,44 @@ function StudentHubContent() {
 
   const { pipelineStages } = useSettings();
   
-  // Compare States
-  const [selectedForCompare, setSelectedForCompare] = useState<(Student | Lead)[]>([]);
+  // Selection States
+  const [selectedItems, setSelectedItems] = useState<(Student | Lead)[]>([]);
   const [isCompareModalOpen, setIsCompareModalOpen] = useState(false);
   const currentCompareType = activeTab === 'students' ? 'student' : 'lead';
 
-  const toggleCompare = (user: any) => {
-    setSelectedForCompare(prev => {
-      const exists = prev.find(p => p.id === user.id);
-      if (exists) return prev.filter(p => p.id !== user.id);
-      if (prev.length >= 4) {
-        toast({ variant: 'destructive', title: 'Comparison Limit', description: 'Maximum 4 profiles can be compared.' });
-        return prev;
-      }
-      return [...prev, user];
+  const toggleSelection = (item: any) => {
+    setSelectedItems(prev => {
+      const exists = prev.find(p => p.id === item.id);
+      if (exists) return prev.filter(p => p.id !== item.id);
+      return [...prev, item];
     });
+  };
+
+  const handleSelectAll = (checked: boolean) => {
+    const itemsToSelect = activeTab === 'students' ? pagedStudents : pagedLeads;
+    if (checked) {
+      const allIds = new Set(selectedItems.map(i => i.id));
+      const newItems = itemsToSelect.filter(i => !allIds.has(i.id));
+      setSelectedItems(prev => [...prev, ...newItems]);
+    } else {
+      const currentIds = new Set(itemsToSelect.map(i => i.id));
+      setSelectedItems(prev => prev.filter(p => !currentIds.has(p.id)));
+    }
+  };
+
+  const handleBatchDelete = async () => {
+    if (!confirm(`Are you sure you want to delete ${selectedItems.length} items? This action cannot be undone.`)) return;
+    try {
+      if (activeTab === 'students') {
+        await Promise.all(selectedItems.map(item => deleteStudent(item.id)));
+      } else {
+        await Promise.all(selectedItems.map(item => deleteLead(item.id)));
+      }
+      setSelectedItems([]);
+      toast({ title: 'Success', description: `${selectedItems.length} items deleted successfully.` });
+    } catch (e) {
+      toast({ variant: 'destructive', title: 'Error', description: 'Failed to delete some items.' });
+    }
   };
 
   useEffect(() => {
@@ -156,7 +180,7 @@ function StudentHubContent() {
 
   useEffect(() => {
     setStatusFilter([]);
-    setSelectedForCompare([]);
+    setSelectedItems([]);
   }, [activeTab]);
 
   const handleTabChange = (val: string) => {
@@ -166,7 +190,7 @@ function StudentHubContent() {
     router.replace(`?${params.toString()}`);
     setSearchQuery("");
     setStatusFilter([]);
-    setSelectedForCompare([]);
+    setSelectedItems([]);
     setStudentPage(1);
     setLeadPage(1);
   };
@@ -368,6 +392,22 @@ function StudentHubContent() {
         </TabsList>
 
         <div className="flex flex-col lg:flex-row items-center gap-4 mb-6">
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 px-3 h-11 bg-card border rounded-xl shadow-sm">
+              <Checkbox 
+                id="select-all" 
+                checked={
+                  (activeTab === 'students' && pagedStudents.length > 0 && pagedStudents.every(s => selectedItems.find(i => i.id === s.id))) ||
+                  (activeTab === 'leads' && pagedLeads.length > 0 && pagedLeads.every(l => selectedItems.find(i => i.id === l.id)))
+                }
+                onCheckedChange={handleSelectAll}
+              />
+              <label htmlFor="select-all" className="text-[10px] font-black uppercase whitespace-nowrap cursor-pointer">
+                Select Page
+              </label>
+            </div>
+          </div>
+          
           <div className="relative flex-1 w-full">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input 
@@ -450,20 +490,12 @@ function StudentHubContent() {
                     }
                   >
                     <div className="absolute top-5 right-5 z-10">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          toggleCompare(student);
-                        }}
-                        className={cn(
-                          "inline-flex items-center gap-1 rounded-full border px-3 py-1 text-[10px] font-black uppercase tracking-widest transition",
-                          selectedForCompare.some((item) => item.id === student.id) ? 'bg-primary text-white border-primary' : 'bg-background text-slate-600 border-border hover:bg-slate-100'
-                        )}
-                      >
-                        <Columns className="w-3.5 h-3.5" />
-                        {selectedForCompare.some((item) => item.id === student.id) ? 'Selected' : 'Compare'}
-                      </button>
+                      <div className="bg-background/80 backdrop-blur-sm p-1 rounded-md border shadow-sm" onClick={(e) => e.stopPropagation()}>
+                        <Checkbox 
+                          checked={selectedItems.some((item) => item.id === student.id)}
+                          onCheckedChange={() => toggleSelection(student)}
+                        />
+                      </div>
                     </div>
                     <div className="flex items-start justify-between mb-4">
                       <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary font-black text-sm shrink-0">
@@ -510,7 +542,7 @@ function StudentHubContent() {
                       key={lead.id} 
                       as="div"
                       className="relative bg-card hover:bg-muted/30 border shadow-sm rounded-2xl p-5 cursor-pointer transition-all hover:shadow-md hover:-translate-y-1 group overflow-hidden"
-                      onClick={() => router.push(`/dashboard/students/profile/?id=${lead.id}`)}
+                      onClick={() => { setSelectedLead(lead); setIsViewLeadOpen(true); }}
                       content={
                         <>
                           <DropdownMenuLabel className="text-[10px] font-black uppercase px-2 py-1">Lead Review</DropdownMenuLabel>
@@ -528,20 +560,12 @@ function StudentHubContent() {
                       }
                     >
                       <div className="absolute top-5 right-5 z-10">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleCompare(lead);
-                          }}
-                          className={cn(
-                            "inline-flex items-center gap-1 rounded-full border px-3 py-1 text-[10px] font-black uppercase tracking-widest transition",
-                            selectedForCompare.some((item) => item.id === lead.id) ? 'bg-primary text-white border-primary' : 'bg-background text-slate-600 border-border hover:bg-slate-100'
-                          )}
-                        >
-                          <Columns className="w-3.5 h-3.5" />
-                          {selectedForCompare.some((item) => item.id === lead.id) ? 'Selected' : 'Compare'}
-                        </button>
+                        <div className="bg-background/80 backdrop-blur-sm p-1 rounded-md border shadow-sm" onClick={(e) => e.stopPropagation()}>
+                          <Checkbox 
+                            checked={selectedItems.some((item) => item.id === lead.id)}
+                            onCheckedChange={() => toggleSelection(lead)}
+                          />
+                        </div>
                       </div>
                       <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
                         <Target className="w-16 h-16" />
@@ -590,29 +614,50 @@ function StudentHubContent() {
           setIsViewLeadOpen(false);
           setIsConvertLeadOpen(true);
         }}
+        onArchive={() => {
+          if (selectedLead && confirm("Are you sure you want to archive this lead?")) {
+            deleteLead(selectedLead.id);
+            setIsViewLeadOpen(false);
+          }
+        }}
       />
       
 
 
-      {selectedForCompare.length > 0 && (
+      {selectedItems.length > 0 && (
         <div className="fixed inset-x-0 bottom-0 z-50 px-4 pb-4">
           <div className="mx-auto max-w-7xl rounded-3xl border border-border bg-background/95 backdrop-blur-xl shadow-2xl p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-              <Badge variant="secondary" className="bg-muted text-[10px] uppercase font-black">{selectedForCompare.length} selected</Badge>
+              <Badge variant="secondary" className="bg-primary/20 text-primary text-[10px] uppercase font-black">{selectedItems.length} selected</Badge>
               <p className="text-sm font-black uppercase tracking-widest text-foreground">
-                {activeTab === 'students' ? 'Student profiles ready for side-by-side review' : 'Lead profiles ready for side-by-side review'}
+                Batch actions available
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Button 
-                onClick={() => setIsCompareModalOpen(true)}
-                disabled={selectedForCompare.length < 2}
+                variant="outline"
+                onClick={() => {
+                  if (selectedItems.length > 4) {
+                    toast({ variant: 'destructive', title: 'Limit Exceeded', description: 'Max 4 items allowed for compare.' });
+                    return;
+                  }
+                  setIsCompareModalOpen(true);
+                }}
+                disabled={selectedItems.length < 2}
                 className="gap-2 font-black uppercase text-[10px] tracking-widest h-11"
               >
                 <Columns className="w-4 h-4" />
-                Compare {selectedForCompare.length}
+                Compare {selectedItems.length <= 4 ? selectedItems.length : '(Max 4)'}
               </Button>
-              <Button variant="outline" onClick={() => setSelectedForCompare([])} className="font-black uppercase text-[10px] tracking-widest h-11">
+              <Button 
+                variant="destructive" 
+                onClick={handleBatchDelete} 
+                className="gap-2 font-black uppercase text-[10px] tracking-widest h-11"
+              >
+                <Trash2 className="w-4 h-4" />
+                Delete Selected
+              </Button>
+              <Button variant="ghost" onClick={() => setSelectedItems([])} className="font-black uppercase text-[10px] tracking-widest h-11">
                 Clear Selection
               </Button>
             </div>
@@ -623,7 +668,7 @@ function StudentHubContent() {
       <CompareModal
         isOpen={isCompareModalOpen}
         onClose={() => setIsCompareModalOpen(false)}
-        items={selectedForCompare}
+        items={selectedItems}
         type={activeTab === 'students' ? 'student' : 'lead'}
       />
     </div>

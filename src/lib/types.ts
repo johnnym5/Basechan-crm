@@ -62,6 +62,17 @@ export interface Student {
   counselorId?: string;
   counselorName?: string;
   assignedAgentId?: string;
+  state?: string;
+  city?: string;
+  highestEducation?: string;
+  areaOfInterest?: string;
+  preferredIntakeYear?: string;
+  testScore?: string;
+  alternateEmail?: string;
+  alternateMobile?: string;
+  utmSource?: string;
+  studyLevel?: string;
+  destinationCountry?: string;
   university?: string;
   program?: string;
   course?: string;

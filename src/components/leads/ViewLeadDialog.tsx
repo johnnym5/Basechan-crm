@@ -30,13 +30,14 @@ interface ViewLeadDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onConvert: () => void;
+  onArchive?: () => void;
 }
 
 /**
  * Lead Intelligence Viewer
  * Displays full candidate metadata and clinical notes.
  */
-export function ViewLeadDialog({ lead, open, onOpenChange, onConvert }: ViewLeadDialogProps) {
+export function ViewLeadDialog({ lead, open, onOpenChange, onConvert, onArchive }: ViewLeadDialogProps) {
   if (!lead) return null;
 
   return (
@@ -68,12 +69,23 @@ export function ViewLeadDialog({ lead, open, onOpenChange, onConvert }: ViewLead
                   </div>
                 </div>
               </div>
-              <Button 
-                onClick={onConvert}
-                className="bg-green-600 hover:bg-green-700 text-white font-black uppercase text-[10px] tracking-widest gap-2 h-10 px-6 shadow-lg shadow-green-600/20"
-              >
-                <Target className="w-4 h-4" /> Convert to Student
-              </Button>
+              <div className="flex items-center gap-2">
+                {onArchive && (
+                  <Button 
+                    variant="outline"
+                    onClick={onArchive}
+                    className="border-destructive/30 hover:bg-destructive/10 text-destructive font-black uppercase text-[10px] tracking-widest gap-2 h-10 px-4"
+                  >
+                    Archive
+                  </Button>
+                )}
+                <Button 
+                  onClick={onConvert}
+                  className="bg-green-600 hover:bg-green-700 text-white font-black uppercase text-[10px] tracking-widest gap-2 h-10 px-6 shadow-lg shadow-green-600/20"
+                >
+                  <Target className="w-4 h-4" /> Convert to Student
+                </Button>
+              </div>
             </div>
           </DialogHeader>
 
