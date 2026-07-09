@@ -1,13 +1,11 @@
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
-import Image from 'next/image';
 import { 
   Search, 
   User, 
   LogOut, 
   UserCircle,
-  Menu,
   Zap,
   Link as LinkIcon,
   UserPlus,
@@ -41,15 +39,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
-import { NAV_ITEMS } from './Sidebar';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 export function Topbar() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -59,14 +48,12 @@ export function Topbar() {
   const [isAddTaskOpen, setIsAddTaskOpen] = useState(false);
   const [isConnectDialogOpen, setIsConnectDialogOpen] = useState(false);
   const [showResults, setShowResults] = useState(false);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSearchActive, setIsSearchActive] = useState(false);
   
   const { students } = useStudents();
   const { profile, isStudent, logout, isSuperAdmin } = useAuth();
   const { isOnline, isSyncing, queueLength, triggerSync } = useSync();
   const searchRef = useRef<HTMLDivElement>(null);
-  const logoData = PlaceHolderImages.find(img => img.id === 'app-logo');
 
   const filteredStudents = searchQuery.length > 1 
     ? students.filter(s => 
@@ -88,51 +75,6 @@ export function Topbar() {
   return (
     <header className="h-16 md:h-20 border-b bg-background/80 backdrop-blur-md flex items-center justify-between px-3 md:px-10 sticky top-0 z-30">
       <div className="flex items-center gap-2 md:gap-4 flex-1">
-        <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
-          <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" className="md:hidden h-9 w-9">
-              <Menu className="w-5 h-5" />
-            </Button>
-          </SheetTrigger>
-          <SheetContent side="left" className="p-0 sidebar-dark border-r-slate-800 w-72">
-            <div className="flex flex-col h-full">
-              <SheetHeader className="p-6 md:p-8 border-b border-slate-800">
-                <SheetTitle className="flex items-center gap-3 text-white text-left">
-                  <div className="shrink-0 w-8 h-8 md:w-10 md:h-10">
-                    {logoData && (
-                      <Image 
-                        src={logoData.imageUrl} 
-                        alt="Logo" 
-                        width={40} 
-                        height={40} 
-                        className="object-contain"
-                        data-ai-hint={logoData.imageHint}
-                      />
-                    )}
-                  </div>
-                  <span className="text-lg md:text-xl font-black tracking-tighter uppercase">basechan crm</span>
-                </SheetTitle>
-              </SheetHeader>
-              <nav className="flex-1 px-4 py-6 space-y-1 overflow-y-auto">
-                {NAV_ITEMS.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <Link
-                      key={item.name}
-                      href={item.href}
-                      onClick={() => setIsMobileMenuOpen(false)}
-                      className="flex items-center gap-4 px-4 py-3.5 rounded-xl font-black uppercase text-[10px] tracking-widest text-slate-400 hover:text-white"
-                    >
-                      <Icon className="w-5 h-5" />
-                      {item.name}
-                    </Link>
-                  );
-                })}
-              </nav>
-            </div>
-          </SheetContent>
-        </Sheet>
-
         {!isStudent && (
           <>
             <div className={cn(

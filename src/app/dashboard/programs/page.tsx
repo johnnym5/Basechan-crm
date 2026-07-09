@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { 
   Search, 
+  CloudOff,
   Globe, 
   GraduationCap, 
   Banknote, 
@@ -38,6 +39,7 @@ import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/lib/utils";
 import { discoverCourses, type DiscoveryOutput } from "@/ai/flows/course-discovery-flow";
 import { useToast } from "@/hooks/use-toast";
+import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 
 /**
  * High-Density Program Finder
@@ -46,6 +48,7 @@ import { useToast } from "@/hooks/use-toast";
 export default function ProgramFinderPage() {
   const { institutes, loading } = useInstitutes();
   const { toast } = useToast();
+  const { isOnline } = useNetworkStatus();
   
   const [searchQuery, setSearchQuery] = useState("");
   const [countryFilter, setCountryFilter] = useState("all");
@@ -54,6 +57,7 @@ export default function ProgramFinderPage() {
   
   const [isAiSearching, setIsAiSearching] = useState(false);
   const [aiResult, setAiResult] = useState<DiscoveryOutput | null>(null);
+  const [aiFallbackReason, setAiFallbackReason] = useState<string | null>(null);
 
   const programTypes = [
     "Higher Edu. Programs", 
@@ -104,17 +108,32 @@ export default function ProgramFinderPage() {
       toast({ title: "Query Required", description: "Enter interests (e.g. 'Computer Science with Scholarship') to start AI scan." });
       return;
     }
+
+    if (!isOnline) {
+      setAiResult(null);
+      setAiFallbackReason("AI suggestions are unavailable offline. Rule-based search is active with your local programme records.");
+      toast({ title: "Action unavailable offline", description: "Using manual rule-based search instead." });
+      return;
+    }
     
     setIsAiSearching(true);
+    setAiFallbackReason(null);
     try {
-      const result = await discoverCourses({
-        query: searchQuery,
-        availableSchools: institutes.slice(0, 15) // Limit context window
-      });
+      const result = await Promise.race([
+        discoverCourses({
+          query: searchQuery,
+          availableSchools: institutes.slice(0, 15) // Limit context window
+        }),
+        new Promise<never>((_, reject) =>
+          window.setTimeout(() => reject(new Error("AI request timed out")), 15000)
+        ),
+      ]);
       setAiResult(result);
       toast({ title: "AI Scan Complete", description: "Smart recommendations derived from registry." });
     } catch (e) {
-      toast({ variant: "destructive", title: "AI Record Fault", description: "Ensure Gemini API Key is configured in environment." });
+      setAiResult(null);
+      setAiFallbackReason("AI suggestions could not be loaded. The manual rule-based search below is still available.");
+      toast({ title: "Rule-Based Search Active", description: "AI matching failed gracefully, so standard filters remain available." });
     } finally {
       setIsAiSearching(false);
     }
@@ -140,13 +159,42 @@ export default function ProgramFinderPage() {
           <Button 
             onClick={handleAiSmartSearch} 
             disabled={isAiSearching}
-            className="h-11 px-6 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-black uppercase text-[10px] tracking-widest gap-2 shadow-xl shadow-blue-600/20"
+            className={cn(
+              "h-11 rounded-full px-6 text-white font-black uppercase text-[10px] tracking-widest gap-2",
+              isOnline ? "bg-[#4F378B] hover:bg-[#3f2d70]" : "bg-[#725B00] hover:bg-[#725B00]"
+            )}
           >
-            {isAiSearching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+            {isAiSearching ? <Loader2 className="w-4 h-4 animate-spin" /> : isOnline ? <Sparkles className="w-4 h-4" /> : <CloudOff className="w-4 h-4" />}
             Smart Scan
           </Button>
         </div>
       </div>
+
+      {aiFallbackReason && (
+        <Card className="overflow-hidden rounded-[28px] border-0 bg-[#FFF8E6] ring-1 ring-[#F8E6B8]">
+          <CardContent className="p-5">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[18px] bg-[#F8E6B8] text-[#725B00]">
+                  <FileSearch className="h-5 w-5" />
+                </div>
+                <div>
+                  <h4 className="text-sm font-black uppercase tracking-[0.16em] text-[#725B00]">Rule-Based Search Active</h4>
+                  <p className="mt-1 text-sm leading-6 text-[#725B00]/80">{aiFallbackReason}</p>
+                </div>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => setAiFallbackReason(null)}
+                className="rounded-full text-[#725B00] hover:bg-white/60"
+              >
+                Continue Manually
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {aiResult && (
         <Card className="border-2 border-indigo-100 bg-indigo-50/30 overflow-hidden animate-in slide-in-from-top-4 duration-500">

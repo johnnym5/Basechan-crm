@@ -16,6 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { sendEmailAction, sendWhatsAppAction } from "@/app/actions/communication";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/hooks/use-toast";
+import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { useMessages } from "@/hooks/useMessages";
 import { Message, Student } from "@/lib/types";
 import { TimelineFeed, type FeedItem } from "../timeline/TimelineFeed";
@@ -63,6 +64,7 @@ function messageToFeedItem(message: Message): FeedItem {
 export function MessagesTabContent({ student }: MessagesTabContentProps) {
   const { profile } = useAuth();
   const { toast } = useToast();
+  const { isOnline } = useNetworkStatus();
   const [isPending, startTransition] = useTransition();
   const {
     messages,
@@ -100,6 +102,14 @@ export function MessagesTabContent({ student }: MessagesTabContentProps) {
         variant: "destructive",
         title: "Subject required",
         description: "Email messages need a subject line.",
+      });
+      return;
+    }
+
+    if (channel === "WhatsApp" && !isOnline) {
+      toast({
+        title: "Action unavailable offline",
+        description: "Immediate WhatsApp messages require a live network connection.",
       });
       return;
     }
@@ -227,11 +237,12 @@ export function MessagesTabContent({ student }: MessagesTabContentProps) {
             <Alert className="rounded-[8px] border-amber-200 bg-amber-50 text-amber-900">
               <AlertCircle className="h-4 w-4 text-amber-600" />
               <AlertTitle className="text-sm font-semibold">
-                WhatsApp template rule
+                {isOnline ? "WhatsApp template rule" : "WhatsApp unavailable offline"}
               </AlertTitle>
               <AlertDescription className="text-xs leading-5 text-amber-800">
-                New outbound WhatsApp conversations outside the 24-hour customer
-                service window require an approved business template.
+                {isOnline
+                  ? "New outbound WhatsApp conversations outside the 24-hour customer service window require an approved business template."
+                  : "Immediate WhatsApp delivery cannot be deferred. Reconnect before sending this message."}
               </AlertDescription>
             </Alert>
           )}

@@ -41,6 +41,7 @@ interface TabDataTableProps<TData, TValue> {
   emptyMessage?: string;
   onBatchDelete?: (rows: TData[]) => void | Promise<void>;
   onBatchEdit?: (selectedRowIds: string[]) => void;
+  onRowClick?: (row: TData) => void;
 }
 
 interface BatchActionBarProps {
@@ -139,6 +140,7 @@ export function TabDataTable<TData, TValue>({
   emptyMessage = "No rows found.",
   onBatchDelete,
   onBatchEdit,
+  onRowClick,
 }: TabDataTableProps<TData, TValue>) {
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [tableData, setTableData] = useState(data);
@@ -267,11 +269,18 @@ export function TabDataTable<TData, TValue>({
                 <TableRow
                   key={row.id}
                   data-state={row.getIsSelected() && "selected"}
-                  className="hover:bg-black/5 dark:hover:bg-white/5 data-[state=selected]:bg-primary/10 border-b border-border/20 transition-colors"
+                  onClick={() => onRowClick?.(row.original)}
+                  className={cn(
+                    "hover:bg-black/5 dark:hover:bg-white/5 data-[state=selected]:bg-primary/10 border-b border-border/20 transition-colors",
+                    onRowClick && "cursor-pointer"
+                  )}
                 >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell
                       key={cell.id}
+                      onClick={(event) => {
+                        if (cell.column.id === "select") event.stopPropagation();
+                      }}
                       className={cn(
                         "px-4 py-3 text-sm text-slate-700",
                         cell.column.id === "select" &&

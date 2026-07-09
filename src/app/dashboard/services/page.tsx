@@ -19,15 +19,12 @@ import {
   AlertCircle, 
   Plus,
   Loader2,
-  Calendar,
-  Building2,
   CreditCard,
-  MapPin,
   Banknote,
-  Briefcase
 } from "lucide-react";
 import { cn, formatDateSafe } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+import { ServicesHubLayout } from "@/components/services/ServicesHubLayout";
 import {
   Select,
   SelectContent,
@@ -46,7 +43,7 @@ export default function StudentServicesPage() {
   const { requests, addRequest, loading: reqsLoading } = useServiceRequests();
   const { toast } = useToast();
   
-  const [activeView, setActiveTab] = useState<"accommodation" | "travel" | "visa">("accommodation");
+  const [, setActiveTab] = useState<"accommodation" | "travel" | "visa">("accommodation");
   const [loading, setLoading] = useState(false);
 
   // Identify Student Profile
@@ -85,15 +82,7 @@ export default function StudentServicesPage() {
   };
 
   if (!isStudent) {
-    return (
-      <div className="h-[70vh] flex flex-col items-center justify-center gap-4 text-center">
-        <Briefcase className="w-12 h-12 text-slate-200" />
-        <h2 className="text-xl font-black uppercase tracking-tighter">Authorized Personnel Record</h2>
-        <p className="text-muted-foreground max-w-sm font-bold uppercase text-[10px] tracking-widest">
-          Personnel logistics management is handled via the specific command centers.
-        </p>
-      </div>
-    );
+    return <ServicesHubLayout />;
   }
 
   return (
