@@ -1,0 +1,171 @@
+"use client";
+
+import { AlertCircle, CheckCircle2, Clock3, FileCheck2, FileX2, MinusCircle } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
+import type {
+  ApplicationDashboardRecord,
+  DocumentChecklistItem,
+  DocumentChecklistStatus,
+} from "./types";
+
+interface DocumentChecklistTabProps {
+  record: ApplicationDashboardRecord;
+}
+
+const statusConfig: Record<
+  DocumentChecklistStatus,
+  { label: string; icon: typeof CheckCircle2; className: string; surface: string }
+> = {
+  provided: {
+    label: "Provided",
+    icon: CheckCircle2,
+    className: "bg-[#DDEEDC] text-[#2D6A3E]",
+    surface: "bg-[#F1F8F4] ring-[#D9F0E3]",
+  },
+  missing: {
+    label: "Missing",
+    icon: FileX2,
+    className: "bg-[#F9DEDC] text-[#B3261E]",
+    surface: "bg-[#FFF4F3] ring-[#F9DEDC]",
+  },
+  review: {
+    label: "Review",
+    icon: Clock3,
+    className: "bg-[#F8E6B8] text-[#725B00]",
+    surface: "bg-[#FFF8E6] ring-[#F8E6B8]",
+  },
+  "not-required": {
+    label: "Not Required",
+    icon: MinusCircle,
+    className: "bg-slate-100 text-slate-600",
+    surface: "bg-slate-50 ring-slate-200",
+  },
+};
+
+function buildChecklist(record: ApplicationDashboardRecord): DocumentChecklistItem[] {
+  const isB2B = record.businessModel === "B2B";
+  const isCasStage = record.stage === "CAS Received" || record.stage === "Visa Approved" || record.stage === "Enrolled & Closed";
+  const isException = record.flagged;
+
+  return [
+    {
+      id: "passport",
+      label: "Passport biodata page",
+      owner: "Student",
+      required: true,
+      status: "provided",
+      notes: "Identity document captured for the application file.",
+    },
+    {
+      id: "transcript",
+      label: "Academic transcript",
+      owner: "Counsellor",
+      required: true,
+      status: isException ? "review" : "provided",
+      notes: isException ? "Needs officer review before resubmission." : "Verified against programme requirement.",
+    },
+    {
+      id: "sop",
+      label: "Statement of purpose",
+      owner: "Processing Officer",
+      required: true,
+      status: record.stage === "Started & Submitted For Options" ? "missing" : "provided",
+      notes: "Required before final institution submission.",
+    },
+    {
+      id: "pof",
+      label: "Proof of funds",
+      owner: "Finance",
+      required: isCasStage,
+      status: isCasStage ? "review" : "not-required",
+      notes: isCasStage ? "Finance review required before visa milestone." : "Required after offer/CAS movement.",
+    },
+    {
+      id: "agent-agreement",
+      label: "Agent agreement",
+      owner: "Agent Desk",
+      required: isB2B,
+      status: isB2B ? "provided" : "not-required",
+      notes: isB2B ? `Linked to ${record.agentName}.` : "Only required for B2B applications.",
+    },
+    {
+      id: "loa",
+      label: "Offer letter / LOA",
+      owner: "Institution",
+      required: record.stage !== "Started & Submitted For Options",
+      status: record.stage === "LOA/OL" || isCasStage ? "provided" : "missing",
+      notes: "Institution-issued offer evidence for downstream milestones.",
+    },
+  ];
+}
+
+export function DocumentChecklistTab({ record }: DocumentChecklistTabProps) {
+  const checklist = buildChecklist(record);
+  const missingCount = checklist.filter((item) => item.status === "missing").length;
+  const reviewCount = checklist.filter((item) => item.status === "review").length;
+
+  return (
+    <div className="space-y-4">
+      <div className="rounded-[28px] bg-[#F7F2FA] p-5 ring-1 ring-[#E7E0EC]">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div className="flex items-start gap-4">
+            <div className="flex h-12 w-12 items-center justify-center rounded-[20px] bg-[#EADDFF] text-[#4F378B]">
+              <FileCheck2 className="h-5 w-5" />
+            </div>
+            <div>
+              <h3 className="text-lg font-semibold text-slate-950">Document Checklist</h3>
+              <p className="mt-1 text-sm leading-6 text-slate-600">
+                Verification grid for {record.studentName}'s {record.institution} application.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Badge className="rounded-full border-0 bg-[#F9DEDC] px-3 py-1 text-[#B3261E]">
+              {missingCount} missing
+            </Badge>
+            <Badge className="rounded-full border-0 bg-[#F8E6B8] px-3 py-1 text-[#725B00]">
+              {reviewCount} review
+            </Badge>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid gap-3 lg:grid-cols-2">
+        {checklist.map((item) => {
+          const config = statusConfig[item.status];
+          const Icon = config.icon;
+
+          return (
+            <article
+              key={item.id}
+              className={cn("rounded-[28px] p-4 ring-1", config.surface)}
+            >
+              <div className="mb-4 flex items-start justify-between gap-4">
+                <div>
+                  <h4 className="font-semibold text-slate-950">{item.label}</h4>
+                  <p className="mt-1 text-xs font-medium text-slate-500">
+                    Owner: {item.owner}
+                  </p>
+                </div>
+                <Badge className={cn("rounded-full border-0 px-3 py-1", config.className)}>
+                  <Icon className="mr-1 h-3.5 w-3.5" />
+                  {config.label}
+                </Badge>
+              </div>
+
+              <div className="flex items-start gap-3 rounded-[20px] bg-white/70 p-3">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+                <p className="text-sm leading-6 text-slate-600">{item.notes}</p>
+              </div>
+
+              <div className="mt-3 text-xs font-medium text-slate-500">
+                {item.required ? "Required for this application" : "Conditionally required"}
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

@@ -41,7 +41,7 @@ export const NAV_ITEMS = [
   { id: 'finance', name: 'Financial Hub', href: '/dashboard/finance', icon: WalletCards, auth: ['admin', 'superadmin', 'finance'] },
   { id: 'settings', name: 'Admin Center', href: '/dashboard/settings', icon: Settings, auth: ['admin', 'superadmin'] },
   { id: 'programs', name: 'Course Search', href: '/dashboard/programs', icon: Search },
-  { id: 'applications', name: 'My Applications', href: '/dashboard/applications', icon: FileText, auth: ['student'] },
+  { id: 'applications', name: 'Applications', href: '/dashboard/applications', icon: FileText, studentName: 'My Applications', auth: ['admin', 'superadmin', 'counselor', 'operations', 'finance', 'student'] },
   { id: 'documents', name: 'My Files', href: '/dashboard/documents', icon: ShieldCheck, auth: ['student'] },
   { id: 'services', name: 'Support', href: '/dashboard/services', icon: Plane, auth: ['student'] },
   { id: 'visa', name: 'Visa Tracker', href: '/dashboard/visa', icon: CreditCard, auth: ['admin', 'superadmin', 'operations', 'counselor'] },

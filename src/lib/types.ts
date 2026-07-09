@@ -40,6 +40,17 @@ export interface UserProfile {
 export type StudentStatus = 'Lead' | 'Contacted' | 'Applied' | 'Reviewing' | 'Accepted' | 'Enrolled' | 'Withdrawn';
 export type BusinessModel = 'B2B' | 'B2C';
 
+export interface Application {
+  id: string;
+  schoolId?: string;
+  university: string;
+  program: string;
+  status: string;
+  createdAt?: number;
+  updatedAt: number;
+  [key: string]: unknown;
+}
+
 export interface Student {
   id: string;
   agencyId: string; // Mandatory for Multi-Tenant isolation
@@ -85,7 +96,7 @@ export interface Student {
   ihsStatus?: string;
   biometricsDate?: number;
   visaDecision?: string;
-  applications?: any[];
+  applications?: Application[];
   notes?: string;
   createdAt: number;
   updatedAt: number;

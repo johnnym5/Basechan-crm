@@ -3,6 +3,7 @@
 import { useAuth } from "@/context/AuthContext";
 import { useStudents } from "@/hooks/useStudents";
 import { useMemo } from "react";
+import { ApplicationDashboard } from "@/components/applications/ApplicationDashboard";
 import { 
   Card, 
   CardContent, 
@@ -27,7 +28,7 @@ import Link from "next/link";
  * Student Application Management Portal
  */
 export default function MyApplicationsPage() {
-  const { profile } = useAuth();
+  const { profile, isStudent } = useAuth();
   const { students, loading: studentsLoading } = useStudents();
 
   const studentRecord = useMemo(() => {
@@ -42,6 +43,10 @@ export default function MyApplicationsPage() {
         <p className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-400">Loading Applications...</p>
       </div>
     );
+  }
+
+  if (!isStudent) {
+    return <ApplicationDashboard students={students} />;
   }
 
   if (!studentRecord) {
