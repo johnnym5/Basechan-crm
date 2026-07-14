@@ -138,7 +138,7 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="text-lg font-black uppercase tracking-widest text-white">Register New Student</DialogTitle>
+          <DialogTitle className="text-lg font-black uppercase tracking-widest text-white">Add Contact</DialogTitle>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">

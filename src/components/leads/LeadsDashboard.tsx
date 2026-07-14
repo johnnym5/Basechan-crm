@@ -32,26 +32,26 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useLeads } from "@/hooks/useLeads";
+import { useStudents } from "@/hooks/useStudents";
 import { useToast } from "@/hooks/use-toast";
-import type { BusinessModel, Lead } from "@/lib/types";
+import type { BusinessModel, Student } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useUIStore } from "@/store/useUIStore";
 import Link from "next/link";
-import { AddLeadDialog } from "./AddLeadDialog";
+import { AddStudentDialog } from "@/components/students/AddStudentDialog";
 
-const leadStages = ["New", "Contacted", "Qualified", "Nurturing", "Converted"] as const;
+const leadStages = ["Lead", "Contacted", "Qualified", "Nurturing", "Converted"] as const;
 
-const pipelineLabels: Record<Lead["stage"], string> = {
-  New: "Created",
+const pipelineLabels: Record<string, string> = {
+  Lead: "Created",
   Contacted: "Counselling Booked",
   Qualified: "Qualified",
   Nurturing: "Nurturing",
   Converted: "Converted",
 };
 
-const stageTone: Record<Lead["stage"], string> = {
-  New: "bg-[#EADDFF] text-[#4F378B]",
+const stageTone: Record<string, string> = {
+  Lead: "bg-[#EADDFF] text-[#4F378B]",
   Contacted: "bg-[#FFF8E6] text-[#725B00]",
   Qualified: "bg-[#D7EEF0] text-[#006A6A]",
   Nurturing: "bg-[#F7F2FA] text-slate-700",
@@ -135,7 +135,7 @@ function LeadProfileCard({
 }
 
 export function LeadsDashboard() {
-  const { leads, updateLead } = useLeads();
+  const { students, updateStudent } = useStudents();
   const { toast } = useToast();
   const { openStudentProfile, openBatchAction } = useUIStore();
   const [businessModel, setBusinessModel] = useState<BusinessModel>("B2C");
@@ -146,20 +146,23 @@ export function LeadsDashboard() {
   const filteredLeads = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
 
-    return leads.filter((lead) => {
-      const matchesBusinessModel = lead.businessModel === businessModel;
+    return students.filter((student) => {
+      // Filter out non-lead students implicitly if they don't have lead stages
+      if (!leadStages.includes(student.stage as any)) return false;
+
+      const matchesBusinessModel = student.businessModel === businessModel || student.tags?.includes(businessModel);
       const matchesSearch =
         !query ||
-        [lead.name, lead.email, lead.phone, lead.country, lead.studyGoal, lead.source, lead.counselorName]
+        [student.name, student.email, student.phone, student.country, student.utmSource, student.counselorName]
           .filter(Boolean)
           .some((value) => value!.toLowerCase().includes(query));
-      const matchesFlag = !flaggedOnly || lead.stage === "New" || lead.stage === "Nurturing";
+      const matchesFlag = !flaggedOnly || student.stage === "Lead" || student.stage === "Nurturing";
 
       return matchesBusinessModel && matchesSearch && matchesFlag;
     });
-  }, [businessModel, flaggedOnly, leads, searchQuery]);
+  }, [businessModel, flaggedOnly, students, searchQuery]);
 
-  const columns = useMemo<ColumnDef<Lead>[]>(
+  const columns = useMemo<ColumnDef<Student>[]>(
     () => [
       {
         accessorKey: "name",
@@ -190,14 +193,14 @@ export function LeadsDashboard() {
       {
         accessorKey: "studyGoal",
         header: "Study Goal",
-        cell: ({ row }) => <span className="text-sm text-slate-700">{row.original.studyGoal}</span>,
+        cell: ({ row }) => <span className="text-sm text-slate-700">{row.original.program || row.original.course}</span>,
       },
       {
         accessorKey: "source",
         header: "Source",
         cell: ({ row }) => (
           <Badge className="rounded-full bg-[#F7F2FA] px-3 py-1 text-xs text-slate-700 hover:bg-[#F7F2FA]">
-            {row.original.source}
+            {row.original.utmSource || "Manual"}
           </Badge>
         ),
       },
@@ -207,8 +210,8 @@ export function LeadsDashboard() {
         cell: ({ row }) => (
           <Select
             value={row.original.stage}
-            onValueChange={async (value: Lead["stage"]) => {
-              await updateLead(row.original.id, { stage: value });
+            onValueChange={async (value: string) => {
+              await updateStudent(row.original.id, { stage: value });
               toast({
                 title: "Pipeline updated",
                 description: `${row.original.name} moved to ${pipelineLabels[value]}.`,
@@ -239,13 +242,13 @@ export function LeadsDashboard() {
         ),
       },
     ],
-    [toast, updateLead]
+    [toast, updateStudent]
   );
 
   const handleCsvExport = () => {
-    const headers = ["Name", "Email", "Phone", "Country", "Study Goal", "Source", "Stage", "Business Model"];
-    const rows = filteredLeads.map((lead) =>
-      [lead.name, lead.email, lead.phone, lead.country, lead.studyGoal, lead.source, lead.stage, lead.businessModel]
+    const headers = ["Name", "Email", "Phone", "Country", "Program", "Source", "Stage", "Business Model"];
+    const rows = filteredLeads.map((student) =>
+      [student.name, student.email, student.phone, student.country, student.program, student.utmSource, student.stage, student.businessModel]
         .map((value) => `"${String(value ?? "").replaceAll('"', '""')}"`)
         .join(",")
     );
@@ -337,7 +340,7 @@ export function LeadsDashboard() {
         onBatchConvert={() => openBatchAction('convert')}
       />
 
-      <AddLeadDialog open={isAddLeadOpen} onOpenChange={setIsAddLeadOpen} />
+      <AddStudentDialog open={isAddLeadOpen} onOpenChange={setIsAddLeadOpen} />
     </div>
   );
 }

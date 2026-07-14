@@ -21,7 +21,7 @@ import {
   Columns,
   FileSpreadsheet
 } from "lucide-react";
-import { useLeads } from "@/hooks/useLeads";
+import { useStudents } from "@/hooks/useStudents";
 import { useToast } from "@/hooks/use-toast";
 import { logSystemAction } from "@/lib/logger";
 import { useAuth } from "@/context/AuthContext";
@@ -36,9 +36,9 @@ const CRM_FIELDS = [
   { label: "Full Name", value: "name" },
   { label: "Email Address", value: "email" },
   { label: "Phone Number", value: "phone" },
-  { label: "Interested Program / Goal", value: "studyGoal" },
+  { label: "Interested Program / Goal", value: "program" },
   { label: "Country", value: "country" },
-  { label: "Lead Source", value: "source" },
+  { label: "Lead Source", value: "utmSource" },
 ];
 
 /**
@@ -51,7 +51,7 @@ export function CSVImportWizard() {
   const [mappings, setMappings] = useState<FieldMapping[]>([]);
   const [importing, setImporting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const { addLead } = useLeads();
+  const { addStudent } = useStudents();
   const { toast } = useToast();
   const { profile } = useAuth();
 
@@ -119,8 +119,9 @@ export function CSVImportWizard() {
     for (const row of data) {
       try {
         const leadData: any = {
-          stage: "New",
-          source: "Bulk Import",
+          stage: "Lead",
+          status: "Lead",
+          utmSource: "Bulk Import",
           businessModel: "B2C", // Default for imports
           createdAt: Date.now(),
           updatedAt: Date.now(),
@@ -134,7 +135,7 @@ export function CSVImportWizard() {
 
         // Basic clinical validation
         if (leadData.name && leadData.email) {
-          await addLead(leadData);
+          await addStudent(leadData);
           importedCount++;
         } else {
           errorCount++;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Student, Lead } from "@/lib/types";
+import { Student } from "@/lib/types";
 import { 
   X, ChevronLeft, ChevronRight, Edit, Trash2, Mail, Phone, 
   Building2, MapPin, Target, WalletCards, Activity as PulseIcon, Globe,
@@ -26,10 +26,10 @@ import { useAuth } from "@/context/AuthContext";
 interface StudentCascadeModalProps {
   isOpen: boolean;
   onClose: () => void;
-  student: Student | Lead | null;
+  student: Student | null;
   type: 'student' | 'lead';
-  onEditProfile: (item: Student | Lead) => void;
-  onDelete?: (item: Student | Lead) => void;
+  onEditProfile: (item: Student) => void;
+  onDelete?: (item: Student) => void;
 }
 
 const STUDENT_TABS = [
@@ -116,8 +116,8 @@ export function StudentCascadeModal({ isOpen, onClose, student, type, onEditProf
           <h2 className="text-2xl font-black uppercase tracking-tight text-white">{student.name}</h2>
           
           <div className="flex gap-2 mt-3">
-            <Badge className={cn("font-black uppercase text-[10px] px-3 py-1 border border-white/10 backdrop-blur-md", getStatusColor(student.status || (student as Lead).stage))}>
-              {student.status || (student as Lead).stage}
+            <Badge className={cn("font-black uppercase text-[10px] px-3 py-1 border border-white/10 backdrop-blur-md", getStatusColor(student.status))}>
+              {student.status}
             </Badge>
             <Badge variant="outline" className="font-black uppercase text-[10px] px-3 py-1 bg-white/5 border-white/20 text-white backdrop-blur-md">
               {student.businessModel === 'B2B' ? 'Partner Lead' : 'Direct (B2C)'}
@@ -166,7 +166,7 @@ export function StudentCascadeModal({ isOpen, onClose, student, type, onEditProf
                   {type === 'student' ? 'Institution' : 'Study Goal'}
                 </p>
                 <p className="text-sm font-bold text-white truncate">
-                  {type === 'student' ? (student as Student).university || "TBD" : (student as Lead).studyGoal || "N/A"}
+                  {student.university || student.areaOfInterest || "N/A"}
                 </p>
               </div>
             </div>

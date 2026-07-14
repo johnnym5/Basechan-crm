@@ -37,7 +37,7 @@ export interface UserProfile {
   features?: Record<string, FeatureStatus>;
 }
 
-export type StudentStatus = 'Lead' | 'Contacted' | 'Applied' | 'Reviewing' | 'Accepted' | 'Enrolled' | 'Withdrawn';
+export type StudentStatus = 'Lead' | 'Contacted' | 'Qualified' | 'Nurturing' | 'Converted' | 'Applied' | 'Reviewing' | 'Accepted' | 'Enrolled' | 'Withdrawn';
 export type BusinessModel = 'B2B' | 'B2C';
 
 export interface Application {
@@ -199,23 +199,6 @@ export interface AgencySettings {
   immutableLoggingEnabled?: boolean;
   anonymizationDays?: number;
   ipWhitelist?: string[];
-}
-
-export interface Lead {
-  id: string;
-  agencyId: string;
-  name: string;
-  email: string;
-  phone: string;
-  country: string;
-  studyGoal: string;
-  source: string;
-  stage: 'New' | 'Contacted' | 'Qualified' | 'Nurturing' | 'Converted';
-  notes?: string;
-  counselorName?: string;
-  createdAt: number;
-  updatedAt: number;
-  businessModel: BusinessModel;
 }
 
 export interface DocumentRequest {
@@ -395,7 +378,7 @@ export interface ImportRowPreview {
   counselorName: string;
   channel: string;
   notes: string;
-  stage: Lead['stage'];
+  stage: StudentStatus;
   /** Populated during deduplication pass */
   duplicate?: boolean;
 }

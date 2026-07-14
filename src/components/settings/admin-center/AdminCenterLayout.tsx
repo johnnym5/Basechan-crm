@@ -26,6 +26,7 @@ import {
   MaterialPopUpCardHeader,
   MaterialPopUpCardTitle,
 } from "@/components/ui/material-pop-up-card";
+import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { FinancialSettingsView } from "./FinancialSettingsView";
 import { ManageBankAccountsDialog } from "./ManageBankAccountsDialog";
@@ -217,6 +218,16 @@ interface SettingActionDialogProps {
 }
 
 function SettingActionDialog({ item, open, onOpenChange }: SettingActionDialogProps) {
+  const { toast } = useToast();
+
+  const handleAction = (action: string) => {
+    toast({
+      title: `${action} ${item?.label}`,
+      description: `Action initiated for ${item?.label}. This is a placeholder for the actual setting configuration.`,
+    });
+    onOpenChange(false);
+  };
+
   return (
     <MaterialPopUpCard open={open} onOpenChange={onOpenChange}>
       <MaterialPopUpCardContent size="md">
@@ -239,6 +250,7 @@ function SettingActionDialog({ item, open, onOpenChange }: SettingActionDialogPr
                   key={action}
                   type="button"
                   variant="outline"
+                  onClick={() => handleAction(action)}
                   className="h-11 rounded-full border-slate-200 bg-slate-50 text-slate-700 hover:bg-[#EADDFF]"
                 >
                   {action}

@@ -3,7 +3,7 @@
 import { useState, Suspense } from "react";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
-import { useLeads } from "@/hooks/useLeads";
+import { useStudents } from "@/hooks/useStudents";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { 
@@ -32,7 +32,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
  * Themed with organization colors: Navy (#0d1e30) and Gold (#cab348).
  */
 function ApplyPageContent() {
-  const { addLead } = useLeads();
+  const { addStudent } = useStudents();
   const { toast } = useToast();
   const searchParams = useSearchParams();
   
@@ -74,16 +74,18 @@ function ApplyPageContent() {
         Passport Valid: ${formData.hasPassport.toUpperCase()}
       `;
 
-      await addLead({
+      await addStudent({
         name: formData.name, 
         email: formData.email, 
         phone: formData.phone,
         country: formData.country || formData.destination, 
-        studyGoal: formData.course || formData.studyGoal || "Academic Application",
-        source: urlSource, 
-        stage: "New",
+        program: formData.course || formData.studyGoal || "Academic Application",
+        utmSource: urlSource, 
+        stage: "Lead",
+        status: "Lead",
         businessModel: "B2C",
-        notes: clinicalNotes.trim()
+        notes: clinicalNotes.trim(),
+        tags: ["B2C", formData.category]
       });
       setIsSubmitted(true);
     } catch (error) {
