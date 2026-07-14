@@ -36,6 +36,9 @@ import { useLeads } from "@/hooks/useLeads";
 import { useToast } from "@/hooks/use-toast";
 import type { BusinessModel, Lead } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { useUIStore } from "@/store/useUIStore";
+import Link from "next/link";
+import { AddLeadDialog } from "./AddLeadDialog";
 
 const leadStages = ["New", "Contacted", "Qualified", "Nurturing", "Converted"] as const;
 
@@ -134,11 +137,11 @@ function LeadProfileCard({
 export function LeadsDashboard() {
   const { leads, updateLead } = useLeads();
   const { toast } = useToast();
+  const { openStudentProfile, openBatchAction } = useUIStore();
   const [businessModel, setBusinessModel] = useState<BusinessModel>("B2C");
   const [searchQuery, setSearchQuery] = useState("");
   const [flaggedOnly, setFlaggedOnly] = useState(false);
-  const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
-  const [profileOpen, setProfileOpen] = useState(false);
+  const [isAddLeadOpen, setIsAddLeadOpen] = useState(false);
 
   const filteredLeads = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -294,11 +297,17 @@ export function LeadsDashboard() {
               <Filter className="h-4 w-4" />
               Flagged
             </Button>
-            <Button type="button" variant="outline" className="rounded-full bg-white">
-              <Upload className="h-4 w-4" />
-              Import Leads
-            </Button>
-            <Button type="button" className="rounded-full bg-[#4F378B] px-5 text-white hover:bg-[#3f2d70]">
+            <Link href="/dashboard/students/import">
+              <Button type="button" variant="outline" className="rounded-full bg-white">
+                <Upload className="h-4 w-4" />
+                Import Leads
+              </Button>
+            </Link>
+            <Button 
+              type="button" 
+              className="rounded-full bg-[#4F378B] px-5 text-white hover:bg-[#3f2d70]"
+              onClick={() => setIsAddLeadOpen(true)}
+            >
               <Plus className="h-4 w-4" />
               Create Lead
             </Button>
@@ -323,12 +332,12 @@ export function LeadsDashboard() {
         getRowId={(row) => row.id}
         emptyMessage="No leads match this dashboard view."
         onRowClick={(lead) => {
-          setSelectedLead(lead);
-          setProfileOpen(true);
+          openStudentProfile(lead.id);
         }}
+        onBatchConvert={() => openBatchAction('convert')}
       />
 
-      <LeadProfileCard lead={selectedLead} open={profileOpen} onOpenChange={setProfileOpen} />
+      <AddLeadDialog open={isAddLeadOpen} onOpenChange={setIsAddLeadOpen} />
     </div>
   );
 }

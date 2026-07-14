@@ -72,6 +72,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useSettings } from "@/hooks/useSettings";
 import { CompareModal } from "@/components/CompareModal";
 import { cn } from "@/lib/utils";
+import { useUIStore } from "@/store/useUIStore";
 
 /**
  * Pagination Component
@@ -111,6 +112,7 @@ function StudentHubContent() {
   const { leads, loading: leadsLoading, deleteLead } = useLeads();
   const { isAdmin } = useAuth();
   const { toast } = useToast();
+  const { openStudentProfile, openBatchAction } = useUIStore();
   
   const [activeTab, setActiveTab] = useState<string>("students");
   const [searchQuery, setSearchQuery] = useState("");
@@ -202,10 +204,8 @@ function StudentHubContent() {
   };
 
   const handleBatchEdit = () => {
-    toast({
-      title: 'Batch Edit',
-      description: 'Batch edit controls are not available yet.',
-    });
+    if (selectedItems.length === 0) return;
+    openBatchAction('edit');
   };
 
   const handleDeleteAll = async () => {
@@ -675,7 +675,7 @@ function StudentHubContent() {
                       "relative bg-card hover:bg-muted/30 border shadow-sm rounded-2xl p-5 cursor-pointer transition-all hover:shadow-md hover:-translate-y-1 group",
                       selectedItems.some((item) => item.id === student.id) && "border-primary bg-primary/5 ring-2 ring-primary/20"
                     )}
-                    onClick={() => router.push(`/dashboard/students/profile/?id=${student.id}`)}
+                    onClick={() => openStudentProfile(student.id)}
                     content={
                       <>
                         {renderSelectionMenu(student)}

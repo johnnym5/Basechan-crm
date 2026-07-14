@@ -116,7 +116,7 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
       updatedAt: Date.now()
     };
 
-    await addStudent({
+    const payload = {
       ...values,
       university: universityName,
       course: values.program,
@@ -124,7 +124,11 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
       applications: [initialApp],
       tags: [values.businessModel],
       userId: "" // Placeholder
-    });
+    };
+
+    console.log("[AddStudentDialog] Submitting Payload:", payload);
+
+    await addStudent(payload);
     form.reset();
     setSelectedSchoolId("");
     onOpenChange(false);

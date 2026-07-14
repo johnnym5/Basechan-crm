@@ -17,7 +17,6 @@ import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { isRateLimited } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
 import {
   Select,
   SelectContent,
@@ -43,7 +42,6 @@ export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
   const { user, profile, loading: authLoading, isSuperAdmin } = useAuth();
-  const logoData = PlaceHolderImages.find(img => img.id === 'app-logo');
 
   useEffect(() => {
     if (!authLoading && user && !user.isAnonymous) {
@@ -147,17 +145,8 @@ export default function LoginPage() {
       <Card className="w-full max-w-md shadow-2xl border-none overflow-hidden animate-in fade-in zoom-in-95 duration-500">
         <div className="h-1.5 bg-primary"></div>
         <CardHeader className="space-y-4 text-center">
-          <div className="mx-auto w-32 h-16 flex items-center justify-center">
-            {logoData && (
-              <Image 
-                src={logoData.imageUrl} 
-                alt="Basechan Logo" 
-                width={128} 
-                height={64} 
-                className="object-contain"
-                data-ai-hint={logoData.imageHint}
-              />
-            )}
+          <div className="mx-auto flex items-center justify-center bg-primary rounded-xl text-white font-black text-3xl w-16 h-16">
+            B
           </div>
           <div>
             <CardTitle className="text-3xl font-black tracking-tighter text-slate-900 uppercase">basechan crm</CardTitle>

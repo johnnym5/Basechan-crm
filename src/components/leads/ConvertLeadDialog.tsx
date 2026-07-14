@@ -38,8 +38,7 @@ export function ConvertLeadDialog({ lead, open, onOpenChange }: { lead: Lead | n
     try {
       const university = selectedSchool?.name || "TBD";
       
-      // 1. Establish Student Profile
-      await addStudent({
+      const payload = {
         name: lead.name,
         email: lead.email,
         phone: lead.phone,
@@ -56,7 +55,12 @@ export function ConvertLeadDialog({ lead, open, onOpenChange }: { lead: Lead | n
         tags: ["Converted Lead", lead.source],
         applications: [],
         userId: "" // Placeholder
-      });
+      };
+
+      console.log("[ConvertLeadDialog] Submitting Payload:", payload);
+
+      // 1. Establish Student Profile
+      await addStudent(payload);
 
       // 2. Transition Lead Node
       await updateLead(lead.id, { stage: 'Converted' });

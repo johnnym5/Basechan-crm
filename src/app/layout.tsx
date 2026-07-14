@@ -7,6 +7,9 @@ import { TabProvider } from '@/context/TabContext';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
 import { Providers } from './providers';
 import { GlobalErrorBoundary } from '@/components/GlobalErrorBoundary';
+import { GlobalErrorInterceptor } from '@/components/resilience/GlobalErrorInterceptor';
+import { GlobalStudentProfileDialog } from '@/components/students/GlobalStudentProfileDialog';
+import { GlobalBatchActionDialog } from '@/components/leads/GlobalBatchActionDialog';
 
 /**
  * Root Metadata for basechan crm
@@ -40,6 +43,9 @@ export default function RootLayout({
               <AuthProvider>
                 <TabProvider>
                   <FirebaseErrorListener />
+                  <GlobalErrorInterceptor />
+                  <GlobalStudentProfileDialog />
+                  <GlobalBatchActionDialog />
                   {children}
                   <Toaster />
                 </TabProvider>

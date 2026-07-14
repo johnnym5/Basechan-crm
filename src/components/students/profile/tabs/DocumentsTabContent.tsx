@@ -19,6 +19,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { DataStateWrapper } from "@/components/ui/data-state-wrapper";
+import { FolderOpen } from "lucide-react";
 import { TabDataTable } from "../table/TabDataTable";
 import {
   DocumentVerificationStatus,
@@ -56,15 +58,42 @@ const createDocumentRows = (student: Student): StudentDocumentRow[] => [
 
 export function DocumentsTabContent({ student }: DocumentsTabContentProps) {
   const initialDocuments = useMemo(() => createDocumentRows(student), [student]);
-  const [documents, setDocuments] = useState<StudentDocumentRow[]>(initialDocuments);
+  const [documents, setDocuments] = useState<StudentDocumentRow[]>([]);
   const [selectedDocumentIds, setSelectedDocumentIds] = useState<string[]>([]);
   const [isBatchEditDialogOpen, setIsBatchEditDialogOpen] = useState(false);
   const [nextStatus, setNextStatus] = useState<DocumentVerificationStatus>("Pending");
+  
+  // Data state variables
+  const [status, setStatus] = useState<"loading" | "error" | "success">("loading");
+  const [isSimulatedEmpty, setIsSimulatedEmpty] = useState(false);
 
   useEffect(() => {
-    setDocuments(initialDocuments);
-    setSelectedDocumentIds([]);
-    setIsBatchEditDialogOpen(false);
+    let isMounted = true;
+    setStatus("loading");
+
+    // Simulate network delay
+    const timer = setTimeout(() => {
+      if (!isMounted) return;
+      
+      // Simulate random error 10% of the time, or empty 10% of the time
+      const rand = Math.random();
+      if (rand < 0.1) {
+        setStatus("error");
+      } else if (rand < 0.2) {
+        setDocuments([]);
+        setIsSimulatedEmpty(true);
+        setStatus("success");
+      } else {
+        setDocuments(initialDocuments);
+        setIsSimulatedEmpty(initialDocuments.length === 0);
+        setStatus("success");
+      }
+    }, 1500);
+
+    return () => {
+      isMounted = false;
+      clearTimeout(timer);
+    };
   }, [initialDocuments]);
 
   const handleBatchEdit = (selectedRowIds: string[]) => {
@@ -85,14 +114,32 @@ export function DocumentsTabContent({ student }: DocumentsTabContentProps) {
 
   return (
     <>
-      <TabDataTable
-        title="Documents"
-        data={documents}
-        columns={documentsColumns}
-        getRowId={(row) => row.id}
-        emptyMessage="No documents have been uploaded for this student."
-        onBatchEdit={handleBatchEdit}
-      />
+      <DataStateWrapper
+        status={status}
+        isEmpty={isSimulatedEmpty}
+        errorDetails={{
+          what: "Failed to load documents",
+          why: "The secure file vault is currently unresponsive or your session token expired.",
+          actionLabel: "Try Again",
+          onAction: () => setStatus("loading"), // Real app: re-fetch data
+        }}
+        emptyProps={{
+          icon: <FolderOpen className="w-12 h-12" />,
+          title: "No documents uploaded",
+          description: "Click below to upload the first verification document.",
+          actionLabel: "Upload Document",
+          onAction: () => console.log("Upload clicked"),
+        }}
+      >
+        <TabDataTable
+          title="Documents"
+          data={documents}
+          columns={documentsColumns}
+          getRowId={(row) => row.id}
+          emptyMessage="No documents have been uploaded for this student."
+          onBatchEdit={handleBatchEdit}
+        />
+      </DataStateWrapper>
 
       <Dialog open={isBatchEditDialogOpen} onOpenChange={setIsBatchEditDialogOpen}>
         <DialogContent className="rounded-[8px] border-slate-200 bg-white text-slate-900 sm:max-w-[460px] [&>button]:bg-slate-100 [&>button]:text-slate-500 [&>button:hover]:bg-slate-200">

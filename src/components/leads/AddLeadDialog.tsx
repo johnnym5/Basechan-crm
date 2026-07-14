@@ -64,6 +64,7 @@ export function AddLeadDialog({ open, onOpenChange }: { open: boolean; onOpenCha
   async function onSubmit(values: z.infer<typeof leadSchema>) {
     setLoading(true);
     try {
+      console.log("[AddLeadDialog] Submitting Payload:", values);
       await addLead(values);
       form.reset();
       onOpenChange(false);

@@ -19,7 +19,6 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { FEATURE_TEMPLATES } from "@/lib/rbac";
 import { cn } from "@/lib/utils";
 
@@ -190,25 +189,13 @@ function DrawerContent({ onNavigate }: { onNavigate?: () => void }) {
   const searchParams = useSearchParams();
   const { profile, isStudent, isAgent } = useAuth();
   const groups = useDrawerLinks();
-  const logoData = PlaceHolderImages.find((img) => img.id === "app-logo");
   const currentView = searchParams.get("view");
 
   return (
     <div className="flex h-full flex-col bg-[#FFFBFE] text-slate-800">
       <div className="flex items-center gap-3 px-5 py-6">
         <div className="flex h-12 w-12 items-center justify-center rounded-[22px] bg-[#EADDFF]">
-          {logoData ? (
-            <Image
-              src={logoData.imageUrl}
-              alt="Basechan CRM"
-              width={38}
-              height={38}
-              className="object-contain"
-              data-ai-hint={logoData.imageHint}
-            />
-          ) : (
-            <ShieldCheck className="h-6 w-6 text-[#4F378B]" />
-          )}
+          <ShieldCheck className="h-6 w-6 text-[#4F378B]" />
         </div>
         <div className="min-w-0">
           <p className="truncate text-lg font-semibold tracking-tight text-slate-950">

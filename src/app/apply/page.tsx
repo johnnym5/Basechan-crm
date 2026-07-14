@@ -15,7 +15,7 @@ import {
   Loader2,
   ShieldCheck,
 } from "lucide-react";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -35,8 +35,6 @@ function ApplyPageContent() {
   const { addLead } = useLeads();
   const { toast } = useToast();
   const searchParams = useSearchParams();
-  const logoData = PlaceHolderImages.find(img => img.id === 'app-logo');
-  const heroData = PlaceHolderImages.find(img => img.id === 'login-hero');
   
   const urlSource = searchParams.get('source') || "Web Direct";
   const [stage, setStage] = useState<1 | 2 | 'inquiry' | 'apply'>(1);
@@ -123,10 +121,8 @@ function ApplyPageContent() {
     <div className="min-h-screen bg-[#f9fafb] font-sans text-[#0d1e30]">
       <header className="sticky top-0 z-50 bg-white border-b border-slate-100 px-6 py-4 flex items-center justify-between shadow-sm">
         <div className="flex items-center gap-3">
-          <div className="shrink-0 w-8 h-8 flex items-center justify-center">
-            {logoData && (
-              <Image src={logoData.imageUrl} alt="Logo" width={32} height={32} className="object-contain" data-ai-hint={logoData.imageHint} />
-            )}
+          <div className="shrink-0 w-8 h-8 flex items-center justify-center bg-primary rounded-lg text-white font-black text-sm">
+            B
           </div>
           <span className="font-black text-lg tracking-tighter text-[#0d1e30] uppercase">basechan crm</span>
         </div>
@@ -153,10 +149,8 @@ function ApplyPageContent() {
                   </button>
                 </div>
               </div>
-              <div className="relative rounded-3xl overflow-hidden h-[500px] shadow-2xl border-8 border-white">
-                {heroData && (
-                  <Image src={heroData.imageUrl} alt="Education" fill className="object-cover" data-ai-hint={heroData.imageHint} />
-                )}
+              <div className="relative rounded-3xl overflow-hidden h-[500px] shadow-2xl border-8 border-white bg-slate-200 dark:bg-slate-800 flex items-center justify-center">
+                <span className="text-slate-400 font-bold uppercase tracking-widest">Basechan Education</span>
               </div>
             </div>
           </section>

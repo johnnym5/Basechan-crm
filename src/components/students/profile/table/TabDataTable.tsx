@@ -8,7 +8,7 @@ import {
   getCoreRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { Edit, Trash2, X } from "lucide-react";
+import { Edit, RefreshCw, Trash2, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -41,6 +41,7 @@ interface TabDataTableProps<TData, TValue> {
   emptyMessage?: string;
   onBatchDelete?: (rows: TData[]) => void | Promise<void>;
   onBatchEdit?: (selectedRowIds: string[]) => void;
+  onBatchConvert?: (selectedRowIds: string[]) => void;
   onRowClick?: (row: TData) => void;
 }
 
@@ -49,6 +50,7 @@ interface BatchActionBarProps {
   onClearSelection: () => void;
   onConfirmDelete: () => void;
   onBatchEdit: () => void;
+  onBatchConvert?: () => void;
 }
 
 function BatchActionBar({
@@ -56,6 +58,7 @@ function BatchActionBar({
   onClearSelection,
   onConfirmDelete,
   onBatchEdit,
+  onBatchConvert,
 }: BatchActionBarProps) {
   const [deleteOpen, setDeleteOpen] = useState(false);
 
@@ -81,6 +84,17 @@ function BatchActionBar({
             <Edit className="h-4 w-4" />
             Batch Edit
           </Button>
+          {onBatchConvert && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onBatchConvert}
+              className="h-9 gap-2 rounded-full text-xs font-semibold border-green-200 text-green-700 hover:bg-green-50"
+            >
+              <RefreshCw className="h-4 w-4" />
+              Batch Convert
+            </Button>
+          )}
           <Button
             type="button"
             variant="destructive"
@@ -140,6 +154,7 @@ export function TabDataTable<TData, TValue>({
   emptyMessage = "No rows found.",
   onBatchDelete,
   onBatchEdit,
+  onBatchConvert,
   onRowClick,
 }: TabDataTableProps<TData, TValue>) {
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
@@ -220,6 +235,10 @@ export function TabDataTable<TData, TValue>({
     onBatchEdit?.(selectedRowIds);
   };
 
+  const handleBatchConvert = onBatchConvert
+    ? () => onBatchConvert(selectedRowIds)
+    : undefined;
+
   return (
     <div className="rounded-2xl bg-card overflow-hidden">
       {(title || selectedCount > 0) && (
@@ -236,6 +255,7 @@ export function TabDataTable<TData, TValue>({
               onClearSelection={() => table.resetRowSelection()}
               onConfirmDelete={handleBatchDelete}
               onBatchEdit={handleBatchEdit}
+              onBatchConvert={handleBatchConvert}
             />
           )}
         </div>

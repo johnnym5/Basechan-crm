@@ -15,7 +15,6 @@ import { ArrowRight, Loader2, GraduationCap, Clock, Handshake, Building2 } from 
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
 
 export default function SignupPage() {
   const [name, setName] = useState("");
@@ -32,7 +31,6 @@ export default function SignupPage() {
   const router = useRouter();
   const { toast } = useToast();
   const { user, loading: authLoading } = useAuth();
-  const logoData = PlaceHolderImages.find(img => img.id === 'app-logo');
 
   useEffect(() => {
     if (!authLoading && user) {
@@ -108,17 +106,8 @@ export default function SignupPage() {
     <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
       <Card className="w-full max-w-lg shadow-2xl border-none">
         <CardHeader className="space-y-4 text-center">
-          <div className="mx-auto w-32 h-16 flex items-center justify-center">
-            {logoData && (
-              <Image 
-                src={logoData.imageUrl} 
-                alt="Basechan Logo" 
-                width={128} 
-                height={64} 
-                className="object-contain"
-                data-ai-hint={logoData.imageHint}
-              />
-            )}
+          <div className="mx-auto flex items-center justify-center bg-primary rounded-xl text-white font-black text-3xl w-16 h-16">
+            B
           </div>
           <CardTitle className="text-3xl font-black tracking-tighter text-slate-900 uppercase">basechan crm</CardTitle>
         </CardHeader>
