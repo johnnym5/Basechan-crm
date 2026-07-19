@@ -130,7 +130,7 @@ export function ConnectExistingDialog({ open, onOpenChange }: { open: boolean; o
                 <span className="text-[8px] font-black uppercase">Add to Visa Tracker</span>
               </Button>
               <Button variant="outline" className="h-14 flex flex-col gap-1 items-center justify-center rounded-xl" asChild>
-                <Link href={`/dashboard/students/profile/?id=${selectedId}`} onClick={() => onOpenChange(false)}>
+                <Link href={`/dashboard/leads-management/profile/?id=${selectedId}`} onClick={() => onOpenChange(false)}>
                   <UserCircle className="w-4 h-4 text-slate-600" />
                   <span className="text-[8px] font-black uppercase">View Profile</span>
                 </Link>

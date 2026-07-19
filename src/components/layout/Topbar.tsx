@@ -14,7 +14,8 @@ import {
   Target,
   Receipt,
   ListTodo,
-  X
+  X,
+  Languages
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -24,8 +25,7 @@ import Link from 'next/link';
 import { getInitials, cn } from '@/lib/utils';
 import dynamic from 'next/dynamic';
 
-const AddStudentDialog = dynamic(() => import('@/components/students/AddStudentDialog').then((mod) => mod.AddStudentDialog), { ssr: false });
-const AddLeadDialog = dynamic(() => import('@/components/leads/AddLeadDialog').then((mod) => mod.AddLeadDialog), { ssr: false });
+const CreateLeadDialog = dynamic(() => import('@/components/students/CreateLeadDialog').then((mod) => mod.CreateLeadDialog), { ssr: false });
 const AddInvoiceDialog = dynamic(() => import('@/components/finance/AddInvoiceDialog').then((mod) => mod.AddInvoiceDialog), { ssr: false });
 const AddTaskDialog = dynamic(() => import('@/components/tasks/AddTaskDialog').then((mod) => mod.AddTaskDialog), { ssr: false });
 import { ConnectExistingDialog } from '@/components/layout/ConnectExistingDialog';
@@ -43,7 +43,6 @@ import {
 export function Topbar() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isAddStudentOpen, setIsAddStudentOpen] = useState(false);
-  const [isAddLeadOpen, setIsAddLeadOpen] = useState(false);
   const [isAddInvoiceOpen, setIsAddInvoiceOpen] = useState(false);
   const [isAddTaskOpen, setIsAddTaskOpen] = useState(false);
   const [isConnectDialogOpen, setIsConnectDialogOpen] = useState(false);
@@ -84,7 +83,7 @@ export function Topbar() {
               <Search className="absolute left-7 md:left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input 
                 placeholder="Search database..." 
-                className="pl-12 h-10 md:h-11 bg-input border-none rounded-xl md:rounded-2xl text-sm font-medium w-full"
+                className="pl-12 h-10 md:h-11 bg-muted/50 placeholder:text-muted-foreground text-foreground border-none rounded-xl md:rounded-2xl text-sm font-medium w-full"
                 value={searchQuery}
                 onChange={(e) => {
                   setSearchQuery(e.target.value);
@@ -102,7 +101,7 @@ export function Topbar() {
                   {filteredStudents.map((student) => (
                     <Link 
                       key={student.id} 
-                      href={`/dashboard/students/profile/?id=${student.id}`}
+                      href={`/dashboard/leads-management/profile/?id=${student.id}`}
                       className="flex items-center gap-3 p-3 hover:bg-muted transition-colors border-b last:border-0"
                       onClick={() => {
                         setShowResults(false);
@@ -120,7 +119,7 @@ export function Topbar() {
               )}
             </div>
             {!isSearchActive && (
-              <Button variant="ghost" size="icon" className="md:hidden h-9 w-9 text-slate-500" onClick={() => setIsSearchActive(true)}>
+              <Button variant="ghost" size="icon" className="md:hidden h-9 w-9 text-muted-foreground" onClick={() => setIsSearchActive(true)}>
                 <Search className="w-5 h-5" />
               </Button>
             )}
@@ -155,6 +154,10 @@ export function Topbar() {
           )}
         </div>
 
+        <Button variant="ghost" size="icon" className="text-muted-foreground hover:bg-muted/50 rounded-full h-9 w-9 md:h-11 md:w-11">
+          <Languages className="w-5 h-5" />
+        </Button>
+
         <NotificationDropdown />
         
         <div className="flex items-center gap-1 md:gap-4">
@@ -171,7 +174,7 @@ export function Topbar() {
                 <DropdownMenuItem onClick={() => setIsAddStudentOpen(true)} className="gap-2 font-bold uppercase text-[10px] p-3 cursor-pointer">
                   <UserPlus className="w-4 h-4 text-primary" /> New Student
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setIsAddLeadOpen(true)} className="gap-2 font-bold uppercase text-[10px] p-3 cursor-pointer">
+                <DropdownMenuItem onClick={() => setIsAddStudentOpen(true)} className="gap-2 font-bold uppercase text-[10px] p-3 cursor-pointer">
                   <Target className="w-4 h-4 text-amber-500" /> Capture Lead
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
@@ -209,11 +212,11 @@ export function Topbar() {
         </div>
       </div>
 
-      <AddStudentDialog open={isAddStudentOpen} onOpenChange={setIsAddStudentOpen} />
-      <AddLeadDialog open={isAddLeadOpen} onOpenChange={setIsAddLeadOpen} />
+      <CreateLeadDialog open={isAddStudentOpen} onOpenChange={setIsAddStudentOpen} />
       <AddInvoiceDialog open={isAddInvoiceOpen} onOpenChange={setIsAddInvoiceOpen} />
       <AddTaskDialog open={isAddTaskOpen} onOpenChange={setIsAddTaskOpen} />
       <ConnectExistingDialog open={isConnectDialogOpen} onOpenChange={setIsConnectDialogOpen} />
     </header>
   );
 }
+

@@ -14,9 +14,9 @@ export function Redirector() {
 
   useEffect(() => {
     if (params?.id) {
-      router.replace(`/dashboard/students/profile/?id=${params.id}`);
+      router.replace(`/dashboard/leads-management/profile/?id=${params.id}`);
     } else {
-      router.replace('/dashboard/students');
+      router.replace('/dashboard/leads-management');
     }
   }, [params, router]);
 

@@ -29,7 +29,7 @@ function StudentProfileContent() {
           No student identified
         </p>
         <Button asChild variant="outline" className="h-10 rounded-[8px] px-6">
-          <Link href="/dashboard/students">Return to Student List</Link>
+          <Link href="/dashboard/leads-management">Return to Student List</Link>
         </Button>
       </div>
     );
@@ -58,3 +58,4 @@ export default function StudentProfilePage() {
     </Suspense>
   );
 }
+

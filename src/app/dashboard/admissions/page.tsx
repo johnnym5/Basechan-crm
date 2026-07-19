@@ -3,7 +3,7 @@
 import { useAuth } from "@/context/AuthContext";
 import { useStudents } from "@/hooks/useStudents";
 import { useMemo } from "react";
-import { ApplicationDashboard } from "@/components/applications/ApplicationDashboard";
+import { AdmissionsDashboard } from "@/components/admissions/AdmissionsDashboard";
 import { 
   Card, 
   CardContent, 
@@ -46,7 +46,7 @@ export default function MyApplicationsPage() {
   }
 
   if (!isStudent) {
-    return <ApplicationDashboard students={students} />;
+    return <AdmissionsDashboard />;
   }
 
   if (!studentRecord) {

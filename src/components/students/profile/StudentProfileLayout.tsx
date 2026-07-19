@@ -48,7 +48,7 @@ export function StudentProfileLayout({
             variant="ghost"
             className="h-9 gap-2 rounded-[8px] px-3 text-sm font-medium text-slate-600 hover:bg-white hover:text-slate-900"
           >
-            <Link href="/dashboard/students">
+            <Link href="/dashboard/leads-management">
               <ArrowLeft className="h-4 w-4" />
               Students
             </Link>
@@ -85,3 +85,4 @@ export function StudentProfileLayout({
     </div>
   );
 }
+

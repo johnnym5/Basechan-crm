@@ -23,19 +23,19 @@ export function DashboardHeader({ activeTab }: DashboardHeaderProps) {
   };
 
   return (
-    <header className="h-20 border-b bg-white/50 backdrop-blur-sm sticky top-0 z-30 flex items-center justify-between px-8 ml-64">
+    <header className="h-20 border-b bg-background/50 backdrop-blur-sm sticky top-0 z-30 flex items-center justify-between px-8 ml-64">
       <div className="flex items-center gap-4">
-        <h2 className="text-2xl font-bold tracking-tight text-slate-800">
+        <h2 className="text-2xl font-bold tracking-tight text-foreground">
           {getTitle()}
         </h2>
       </div>
 
       <div className="flex items-center gap-6">
         <div className="relative w-64 hidden md:block">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input 
             placeholder="Quick search..." 
-            className="pl-10 bg-slate-100 border-none focus-visible:ring-primary/20"
+            className="pl-10 bg-muted/50 border-none focus-visible:ring-primary/20 placeholder:text-muted-foreground text-foreground"
           />
         </div>
         

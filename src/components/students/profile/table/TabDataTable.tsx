@@ -66,10 +66,10 @@ function BatchActionBar({
     <>
       <div className="mb-4 flex flex-col gap-3 rounded-2xl bg-card p-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <Badge className="bg-blue-50 text-[10px] font-bold uppercase tracking-wider text-blue-700 hover:bg-blue-50">
+          <Badge className="bg-primary/10 text-[10px] font-bold tracking-wider text-primary hover:bg-primary/20">
             {selectedCount} {selectedCount === 1 ? "item" : "items"} selected
           </Badge>
-          <span className="text-xs font-medium text-slate-500">
+          <span className="text-xs font-medium text-muted-foreground">
             Batch actions apply to selected rows only.
           </span>
         </div>
@@ -245,7 +245,7 @@ export function TabDataTable<TData, TValue>({
         <div className="border-b border-border/40 p-4">
           {title && (
             <div className={cn(selectedCount > 0 && "mb-4")}>
-              <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
+              <h3 className="text-sm font-semibold text-foreground">{title}</h3>
             </div>
           )}
 
@@ -270,9 +270,9 @@ export function TabDataTable<TData, TValue>({
                   <TableHead
                     key={header.id}
                     className={cn(
-                      "h-11 whitespace-nowrap px-4 text-[11px] font-bold uppercase tracking-wider text-slate-500",
+                      "h-11 whitespace-nowrap px-4 text-sm font-medium text-muted-foreground",
                       header.column.id === "select" &&
-                        "sticky left-0 z-20 w-12 bg-primary/5"
+                        "sticky left-0 z-20 w-12 bg-muted/50"
                     )}
                   >
                     {header.isPlaceholder
@@ -291,7 +291,7 @@ export function TabDataTable<TData, TValue>({
                   data-state={row.getIsSelected() && "selected"}
                   onClick={() => onRowClick?.(row.original)}
                   className={cn(
-                    "hover:bg-black/5 dark:hover:bg-white/5 data-[state=selected]:bg-primary/10 border-b border-border/20 transition-colors",
+                    "hover:bg-muted/50 data-[state=selected]:bg-muted border-b transition-colors",
                     onRowClick && "cursor-pointer"
                   )}
                 >
@@ -302,9 +302,9 @@ export function TabDataTable<TData, TValue>({
                         if (cell.column.id === "select") event.stopPropagation();
                       }}
                       className={cn(
-                        "px-4 py-3 text-sm text-slate-700",
+                        "px-4 py-3 text-sm text-foreground",
                         cell.column.id === "select" &&
-                          cn("sticky left-0 z-10 w-12", row.getIsSelected() ? "bg-primary/10" : "bg-card")
+                          cn("sticky left-0 z-10 w-12", row.getIsSelected() ? "bg-muted" : "bg-card")
                       )}
                     >
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -316,7 +316,7 @@ export function TabDataTable<TData, TValue>({
               <TableRow>
                 <TableCell
                   colSpan={tableColumns.length}
-                  className="h-32 text-center text-sm text-slate-500"
+                  className="h-32 text-center text-sm text-muted-foreground bg-card"
                 >
                   {emptyMessage}
                 </TableCell>

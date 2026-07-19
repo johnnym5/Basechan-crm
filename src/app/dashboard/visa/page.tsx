@@ -173,7 +173,7 @@ export default function VisaPage() {
                   </TableCell>
                   <TableCell className="text-right">
                     <Button variant="ghost" size="sm" className="h-8 text-[9px] font-black uppercase hover:text-primary" asChild>
-                      <Link href={`/dashboard/students/profile/?id=${student.id}`}>Profile</Link>
+                      <Link href={`/dashboard/leads-management/profile/?id=${student.id}`}>Profile</Link>
                     </Button>
                   </TableCell>
                 </TableRow>
@@ -223,3 +223,4 @@ export default function VisaPage() {
     </div>
   );
 }
+

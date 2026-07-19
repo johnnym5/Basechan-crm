@@ -148,7 +148,7 @@ export default function DashboardLayout({
                 <Button 
                   onClick={() => {
                     acknowledgeNotice(leadAlert.id);
-                    router.push('/dashboard/students/?view=leads');
+                    router.push('/dashboard/leads-management/?view=leads');
                   }}
                   className="h-14 font-black uppercase tracking-widest text-[10px] shadow-2xl shadow-primary/20 bg-primary"
                 >
@@ -259,3 +259,4 @@ export default function DashboardLayout({
     </AppShell>
   );
 }
+

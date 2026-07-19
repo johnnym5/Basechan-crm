@@ -134,7 +134,7 @@ export function GlobalStudentProfileDialog() {
                 asChild
                 className="rounded-full bg-[#4F378B] px-5 text-white text-sm font-semibold hover:bg-[#3f2d70]"
               >
-                <a href={`/dashboard/students/${student.id}`}>
+                <a href={`/dashboard/leads-management/${student.id}`}>
                   Open Full Profile
                 </a>
               </Button>
@@ -157,3 +157,4 @@ export function GlobalStudentProfileDialog() {
     </Dialog>
   );
 }
+

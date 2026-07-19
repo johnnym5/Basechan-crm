@@ -430,7 +430,7 @@ export default function ImportLeadsPage() {
             Import Another File
           </Button>
           <Button
-            onClick={() => router.push("/dashboard/students?view=leads")}
+            onClick={() => router.push("/dashboard/leads-management?view=leads")}
             className="gap-2 font-black uppercase text-[10px] tracking-widest h-11 shadow-lg"
             id="view-leads-btn"
           >
@@ -511,3 +511,4 @@ export default function ImportLeadsPage() {
     </div>
   );
 }
+

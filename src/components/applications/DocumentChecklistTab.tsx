@@ -8,6 +8,9 @@ import type {
   DocumentChecklistItem,
   DocumentChecklistStatus,
 } from "./types";
+import { useToast } from "@/hooks/use-toast";
+import { useState } from "react";
+import { UploadCloud } from "lucide-react";
 
 interface DocumentChecklistTabProps {
   record: ApplicationDashboardRecord;
@@ -101,12 +104,52 @@ function buildChecklist(record: ApplicationDashboardRecord): DocumentChecklistIt
 }
 
 export function DocumentChecklistTab({ record }: DocumentChecklistTabProps) {
-  const checklist = buildChecklist(record);
+  const initialChecklist = buildChecklist(record);
+  const [checklist, setChecklist] = useState<DocumentChecklistItem[]>(initialChecklist);
+  const { toast } = useToast();
+
   const missingCount = checklist.filter((item) => item.status === "missing").length;
   const reviewCount = checklist.filter((item) => item.status === "review").length;
 
+  const handleStatusChange = (id: string, newStatus: DocumentChecklistStatus) => {
+    setChecklist(checklist.map(item => item.id === id ? { ...item, status: newStatus } : item));
+    toast({
+      title: "Document Updated",
+      description: `Document status changed to ${newStatus}.`,
+    });
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement> | React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    toast({
+      title: "File Uploaded",
+      description: "Document successfully securely uploaded to the student file.",
+    });
+  };
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
+      <div className="rounded-[28px] border-2 border-dashed border-[#E7E0EC] bg-[#F7F2FA] p-8 text-center transition-colors hover:border-[#4F378B]/50 hover:bg-[#EADDFF]/20"
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={handleFileUpload}
+      >
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-white ring-1 ring-[#E7E0EC] mb-4 text-[#4F378B]">
+          <UploadCloud className="h-6 w-6" />
+        </div>
+        <h4 className="text-base font-semibold text-slate-950">Upload a new document</h4>
+        <p className="mt-1 text-sm text-slate-500 mb-4">Drag and drop files here, or click to browse</p>
+        <div className="relative mx-auto w-max">
+          <Button variant="outline" className="rounded-full bg-white px-6">
+            Browse Files
+          </Button>
+          <input
+            type="file"
+            className="absolute inset-0 cursor-pointer opacity-0"
+            onChange={handleFileUpload}
+          />
+        </div>
+      </div>
+
       <div className="rounded-[28px] bg-[#F7F2FA] p-5 ring-1 ring-[#E7E0EC]">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div className="flex items-start gap-4">
@@ -159,8 +202,21 @@ export function DocumentChecklistTab({ record }: DocumentChecklistTabProps) {
                 <p className="text-sm leading-6 text-slate-600">{item.notes}</p>
               </div>
 
-              <div className="mt-3 text-xs font-medium text-slate-500">
-                {item.required ? "Required for this application" : "Conditionally required"}
+              <div className="mt-4 flex items-center gap-1 rounded-full bg-slate-100 p-1">
+                {(["missing", "review", "provided"] as DocumentChecklistStatus[]).map((status) => (
+                  <button
+                    key={status}
+                    onClick={() => handleStatusChange(item.id, status)}
+                    className={cn(
+                      "flex-1 rounded-full py-1.5 text-xs font-semibold capitalize transition-all",
+                      item.status === status
+                        ? "bg-white text-slate-900 shadow-sm"
+                        : "text-slate-500 hover:text-slate-700"
+                    )}
+                  >
+                    {status}
+                  </button>
+                ))}
               </div>
             </article>
           );

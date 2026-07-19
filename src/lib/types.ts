@@ -62,6 +62,7 @@ export interface Student {
   dob?: number;
   gender?: string;
   address?: string;
+  linkedIn?: string;
   parentId?: string;
   currentGrade?: string;
   academicYear?: string;
@@ -85,6 +86,8 @@ export interface Student {
   utmSource?: string;
   studyLevel?: string;
   destinationCountry?: string;
+  workExperience?: string;
+  fundingSource?: string;
   university?: string;
   program?: string;
   course?: string;

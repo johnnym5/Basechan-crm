@@ -31,10 +31,19 @@ import {
   MaterialPopUpCardTitle,
 } from "@/components/ui/material-pop-up-card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import React, { Suspense } from "react";
 import { TimelineFeed, type FeedItem } from "@/components/students/profile/timeline/TimelineFeed";
 import { cn, formatDateSafe } from "@/lib/utils";
-import { DocumentChecklistTab } from "./DocumentChecklistTab";
+import { ApplicationTags } from "./ApplicationTags";
+import { MaterialLoadingState } from "@/components/ui/data-state-wrapper";
 import type { ApplicationDashboardRecord } from "./types";
+
+const DocumentChecklistTab = React.lazy(() => import("./DocumentChecklistTab").then(m => ({ default: m.DocumentChecklistTab })));
+const TimelineTab = React.lazy(() => import("./tabs/TimelineTab").then(m => ({ default: m.TimelineTab })));
+const AssignedStaffTab = React.lazy(() => import("./tabs/AssignedStaffTab").then(m => ({ default: m.AssignedStaffTab })));
+const ProgramsAndNotesTab = React.lazy(() => import("./tabs/ProgramsAndNotesTab").then(m => ({ default: m.ProgramsAndNotesTab })));
+const RemindersAndPaymentsTab = React.lazy(() => import("./tabs/RemindersAndPaymentsTab").then(m => ({ default: m.RemindersAndPaymentsTab })));
+const CallLogsTab = React.lazy(() => import("./tabs/CallLogsTab").then(m => ({ default: m.CallLogsTab })));
 
 interface ApplicationDetailsCardProps {
   record: ApplicationDashboardRecord | null;
@@ -129,6 +138,11 @@ export function ApplicationDetailsCard({
                 <MaterialPopUpCardDescription>
                   {record.institution} / {record.program}
                 </MaterialPopUpCardDescription>
+                
+                <div className="mt-3">
+                  <ApplicationTags recordId={record.id} />
+                </div>
+                
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Badge className="rounded-full border-0 bg-[#EADDFF] px-3 py-1 text-[#4F378B]">
                     {record.businessModel}
@@ -162,15 +176,15 @@ export function ApplicationDetailsCard({
 
         <MaterialPopUpCardBody className="max-h-[68vh] bg-[#FFFBFE] p-4 sm:p-6">
           <Tabs defaultValue="chat" className="space-y-5">
-            <div className="overflow-x-auto rounded-full bg-[#F1ECF4] p-1">
-              <TabsList className="h-auto min-w-max gap-1 rounded-full bg-transparent p-0">
+            <div className="overflow-x-auto rounded-full bg-[#FFFBFE] p-1 border-b border-[#E7E0EC] pb-2">
+              <TabsList className="h-auto min-w-max gap-2 rounded-full bg-transparent p-0">
                 {detailTabs.map((tab) => {
                   const Icon = tab.icon;
                   return (
                     <TabsTrigger
                       key={tab.id}
                       value={tab.id}
-                      className="h-10 rounded-full px-4 text-xs font-semibold text-slate-600 data-[state=active]:bg-white data-[state=active]:text-[#4F378B] data-[state=active]:shadow-none"
+                      className="h-10 rounded-full px-5 text-sm font-semibold text-slate-600 transition-all data-[state=active]:bg-[#EADDFF] data-[state=active]:text-[#4F378B] data-[state=active]:shadow-none hover:bg-slate-100"
                     >
                       <Icon className="mr-2 h-4 w-4" />
                       {tab.label}
@@ -197,105 +211,45 @@ export function ApplicationDetailsCard({
             </TabsContent>
 
             <TabsContent value="timeline" className="mt-0">
-              <TimelineFeed
-                title="Estimated vs. Actual Benchmarks"
-                items={timelineItems}
-                emptyMessage="No application timeline recorded yet."
-              />
+              <Suspense fallback={<MaterialLoadingState message="Loading timeline..." />}>
+                <TimelineTab record={record} />
+              </Suspense>
             </TabsContent>
 
             <TabsContent value="staff" className="mt-0">
-              <InfoPanel
-                title="Assigned Staff"
-                description="Chip-based staff ownership shell for processing officers and escalation owners."
-              >
-                <div className="flex flex-wrap gap-3">
-                  {[record.createdBy, record.agentName, "Visa Desk", "Finance Review"].map((name) => (
-                    <Badge key={name} className="rounded-full border-0 bg-[#F7F2FA] px-4 py-2 text-[#4F378B]">
-                      <UsersRound className="mr-2 h-4 w-4" />
-                      {name}
-                    </Badge>
-                  ))}
-                </div>
-              </InfoPanel>
+              <Suspense fallback={<MaterialLoadingState message="Loading staff..." />}>
+                <AssignedStaffTab record={record} />
+              </Suspense>
             </TabsContent>
 
             <TabsContent value="programs" className="mt-0">
-              <InfoPanel
-                title="Programs"
-                description="Course choices and intake dates for this application."
-              >
-                <div className="grid gap-3 md:grid-cols-2">
-                  <div className="rounded-[24px] bg-[#F7F2FA] p-4">
-                    <p className="text-xs font-medium text-slate-500">Primary course</p>
-                    <p className="mt-1 font-semibold text-slate-950">{record.program}</p>
-                  </div>
-                  <div className="rounded-[24px] bg-[#FFF8E6] p-4">
-                    <p className="text-xs font-medium text-slate-500">Intake</p>
-                    <p className="mt-1 font-semibold text-slate-950">{record.intake}</p>
-                  </div>
-                </div>
-              </InfoPanel>
+              <Suspense fallback={<MaterialLoadingState message="Loading programs..." />}>
+                <ProgramsAndNotesTab record={record} />
+              </Suspense>
             </TabsContent>
 
             <TabsContent value="notes" className="mt-0">
-              <InfoPanel
-                title="Notes & Reminders"
-                description="Internal logs and task scheduler shell."
-              >
-                <div className="grid gap-3">
-                  <div className="rounded-[24px] bg-slate-50 p-4">
-                    <p className="font-semibold text-slate-950">Officer note</p>
-                    <p className="mt-1 text-sm text-slate-600">Confirm document pack before moving to the next benchmark.</p>
-                  </div>
-                  <div className="rounded-[24px] bg-[#FFF8E6] p-4">
-                    <p className="font-semibold text-slate-950">Reminder</p>
-                    <p className="mt-1 text-sm text-slate-600">Check payment confirmation within 48 hours.</p>
-                  </div>
-                </div>
-              </InfoPanel>
+              <Suspense fallback={<MaterialLoadingState message="Loading notes..." />}>
+                <ProgramsAndNotesTab record={record} />
+              </Suspense>
             </TabsContent>
 
             <TabsContent value="payments" className="mt-0">
-              <InfoPanel
-                title="Payments & Documents"
-                description="Financial ledger and file library shell for the application."
-              >
-                <div className="grid gap-3 md:grid-cols-3">
-                  {["Application fee", "Tuition deposit", "Document pack"].map((item, index) => (
-                    <div key={item} className="rounded-[24px] bg-[#F7F2FA] p-4">
-                      <p className="text-xs font-medium text-slate-500">{item}</p>
-                      <p className="mt-2 text-lg font-semibold text-slate-950">
-                        {index === 0 ? "Paid" : index === 1 ? "Pending" : "Review"}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </InfoPanel>
+              <Suspense fallback={<MaterialLoadingState message="Loading payments..." />}>
+                <RemindersAndPaymentsTab record={record} />
+              </Suspense>
             </TabsContent>
 
             <TabsContent value="checklist" className="mt-0">
-              <DocumentChecklistTab record={record} />
+              <Suspense fallback={<MaterialLoadingState message="Loading checklist..." />}>
+                <DocumentChecklistTab record={record} />
+              </Suspense>
             </TabsContent>
 
             <TabsContent value="calls" className="mt-0">
-              <InfoPanel
-                title="Call Logs & AI Call Logs"
-                description="Telephone history and AI summary feed shell."
-              >
-                <div className="grid gap-3 md:grid-cols-2">
-                  <div className="rounded-[24px] bg-[#F7F2FA] p-4">
-                    <Phone className="mb-3 h-5 w-5 text-[#4F378B]" />
-                    <p className="font-semibold text-slate-950">Manual call log</p>
-                    <p className="mt-1 text-sm text-slate-600">Last call outcome: student requested fee invoice.</p>
-                  </div>
-                  <div className="rounded-[24px] bg-[#EEF6F7] p-4">
-                    <Bot className="mb-3 h-5 w-5 text-[#006A6A]" />
-                    <p className="font-semibold text-slate-950">AI summary</p>
-                    <p className="mt-1 text-sm text-slate-600">Intent: progress update. Sentiment: neutral-positive.</p>
-                  </div>
-                </div>
-              </InfoPanel>
+              <Suspense fallback={<MaterialLoadingState message="Loading calls..." />}>
+                <CallLogsTab record={record} />
+              </Suspense>
             </TabsContent>
 
             <TabsContent value="actions" className="mt-0">

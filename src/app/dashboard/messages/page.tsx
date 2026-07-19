@@ -332,7 +332,7 @@ export default function StaffChatPage() {
                   <p className="text-[10px] font-bold text-muted-foreground uppercase">{students.find(s => s.id === selectedStudentId)?.email}</p>
                 </div>
                 <Button variant="outline" size="sm" className="w-full h-8 text-[9px] font-black uppercase" asChild>
-                  <a href={`/dashboard/students/profile/?id=${selectedStudentId}`}>View Profile</a>
+                  <a href={`/dashboard/leads-management/profile/?id=${selectedStudentId}`}>View Profile</a>
                 </Button>
               </div>
             </div>
@@ -363,3 +363,4 @@ export default function StaffChatPage() {
     </div>
   );
 }
+

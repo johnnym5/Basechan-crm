@@ -259,7 +259,7 @@ export default function FinancePage() {
                             </ContextMenuItem>
                             <ContextMenuSeparator />
                             <ContextMenuItem asChild>
-                              <Link href={`/dashboard/students/profile/?id=${student.id}`}>View Profile</Link>
+                              <Link href={`/dashboard/leads-management/profile/?id=${student.id}`}>View Profile</Link>
                             </ContextMenuItem>
                           </>
                         }
@@ -362,3 +362,4 @@ export default function FinancePage() {
     </div>
   );
 }
+

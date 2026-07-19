@@ -35,6 +35,7 @@ import {
 import { cn, formatDateSafe } from "@/lib/utils";
 import type { Application, BusinessModel, Student } from "@/lib/types";
 import { ApplicationDetailsCard } from "./ApplicationDetailsCard";
+import { ApplicationTrackerCard } from "./ApplicationTrackerCard";
 import type { ApplicationBusinessFilter, ApplicationDashboardRecord } from "./types";
 import {
   APPLICATION_EXCEPTION_STAGE_LABELS,
@@ -413,75 +414,15 @@ export function ApplicationDashboard({ students }: ApplicationDashboardProps) {
               </p>
             </div>
           ) : (
-            filteredRecords.map((record) => (
-              <button
-                key={record.id}
-                type="button"
-                onClick={() => setSelectedRecord(record)}
-                className="group rounded-[32px] bg-[#FFFBFE] p-4 text-left ring-1 ring-[#E7E0EC] transition hover:-translate-y-0.5 hover:bg-white hover:ring-[#D0C4D8]"
-              >
-                <div className="mb-4 flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-[20px] bg-[#EADDFF] text-[#4F378B]">
-                      <GraduationCap className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-slate-950">{record.studentName}</h3>
-                      <p className="text-xs text-slate-500">{record.businessModel} / {record.vendor}</p>
-                    </div>
-                  </div>
-                  {record.flagged ? (
-                    <Badge className="rounded-full border-0 bg-[#F9DEDC] px-3 py-1 text-[#B3261E]">
-                      <AlertTriangle className="mr-1 h-3.5 w-3.5" />
-                      Flagged
-                    </Badge>
-                  ) : (
-                    <Badge className="rounded-full border-0 bg-[#DDEEDC] px-3 py-1 text-[#2D6A3E]">
-                      <CheckCircle2 className="mr-1 h-3.5 w-3.5" />
-                      Active
-                    </Badge>
-                  )}
-                </div>
-
-                <div className="rounded-[24px] bg-[#F7F2FA] p-4">
-                  <p className="text-sm font-semibold text-slate-950">{record.institution}</p>
-                  <p className="mt-1 text-sm leading-6 text-slate-600">{record.program}</p>
-                  <Badge
-                    className={cn(
-                      "mt-3 rounded-full border-0 px-3 py-1",
-                      APPLICATION_EXCEPTION_STAGE_LABELS.has(record.stage)
-                        ? "bg-[#F9DEDC] text-[#B3261E]"
-                        : "bg-white text-[#4F378B]"
-                    )}
-                  >
-                    {record.stage}
-                  </Badge>
-                </div>
-
-                <div className="mt-4 grid gap-3 text-xs text-slate-600 sm:grid-cols-2">
-                  <div className="flex items-center gap-2">
-                    <CalendarDays className="h-4 w-4 text-slate-400" />
-                    Created {formatDateSafe(record.createdAt, "MMM d, yyyy")}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <UserRound className="h-4 w-4 text-slate-400" />
-                    {record.createdBy}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Building2 className="h-4 w-4 text-slate-400" />
-                    {record.leadSource} / {record.leadMedium}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <UsersRound className="h-4 w-4 text-slate-400" />
-                    {record.agentName}
-                  </div>
-                  <div className="flex items-center gap-2 sm:col-span-2">
-                    <Mail className="h-4 w-4 text-slate-400" />
-                    <span className="truncate">{record.studentEmail}</span>
-                  </div>
-                </div>
-              </button>
-            ))
+            <div className="col-span-full grid gap-4 lg:grid-cols-1">
+              {filteredRecords.map((record) => (
+                <ApplicationTrackerCard
+                  key={record.id}
+                  record={record}
+                  onClick={() => setSelectedRecord(record)}
+                />
+              ))}
+            </div>
           )}
         </section>
       </div>
