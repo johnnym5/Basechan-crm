@@ -26,13 +26,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 
-interface StudentTimelineProps {
+interface TimelineTabContentProps {
   activities: Activity[];
   compact?: boolean;
   onLogActivity?: (type: Activity['type'], title: string, content: string) => Promise<any>;
 }
 
-export function StudentTimeline({ activities, compact, onLogActivity }: StudentTimelineProps) {
+export function TimelineTabContent({ activities, compact, onLogActivity }: TimelineTabContentProps) {
   const [isLogging, setIsLogging] = useState(false);
   const [logContent, setLogContent] = useState("");
   const [logType, setLogType] = useState<Activity['type']>('call');

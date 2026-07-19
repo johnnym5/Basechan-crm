@@ -1,7 +1,9 @@
-"use client";
-
-import { InformationDashboard } from "@/components/dashboard/InformationDashboard";
+import { InformationDashboard } from '@/components/dashboard/InformationDashboard';
 
 export default function DashboardPage() {
-  return <InformationDashboard />;
+  return (
+    <div className="w-full relative">
+      <InformationDashboard />
+    </div>
+  );
 }

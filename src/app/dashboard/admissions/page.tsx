@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { StudentApplications } from "@/components/students/StudentApplications";
+import { ApplicationsTabContent as StudentApplications } from "@/components/students/profile/tabs/ApplicationsTabContent";
 import Link from "next/link";
 
 /**

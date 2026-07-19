@@ -28,11 +28,11 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
-interface StudentApplicationsProps {
+interface ApplicationsTabContentProps {
   student: Student;
 }
 
-export function StudentApplications({ student }: StudentApplicationsProps) {
+export function ApplicationsTabContent({ student }: ApplicationsTabContentProps) {
   const { updateStudent } = useStudents();
   const { institutes: schools } = useInstitutes();
   const { toast } = useToast();

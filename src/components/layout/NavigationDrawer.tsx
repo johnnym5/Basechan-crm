@@ -143,7 +143,7 @@ const navigationGroups: DrawerGroup[] = [
       {
         id: "admissions-management",
         label: "Admissions Management",
-        href: "/dashboard/admissions",
+        href: "/dashboard/admissions-management",
         icon: FileText,
         featureId: "applications",
         auth: ["admin", "superadmin", "counselor", "operations", "finance", "student"],

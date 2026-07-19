@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { DocumentChecklist } from "@/components/students/DocumentChecklist";
-import { StudentDocuments } from "@/components/students/StudentDocuments";
+import { DocumentsTab as StudentDocuments } from "@/components/students/profile/tabs/DocumentsTab";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 

@@ -5,22 +5,24 @@ import { Student } from "@/lib/types";
 import { useMaterialTheme } from "@/hooks/useMaterialTheme";
 import { NotesTabContent } from "./tabs/NotesTabContent";
 import { RemindersTabContent } from "./tabs/RemindersTabContent";
+import { TimelineTabContent } from "./tabs/TimelineTabContent";
+import { ApplicationsTabContent } from "./tabs/ApplicationsTabContent";
+import { TrackingTabContent } from "./tabs/TrackingTabContent";
+import { DocumentsTab as DocumentsTabComponent } from "./tabs/DocumentsTab";
+import { CounsellingTab as CounsellingTabComponent } from "./tabs/CounsellingTab";
+import { MessagesTabContent } from "./tabs/MessagesTabContent";
+import { ActivityLogTabContent } from "./tabs/ActivityLogTabContent";
 
 // --- Tab Pane Shells ---
 // These are simple wrappers designed for lazy-loading/Suspense in the future.
 
-const TimelineTab = () => <div className="p-6 bg-card rounded-3xl min-h-[400px]">Timeline content coming soon...</div>;
 const AssignedStaffTab = () => <div className="p-6 bg-card rounded-3xl min-h-[400px]">Assigned Staff content coming soon...</div>;
 const ShortlistedCoursesTab = () => <div className="p-6 bg-card rounded-3xl min-h-[400px]">Shortlisted Courses content coming soon...</div>;
 const PaymentsTab = () => <div className="p-6 bg-card rounded-3xl min-h-[400px]">Payments content coming soon...</div>;
-const CounsellingTab = () => <div className="p-6 bg-card rounded-3xl min-h-[400px]">Counselling content coming soon...</div>;
-const DocumentsTab = () => <div className="p-6 bg-card rounded-3xl min-h-[400px]">Documents content coming soon...</div>;
-const MessagesTab = () => <div className="p-6 bg-card rounded-3xl min-h-[400px]">Messages content coming soon...</div>;
 const AICallRecordsTab = () => <div className="p-6 bg-card rounded-3xl min-h-[400px]">AI Call Records content coming soon...</div>;
 const PhoneCallRecordsTab = () => <div className="p-6 bg-card rounded-3xl min-h-[400px]">Phone Call Records content coming soon...</div>;
 const ReEnquiriesTab = () => <div className="p-6 bg-card rounded-3xl min-h-[400px]">Re-Enquiries content coming soon...</div>;
 const OtherServicesTab = () => <div className="p-6 bg-card rounded-3xl min-h-[400px]">Other Services content coming soon...</div>;
-const ActivityLogTab = () => <div className="p-6 bg-card rounded-3xl min-h-[400px]">Activity Log content coming soon...</div>;
 
 interface StudentTabsProps {
   student: Student;
@@ -33,20 +35,22 @@ export function StudentTabs({ student }: StudentTabsProps) {
   const [activeTab, setActiveTab] = useState("timeline");
 
   const tabs = [
-    { id: "timeline", label: "Timeline", component: <TimelineTab /> },
+    { id: "timeline", label: "Timeline", component: <TimelineTabContent activities={student.activities || []} /> },
+    { id: "tracking", label: "Tracking Hub", component: <TrackingTabContent studentId={student.id} agencyId={student.agencyId || "default"} /> },
+    { id: "applications", label: "Applications", component: <ApplicationsTabContent student={student} /> },
     { id: "assigned-staff", label: "Assigned Staff", component: <AssignedStaffTab /> },
     { id: "reminder", label: "Reminders", component: <RemindersTabContent /> },
     { id: "notes", label: "Notes", component: <NotesTabContent /> },
     { id: "shortlisted-courses", label: "Shortlisted Courses", component: <ShortlistedCoursesTab /> },
     { id: "payments", label: "Payments", component: <PaymentsTab /> },
-    { id: "counselling", label: "Counselling", component: <CounsellingTab /> },
-    { id: "documents", label: "Documents", component: <DocumentsTab /> },
-    { id: "messages", label: "Messages", component: <MessagesTab /> },
+    { id: "counselling", label: "Counselling", component: <CounsellingTabComponent /> },
+    { id: "documents", label: "Documents", component: <DocumentsTabComponent /> },
+    { id: "messages", label: "Messages", component: <MessagesTabContent /> },
     { id: "ai-calls", label: "AI Call Records", component: <AICallRecordsTab /> },
     { id: "phone-calls", label: "Phone Call Records", component: <PhoneCallRecordsTab /> },
     { id: "re-enquiries", label: "Re-Enquiries", component: <ReEnquiriesTab /> },
     { id: "other-services", label: "Other Services", component: <OtherServicesTab /> },
-    { id: "activity-log", label: "Activity Log", component: <ActivityLogTab /> },
+    { id: "activity-log", label: "Activity Log", component: <ActivityLogTabContent activities={student.activities || []} /> },
   ];
 
   return (

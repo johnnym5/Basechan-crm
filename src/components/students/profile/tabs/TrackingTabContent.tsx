@@ -10,12 +10,12 @@ import { useToast } from "@/hooks/use-toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 
-interface TrackingHubProps {
+interface TrackingTabContentProps {
   studentId: string;
   agencyId: string;
 }
 
-export function TrackingHub({ studentId, agencyId }: TrackingHubProps) {
+export function TrackingTabContent({ studentId, agencyId }: TrackingTabContentProps) {
   const [loading, setLoading] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [toggling, setToggling] = useState(false);
