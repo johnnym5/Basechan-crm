@@ -19,11 +19,13 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { LeadStatus } from '@/types/lead';
 import { useUIStore } from '@/stores/useUIStore';
+import { useToast, ToastAction } from '@/components/ui/toast';
 
 export function FloatingActionBar() {
   const { selectedLeads, batchUpdateLeadStatus, batchDeleteLeads, clearSelection } =
     useLeadStore();
   const { openModal } = useUIStore();
+  const { toast } = useToast();
   const hasSelection = selectedLeads.length > 0;
 
   const handleBatchStatusChange = (status: LeadStatus) => {
@@ -32,7 +34,21 @@ export function FloatingActionBar() {
 
   const handleBatchDelete = () => {
     openModal('confirm-delete', {
-      onConfirm: () => batchDeleteLeads(selectedLeads),
+      onConfirm: async () => {
+        const deletedLeads = await batchDeleteLeads(selectedLeads);
+        toast({
+          title: 'Leads Archived',
+          description: `${deletedLeads.length} lead(s) have been successfully archived.`,
+          action: (
+            <ToastAction
+              altText="Undo"
+              onClick={() => useLeadStore.getState().restoreLeads(deletedLeads)}
+            >
+              Undo
+            </ToastAction>
+          ),
+        });
+      },
       title: 'Archive Selected Leads?',
       description: `Are you sure you want to archive ${selectedLeads.length} lead(s)? This action cannot be undone.`,
     });

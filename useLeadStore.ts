@@ -13,10 +13,14 @@ type LeadState = {
     leadIds: string[],
     status: LeadStatus,
   ) => Promise<void>;
-  batchDeleteLeads: (leadIds: string[]) => Promise<void>;
+  batchDeleteLeads: (leadIds: string[]) => Promise<Lead[]>;
+  restoreLeads: (leads: Lead[]) => Promise<void>;
   logLeadActivity: (
     leadId: string,
     activity: { type: 'Note' | 'Call' | 'Meeting'; content: string },
+  ) => Promise<void>;
+  createLead: (
+    leadData: Pick<Lead, 'name' | 'email' | 'phone' | 'country' | 'studyGoal'>,
   ) => Promise<void>;
   convertLead: (
     leadId: string,
@@ -58,12 +62,22 @@ export const useLeadStore = create<LeadState>((set, get) => ({
   },
 
   batchDeleteLeads: async leadIds => {
-    const deletedIds = await leadService.batchDeleteLeads(leadIds);
-    const deletedIdSet = new Set(deletedIds);
+    const deletedLeads = await leadService.batchDeleteLeads(leadIds);
+    const deletedIdSet = new Set(deletedLeads.map(l => l.id));
     set(state => ({
       leads: state.leads.filter(l => !deletedIdSet.has(l.id)),
     }));
     get().clearSelection();
+    return deletedLeads;
+  },
+
+  restoreLeads: async leadsToRestore => {
+    const restoredLeads = await leadService.restoreLeads(leadsToRestore);
+    set(state => ({
+      leads: [...state.leads, ...restoredLeads].sort(
+        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+      ),
+    }));
   },
 
   logLeadActivity: async (leadId, activity) => {
@@ -71,6 +85,13 @@ export const useLeadStore = create<LeadState>((set, get) => ({
     // The service call happens in the background and just logs to the console for now.
     await leadService.logLeadActivity(leadId, activity);
     // In a real app with a live backend, you might refetch activities here or receive a websocket update.
+  },
+
+  createLead: async leadData => {
+    const newLead = await leadService.createLead(leadData);
+    set(state => ({
+      leads: [newLead, ...state.leads],
+    }));
   },
 
   convertLead: async (leadId, studentData) => {

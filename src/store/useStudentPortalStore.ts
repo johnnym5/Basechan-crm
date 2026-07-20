@@ -71,24 +71,7 @@ const generateMockSlots = () => {
 };
 
 export const useStudentPortalStore = create<StudentPortalState>((set, get) => ({
-  documents: [
-    {
-      id: 'mock-1',
-      name: 'Passport_Copy.pdf',
-      type: 'application/pdf',
-      size: 1024 * 1024 * 2.5,
-      status: 'verified',
-      uploadedAt: Date.now() - 86400000 * 2,
-    },
-    {
-      id: 'mock-2',
-      name: 'Academic_Transcript_v2.pdf',
-      type: 'application/pdf',
-      size: 1024 * 1024 * 4.1,
-      status: 'reviewing',
-      uploadedAt: Date.now() - 3600000 * 5,
-    },
-  ],
+  documents: [],
   uploadQueue: [],
 
   queueUpload: (files) => {

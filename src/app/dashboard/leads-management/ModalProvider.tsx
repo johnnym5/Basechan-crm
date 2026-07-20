@@ -1,10 +1,11 @@
 'use client';
 
-import { useUIStore } from '@/stores/useUIStore';
+import { useUIStore } from '@/store/useUIStore';
 import { StudentProfileModal } from '@/components/modals/StudentProfileModal';
 import { ConvertLeadModal } from '@/components/modals/ConvertLeadModal';
 import { ConfirmDeleteModal } from '@/components/modals/ConfirmDeleteModal';
 import { AssignLeadsModal } from '@/components/modals/AssignLeadsModal';
+import { AddLeadModal } from '@/components/modals/AddLeadModal';
 
 export function ModalProvider() {
   const { modalType, modalData, closeModal } = useUIStore();
@@ -51,6 +52,10 @@ export function ModalProvider() {
             onClose={closeModal}
             leadIds={modalData.leadIds}
           />
+        );
+      case 'add-lead':
+        return (
+          <AddLeadModal isOpen={true} onClose={closeModal} />
         );
       default:
         return null;

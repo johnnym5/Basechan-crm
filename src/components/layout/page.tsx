@@ -7,16 +7,11 @@ import { EditLeadDialog } from "@/components/leads/edit-lead-dialog";
 import { DeleteLeadDialog } from "@/components/leads/delete-lead-dialog";
 import { Table as ReactTable } from "@tanstack/react-table";
 
-// Mock data fetching function
+import { dbOps } from "@/lib/db";
+
+// Data fetching function
 async function getLeads(): Promise<Lead[]> {
-    // In a real app, you'd fetch this from your API
-    return [
-        { id: "LEAD-001", name: "John Doe", email: "john.d@example.com", status: "New", source: "Website" },
-        { id: "LEAD-002", name: "Jane Smith", email: "jane.s@example.com", status: "Contacted", source: "Referral" },
-        { id: "LEAD-003", name: "Peter Jones", email: "peter.j@example.com", status: "Qualified", source: "Cold Call" },
-        { id: "LEAD-004", name: "Mary Johnson", email: "mary.j@example.com", status: "New", source: "Website" },
-        { id: "LEAD-005", name: "David Williams", email: "david.w@example.com", status: "Unqualified", source: "Event" },
-    ];
+    return await dbOps.getAll<Lead>('leads');
 }
 
 export default function LeadsManagementPage() {
@@ -76,7 +71,7 @@ export default function LeadsManagementPage() {
         <div className="container mx-auto py-10">
             <EditLeadDialog lead={editingLead} open={!!editingLead} onOpenChange={(isOpen) => !isOpen && setEditingLead(null)} onLeadUpdate={handleUpdateLead} />
             <DeleteLeadDialog leads={leadsToDelete} open={leadsToDelete.length > 0} onOpenChange={(isOpen) => !isOpen && setLeadsToDelete([])} onConfirm={handleDeleteLeads} />
-            <DataTable columns={columns} data={data} onDeleteSelected={handleBulkDelete} onMarkSelectedAs={handleBulkMarkAs} />
+            <DataTable columns={columns} data={data} onEdit={setEditingLead} onDeleteSelected={handleBulkDelete} onMarkSelectedAs={handleBulkMarkAs} />
         </div>
     );
 }

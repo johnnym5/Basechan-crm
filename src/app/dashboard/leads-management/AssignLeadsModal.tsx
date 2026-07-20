@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { UserPlus } from 'lucide-react';
 
-import { useLeadStore } from '@/stores/useLeadStore';
+import { useLeadStore } from './useLeadStore';
 
 import {
   Dialog,

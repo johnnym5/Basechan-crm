@@ -97,35 +97,4 @@ export const getColumns = (
             accessorKey: "source",
             header: "Source",
         },
-        {
-            id: "actions",
-            cell: ({ row }) => {
-                const lead = row.original;
-
-                return (
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" className="h-8 w-8 p-0">
-                                <span className="sr-only">Open menu</span>
-                                <MoreHorizontal className="h-4 w-4" />
-                            </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                            <DropdownMenuItem onClick={() => onEdit(lead)}>Edit Lead</DropdownMenuItem>
-                            <DropdownMenuSub>
-                                <DropdownMenuSubTrigger>Mark as...</DropdownMenuSubTrigger>
-                                <DropdownMenuSubContent>
-                                    {(Object.keys(statusColors) as Array<Lead['status']>).map((status) => (
-                                        <DropdownMenuItem key={status} onClick={() => onMarkAs(lead, status)}>{status}</DropdownMenuItem>
-                                    ))}
-                                </DropdownMenuSubContent>
-                            </DropdownMenuSub>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem onClick={() => onDelete(lead)} className="text-destructive focus:text-destructive focus:bg-destructive/10">Delete Lead</DropdownMenuItem>
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-                );
-            },
-        },
     ];

@@ -1,6 +1,7 @@
 "use client";
 
 import { AppShell } from "@/components/layout/AppShell";
+import { ModalProvider } from "@/app/dashboard/leads-management/ModalProvider";
 import { useSync } from "@/hooks/useSync";
 import { useNotices } from "@/hooks/useNotices";
 import { Badge } from "@/components/ui/badge";
@@ -253,6 +254,8 @@ export default function DashboardLayout({
         </div>
       </div>
       
+      <ModalProvider />
+
       <div className={cn("transition-all duration-500", (criticalNotice && showCriticalBanner) ? "pt-12" : "pt-0")}>
         {children}
       </div>

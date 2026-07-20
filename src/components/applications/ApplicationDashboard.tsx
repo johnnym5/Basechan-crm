@@ -41,6 +41,16 @@ import {
   APPLICATION_EXCEPTION_STAGE_LABELS,
   APPLICATION_PIPELINE_STAGES,
 } from "./types";
+import { useToast } from "@/hooks/use-toast";
+import { useStudents } from "@/hooks/useStudents";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
 
 interface ApplicationDashboardProps {
   students: Student[];
@@ -177,10 +187,73 @@ function downloadRecords(records: ApplicationDashboardRecord[]) {
 function AddApplicationShell({
   open,
   onOpenChange,
+  students,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  students: Student[];
 }) {
+  const { updateStudent } = useStudents();
+  const { toast } = useToast();
+  const [selectedStudentId, setSelectedStudentId] = useState("");
+  const [university, setUniversity] = useState("");
+  const [program, setProgram] = useState("");
+  const [intake, setIntake] = useState("");
+  const [status, setStatus] = useState("Pending");
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedStudentId || !university || !program) {
+      toast({
+        variant: "destructive",
+        title: "Validation Error",
+        description: "Please select a student and fill in the University and Program fields.",
+      });
+      return;
+    }
+
+    const student = students.find((s) => s.id === selectedStudentId);
+    if (!student) return;
+
+    const newApp: Application = {
+      id: crypto.randomUUID(),
+      university,
+      program,
+      status,
+      stage: normalizeStage(status),
+      intake: intake || "Next Intake",
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    };
+
+    try {
+      const existingApps = student.applications || [];
+      await updateStudent(student.id, {
+        applications: [...existingApps, newApp],
+      });
+
+      toast({
+        title: "Application Added",
+        description: `Successfully added application for ${program} at ${university} to ${student.name}.`,
+      });
+
+      // Reset form
+      setSelectedStudentId("");
+      setUniversity("");
+      setProgram("");
+      setIntake("");
+      setStatus("Pending");
+      onOpenChange(false);
+    } catch (error) {
+      console.error(error);
+      toast({
+        variant: "destructive",
+        title: "Submission Failed",
+        description: "Could not add application to database.",
+      });
+    }
+  };
+
   return (
     <MaterialPopUpCard open={open} onOpenChange={onOpenChange}>
       <MaterialPopUpCardContent size="md">
@@ -190,21 +263,87 @@ function AddApplicationShell({
           </div>
           <MaterialPopUpCardTitle>Add New Application</MaterialPopUpCardTitle>
           <MaterialPopUpCardDescription>
-            Creation will connect to the full application workflow in a later persistence pass.
+            Register a new academic application record for an existing student profile.
           </MaterialPopUpCardDescription>
         </MaterialPopUpCardHeader>
-        <MaterialPopUpCardBody>
-          <div className="rounded-[28px] bg-white p-5 ring-1 ring-slate-200/70">
-            <p className="text-sm leading-6 text-slate-600">
-              This v1 dashboard is read-only against existing student application records. The add flow is intentionally a pop-up shell so it follows the system-wide interaction pattern without creating a new store yet.
-            </p>
-          </div>
-        </MaterialPopUpCardBody>
-        <MaterialPopUpCardFooter>
-          <Button type="button" className="rounded-full" onClick={() => onOpenChange(false)}>
-            Got it
-          </Button>
-        </MaterialPopUpCardFooter>
+        <form onSubmit={handleSubmit}>
+          <MaterialPopUpCardBody className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="student-select">Select Student *</Label>
+              <Select value={selectedStudentId} onValueChange={setSelectedStudentId}>
+                <SelectTrigger id="student-select" className="w-full bg-[#F7F2FA] border-0 h-12 rounded-xl px-4">
+                  <SelectValue placeholder="Choose a student" />
+                </SelectTrigger>
+                <SelectContent>
+                  {students.map((student) => (
+                    <SelectItem key={student.id} value={student.id}>
+                      {student.name} ({student.email})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="university">University / Institution *</Label>
+              <Input
+                id="university"
+                placeholder="e.g. University of Oxford"
+                value={university}
+                onChange={(e) => setUniversity(e.target.value)}
+                className="bg-[#F7F2FA] border-0 h-12 rounded-xl px-4"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="program">Program / Course *</Label>
+              <Input
+                id="program"
+                placeholder="e.g. MSc in Computer Science"
+                value={program}
+                onChange={(e) => setProgram(e.target.value)}
+                className="bg-[#F7F2FA] border-0 h-12 rounded-xl px-4"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="intake">Intake</Label>
+                <Input
+                  id="intake"
+                  placeholder="e.g. Fall 2026"
+                  value={intake}
+                  onChange={(e) => setIntake(e.target.value)}
+                  className="bg-[#F7F2FA] border-0 h-12 rounded-xl px-4"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="status">Status</Label>
+                <Select value={status} onValueChange={setStatus}>
+                  <SelectTrigger id="status" className="w-full bg-[#F7F2FA] border-0 h-12 rounded-xl px-4">
+                    <SelectValue placeholder="Select status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Pending">Pending</SelectItem>
+                    <SelectItem value="Submitted">Submitted</SelectItem>
+                    <SelectItem value="Accepted">Accepted</SelectItem>
+                    <SelectItem value="Enrolled">Enrolled</SelectItem>
+                    <SelectItem value="Rejected">Rejected</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </MaterialPopUpCardBody>
+          <MaterialPopUpCardFooter className="flex justify-end gap-3">
+            <Button type="button" variant="ghost" className="rounded-full" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" className="rounded-full bg-[#4F378B] hover:bg-[#3D286F] text-white">
+              Save Application
+            </Button>
+          </MaterialPopUpCardFooter>
+        </form>
       </MaterialPopUpCardContent>
     </MaterialPopUpCard>
   );
@@ -434,7 +573,7 @@ export function ApplicationDashboard({ students }: ApplicationDashboardProps) {
           if (!open) setSelectedRecord(null);
         }}
       />
-      <AddApplicationShell open={isAddOpen} onOpenChange={setIsAddOpen} />
+      <AddApplicationShell open={isAddOpen} onOpenChange={setIsAddOpen} students={students} />
     </div>
   );
 }

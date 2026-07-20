@@ -1,34 +1,52 @@
+"use client";
+
 import { useState } from "react";
 import { Plus, Bell, Calendar as CalendarIcon, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
 import { Input } from "@/components/ui/input";
+import { useTasks } from "@/hooks/useTasks";
+import { useAuth } from "@/context/AuthContext";
 
-export interface Reminder {
-  id: string;
-  title: string;
-  description: string;
-  date: number;
+interface RemindersTabContentProps {
+  studentId: string;
 }
 
-const mockReminders: Reminder[] = [
-  {
-    id: "1",
-    title: "Follow up on IELTS",
-    description: "Call student to check if they booked their IELTS exam.",
-    date: Date.now() + 86400000 * 2,
-  },
-  {
-    id: "2",
-    title: "Document Verification",
-    description: "Verify the uploaded transcript from the university.",
-    date: Date.now() + 86400000 * 4,
-  },
-];
-
-export function RemindersTabContent() {
-  const [reminders, setReminders] = useState<Reminder[]>(mockReminders);
+export function RemindersTabContent({ studentId }: RemindersTabContentProps) {
+  const { tasks, addTask, loading } = useTasks(studentId);
+  const { profile } = useAuth();
   const [showForm, setShowForm] = useState(false);
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [date, setDate] = useState("");
+  const [time, setTime] = useState("");
+
+  const handleSave = async () => {
+    if (!title || !date) return;
+    
+    // Combine date and time to timestamp
+    const dateTimeStr = time ? `${date}T${time}` : `${date}T12:00`;
+    const dueDate = new Date(dateTimeStr).getTime();
+
+    try {
+      await addTask({
+        agencyId: profile?.agencyId || "default",
+        studentId,
+        title,
+        description,
+        assignedTo: profile?.name || "Unassigned",
+        priority: "Medium",
+        dueDate,
+      });
+      setTitle("");
+      setDescription("");
+      setDate("");
+      setTime("");
+      setShowForm(false);
+    } catch (e) {
+      console.error(e);
+    }
+  };
 
   return (
     <div className="p-1 relative min-h-[500px]">
@@ -44,6 +62,8 @@ export function RemindersTabContent() {
               <label className="text-sm font-medium text-slate-700 ml-2">Title</label>
               <Input 
                 placeholder="e.g. Call student" 
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
                 className="rounded-full bg-background border-none h-12 px-6 shadow-sm focus-visible:ring-1 focus-visible:ring-primary/30"
               />
             </div>
@@ -51,6 +71,8 @@ export function RemindersTabContent() {
               <label className="text-sm font-medium text-slate-700 ml-2">Description</label>
               <Input 
                 placeholder="Details about the reminder..." 
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
                 className="rounded-full bg-background border-none h-12 px-6 shadow-sm focus-visible:ring-1 focus-visible:ring-primary/30"
               />
             </div>
@@ -61,6 +83,8 @@ export function RemindersTabContent() {
                   <CalendarIcon className="absolute left-4 top-3.5 h-5 w-5 text-slate-400" />
                   <Input 
                     type="date"
+                    value={date}
+                    onChange={(e) => setDate(e.target.value)}
                     className="rounded-full bg-background border-none h-12 pl-12 pr-6 shadow-sm focus-visible:ring-1 focus-visible:ring-primary/30"
                   />
                 </div>
@@ -71,6 +95,8 @@ export function RemindersTabContent() {
                   <Clock className="absolute left-4 top-3.5 h-5 w-5 text-slate-400" />
                   <Input 
                     type="time"
+                    value={time}
+                    onChange={(e) => setTime(e.target.value)}
                     className="rounded-full bg-background border-none h-12 pl-12 pr-6 shadow-sm focus-visible:ring-1 focus-visible:ring-primary/30"
                   />
                 </div>
@@ -84,7 +110,7 @@ export function RemindersTabContent() {
               >
                 Cancel
               </Button>
-              <Button className="rounded-full px-8 shadow-none">
+              <Button onClick={handleSave} className="rounded-full px-8 shadow-none">
                 Save
               </Button>
             </div>
@@ -92,31 +118,35 @@ export function RemindersTabContent() {
         </div>
       )}
 
-      <div className="grid gap-4 md:grid-cols-2">
-        {reminders.map((reminder) => (
-          <div 
-            key={reminder.id} 
-            className="p-5 rounded-3xl bg-card hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer group"
-          >
-            <div className="flex justify-between items-start mb-2">
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 bg-primary/10 rounded-full text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
-                  <Bell className="h-5 w-5" />
-                </div>
-                <div>
-                  <h3 className="font-medium text-lg">{reminder.title}</h3>
-                  <p className="text-sm text-slate-500 font-medium">
-                    {format(new Date(reminder.date), "MMM d, yyyy 'at' h:mm a")}
-                  </p>
+      {loading ? (
+        <div className="p-8 text-center text-slate-500">Loading reminders...</div>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2">
+          {tasks.map((reminder) => (
+            <div 
+              key={reminder.id} 
+              className="p-5 rounded-3xl bg-card hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer group"
+            >
+              <div className="flex justify-between items-start mb-2">
+                <div className="flex items-center gap-3">
+                  <div className="p-2.5 bg-primary/10 rounded-full text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                    <Bell className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h3 className="font-medium text-lg">{reminder.title}</h3>
+                    <p className="text-sm text-slate-500 font-medium">
+                      {format(new Date(reminder.dueDate), "MMM d, yyyy 'at' h:mm a")}
+                    </p>
+                  </div>
                 </div>
               </div>
+              <p className="mt-4 text-slate-600 pl-14">
+                {reminder.description}
+              </p>
             </div>
-            <p className="mt-4 text-slate-600 pl-14">
-              {reminder.description}
-            </p>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
 
       {!showForm && (
         <div className="absolute bottom-4 right-4 sm:bottom-8 sm:right-8">

@@ -127,14 +127,63 @@ export const batchUpdateLeadStatus = async (
  */
 export const batchDeleteLeads = async (
   leadIds: string[],
-): Promise<string[]> => {
+): Promise<Lead[]> => {
   await-private-data-(200);
-  const initialCount = mockLeads.length;
-  mockLeads = mockLeads.filter(lead => !leadIds.includes(lead.id));
+  const leadsToKeep: Lead[] = [];
+  const deletedLeads: Lead[] = [];
+  for (const lead of mockLeads) {
+    if (leadIds.includes(lead.id)) {
+      deletedLeads.push(lead);
+    } else {
+      leadsToKeep.push(lead);
+    }
+  }
+  mockLeads = leadsToKeep;
   console.log(
-    `[LeadService] Batch deleted ${initialCount - mockLeads.length} leads.`,
+    `[LeadService] Batch deleted ${deletedLeads.length} leads.`,
   );
-  return leadIds;
+  return deletedLeads;
+};
+
+/**
+ * Restores deleted leads.
+ */
+export const restoreLeads = async (leadsToRestore: Lead[]): Promise<Lead[]> => {
+  await-private-data-(100);
+  mockLeads.push(...leadsToRestore);
+  console.log(`[LeadService] Restored ${leadsToRestore.length} leads.`);
+  return leadsToRestore;
+};
+
+/**
+ * Creates a new lead.
+ */
+export const createLead = async (
+  leadData: Pick<Lead, 'name' | 'email' | 'phone' | 'country' | 'studyGoal'>,
+): Promise<Lead> => {
+  await-private-data-(100);
+  const newLead: Lead = {
+    id: `lead_${Date.now()}`,
+    status: 'New',
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    ...leadData,
+  };
+  mockLeads.unshift(newLead);
+
+  // Log creation activity
+  mockActivities.unshift({
+    id: `act_${Date.now()}`,
+    type: 'creation',
+    timestamp: newLead.createdAt,
+    leadId: newLead.id,
+    leadName: newLead.name,
+    userName: 'Current User', // Mocked
+    details: {},
+  });
+
+  console.log(`[LeadService] Created new lead: ${newLead.id}`);
+  return newLead;
 };
 
 /**

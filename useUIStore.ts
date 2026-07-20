@@ -5,7 +5,8 @@ export type ModalType =
   | 'student-profile'
   | 'convert-lead'
   | 'confirm-delete'
-  | 'assign-leads';
+  | 'assign-leads'
+  | 'add-lead';
 
 interface ModalPayloads {
   'student-profile': { lead: Lead };
@@ -16,6 +17,7 @@ interface ModalPayloads {
     description?: string;
   };
   'assign-leads': { leadIds: string[] };
+  'add-lead': Record<string, never>;
 }
 
 interface UIState {

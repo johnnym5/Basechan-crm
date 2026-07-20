@@ -32,11 +32,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Button } from '@/components/ui/button';
 import { useLeadStore } from '@/stores/useLeadStore';
+import { useUIStore } from '@/stores/useUIStore';
 import { LeadStatus } from '@/types/lead';
 import { leadsTableColumns } from './leads-table-columns';
 import { FloatingActionBar } from './floating-action-bar';
 import { DataTablePagination } from '@/components/ui/data-table-pagination';
+import { UserPlus } from 'lucide-react';
 
 export function LeadsDataTable() {
   const { leads, fetchLeads, setSelectedLeads, selectedLeads } = useLeadStore();
@@ -49,6 +52,7 @@ export function LeadsDataTable() {
   );
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [globalFilter, setGlobalFilter] = React.useState('');
+  const { openModal } = useUIStore();
 
   React.useEffect(() => {
     fetchLeads();
@@ -122,6 +126,10 @@ export function LeadsDataTable() {
             </SelectContent>
           </Select>
         </div>
+        <Button onClick={() => openModal('add-lead', {})}>
+          <UserPlus className="mr-2 h-4 w-4" />
+          Add Lead
+        </Button>
       </div>
       <div className="rounded-md border">
         <Table>

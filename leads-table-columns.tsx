@@ -7,6 +7,7 @@ import { Lead, LeadStatus } from '@/types/lead';
 import { useLeadStore } from '@/stores/useLeadStore';
 import { useUIStore } from '@/stores/useUIStore';
 import { formatDate, formatPhoneNumber } from '@/lib/formatters';
+import { useToast, ToastAction } from '@/components/ui/toast';
 
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -165,6 +166,7 @@ export const leadsTableColumns: ColumnDef<Lead>[] = [
       const lead = row.original;
       const { batchDeleteLeads } = useLeadStore.getState();
       const { openModal } = useUIStore.getState();
+      const { toast } = useToast();
 
       return (
         <DropdownMenu>
@@ -184,7 +186,21 @@ export const leadsTableColumns: ColumnDef<Lead>[] = [
               className="text-destructive focus:text-destructive"
               onClick={() => {
                 openModal('confirm-delete', {
-                  onConfirm: () => batchDeleteLeads([lead.id]),
+                  onConfirm: async () => {
+                    const deletedLeads = await batchDeleteLeads([lead.id]);
+                    toast({
+                      title: 'Lead Deleted',
+                      description: `Lead "${lead.name}" has been successfully deleted.`,
+                      action: (
+                        <ToastAction
+                          altText="Undo"
+                          onClick={() => useLeadStore.getState().restoreLeads(deletedLeads)}
+                        >
+                          Undo
+                        </ToastAction>
+                      ),
+                    });
+                  },
                   title: 'Delete Lead?',
                   description: `Are you sure you want to delete the lead "${lead.name}"? This action cannot be undone.`,
                 });
