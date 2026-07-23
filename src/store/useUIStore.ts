@@ -7,7 +7,19 @@ type ModalType =
   | 'confirm-delete'
   | 'assign-leads'
   | 'add-lead'
+  | 'admin-setting'
   | 'add-application'
+  | 'edit-application'
+  | 'lead-profile'
+  | 'schema-config'
+  | 'create-lead'
+  | 'standard-setting'
+  | 'quick-add-lead'
+  | 'log-interaction'
+  | 'assign-task'
+  | 'generate-voucher'
+  | 'create-payment-link'
+  | (string & {}) // allow future arbitrary modal keys
   | null;
 
 interface UIState {

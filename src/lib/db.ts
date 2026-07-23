@@ -1,7 +1,7 @@
 import { openDB, IDBPDatabase } from 'idb';
 
 const DB_NAME = 'basechan_crm_db';
-const DB_VERSION = 18; // Incremented for import_batches store
+const DB_VERSION = 19; // Added applications store
 
 /**
  * basechan crm Offline-First Persistence Hub
@@ -39,7 +39,8 @@ export const getDB = () => {
           { name: 'attendance', key: 'id', indices: ['studentId', 'date'] },
           { name: 'sync_logs', key: 'id', indices: ['source', 'status'] },
           { name: 'tracking_tokens', key: 'id', indices: ['studentId'] },
-          { name: 'import_batches', key: 'id', indices: ['agencyId'] }
+          { name: 'import_batches', key: 'id', indices: ['agencyId'] },
+          { name: 'applications', key: 'id', indices: ['studentId'] }
         ];
 
         stores.forEach(s => {
@@ -88,9 +89,15 @@ export const dbOps = {
   },
   
   async getById<T>(storeName: string, id: string): Promise<T | undefined> {
+    if (!id || typeof id !== 'string' || id.trim() === '') return undefined;
     const db = await getDB();
     if (!db) return undefined;
-    return db.get(storeName, id);
+    try {
+      return await db.get(storeName, id);
+    } catch (e) {
+      console.warn(`[DB] getById error for ${storeName}/${id}:`, e);
+      return undefined;
+    }
   },
   
   async save<T>(storeName: string, data: any, skipQueue = false) {
@@ -112,20 +119,25 @@ export const dbOps = {
   },
   
   async delete(storeName: string, id: string, skipQueue = false) {
+    if (!id || typeof id !== 'string' || id.trim() === '') return;
     const db = await getDB();
     if (!db) return;
-    await db.delete(storeName, id);
-    
-    if (!skipQueue) {
-      await db.put('sync_queue', {
-        id: crypto.randomUUID(),
-        store: storeName,
-        action: 'delete',
-        data: { id },
-        retryCount: 0,
-        timestamp: Date.now()
-      });
-      notifySyncQueueChange();
+    try {
+      await db.delete(storeName, id);
+      
+      if (!skipQueue) {
+        await db.put('sync_queue', {
+          id: crypto.randomUUID(),
+          store: storeName,
+          action: 'delete',
+          data: { id },
+          retryCount: 0,
+          timestamp: Date.now()
+        });
+        notifySyncQueueChange();
+      }
+    } catch (e) {
+      console.warn(`[DB] delete error for ${storeName}/${id}:`, e);
     }
   },
 

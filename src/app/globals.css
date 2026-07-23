@@ -4,66 +4,79 @@
 
 @layer base {
   :root {
-    /* Material You (MD3) Palette - Dynamic Fallbacks/Pointers */
-    --background: var(--md-sys-color-background, 300 100% 98%);
-    --foreground: var(--md-sys-color-on-background, 270 15% 10%);
+    /* Brand Theme Palette — Light Mode */
+    /* Background: Soft, clean pastel Beige (#F6F5EF -> 48 20% 95%) */
+    --background: 48 20% 95%;
+    --foreground: 220 20% 15%;
     
-    --card: var(--md-sys-color-surface-container-low, 300 24% 95%);
-    --card-foreground: var(--md-sys-color-on-surface, 270 15% 10%);
+    /* Surface / Elevation (Slightly lighter beige / pure white for contrast) */
+    --card: 0 0% 100%;
+    --card-foreground: 220 20% 15%;
     
-    --popover: var(--md-sys-color-surface-container, 300 24% 95%);
-    --popover-foreground: var(--md-sys-color-on-surface, 270 15% 10%);
+    --popover: 0 0% 100%;
+    --popover-foreground: 220 20% 15%;
     
-    --primary: var(--md-sys-color-primary, 260 80% 60%);
-    --primary-foreground: var(--md-sys-color-on-primary, 0 0% 100%);
+    /* Primary Accent: Soft Pastel Blue (#7CA5B8 -> 200 32% 61% or vibrant pastel 205 60% 55%) */
+    --primary: 205 60% 55%;
+    --primary-foreground: 0 0% 100%;
     
-    --secondary: var(--md-sys-color-secondary-container, 270 30% 90%);
-    --secondary-foreground: var(--md-sys-color-on-secondary-container, 270 50% 20%);
+    /* Secondary Accent: Soft Pastel Gold (#E6C566 / 42 72% 65%) */
+    --secondary: 42 72% 65%;
+    --secondary-foreground: 42 80% 15%;
     
-    --muted: var(--md-sys-color-surface-variant, 300 20% 92%);
-    --muted-foreground: var(--md-sys-color-on-surface-variant, 270 10% 40%);
+    /* MD3 Tonal Muted & Hover Overlay (Soft tint of pastel blue/beige) */
+    --muted: 48 15% 90%;
+    --muted-foreground: 220 10% 42%;
     
-    --accent: var(--md-sys-color-tertiary-container, 280 40% 85%);
-    --accent-foreground: var(--md-sys-color-on-tertiary-container, 270 40% 15%);
+    --accent: 205 50% 92%;
+    --accent-foreground: 205 60% 30%;
     
-    --destructive: var(--md-sys-color-error, 0 84.2% 60.2%);
-    --destructive-foreground: var(--md-sys-color-on-error, 210 40% 98%);
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
     
-    --border: var(--md-sys-color-outline-variant, 300 15% 85%);
-    --input: var(--md-sys-color-outline-variant, 300 15% 85%);
-    --ring: var(--md-sys-color-primary, 260 80% 60%);
+    /* Subtle Borders */
+    --border: 48 15% 85%;
+    --input: 48 15% 85%;
+    --ring: 205 60% 55%;
     
     --radius: 1.5rem; /* rounded-2xl / 3xl */
   }
 
   .dark {
-    --background: var(--md-sys-color-background, 270 14% 8%);
-    --foreground: var(--md-sys-color-on-background, 270 20% 90%);
+    /* Brand Theme Palette — Dark Mode */
+    /* Background: Rich Dark Grey (#1A1A1A -> 0 0% 10%) */
+    --background: 0 0% 10%;
+    --foreground: 48 20% 94%;
     
-    --card: var(--md-sys-color-surface-container, 257 10% 14%);
-    --card-foreground: var(--md-sys-color-on-surface, 270 20% 90%);
+    /* Surface / Elevation (Elevated dark grey #242424 -> 0 0% 14%) */
+    --card: 0 0% 14%;
+    --card-foreground: 48 20% 94%;
     
-    --popover: var(--md-sys-color-surface-container, 257 10% 14%);
-    --popover-foreground: var(--md-sys-color-on-surface, 270 20% 90%);
+    --popover: 0 0% 14%;
+    --popover-foreground: 48 20% 94%;
     
-    --primary: var(--md-sys-color-primary, 260 80% 70%);
-    --primary-foreground: var(--md-sys-color-on-primary, 270 14% 8%);
+    /* Primary Accent: Brightened Pastel Blue (#93C5FD / 205 75% 68% for high WCAG contrast) */
+    --primary: 205 75% 68%;
+    --primary-foreground: 0 0% 10%;
     
-    --secondary: var(--md-sys-color-secondary-container, 270 20% 30%);
-    --secondary-foreground: var(--md-sys-color-on-secondary-container, 270 20% 90%);
+    /* Secondary Accent: Radiant Pastel Gold (#F3D375 / 42 82% 70%) */
+    --secondary: 42 82% 70%;
+    --secondary-foreground: 0 0% 10%;
     
-    --muted: var(--md-sys-color-surface-variant, 270 15% 20%);
-    --muted-foreground: var(--md-sys-color-on-surface-variant, 270 10% 70%);
+    /* MD3 Tonal Muted & Hover Overlay for Dark Mode */
+    --muted: 0 0% 18%;
+    --muted-foreground: 48 10% 68%;
     
-    --accent: var(--md-sys-color-tertiary-container, 270 30% 25%);
-    --accent-foreground: var(--md-sys-color-on-tertiary-container, 270 30% 85%);
+    --accent: 205 35% 22%;
+    --accent-foreground: 205 85% 85%;
     
-    --destructive: var(--md-sys-color-error, 0 62.8% 40%);
-    --destructive-foreground: var(--md-sys-color-on-error, 0 0% 100%);
+    --destructive: 0 62.8% 40%;
+    --destructive-foreground: 0 0% 100%;
     
-    --border: var(--md-sys-color-outline-variant, 270 15% 25%);
-    --input: var(--md-sys-color-outline-variant, 270 15% 25%);
-    --ring: var(--md-sys-color-primary, 260 80% 70%);
+    /* Subtle Dark Borders */
+    --border: 0 0% 20%;
+    --input: 0 0% 20%;
+    --ring: 205 75% 68%;
   }
 }
 
@@ -94,8 +107,7 @@
   }
 
   body {
-    @apply text-foreground antialiased bg-slate-100 dark:bg-slate-800;
-    font-family: 'Roboto', 'Google Sans', sans-serif;
+    @apply bg-background text-foreground antialiased;
     min-height: 100vh;
     width: 100%;
     overflow-x: hidden;

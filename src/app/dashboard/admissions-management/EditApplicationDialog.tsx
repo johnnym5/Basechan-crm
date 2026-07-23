@@ -25,6 +25,7 @@ import {
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ApplicationWithStudentInfo } from "./columns";
+import { useSettingsStore } from "@/store/useSettingsStore";
 
 const editApplicationSchema = z.object({
     destinationCountry: z.string().min(1, "Destination country is required."),
@@ -37,12 +38,6 @@ const editApplicationSchema = z.object({
 });
 
 type EditApplicationValues = z.infer<typeof editApplicationSchema>;
-
-const COUNTRIES = ["United Kingdom", "United States", "Canada", "Australia", "Ireland", "Germany", "Netherlands", "France", "New Zealand", "Singapore", "Malaysia", "UAE", "Saudi Arabia", "South Africa", "India"].map((c) => ({ value: c, label: c }));
-const STUDY_LEVELS = [{ value: "Foundation", label: "Foundation" }, { value: "Pre-sessional", label: "Pre-sessional" }, { value: "Diploma", label: "Diploma / HND" }, { value: "Bachelor", label: "Bachelor's Degree" }, { value: "Postgraduate Certificate", label: "Postgraduate Certificate" }, { value: "Master", label: "Master's Degree" }, { value: "PhD", label: "PhD / Doctorate" }, { value: "MBA", label: "MBA" }];
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"].map((m) => ({ value: m, label: m }));
-const currentYear = new Date().getFullYear();
-const YEARS = [currentYear - 1, currentYear, currentYear + 1, currentYear + 2].map((y) => ({ value: String(y), label: String(y) }));
 
 interface EditApplicationDialogProps {
     application: ApplicationWithStudentInfo | null;
@@ -66,9 +61,24 @@ export function EditApplicationDialog({ application, isOpen, onClose, onUpdate }
     const [isSubmitting, setIsSubmitting] = React.useState(false);
     const { toast } = useToast();
     const { institutes } = useInstitutes();
+    const { destinationCountries, studyLevels } = useSettingsStore();
+
+    // For intake, we can keep them here as they are less likely to be customized.
+    const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"].map((m) => ({ value: m, label: m }));
+    const currentYear = new Date().getFullYear();
+    const YEARS = [currentYear - 1, currentYear, currentYear + 1, currentYear + 2].map((y) => ({ value: String(y), label: String(y) }));
 
     const form = useForm<EditApplicationValues>({
         resolver: zodResolver(editApplicationSchema),
+        defaultValues: {
+            destinationCountry: "",
+            institution: "",
+            campus: "",
+            studyLevel: "",
+            program: "",
+            intakeMonth: "",
+            intakeYear: "",
+        }
     });
 
     React.useEffect(() => {
@@ -162,7 +172,7 @@ export function EditApplicationDialog({ application, isOpen, onClose, onUpdate }
                                 <motion.div key={step} custom={direction} variants={carouselVariants} initial="enter" animate="center" exit="exit" transition={{ type: "spring", stiffness: 300, damping: 30 }} className="absolute w-full px-6 py-2">
                                     {step === 0 ? (
                                         <div className="space-y-5">
-                                            <FormField control={form.control} name="destinationCountry" render={({ field }) => (<FormItem><FormLabel>Destination Country</FormLabel><M3Select field={field} placeholder="Select country" options={COUNTRIES} /><FormMessage /></FormItem>)} />
+                                            <FormField control={form.control} name="destinationCountry" render={({ field }) => (<FormItem><FormLabel>Destination Country</FormLabel><M3Select field={field} placeholder="Select country" options={destinationCountries} /><FormMessage /></FormItem>)} />
                                             <FormField control={form.control} name="institution" render={({ field }) => (
                                                 <FormItem>
                                                     <FormLabel>Institution</FormLabel>
@@ -178,7 +188,7 @@ export function EditApplicationDialog({ application, isOpen, onClose, onUpdate }
                                         </div>
                                     ) : (
                                         <div className="space-y-5">
-                                            <FormField control={form.control} name="studyLevel" render={({ field }) => (<FormItem><FormLabel>Study Level</FormLabel><M3Select field={field} placeholder="Select level" options={STUDY_LEVELS} /><FormMessage /></FormItem>)} />
+                                            <FormField control={form.control} name="studyLevel" render={({ field }) => (<FormItem><FormLabel>Study Level</FormLabel><M3Select field={field} placeholder="Select level" options={studyLevels} /><FormMessage /></FormItem>)} />
                                             <FormField control={form.control} name="program" render={({ field }) => (
                                                 <FormItem>
                                                     <FormLabel>Programme</FormLabel>

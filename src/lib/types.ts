@@ -42,10 +42,12 @@ export type BusinessModel = 'B2B' | 'B2C';
 
 export interface Application {
   id: string;
+  referenceId?: string;
   schoolId?: string;
   university: string;
   program: string;
   status: string;
+  assignedStaff?: { id: string; name: string; avatar?: string } | null;
   createdAt?: number;
   updatedAt: number;
   [key: string]: unknown;

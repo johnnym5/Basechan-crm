@@ -19,12 +19,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { Label } from '@/components/ui/label';
-
-// Mock data for dropdowns
-const mockCountries = [{ value: 'uk', label: 'United Kingdom' }, { value: 'usa', label: 'United States' }, { value: 'ca', label: 'Canada' }];
-const mockGenders = [{ value: 'male', label: 'Male' }, { value: 'female', label: 'Female' }, { value: 'other', label: 'Other' }];
-const mockStudyLevels = [{ value: 'bachelor', label: 'Bachelor\'s Degree' }, { value: 'master', label: 'Master\'s Degree' }];
-const mockUtmSources = [{ value: 'website', label: 'Website' }, { value: 'referral', label: 'Referral' }, { value: 'event', label: 'Event' }];
+import { useSettingsStore } from '@/store/useSettingsStore';
 
 // 1. Zod Schema
 export const portalFormSchema = z.object({
@@ -69,6 +64,9 @@ interface PortalFormCarouselProps {
 export function PortalFormCarousel({ submissionType, onSuccess }: PortalFormCarouselProps) {
     const [step, setStep] = React.useState(0);
     const [direction, setDirection] = React.useState(1);
+
+    const destinationCountryOptions = useSettingsStore((state) => state.destinationCountries);
+    const utmSourceOptions = useSettingsStore((state) => state.utmSources);
 
     const { toast } = useToast();
 
@@ -158,23 +156,23 @@ export function PortalFormCarousel({ submissionType, onSuccess }: PortalFormCaro
                                     <FormField name="birthday" control={form.control} render={({ field }) => (
                                         <FormItem className="flex flex-col pt-2"><div className="group relative"><Label className="absolute left-4 -top-2 text-xs font-medium text-muted-foreground">Birthday</Label><Popover><PopoverTrigger asChild><FormControl><Button variant="outline" className={cn('h-14 w-full rounded-b-none rounded-t-lg border-x-0 border-t-0 border-b border-input bg-muted/30 px-4 text-base font-normal text-left', !field.value && 'text-muted-foreground')}>{field.value ? format(field.value, 'PPP') : <span>Pick a date</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent></Popover></div><FormMessage /></FormItem>
                                     )} />
-                                    <FormField name="gender" control={form.control} render={({ field }) => (<FormItem><GoogleSelect label="Gender" placeholder="Select..." items={mockGenders} onValueChange={field.onChange} defaultValue={field.value} /><FormMessage /></FormItem>)} />
+                                    <FormField name="gender" control={form.control} render={({ field }) => (<FormItem><GoogleSelect label="Gender" placeholder="Select..." items={[]} onValueChange={field.onChange} defaultValue={field.value} /><FormMessage /></FormItem>)} />
                                 </div>
                             )}
                             {step === 1 && (
                                 <div className="space-y-6">
-                                    <FormField name="country" control={form.control} render={({ field }) => (<FormItem><GoogleSelect label="Country *" placeholder="Select country..." items={mockCountries} onValueChange={field.onChange} defaultValue={field.value} /><FormMessage /></FormItem>)} />
+                                    <FormField name="country" control={form.control} render={({ field }) => (<FormItem><GoogleSelect label="Country *" placeholder="Select country..." items={[]} onValueChange={field.onChange} defaultValue={field.value} /><FormMessage /></FormItem>)} />
                                     <FormField name="state" control={form.control} render={({ field }) => (<FormItem><GoogleInput label="State" id="state" {...field} /><FormMessage /></FormItem>)} />
                                     <FormField name="city" control={form.control} render={({ field }) => (<FormItem><GoogleInput label="City" id="city" {...field} /><FormMessage /></FormItem>)} />
                                 </div>
                             )}
                             {step === 2 && (
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-6">
-                                    <FormField name="highestEducation" control={form.control} render={({ field }) => (<FormItem><GoogleSelect label="Highest Education" placeholder="Select..." items={mockStudyLevels} onValueChange={field.onChange} defaultValue={field.value} /><FormMessage /></FormItem>)} />
+                                    <FormField name="highestEducation" control={form.control} render={({ field }) => (<FormItem><GoogleSelect label="Highest Education" placeholder="Select..." items={[]} onValueChange={field.onChange} defaultValue={field.value} /><FormMessage /></FormItem>)} />
                                     <FormField name="areaOfInterest" control={form.control} render={({ field }) => (<FormItem><GoogleInput label="Area of Interest" id="areaOfInterest" {...field} /><FormMessage /></FormItem>)} />
                                     <FormField name="testscore" control={form.control} render={({ field }) => (<FormItem><GoogleInput label="Test Score (e.g., IELTS 7.0)" id="testscore" {...field} /><FormMessage /></FormItem>)} />
-                                    <FormField name="destinationCountry" control={form.control} render={({ field }) => (<FormItem><GoogleSelect label="Destination Country *" placeholder="Select..." items={mockCountries} onValueChange={field.onChange} defaultValue={field.value} /><FormMessage /></FormItem>)} />
-                                    <FormField name="utmSource" control={form.control} render={({ field }) => (<FormItem className="sm:col-span-2"><GoogleSelect label="How did you hear about us? *" placeholder="Select source..." items={mockUtmSources} onValueChange={field.onChange} defaultValue={field.value} /><FormMessage /></FormItem>)} />
+                                    <FormField name="destinationCountry" control={form.control} render={({ field }) => (<FormItem><GoogleSelect label="Destination Country *" placeholder="Select..." items={destinationCountryOptions} onValueChange={field.onChange} defaultValue={field.value} /><FormMessage /></FormItem>)} />
+                                    <FormField name="utmSource" control={form.control} render={({ field }) => (<FormItem className="sm:col-span-2"><GoogleSelect label="How did you hear about us? *" placeholder="Select source..." items={utmSourceOptions} onValueChange={field.onChange} defaultValue={field.value} /><FormMessage /></FormItem>)} />
                                     <FormField name="comment" control={form.control} render={({ field }) => (<FormItem className="sm:col-span-2"><Label className="text-sm font-medium text-on-surface-variant ml-1">{submissionType === 'inquiry' ? 'How can we help you?' : 'Additional Comments'}</Label><Textarea placeholder="Add a comment..." {...field} className="bg-muted/30" /><FormMessage /></FormItem>)} />
                                 </div>
                             )}

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Roboto } from 'next/font/google';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 import { FirebaseClientProvider } from '@/firebase/client-provider';
@@ -10,6 +11,14 @@ import { GlobalErrorBoundary } from '@/components/GlobalErrorBoundary';
 import { GlobalErrorInterceptor } from '@/components/resilience/GlobalErrorInterceptor';
 import { GlobalStudentProfileDialog } from '@/components/students/GlobalStudentProfileDialog';
 import { GlobalBatchActionDialog } from '@/components/leads/GlobalBatchActionDialog';
+
+// Configure Google Material 3 official font (Roboto) with Next.js font optimization
+const roboto = Roboto({
+  weight: ['300', '400', '500', '700'],
+  subsets: ['latin'],
+  variable: '--font-sans',
+  display: 'swap',
+});
 
 /**
  * Root Metadata for basechan crm
@@ -30,13 +39,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="antialiased">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-      </head>
-      <body className="font-body antialiased text-foreground overflow-x-hidden">
+    <html lang="en" className={`antialiased ${roboto.variable}`}>
+      <body className="min-h-screen bg-background font-sans text-foreground antialiased overflow-x-hidden">
         <Providers>
           <GlobalErrorBoundary>
             <FirebaseClientProvider>

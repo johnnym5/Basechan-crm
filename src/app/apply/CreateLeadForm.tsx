@@ -15,11 +15,38 @@ import { cn } from '@/lib/utils';
 
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormMessage } from '@/components/ui/form';
-import { GoogleInput } from '@/components/ui/google-input';
-import { GoogleSelect } from '@/components/ui/google-select';
+import { MaterialFilledInput } from '@/components/ui/MaterialFilledInput';
+import { MaterialFilledSelect } from '@/components/ui/MaterialFilledSelect';
 import { Textarea } from '@/components/ui/textarea';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
+import { useSettingsStore } from '@/store/useSettingsStore';
+
+const nigerianStates = [
+    'Abia', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa', 'Benue', 'Borno',
+    'Cross River', 'Delta', 'Ebonyi', 'Edo', 'Ekiti', 'Enugu', 'Gombe', 'Imo',
+    'Jigawa', 'Kaduna', 'Kano', 'Katsina', 'Kebbi', 'Kogi', 'Kwara', 'Lagos',
+    'Nasarawa', 'Niger', 'Ogun', 'Ondo', 'Osun', 'Oyo', 'Plateau', 'Rivers',
+    'Sokoto', 'Taraba', 'Yobe', 'Zamfara'
+];
+
+const stateCityData: Record<string, string[]> = {
+    'Lagos': ['Ikeja', 'Lekki', 'Victoria Island', 'Surulere', 'Ikorodu'],
+    'Abuja': ['Central Business District', 'Garki', 'Wuse', 'Maitama', 'Asokoro'],
+    'Rivers': ['Port Harcourt', 'Bonny Island', 'Eleme'],
+    'Oyo': ['Ibadan', 'Ogbomosho', 'Iseyin'],
+    'Kano': ['Kano City', 'Fagge', 'Gwale'],
+};
+
+const countryStateData: Record<string, string[]> = {
+  'Nigeria': nigerianStates,
+};
+
+const countries = Object.keys(countryStateData).map(c => ({ value: c, label: c }));
+
+const genderOptions = [
+    { value: 'male', label: 'Male' }, { value: 'female', label: 'Female' }
+];
 
 /**
  * 1. Zod Schema for Lead Creation
@@ -42,8 +69,8 @@ export const createLeadSchema = z.object({
   highestEducation: z.string().optional(),
   areaOfInterest: z.string().optional(),
   testscore: z.string().optional(),
-  destinationCountry: z.string().min(1, 'Destination country is required'),
-  utmSource: z.string().min(1, 'UTM source is required'),
+  destinationCountry: z.string().min(1, "Destination country is required"),
+  utmSource: z.string().min(1, "UTM source is required"),
   comment: z.string().optional(),
 });
 
@@ -55,7 +82,7 @@ const stepFields: FieldName<CreateLeadValues>[][] = [
   ['destinationCountry', 'utmSource'], // Step 3 required fields
 ];
 
-const stepTitles = ['Personal Details', 'Location', 'Academic Intent'];
+const stepTitles = ['Personal & Contact Info', 'Location', 'Academic Intent & Tracking'];
 
 export function CreateLeadForm() {
   const [step, setStep] = React.useState(0);
@@ -65,6 +92,9 @@ export function CreateLeadForm() {
   const { closeModal } = useUIStore();
   const { toast } = useToast();
 
+  const destinationCountryOptions = useSettingsStore((state) => state.destinationCountries);
+  const utmSourceOptions = useSettingsStore((state) => state.utmSources);
+
   const form = useForm<CreateLeadValues>({
     resolver: zodResolver(createLeadSchema),
     defaultValues: {
@@ -72,8 +102,29 @@ export function CreateLeadForm() {
       lastName: '',
       email: '',
       mobile: '+234',
+      gender: '',
+      country: '',
+      state: '',
+      city: '',
+      highestEducation: '',
+      areaOfInterest: '',
+      testscore: '',
+      destinationCountry: '',
+      utmSource: '',
+      comment: '',
+      // birthday is a date, so undefined is fine to start
     },
   });
+
+  const selectedCountry = form.watch('country');
+  const stateOptions = selectedCountry && countryStateData[selectedCountry]
+    ? countryStateData[selectedCountry].map(s => ({ value: s, label: s }))
+    : [];
+
+  const selectedState = form.watch('state');
+  const cityOptions = selectedState && stateCityData[selectedState]
+    ? stateCityData[selectedState].map(c => ({ value: c, label: c }))
+    : [];
 
   const handleNext = async () => {
     const isValid = await form.trigger(stepFields[step]);
@@ -142,86 +193,89 @@ export function CreateLeadForm() {
             >
               {step === 0 && (
                 <div className="grid grid-cols-2 gap-4">
-                  <FormField name="firstName" control={form.control} render={({ field }) => (
-                    <FormItem><GoogleInput label="First Name *" id="firstName" {...field} /><FormMessage /></FormItem>
-                  )} />
-                  <FormField name="lastName" control={form.control} render={({ field }) => (
-                    <FormItem><GoogleInput label="Last Name" id="lastName" {...field} /><FormMessage /></FormItem>
-                  )} />
-                  <FormField name="email" control={form.control} render={({ field }) => (
-                    <FormItem className="col-span-2"><GoogleInput label="Email *" id="email" type="email" {...field} /><FormMessage /></FormItem>
-                  )} />
-                  <FormField name="mobile" control={form.control} render={({ field }) => (
-                    <FormItem><GoogleInput label="Mobile *" id="mobile" type="tel" {...field} /><FormMessage /></FormItem>
-                  )} />
+                  <FormField name="firstName" control={form.control} render={({ field }) => (<FormItem><MaterialFilledInput label="First Name *" id="firstName" {...field} /><FormMessage /></FormItem>)} />
+                  <FormField name="lastName" control={form.control} render={({ field }) => (<FormItem><MaterialFilledInput label="Last Name" id="lastName" {...field} /><FormMessage /></FormItem>)} />
+                  <FormField name="email" control={form.control} render={({ field }) => (<FormItem className="col-span-2"><MaterialFilledInput label="Email *" id="email" type="email" {...field} /><FormMessage /></FormItem>)} />
+                  <FormField name="mobile" control={form.control} render={({ field }) => (<FormItem><MaterialFilledInput label="Mobile *" id="mobile" type="tel" prefix="+234" {...field} /><FormMessage /></FormItem>)} />
                   <FormField name="birthday" control={form.control} render={({ field }) => (
-                    <FormItem className="flex flex-col">
-                      <div className="group relative w-full">
-                        <label className="absolute left-4 top-2 text-xs font-medium text-muted-foreground">Birthday</label>
-                        <Popover>
-                          <PopoverTrigger asChild>
-                            <FormControl>
-                              <Button variant="outline" className={cn('h-14 w-full rounded-b-none rounded-t-md border-0 border-b border-gray-300 bg-gray-100/50 pt-6 text-base text-left font-normal dark:border-gray-700 dark:bg-gray-800/50', !field.value && 'text-muted-foreground')}>
-                                {field.value ? format(field.value, 'PPP') : <span>Pick a date</span>}
-                                <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                              </Button>
-                            </FormControl>
-                          </PopoverTrigger>
-                          <PopoverContent className="w-auto p-0" align="start">
-                            <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
-                          </PopoverContent>
-                        </Popover>
-                      </div>
-                      <FormMessage />
-                    </FormItem>
-                  )} />
-                  <FormField name="gender" control={form.control} render={({ field }) => (
-                    <FormItem>
-                      <GoogleSelect label="Gender" placeholder="Select..." items={[{ value: 'male', label: 'Male' }, { value: 'female', label: 'Female' }]} onValueChange={field.onChange} defaultValue={field.value} />
-                      <FormMessage />
-                    </FormItem>
-                  )} />
+                        <FormItem>
+                          <div className="flex flex-col gap-1">
+                            <label className="text-xs text-muted-foreground px-1">Birthday</label>
+                            <div className="group rounded-t-md border-b-2 border-input/50 focus-within:border-primary">
+                              <Popover>
+                                <PopoverTrigger asChild>
+                                  <FormControl>
+                                    <Button variant="outline" className={cn('h-14 w-full justify-start border-0 bg-gray-100/80 dark:bg-black/20 text-left font-normal', !field.value && 'text-muted-foreground')}>
+                                      {field.value ? format(field.value, 'PPP') : <span>Pick a date</span>}
+                                      <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                    </Button>
+                                  </FormControl>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent>
+                              </Popover>
+                            </div>
+                          </div>
+                          <FormMessage />
+                        </FormItem>
+                      )} />
+                  <FormField name="gender" control={form.control} render={({ field }) => (<FormItem><MaterialFilledSelect label="Gender" placeholder="Select..." items={genderOptions} onValueChange={field.onChange} defaultValue={field.value} /><FormMessage /></FormItem>)} />
                 </div>
               )}
               {step === 1 && (
                 <div className="grid grid-cols-1 gap-4">
                   <FormField name="country" control={form.control} render={({ field }) => (
                     <FormItem>
-                      <GoogleSelect label="Country *" placeholder="Select country..." items={[{ value: 'nigeria', label: 'Nigeria' }, { value: 'ghana', label: 'Ghana' }]} onValueChange={field.onChange} defaultValue={field.value} />
-                      <FormMessage />
+                      <MaterialFilledSelect
+                        label="Country *"
+                        placeholder="Select country..."
+                        items={countries}
+                        onValueChange={(value) => {
+                          field.onChange(value);
+                          form.setValue('state', '');
+                          form.setValue('city', '');
+                        }}
+                        defaultValue={field.value}
+                      /><FormMessage />
                     </FormItem>
                   )} />
                   <FormField name="state" control={form.control} render={({ field }) => (
-                    <FormItem><GoogleInput label="State" id="state" {...field} /><FormMessage /></FormItem>
+                    <FormItem>
+                      <MaterialFilledSelect
+                        label="State"
+                        placeholder="Select state..."
+                        items={stateOptions}
+                        onValueChange={(value) => {
+                          field.onChange(value);
+                          form.setValue('city', '');
+                        }}
+                        defaultValue={field.value}
+                        disabled={!selectedCountry || stateOptions.length === 0}
+                      /><FormMessage />
+                    </FormItem>
                   )} />
                   <FormField name="city" control={form.control} render={({ field }) => (
-                    <FormItem><GoogleInput label="City" id="city" {...field} /><FormMessage /></FormItem>
+                    <FormItem>
+                      <MaterialFilledSelect label="City" placeholder="Select city..." items={cityOptions} onValueChange={field.onChange} defaultValue={field.value} disabled={!selectedState || cityOptions.length === 0} /><FormMessage />
+                    </FormItem>
                   )} />
                 </div>
               )}
               {step === 2 && (
                 <div className="grid grid-cols-2 gap-4">
-                  <FormField name="highestEducation" control={form.control} render={({ field }) => (
-                    <FormItem>
-                      <GoogleSelect label="Highest Education" placeholder="Select..." items={[{ value: 'bachelors', label: 'Bachelors' }, { value: 'masters', label: 'Masters' }]} onValueChange={field.onChange} defaultValue={field.value} />
-                      <FormMessage />
-                    </FormItem>
-                  )} />
+                  <FormField name="highestEducation" control={form.control} render={({ field }) => (<FormItem><MaterialFilledSelect label="Highest Education" placeholder="Select..." items={[]} onValueChange={field.onChange} defaultValue={field.value} /><FormMessage /></FormItem>)} />
                   <FormField name="areaOfInterest" control={form.control} render={({ field }) => (
-                    <FormItem><GoogleInput label="Area of Interest" id="areaOfInterest" {...field} /><FormMessage /></FormItem>
+                    <FormItem><MaterialFilledInput label="Area of Interest" id="areaOfInterest" {...field} /><FormMessage /></FormItem>
                   )} />
-                  <FormField name="testscore" control={form.control} render={({ field }) => (
-                    <FormItem><GoogleInput label="Test Score (e.g., IELTS 7.0)" id="testscore" {...field} /><FormMessage /></FormItem>
-                  )} />
+                  <FormField name="testscore" control={form.control} render={({ field }) => (<FormItem><MaterialFilledInput label="Test Score (e.g., IELTS 7.0)" id="testscore" {...field} /><FormMessage /></FormItem>)} />
                   <FormField name="destinationCountry" control={form.control} render={({ field }) => (
                     <FormItem>
-                      <GoogleSelect label="Destination Country *" placeholder="Select..." items={[{ value: 'uk', label: 'United Kingdom' }, { value: 'ca', label: 'Canada' }, { value: 'us', label: 'United States' }]} onValueChange={field.onChange} defaultValue={field.value} />
+                      <MaterialFilledSelect label="Destination Country *" placeholder="Select..." items={destinationCountryOptions} onValueChange={field.onChange} defaultValue={field.value} />
                       <FormMessage />
                     </FormItem>
                   )} />
                   <FormField name="utmSource" control={form.control} render={({ field }) => (
                     <FormItem className="col-span-2">
-                      <GoogleSelect label="UTM Source *" placeholder="Select source..." items={[{ value: 'website', label: 'Website' }, { value: 'referral', label: 'Referral' }, { value: 'event', label: 'Event' }]} onValueChange={field.onChange} defaultValue={field.value} />
+                      <MaterialFilledSelect label="UTM Source *" placeholder="Select source..." items={utmSourceOptions} onValueChange={field.onChange} defaultValue={field.value} />
                       <FormMessage />
                     </FormItem>
                   )} />

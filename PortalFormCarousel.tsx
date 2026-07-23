@@ -57,6 +57,20 @@ const stepFields: FieldName<PortalFormValues>[][] = [
 
 const stepTitles = ['Personal Details', 'Location Information', 'Academic & Study Intent'];
 
+const destinationCountryOptions = [
+    { value: 'uk', label: 'United Kingdom' },
+    { value: 'ca', label: 'Canada' },
+];
+
+const utmSourceOptions = [
+    { value: 'whatsapp', label: 'WhatsApp' },
+    { value: 'email', label: 'Email' },
+    { value: 'tiktok', label: 'TikTok' },
+    { value: 'referral', label: 'Referral' },
+    { value: 'instagram', label: 'Instagram' },
+    { value: 'twitter', label: 'Twitter' },
+];
+
 interface PortalFormCarouselProps {
   submissionType: 'inquiry' | 'application';
   onSuccess: () => void;
@@ -217,13 +231,13 @@ export function PortalFormCarousel({ submissionType, onSuccess }: PortalFormCaro
                   )} />
                   <FormField name="destinationCountry" control={form.control} render={({ field }) => (
                     <FormItem>
-                      <GoogleSelect label="Destination Country *" placeholder="Select..." items={[{ value: 'uk', label: 'United Kingdom' }, { value: 'ca', label: 'Canada' }, { value: 'us', label: 'United States' }]} onValueChange={field.onChange} defaultValue={field.value} />
+                      <GoogleSelect label="Destination Country *" placeholder="Select..." items={destinationCountryOptions} onValueChange={field.onChange} defaultValue={field.value} />
                       <FormMessage />
                     </FormItem>
                   )} />
                   <FormField name="utmSource" control={form.control} render={({ field }) => (
                     <FormItem className="col-span-2">
-                      <GoogleSelect label="UTM Source *" placeholder="How did you hear about us?" items={[{ value: 'website', label: 'Website' }, { value: 'referral', label: 'Referral' }, { value: 'event', label: 'Event' }]} onValueChange={field.onChange} defaultValue={field.value} />
+                      <GoogleSelect label="UTM Source *" placeholder="How did you hear about us?" items={utmSourceOptions} onValueChange={field.onChange} defaultValue={field.value} />
                       <FormMessage />
                     </FormItem>
                   )} />

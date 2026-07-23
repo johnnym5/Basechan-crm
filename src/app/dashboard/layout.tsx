@@ -5,14 +5,14 @@ import { ModalProvider } from "@/app/dashboard/leads-management/ModalProvider";
 import { useSync } from "@/hooks/useSync";
 import { useNotices } from "@/hooks/useNotices";
 import { Badge } from "@/components/ui/badge";
-import { 
-  Cloud, 
-  CloudOff, 
-  RefreshCcw, 
-  Activity, 
-  Loader2, 
-  Megaphone, 
-  X, 
+import {
+  Cloud,
+  CloudOff,
+  RefreshCcw,
+  Activity,
+  Loader2,
+  Megaphone,
+  X,
   Bell,
   Target,
   ArrowRight,
@@ -37,7 +37,7 @@ export default function DashboardLayout({
   const pathname = usePathname();
   const [lastSync, setLastSync] = useState<string>("Just now");
   const [showCriticalBanner, setShowCriticalBanner] = useState(true);
-  
+
   // Track which notifications have been acknowledged in the current session
   const [acknowledgedIds, setAcknowledgedIds] = useState<Set<string>>(new Set());
 
@@ -57,9 +57,9 @@ export default function DashboardLayout({
   // Priority: High-Impact Lead Alerts
   const leadAlert = useMemo(() => {
     if (!Array.isArray(notices)) return null;
-    return notices.find(n => 
-      !acknowledgedIds.has(n.id) && 
-      n.title === 'New Lead Captured' && 
+    return notices.find(n =>
+      !acknowledgedIds.has(n.id) &&
+      n.title === 'New Lead Captured' &&
       !n.readAt
     );
   }, [notices, acknowledgedIds]);
@@ -68,9 +68,9 @@ export default function DashboardLayout({
   const latestPopupNotice = useMemo(() => {
     if (!Array.isArray(notices)) return null;
     // We filter for non-critical/non-lead notices that haven't been acknowledged
-    return notices.find(n => 
-      !acknowledgedIds.has(n.id) && 
-      n.type !== 'critical' && 
+    return notices.find(n =>
+      !acknowledgedIds.has(n.id) &&
+      n.type !== 'critical' &&
       n.title !== 'New Lead Captured'
     );
   }, [notices, acknowledgedIds]);
@@ -105,7 +105,7 @@ export default function DashboardLayout({
       <div className="h-screen w-screen flex flex-col items-center justify-center bg-background">
         <Loader2 className="w-10 h-10 animate-spin text-primary mb-4" />
         <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground animate-pulse">
-          Synchronizing Registry...
+          Loading Please wait...
         </p>
         <p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest mt-2">Verifying Personnel Credentials</p>
       </div>
@@ -139,14 +139,14 @@ export default function DashboardLayout({
               </div>
 
               <div className="grid grid-cols-2 gap-4 pt-4">
-                <Button 
-                  variant="outline" 
+                <Button
+                  variant="outline"
                   onClick={() => acknowledgeNotice(leadAlert.id)}
                   className="h-14 font-black uppercase tracking-widest text-[10px] border-slate-200"
                 >
                   Ignore Alert
                 </Button>
-                <Button 
+                <Button
                   onClick={() => {
                     acknowledgeNotice(leadAlert.id);
                     router.push('/dashboard/leads-management/?view=leads');
@@ -157,9 +157,9 @@ export default function DashboardLayout({
                   <ArrowRight className="w-4 h-4 ml-2" />
                 </Button>
               </div>
-              
+
               <div className="pt-2">
-                 <p className="text-[8px] font-black uppercase text-slate-300 tracking-[0.5em]">BSIhub Registry Monitor</p>
+                <p className="text-[8px] font-black uppercase text-slate-300 tracking-[0.5em]">BSIhub Registry Monitor</p>
               </div>
             </CardContent>
           </Card>
@@ -176,7 +176,7 @@ export default function DashboardLayout({
                 <p className="text-[10px] font-bold opacity-90 truncate max-w-[200px] sm:max-w-none">{criticalNotice.content}</p>
               </div>
             </div>
-            <button 
+            <button
               onClick={() => setShowCriticalBanner(false)}
               className="p-1 hover:bg-white/20 rounded-xl transition-colors"
             >
@@ -210,8 +210,8 @@ export default function DashboardLayout({
                     <span className="text-[8px] font-black uppercase text-slate-400 tracking-widest">
                       {formatDateSafe(latestPopupNotice.createdAt, 'h:mm a')}
                     </span>
-                    <Button 
-                      size="sm" 
+                    <Button
+                      size="sm"
                       onClick={() => acknowledgeNotice(latestPopupNotice.id)}
                       className="h-7 px-3 text-[9px] font-black uppercase tracking-widest"
                     >
@@ -233,8 +233,8 @@ export default function DashboardLayout({
               <span className="text-[10px] font-black uppercase tracking-widest">Syncing</span>
             </Badge>
           )}
-          <Badge 
-            variant="outline" 
+          <Badge
+            variant="outline"
             className={cn(
               "shadow-2xl border-none px-4 py-1.5 gap-2 backdrop-blur-xl transition-colors",
               isOnline ? 'bg-green-500/10 text-green-600' : 'bg-red-500/10 text-red-600'
@@ -253,7 +253,7 @@ export default function DashboardLayout({
           </span>
         </div>
       </div>
-      
+
       <ModalProvider />
 
       <div className={cn("transition-all duration-500", (criticalNotice && showCriticalBanner) ? "pt-12" : "pt-0")}>

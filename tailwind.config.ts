@@ -10,8 +10,9 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        body: ['Inter', 'sans-serif'],
-        headline: ['Inter', 'sans-serif'],
+        sans: ['var(--font-sans)', 'Roboto', 'sans-serif'],
+        body: ['var(--font-sans)', 'Roboto', 'sans-serif'],
+        headline: ['var(--font-sans)', 'Roboto', 'sans-serif'],
         code: ['Source Code Pro', 'monospace'],
       },
       colors: {

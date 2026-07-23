@@ -25,6 +25,7 @@ import {
   Building2,
   ChevronDown,
   ChevronRight,
+  Settings,
   type LucideIcon,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -181,6 +182,14 @@ const navigationGroups: DrawerGroup[] = [
         featureId: "services",
         auth: ["admin", "superadmin", "operations", "counselor", "student"],
       },
+      {
+        id: "settings",
+        label: "Admin Center",
+        href: "/dashboard/settings",
+        icon: Settings,
+        featureId: "settings",
+        auth: ["admin", "superadmin"],
+      },
     ],
   },
 ];
@@ -240,10 +249,10 @@ function isActiveLink(pathname: string, currentView: string | null, href?: strin
 }
 
 function NavItem({ link, onNavigate, isHovered, pathname, currentView }: { link: DrawerLink; onNavigate?: () => void; isHovered: boolean; pathname: string; currentView: string | null }) {
-  const [isOpen, setIsOpen] = useState(true);
+  const [isOpen, setIsOpen] = useState(false);
   const active = isActiveLink(pathname, currentView, link.href);
   const isGroup = !!link.subLinks;
-  
+
   // If it's a group, check if any child is active to highlight parent lightly
   const hasActiveChild = isGroup && link.subLinks?.some(sub => isActiveLink(pathname, currentView, sub.href));
 
@@ -389,7 +398,7 @@ export function NavigationDrawer({ mobileOpen = false, onMobileOpenChange }: Nav
 
   return (
     <>
-      <aside 
+      <aside
         className={cn(
           "fixed left-0 top-0 z-40 hidden h-screen border-r border-border bg-card lg:block transition-all duration-300",
           isHovered ? "w-[304px] shadow-2xl" : "w-[88px]"

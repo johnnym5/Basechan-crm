@@ -141,6 +141,7 @@ export const NAV_ITEMS: NavItem[] = [
     auth: ['admin', 'superadmin', 'counselor', 'agent', 'operations', 'finance', 'student'],
     subItems: [
       { id: 'students', name: 'Leads Management', href: '/dashboard/leads-management', icon: Users, agentName: 'My Students', auth: ['admin', 'superadmin', 'counselor', 'agent', 'operations', 'finance'] },
+      { id: 'leads-management', name: 'Leads Management', href: '/dashboard/leads-management', icon: Users, agentName: 'My Students', auth: ['admin', 'superadmin', 'counselor', 'agent', 'operations', 'finance'] },
       { id: 'pipeline', name: 'Pipelines', href: '/dashboard/pipeline', icon: Kanban, auth: ['admin', 'superadmin', 'operations'] },
       { id: 'applications', name: 'Admissions Dashboard', href: '/dashboard/admissions', icon: FileText, studentName: 'My Applications', auth: ['admin', 'superadmin', 'counselor', 'operations', 'finance', 'student'] },
     ]

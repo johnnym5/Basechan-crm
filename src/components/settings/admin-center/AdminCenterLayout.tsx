@@ -30,6 +30,8 @@ import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { FinancialSettingsView } from "./FinancialSettingsView";
 import { ManageBankAccountsDialog } from "./ManageBankAccountsDialog";
+import { UserManagementModal } from "@/components/settings/UserManagementModal";
+import { useUIStore } from "@/store/useUIStore";
 
 export type AdminSettingGroupId =
   | "leads-customer-management"
@@ -149,12 +151,13 @@ export const adminSettingGroups: AdminSettingGroup[] = [
   {
     id: "team-agent-management",
     title: "Team & Agent Management",
-    description: "Configure agent import fields and partner staff administration helpers.",
+    description: "Configure agent import fields, user roles, system permissions, and staff administration.",
     icon: Tag,
     surfaceClassName: "bg-[#F4F2FF]",
     iconClassName: "bg-[#E8DEFF] text-[#5B47A5]",
     items: [
-      makeItem("Agent CSV Fields", "Map agent import and export spreadsheet fields.", "primary"),
+      makeItem("Users & Agents", "Manage system access, agent profiles, roles, and active statuses.", "primary"),
+      makeItem("Agent CSV Fields", "Map agent import and export spreadsheet fields.", "neutral"),
     ],
   },
   {
@@ -330,13 +333,48 @@ export function AdminCenterLayout() {
   const [selectedItem, setSelectedItem] = useState<AdminSettingItem | null>(null);
   const [isSettingDialogOpen, setIsSettingDialogOpen] = useState(false);
   const [isBankDialogOpen, setIsBankDialogOpen] = useState(false);
+  const [isUserMgmtOpen, setIsUserMgmtOpen] = useState(false);
+
+  // Search and Filter State
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedTone, setSelectedTone] = useState<string>("all");
+
+  const totalSettings = adminSettingGroups.reduce((count, group) => count + group.items.length, 0);
+
+  // Filter items in group based on search and tone filter
+  const filterGroupItems = (items: AdminSettingItem[]) => {
+    return items.filter((item) => {
+      const matchesSearch =
+        !searchQuery.trim() ||
+        item.label.toLowerCase().includes(searchQuery.toLowerCase().trim()) ||
+        item.description.toLowerCase().includes(searchQuery.toLowerCase().trim());
+
+      const matchesTone = selectedTone === "all" || item.tone === selectedTone;
+
+      return matchesSearch && matchesTone;
+    });
+  };
 
   const activeGroup = useMemo(
     () => adminSettingGroups.find((group) => group.id === activeGroupId) ?? adminSettingGroups[0],
     [activeGroupId]
   );
 
-  const totalSettings = adminSettingGroups.reduce((count, group) => count + group.items.length, 0);
+  // Compute filtered items for active group
+  const activeGroupFilteredItems = useMemo(
+    () => filterGroupItems(activeGroup.items),
+    [activeGroup, searchQuery, selectedTone]
+  );
+
+  // Compute filtered items across ALL groups when searching/filtering
+  const allFilteredResults = useMemo(() => {
+    if (!searchQuery.trim() && selectedTone === "all") return null;
+
+    return adminSettingGroups.flatMap((group) => {
+      const matching = filterGroupItems(group.items);
+      return matching.map((item) => ({ item, group }));
+    });
+  }, [searchQuery, selectedTone]);
 
   const handleManageItem = (item: AdminSettingItem) => {
     if (item.id === "bank-accounts") {
@@ -344,9 +382,86 @@ export function AdminCenterLayout() {
       return;
     }
 
+    if (item.id === "users-and-agents") {
+      setIsUserMgmtOpen(true);
+      return;
+    }
+
+    // List of setting IDs handled by StandardSettingModal
+    const standardSettingIds = [
+      "lead-source",
+      "lead-medium",
+      "lead-stages",
+      "subjects",
+      "manage-sub-status",
+      "application-status",
+      "application-reasons",
+      "application-stage-reasons",
+      "lead-csv-fields",
+      "archived-lead",
+      "manage-tags",
+      "testimonials",
+      "banner-articles",
+      "client-services",
+      "lead-health-settings",
+      "lead-interaction-score-settings",
+      "deals",
+      "deal-type",
+      "agreements",
+      "document-types",
+      "document-roles",
+      "document-checklist",
+      "lead-checklist",
+      "program-checklist",
+      "services-document-checklist",
+      "scholarship-checklist",
+      "archived-documents",
+      "payment-types",
+      "invoice-reasons",
+      "taxes",
+      "budget",
+      "discounts",
+      "vouchers",
+      "voucher-type",
+      "update-categories",
+      "agent-csv-fields",
+      "agent-dashboard-settings",
+      "red-flag-settings",
+      "application-report-settings",
+      "report-schedule-settings",
+      "whatsapp-partner-licenses",
+      "android-telephony-licenses",
+      "whatsapp-telephony-licenses",
+      "unsubscribe-reasons",
+      "assign-email-inboxes",
+      "update-modules",
+      "upload-banner",
+      "holidays",
+      "holidays-type",
+      "merge-tags",
+      "stage-actions",
+    ];
+
+    if (standardSettingIds.includes(item.id)) {
+      useUIStore.getState().openModal("standard-setting", {
+        settingId: item.id,
+        settingTitle: item.label,
+        item,
+      });
+      return;
+    }
+
     setSelectedItem(item);
     setIsSettingDialogOpen(true);
   };
+
+  const activeGroupModified: AdminSettingGroup = useMemo(
+    () => ({
+      ...activeGroup,
+      items: activeGroupFilteredItems,
+    }),
+    [activeGroup, activeGroupFilteredItems]
+  );
 
   return (
     <div className="min-h-screen bg-[#F7F2FA] px-4 py-6 sm:px-6 lg:px-8">
@@ -373,7 +488,7 @@ export function AdminCenterLayout() {
                 <p className="text-2xl font-semibold text-slate-950">{adminSettingGroups.length}</p>
               </div>
               <div className="rounded-[24px] bg-[#EFF5EF] px-4 py-3">
-                <p className="text-xs font-medium text-slate-500">Settings</p>
+                <p className="text-xs font-medium text-slate-500">Total Settings</p>
                 <p className="text-2xl font-semibold text-slate-950">{totalSettings}</p>
               </div>
               <div className="col-span-2 rounded-[24px] bg-[#FFF8E6] px-4 py-3 sm:col-span-1">
@@ -382,19 +497,83 @@ export function AdminCenterLayout() {
               </div>
             </div>
           </div>
+
+          {/* Search & Filter Bar */}
+          <div className="mt-6 flex flex-col gap-3 rounded-[24px] bg-[#F7F2FA] p-3 sm:flex-row sm:items-center">
+            <div className="relative flex-1">
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search settings by title or description..."
+                className="w-full rounded-full border-0 bg-white py-2.5 pl-10 pr-10 text-sm ring-1 ring-slate-200/80 transition placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#4F378B]"
+              />
+              <div className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+              </div>
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                >
+                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-medium text-slate-500 whitespace-nowrap pl-1">Filter by Tone:</span>
+              <select
+                value={selectedTone}
+                onChange={(e) => setSelectedTone(e.target.value)}
+                className="rounded-full border-0 bg-white py-2.5 px-4 text-xs font-medium text-slate-700 ring-1 ring-slate-200/80 focus:outline-none focus:ring-2 focus:ring-[#4F378B]"
+              >
+                <option value="all">All Tones</option>
+                <option value="primary">Primary (Core)</option>
+                <option value="success">Success (Financial/Active)</option>
+                <option value="warning">Warning (Rules/Alerts)</option>
+                <option value="neutral">Neutral (Standard)</option>
+              </select>
+
+              {(searchQuery || selectedTone !== "all") && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setSelectedTone("all");
+                  }}
+                  className="h-9 rounded-full px-3 text-xs text-slate-600 hover:bg-slate-200/60"
+                >
+                  Reset
+                </Button>
+              )}
+            </div>
+          </div>
         </header>
 
         <div className="grid gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
           <aside className="h-fit rounded-[32px] bg-[#FFFBFE] p-3 ring-1 ring-[#E7E0EC] lg:sticky lg:top-6">
-            <div className="mb-2 px-3 py-2">
+            <div className="mb-2 flex items-center justify-between px-3 py-2">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
                 Configuration groups
               </p>
+              {(searchQuery || selectedTone !== "all") && (
+                <Badge variant="outline" className="text-[10px] text-[#4F378B]">
+                  Filtered Mode
+                </Badge>
+              )}
             </div>
             <div className="space-y-2">
               {adminSettingGroups.map((group) => {
                 const Icon = group.icon;
                 const isActive = group.id === activeGroupId;
+                const matchingCount = filterGroupItems(group.items).length;
 
                 return (
                   <button
@@ -411,7 +590,9 @@ export function AdminCenterLayout() {
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold">{group.title}</p>
-                      <p className="text-xs text-slate-500">{group.items.length} settings</p>
+                      <p className="text-xs text-slate-500">
+                        {matchingCount} of {group.items.length} settings
+                      </p>
                     </div>
                     <ChevronRight className={cn("h-4 w-4 shrink-0", isActive ? "text-[#4F378B]" : "text-slate-400")} />
                   </button>
@@ -421,10 +602,71 @@ export function AdminCenterLayout() {
           </aside>
 
           <main className="rounded-[36px] bg-[#FFFBFE] p-3 ring-1 ring-[#E7E0EC] sm:p-4">
-            {activeGroup.id === "financial-payments" ? (
-              <FinancialSettingsView group={activeGroup} onManageItem={handleManageItem} />
+            {allFilteredResults !== null ? (
+              <div className="rounded-[32px] bg-[#F7F2FA] p-4 sm:p-6">
+                <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <h2 className="text-2xl font-semibold tracking-tight text-slate-950">Search & Filter Results</h2>
+                    <p className="mt-1 text-sm text-slate-600">
+                      Showing matching settings across all configuration groups.
+                    </p>
+                  </div>
+                  <Badge className="w-fit rounded-full border-0 bg-white px-3 py-1 text-[#4F378B]">
+                    {allFilteredResults.length} matches found
+                  </Badge>
+                </div>
+
+                {allFilteredResults.length === 0 ? (
+                  <div className="rounded-[28px] bg-white p-8 text-center ring-1 ring-slate-200/70">
+                    <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
+                      <SlidersHorizontal className="h-6 w-6" />
+                    </div>
+                    <h3 className="font-semibold text-slate-900">No settings found</h3>
+                    <p className="mt-1 text-sm text-slate-500">
+                      No settings matched your query &quot;{searchQuery}&quot;. Try adjusting your keywords or clearing filters.
+                    </p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => {
+                        setSearchQuery("");
+                        setSelectedTone("all");
+                      }}
+                      className="mt-4 rounded-full"
+                    >
+                      Clear search & filters
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="grid gap-3 xl:grid-cols-2">
+                    {allFilteredResults.map(({ item, group }) => (
+                      <button
+                        key={`${group.id}-${item.id}`}
+                        type="button"
+                        onClick={() => handleManageItem(item)}
+                        className="group flex min-h-[112px] items-center gap-4 rounded-[28px] bg-white p-4 text-left ring-1 ring-slate-200/70 transition hover:-translate-y-0.5 hover:bg-slate-50 hover:ring-slate-300"
+                      >
+                        <div className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-full", toneClassNames[item.tone])}>
+                          <Archive className="h-5 w-5" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-3">
+                            <span className="font-semibold text-slate-900">{item.label}</span>
+                            <Badge variant="outline" className="text-[10px] text-slate-500 shrink-0">
+                              {group.title}
+                            </Badge>
+                          </div>
+                          <p className="mt-1 line-clamp-2 text-sm leading-6 text-slate-500">{item.description}</p>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : activeGroup.id === "financial-payments" ? (
+              <FinancialSettingsView group={activeGroupModified} onManageItem={handleManageItem} />
             ) : (
-              <GenericSettingsGroupView group={activeGroup} onManageItem={handleManageItem} />
+              <GenericSettingsGroupView group={activeGroupModified} onManageItem={handleManageItem} />
             )}
           </main>
         </div>
@@ -438,6 +680,10 @@ export function AdminCenterLayout() {
       <ManageBankAccountsDialog
         open={isBankDialogOpen}
         onOpenChange={setIsBankDialogOpen}
+      />
+      <UserManagementModal
+        open={isUserMgmtOpen}
+        onOpenChange={setIsUserMgmtOpen}
       />
     </div>
   );

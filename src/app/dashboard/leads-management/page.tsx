@@ -1,57 +1,45 @@
 "use client";
 
-import { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { DataTable } from "./data-table";
-import { getColumns, Lead } from "./columns";
-import { EditLeadDialog } from "@/components/layout/edit-lead-dialog";
+import { useLeadColumns, Lead } from "./columns";
 import { DeleteLeadDialog } from "@/components/layout/delete-lead-dialog";
-import { CreateLeadDialog } from "@/components/layout/create-lead-dialog";
 import { AssignLeadsModal } from "./AssignLeadsModal";
 import { LeadsFloatingActionBar } from "./LeadsFloatingActionBar";
 import { Table as ReactTable } from "@tanstack/react-table";
 import { Button } from "@/components/ui/button";
-import { Plus } from "lucide-react";
+import { Plus, Settings2 } from "lucide-react";
 import { useLeadStore } from "./useLeadStore";
 import { leadService, LeadWithAgent } from "./leadService";
-import { useUIStore } from "@/stores/useUIStore";
+import { useUIStore } from "@/store/useUIStore";
 import { useToast } from "@/hooks/use-toast";
-
+import { useAuth } from "@/context/AuthContext";
 
 export default function LeadsManagementPage() {
   const { leads, setLeads, updateLead, deleteLeads } = useLeadStore();
-  const [isCreateLeadOpen, setIsCreateLeadOpen] = useState(false);
   const [isAssignLeadsOpen, setIsAssignLeadsOpen] = useState(false);
-  const [editingLead, setEditingLead] = useState<Lead | null>(null);
   const [leadsToDelete, setLeadsToDelete] = useState<Lead[]>([]);
   const tableRef = useRef<ReactTable<Lead> | null>(null);
   const { toast } = useToast();
+  const { isSuperAdmin, profile } = useAuth();
+
+  const isAdmin = isSuperAdmin || profile?.role === "admin";
 
   useEffect(() => {
     leadService.getLeads().then(setLeads);
   }, [setLeads]);
 
-  const handleCreateLead = (newLeadData: Omit<LeadWithAgent, 'id'>) => {
-    const newLead: LeadWithAgent = {
-      id: `LEAD-${String(leads.length + 1).padStart(3, '0')}`,
-      ...newLeadData,
-    };
-    setLeads([newLead, ...leads]);
-    toast({ title: "Lead Created", description: `Lead "${newLead.name}" has been successfully created.` });
+  const handleCreateLead = (persistedLead: LeadWithAgent) => {
+    setLeads([persistedLead, ...leads]);
   };
 
-  const handleUpdateLead = (updatedLead: Lead) => {
-    updateLead(updatedLead.id, updatedLead);
-    setEditingLead(null);
-    toast({ title: "Lead Updated", description: `Lead "${updatedLead.name}" has been successfully updated.` });
-  };
-
-  const handleStatusUpdate = async (leadId: string, status: Lead['status']) => {
+  const handleStatusUpdate = async (leadId: string, status: Lead["status"]) => {
     try {
       const updated = await leadService.updateLeadStatus(leadId, status);
       updateLead(leadId, { status });
       toast({ title: "Status Updated", description: `Lead status changed to "${status}".` });
-      if (status === 'Converted') {
-        useUIStore.getState().openModal('convert-lead', { lead: updated });
+      if (status === "Converted") {
+        useUIStore.getState().openModal("convert-lead", { lead: updated });
       }
     } catch (error) {
       toast({ variant: "destructive", title: "Update Failed", description: "Could not update lead status." });
@@ -59,7 +47,7 @@ export default function LeadsManagementPage() {
   };
 
   const handleDeleteLeads = () => {
-    const idsToDelete = leadsToDelete.map(lead => lead.id);
+    const idsToDelete = leadsToDelete.map((lead) => lead.id);
     leadService.batchDeleteLeads(idsToDelete).then(() => {
       deleteLeads(idsToDelete);
       setLeadsToDelete([]);
@@ -68,10 +56,10 @@ export default function LeadsManagementPage() {
     });
   };
 
-  const handleMarkLeadsAs = (leadsToMark: Lead[], status: Lead['status']) => {
-    const leadIds = leadsToMark.map(l => l.id);
+  const handleMarkLeadsAs = (leadsToMark: Lead[], status: Lead["status"]) => {
+    const leadIds = leadsToMark.map((l) => l.id);
     leadService.batchUpdateLeadStatus(leadIds, status).then(() => {
-      leadIds.forEach(id => updateLead(id, { status }));
+      leadIds.forEach((id) => updateLead(id, { status }));
       tableRef.current?.resetRowSelection();
       toast({ title: "Status Updated", description: `${leadIds.length} lead(s) marked as ${status}.` });
     });
@@ -81,9 +69,8 @@ export default function LeadsManagementPage() {
     setLeadsToDelete([lead]);
   }, []);
 
-  const columns = useMemo(
-    () => getColumns(setEditingLead, handleStatusUpdate, openDeleteConfirmation), 
-    [handleStatusUpdate, openDeleteConfirmation]);
+  // Reactive dynamic columns from useSchemaStore hook
+  const columns = useLeadColumns(openDeleteConfirmation, handleStatusUpdate, openDeleteConfirmation);
 
   const selectedRows = tableRef.current?.getFilteredSelectedRowModel().rows || [];
 
@@ -92,38 +79,64 @@ export default function LeadsManagementPage() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-medium tracking-tight">Leads Management</h1>
-          <p className="text-muted-foreground">
+          <p className="text-muted-foreground text-sm">
             View, filter, and manage all prospective students in the pipeline.
           </p>
         </div>
-        <Button onClick={() => setIsCreateLeadOpen(true)} className="rounded-full shadow-md gap-2 pl-4 pr-5 h-11 bg-primary text-on-primary">
-          <Plus className="w-5 h-5" />
-          Create Lead
-        </Button>
+        <div className="flex items-center gap-2">
+          {/* Admin-Only Manage Columns Button */}
+          {isAdmin && (
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => useUIStore.getState().openModal("schema-config")}
+              title="Manage Schema Columns"
+              className="rounded-full h-11 w-11 border-muted/80 hover:bg-muted/50"
+            >
+              <Settings2 className="w-5 h-5 text-muted-foreground" />
+              <span className="sr-only">Manage Columns</span>
+            </Button>
+          )}
+
+          <Button
+            onClick={() => useUIStore.getState().openModal("add-lead", { onLeadCreate: handleCreateLead })}
+            className="rounded-full shadow-md gap-2 pl-4 pr-5 h-11 bg-primary text-on-primary font-medium"
+          >
+            <Plus className="w-5 h-5" />
+            Create Lead
+          </Button>
+        </div>
       </div>
 
-      <CreateLeadDialog open={isCreateLeadOpen} onOpenChange={setIsCreateLeadOpen} onLeadCreate={handleCreateLead} />
-      <EditLeadDialog lead={editingLead} open={!!editingLead} onOpenChange={(isOpen) => !isOpen && setEditingLead(null)} onLeadUpdate={handleUpdateLead} />
-      <DeleteLeadDialog leads={leadsToDelete} open={leadsToDelete.length > 0} onOpenChange={(isOpen) => !isOpen && setLeadsToDelete([])} onConfirm={handleDeleteLeads} />
+      <DeleteLeadDialog
+        leads={leadsToDelete}
+        open={leadsToDelete.length > 0}
+        onOpenChange={(isOpen) => !isOpen && setLeadsToDelete([])}
+        onConfirm={handleDeleteLeads}
+      />
+
       {isAssignLeadsOpen && (
         <AssignLeadsModal
           isOpen={isAssignLeadsOpen}
           onClose={() => setIsAssignLeadsOpen(false)}
-          leadIds={selectedRows.map(r => r.original.id)}
+          leadIds={selectedRows.map((r) => r.original.id)}
         />
       )}
 
       <DataTable
         columns={columns}
         data={leads}
-        setTable={table => tableRef.current = table}
+        setTable={(table) => (tableRef.current = table)}
+        onStatusUpdate={handleStatusUpdate}
+        onDelete={openDeleteConfirmation}
       />
 
       <LeadsFloatingActionBar
         selectedCount={selectedRows.length}
+        selectedLeads={selectedRows.map((r) => r.original)}
         onAssign={() => setIsAssignLeadsOpen(true)}
-        onStatusChange={(status) => handleMarkLeadsAs(selectedRows.map(r => r.original), status)}
-        onDelete={() => setLeadsToDelete(selectedRows.map(r => r.original))}
+        onStatusChange={(status) => handleMarkLeadsAs(selectedRows.map((r) => r.original), status)}
+        onDelete={() => setLeadsToDelete(selectedRows.map((r) => r.original))}
         onClearSelection={() => tableRef.current?.resetRowSelection()}
       />
     </div>

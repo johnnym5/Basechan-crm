@@ -36,6 +36,22 @@
     "out/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    "leadService.ts",
+    "useLeadStore.ts",
+    "useStudentStore.ts",
+    "useDashboardStore.ts",
+    "useUIStore.ts",
+    "student.ts",
+    "page.tsx",
+    "AddLeadModal.tsx",
+    "PortalFormCarousel.tsx",
+    "RecentActivity.tsx",
+    "floating-action-bar.tsx",
+    "data-table-pagination.tsx",
+    "leads-data-table.tsx",
+    "leads-table-columns.tsx",
+    "students-data-table.tsx",
+    "students-table-columns.tsx"
   ]
 }
