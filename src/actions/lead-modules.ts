@@ -1,6 +1,19 @@
 "use server";
 
+/**
+ * Lead Modules — Data Access Layer (Server Actions)
+ *
+ * Persistence strategy:
+ *   1. Firebase Admin SDK (Firestore) when server credentials are configured.
+ *      Data lives in subcollections: leads/{leadId}/reminders | notes | documents
+ *   2. In-memory fallback when the Admin SDK is unavailable (local dev without
+ *      service account). Data survives for the lifetime of the server process.
+ */
+
 import { revalidatePath } from "next/cache";
+import { getAdminServices } from "@/lib/firebase-admin";
+
+const LEADS_PATH = "/dashboard/leads-management";
 
 export interface ReminderItem {
   id: string;
@@ -28,19 +41,38 @@ export interface DocumentItem {
   status: "Approved" | "Pending" | "Rejected";
   date: string;
   fileUrl?: string;
+  size?: number;
+  mimeType?: string;
   createdAt: number;
 }
 
-// In-memory persistent data store for server actions (or fallback when DB driver is not configured)
+// ── In-memory fallback store (used only when Admin SDK is not configured) ────
 const memoryReminders = new Map<string, ReminderItem[]>();
 const memoryNotes = new Map<string, NoteItem[]>();
 const memoryDocuments = new Map<string, DocumentItem[]>();
 
+function db() {
+  return getAdminServices()?.db ?? null;
+}
+
+function newId(prefix: string) {
+  return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
 // ── Reminders Server Actions ──────────────────────────────────────────────────
 
 export async function getReminders(leadId: string): Promise<ReminderItem[]> {
-  // Simulating DB fetch
-  return memoryReminders.get(leadId) || [];
+  if (!leadId) throw new Error("leadId is required");
+
+  const firestore = db();
+  if (firestore) {
+    const snap = await firestore
+      .collection(`leads/${leadId}/reminders`)
+      .orderBy("createdAt", "desc")
+      .get();
+    return snap.docs.map((d) => ({ ...(d.data() as ReminderItem), id: d.id }));
+  }
+  return memoryReminders.get(leadId) ?? [];
 }
 
 export async function createReminder(
@@ -48,10 +80,10 @@ export async function createReminder(
   data: { note: string; date: string }
 ): Promise<ReminderItem> {
   if (!leadId) throw new Error("leadId is required");
-  if (!data.note.trim() || !data.date) throw new Error("Note and date are required");
+  if (!data.note?.trim() || !data.date) throw new Error("Note and date are required");
 
   const newReminder: ReminderItem = {
-    id: `rem_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+    id: newId("rem"),
     leadId,
     note: data.note.trim(),
     date: data.date,
@@ -59,10 +91,14 @@ export async function createReminder(
     createdAt: Date.now(),
   };
 
-  const list = memoryReminders.get(leadId) || [];
-  memoryReminders.set(leadId, [newReminder, ...list]);
+  const firestore = db();
+  if (firestore) {
+    await firestore.doc(`leads/${leadId}/reminders/${newReminder.id}`).set(newReminder);
+  } else {
+    memoryReminders.set(leadId, [newReminder, ...(memoryReminders.get(leadId) ?? [])]);
+  }
 
-  revalidatePath("/dashboard/leads-management");
+  revalidatePath(LEADS_PATH);
   return newReminder;
 }
 
@@ -71,52 +107,97 @@ export async function toggleReminderStatus(
   currentStatus: "Pending" | "Completed",
   leadId: string
 ): Promise<ReminderItem | null> {
-  const list = memoryReminders.get(leadId) || [];
-  const nextStatus = currentStatus === "Pending" ? "Completed" : "Pending";
-  
-  const updatedList = list.map((r) =>
+  if (!leadId || !reminderId) throw new Error("leadId and reminderId are required");
+  const nextStatus: ReminderItem["status"] =
+    currentStatus === "Pending" ? "Completed" : "Pending";
+
+  const firestore = db();
+  if (firestore) {
+    const ref = firestore.doc(`leads/${leadId}/reminders/${reminderId}`);
+    await ref.update({ status: nextStatus });
+    const snap = await ref.get();
+    revalidatePath(LEADS_PATH);
+    return snap.exists ? { ...(snap.data() as ReminderItem), id: snap.id } : null;
+  }
+
+  const updatedList = (memoryReminders.get(leadId) ?? []).map((r) =>
     r.id === reminderId ? { ...r, status: nextStatus } : r
   );
   memoryReminders.set(leadId, updatedList);
 
-  revalidatePath("/dashboard/leads-management");
-  return updatedList.find((r) => r.id === reminderId) || null;
+  revalidatePath(LEADS_PATH);
+  return updatedList.find((r) => r.id === reminderId) ?? null;
 }
 
 // ── Notes Server Actions ──────────────────────────────────────────────────────
 
 export async function getNotes(leadId: string): Promise<NoteItem[]> {
-  return memoryNotes.get(leadId) || [];
+  if (!leadId) throw new Error("leadId is required");
+
+  const firestore = db();
+  if (firestore) {
+    const snap = await firestore
+      .collection(`leads/${leadId}/notes`)
+      .orderBy("createdAt", "desc")
+      .get();
+    return snap.docs.map((d) => ({ ...(d.data() as NoteItem), id: d.id }));
+  }
+  return memoryNotes.get(leadId) ?? [];
 }
 
 export async function createNote(
   leadId: string,
   content: string,
-  author = "Staff Member"
+  author = "Staff Member",
+  authorId?: string
 ): Promise<NoteItem> {
   if (!leadId) throw new Error("leadId is required");
-  if (!content.trim()) throw new Error("Note content cannot be empty");
+  if (!content?.trim()) throw new Error("Note content cannot be empty");
 
+  const now = new Date();
   const newNote: NoteItem = {
-    id: `note_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+    id: newId("note"),
     leadId,
     author,
+    ...(authorId ? { authorId } : {}),
     content: content.trim(),
-    time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-    createdAt: Date.now(),
+    time: now.toLocaleString([], {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    }),
+    createdAt: now.getTime(),
   };
 
-  const list = memoryNotes.get(leadId) || [];
-  memoryNotes.set(leadId, [newNote, ...list]);
+  const firestore = db();
+  if (firestore) {
+    await firestore.doc(`leads/${leadId}/notes/${newNote.id}`).set(newNote);
+  } else {
+    memoryNotes.set(leadId, [newNote, ...(memoryNotes.get(leadId) ?? [])]);
+  }
 
-  revalidatePath("/dashboard/leads-management");
+  revalidatePath(LEADS_PATH);
   return newNote;
 }
 
 // ── Documents Server Actions ──────────────────────────────────────────────────
 
+const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
+
 export async function getDocuments(leadId: string): Promise<DocumentItem[]> {
-  return memoryDocuments.get(leadId) || [];
+  if (!leadId) throw new Error("leadId is required");
+
+  const firestore = db();
+  if (firestore) {
+    const snap = await firestore
+      .collection(`leads/${leadId}/documents`)
+      .orderBy("createdAt", "desc")
+      .get();
+    return snap.docs.map((d) => ({ ...(d.data() as DocumentItem), id: d.id }));
+  }
+  return memoryDocuments.get(leadId) ?? [];
 }
 
 export async function uploadDocument(
@@ -125,30 +206,42 @@ export async function uploadDocument(
 ): Promise<DocumentItem> {
   if (!leadId) throw new Error("leadId is required");
 
-  const file = formData.get("file") as File | null;
-  const customName = formData.get("name") as string | null;
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) {
+    throw new Error("A valid file is required");
+  }
+  if (file.size > MAX_FILE_SIZE) {
+    throw new Error("File exceeds the 10 MB upload limit");
+  }
 
-  const fileName = customName?.trim() || file?.name || "Uploaded Document";
+  const customName = formData.get("name");
+  const fileName =
+    (typeof customName === "string" && customName.trim()) || file.name || "Uploaded Document";
 
-  // Note: For S3 / GCS uploads:
-  // 1. ArrayBuffer buffer = await file.arrayBuffer();
-  // 2. Upload buffer to bucket using AWS SDK or GCP Storage client.
-  // 3. Return target CDN URL.
+  // Note: For actual cloud storage, you would upload the buffer here
+  // and get a public fileUrl. For now, we store metadata.
+  let fileUrl: string | undefined;
 
   const newDoc: DocumentItem = {
-    id: `doc_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+    id: newId("doc"),
     leadId,
     name: fileName,
     status: "Pending",
     date: new Date().toISOString().split("T")[0],
-    fileUrl: file ? URL.createObjectURL ? "" : undefined : undefined,
+    ...(fileUrl ? { fileUrl } : {}),
+    size: file.size,
+    mimeType: file.type || "application/octet-stream",
     createdAt: Date.now(),
   };
 
-  const list = memoryDocuments.get(leadId) || [];
-  memoryDocuments.set(leadId, [newDoc, ...list]);
+  const firestore = db();
+  if (firestore) {
+    await firestore.doc(`leads/${leadId}/documents/${newDoc.id}`).set(newDoc);
+  } else {
+    memoryDocuments.set(leadId, [newDoc, ...(memoryDocuments.get(leadId) ?? [])]);
+  }
 
-  revalidatePath("/dashboard/leads-management");
+  revalidatePath(LEADS_PATH);
   return newDoc;
 }
 
@@ -157,10 +250,22 @@ export async function updateDocumentStatus(
   status: "Approved" | "Pending" | "Rejected",
   leadId: string
 ): Promise<DocumentItem | null> {
-  const list = memoryDocuments.get(leadId) || [];
-  const updatedList = list.map((d) => (d.id === docId ? { ...d, status } : d));
-  memoryDocuments.set(leadId, updatedList);
+  if (!leadId || !docId) throw new Error("leadId and docId are required");
 
-  revalidatePath("/dashboard/leads-management");
-  return updatedList.find((d) => d.id === docId) || null;
+  const firestore = db();
+  if (firestore) {
+    const ref = firestore.doc(`leads/${leadId}/documents/${docId}`);
+    await ref.update({ status });
+    const snap = await ref.get();
+    revalidatePath(LEADS_PATH);
+    return snap.exists ? { ...(snap.data() as DocumentItem), id: snap.id } : null;
+  }
+
+  const list = (memoryDocuments.get(leadId) ?? []).map((d) =>
+    d.id === docId ? { ...d, status } : d
+  );
+  memoryDocuments.set(leadId, list);
+  revalidatePath(LEADS_PATH);
+  return list.find((d) => d.id === docId) ?? null;
 }
+
