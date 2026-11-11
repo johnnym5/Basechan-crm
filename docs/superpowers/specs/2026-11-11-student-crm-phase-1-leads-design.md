@@ -80,7 +80,8 @@ On wide screens, show the expanded information groups seen in the reference. As 
 - Search, source tabs, stage filters, and flagged/hot filters compose predictably; counts reflect the relevant source grouping.
 - Staff can update a lead's stage from its card without opening the profile.
 - Right-click on desktop opens a context menu containing **Select**; the keyboard context-menu key or Shift+F10 provides an accessible equivalent. Long-press on touch devices opens the equivalent menu. Selection affordances remain hidden until selection mode is used.
-- When one or more leads are selected, show a page-level bulk action bar with selection count and actions: **Select all on page**, **Select all matching leads**, **Batch edit**, **Batch delete**, and **Delete all**.
+- With one selected lead, show a page-level action bar with **Edit**, **Delete**, and **Compare**. Compare enters a compare-pick flow so the selected lead can be paired with another lead.
+- With multiple leads selected, show a page-level bulk action bar with selection count and actions: **Select all on page**, **Select all matching leads**, **Batch edit**, **Batch delete**, and **Delete all**.
 - “Select all matching leads” means the full filtered result set, not only the visible page. Display the scope and count before destructive confirmation.
 - Batch delete and Delete all require a confirmation dialog. Delete all is permission-gated, states that it affects the entire lead dataset, and requires an explicit second confirmation. Do not make it a row-level action.
 - Pagination includes visible record range, total count, page controls, and page-size selection. Filtering resets or clamps the current page so it cannot point beyond the result set.
@@ -120,7 +121,7 @@ The existing student portal is outside this staff-CRM redesign phase, but it is 
 - Leads are searchable, filterable, paginated, and presented in responsive information-rich cards.
 - All and Organic source tabs work; In Organic is clearly marked Planned and cannot be mistaken for a working filter.
 - Stage updates, create/import/export entry points, and contextual actions are visible and permission-appropriate.
-- Right-click/long-press selection reveals the agreed bulk workflow, with clear page-vs-filtered scope and guarded destructive actions.
+- Right-click/long-press selection reveals the agreed single- and multi-selection workflows, with clear page-vs-filtered scope and guarded destructive actions.
 - Local-first writes remain usable offline and synchronize through the existing background queue when online.
 - Existing lead IDs and history survive migration; old links remain compatible until their destinations are redesigned.
 - No planned sidebar item navigates to a broken or misleading page.
