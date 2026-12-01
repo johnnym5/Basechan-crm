@@ -6,7 +6,7 @@
  * Three-step flow:
  *   1. Drop / select the XLSX file  →  workbook is parsed client-side
  *   2. Choose which sheets to import, preview rows, see duplicate flags
- *   3. Run the import → animated progress → summary report
+ *   3. Run the import → row-counted progress → summary report
  */
 
 import { useState, useCallback, useRef } from "react";
@@ -16,14 +16,15 @@ import {
   parseWorkbook,
   importLeads,
   markDuplicates,
+  type ImportProgress,
   ParsedWorkbook,
   SheetPreview,
 } from "@/services/excel-import-service";
+import type { BusinessModel } from "@/lib/types";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 import {
   FileSpreadsheet,
@@ -46,15 +47,14 @@ interface ImportSummary {
   skipped: number;
   errors: number;
   batchId: string;
+  auditSaved: boolean;
+  rejectedRows: { sheetName: string; rowIndex: number; reasons: string[] }[];
 }
 
 // ─── Sheet badge colours per type ─────────────────────────────────────────────
 const TYPE_BADGE: Record<string, string> = {
-  counselor: "bg-blue-100 text-blue-700",
-  campaign: "bg-violet-100 text-violet-700",
-  intake: "bg-amber-100 text-amber-700",
-  novjan: "bg-teal-100 text-teal-700",
-  midyear: "bg-orange-100 text-orange-700",
+  data: "bg-blue-100 text-blue-700",
+  unmapped: "bg-amber-100 text-amber-800",
   skip: "bg-slate-100 text-slate-400 line-through",
 };
 
@@ -69,9 +69,10 @@ export default function ImportLeadsPage() {
   const [isDragging, setIsDragging] = useState(false);
   const [workbook, setWorkbook] = useState<ParsedWorkbook | null>(null);
   const [selectedSheets, setSelectedSheets] = useState<Set<string>>(new Set());
-  const [progress, setProgress] = useState(0);
+  const [progress, setProgress] = useState<ImportProgress>({ processed: 0, total: 0, imported: 0, skipped: 0, errors: 0 });
   const [summary, setSummary] = useState<ImportSummary | null>(null);
   const [parsing, setParsing] = useState(false);
+  const [defaultBusinessModel, setDefaultBusinessModel] = useState<BusinessModel>("B2C");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // ── File handling ────────────────────────────────────────────────────────
@@ -129,7 +130,15 @@ export default function ImportLeadsPage() {
   const dupCount = selectedSheetPreviews.reduce(
     (s, sh) => s + sh.rows.filter(r => r.duplicate).length, 0
   );
-  const netNew = totalPreviewRows - dupCount;
+  const rejectedPreviewRows = selectedSheetPreviews.flatMap(sheet =>
+    sheet.rows.filter(row => row.validationErrors?.length).map(row => ({
+      sheetName: sheet.sheetName,
+      rowIndex: row.rowIndex,
+      reasons: row.validationErrors || [],
+    }))
+  );
+  const invalidCount = rejectedPreviewRows.length;
+  const netNew = Math.max(0, totalPreviewRows - dupCount - invalidCount);
 
   // ── Run import ───────────────────────────────────────────────────────────
   const runImport = async () => {
@@ -140,31 +149,28 @@ export default function ImportLeadsPage() {
     }
 
     setStep("importing");
-    setProgress(10);
-
-    // Simulate progress ticks while the async work runs
-    const ticker = setInterval(() => {
-      setProgress(p => (p < 85 ? p + 5 : p));
-    }, 300);
+    setProgress({ processed: 0, total: selectedSheetPreviews.reduce((sum, sheet) => sum + sheet.rows.length, 0), imported: 0, skipped: 0, errors: 0 });
 
     try {
       const result = await importLeads(
         selectedSheetPreviews,
         agencyId,
         profile?.fullName || "System",
-        workbook.fileName
+        workbook.fileName,
+        defaultBusinessModel,
+        setProgress,
       );
 
-      clearInterval(ticker);
-      setProgress(100);
       setSummary(result);
+      if (!result.auditSaved) {
+        toast({ variant: "destructive", title: "Import saved without audit log", description: `${result.imported} leads were saved locally, but the batch audit record could not be saved. Do not retry without checking the Leads list first.` });
+      }
 
       // Invalidate React Query so the Leads tab refreshes
       await queryClient.invalidateQueries({ queryKey: ["leads"] });
 
-      setTimeout(() => setStep("done"), 500);
+      setStep("done");
     } catch (err: any) {
-      clearInterval(ticker);
       toast({ variant: "destructive", title: "Import Failed", description: err.message });
       setStep("configure");
     }
@@ -178,8 +184,8 @@ export default function ImportLeadsPage() {
           <FileSpreadsheet className="w-8 h-8 text-primary" />
         </div>
         <h2 className="text-xl font-black uppercase tracking-tight text-foreground">Upload Leads Workbook</h2>
-        <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest mt-1">
-          Accepts .xlsx — all sheet formats auto-detected
+          <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest mt-1">
+          Accepts .xlsx and .xls — columns matched from headers
         </p>
       </div>
 
@@ -257,7 +263,8 @@ export default function ImportLeadsPage() {
               const isSelected = selectedSheets.has(sheet.sheetName);
               const isSkip = sheet.type === "skip";
               const dupRows = sheet.rows.filter(r => r.duplicate).length;
-              const newRows = sheet.rows.length - dupRows;
+              const invalidRows = sheet.rows.filter(row => row.validationErrors?.length).length;
+              const newRows = sheet.rows.length - dupRows - invalidRows;
 
               return (
                 <button
@@ -289,8 +296,9 @@ export default function ImportLeadsPage() {
                   <p className={cn("font-black text-xs uppercase mt-2 truncate", isSkip && "line-through")}>{sheet.sheetName}</p>
                   {!isSkip && (
                     <div className="flex items-center gap-2 mt-1">
-                      <span className="text-[9px] font-bold text-green-600">{newRows} new</span>
+                      <span className="text-[9px] font-bold text-green-600">{newRows} ready</span>
                       {dupRows > 0 && <span className="text-[9px] font-bold text-amber-500">{dupRows} dup</span>}
+                      {invalidRows > 0 && <span className="text-[9px] font-bold text-red-600">{invalidRows} rejected</span>}
                     </div>
                   )}
                 </button>
@@ -311,7 +319,7 @@ export default function ImportLeadsPage() {
               <table className="w-full text-[10px] font-bold">
                 <thead className="bg-muted/50">
                   <tr>
-                    {["Name", "Email", "Phone", "Course", "Counselor", "Channel", "Stage", "Dup?"].map(h => (
+                    {["Name", "Email", "Phone", "Course", "Assigned staff", "Source / medium", "Stage", "Review"].map(h => (
                       <th key={h} className="px-3 py-2 text-left font-black uppercase text-muted-foreground whitespace-nowrap">{h}</th>
                     ))}
                   </tr>
@@ -326,10 +334,12 @@ export default function ImportLeadsPage() {
                       <td className="px-3 py-2 whitespace-nowrap text-primary">{row.counselorName || "—"}</td>
                       <td className="px-3 py-2 whitespace-nowrap">{row.channel || "—"}</td>
                       <td className="px-3 py-2"><Badge className="text-[8px] bg-blue-100 text-blue-700 border-none font-black">{row.stage}</Badge></td>
-                      <td className="px-3 py-2 text-center">
-                        {row.duplicate
-                          ? <AlertTriangle className="w-3 h-3 text-amber-500 mx-auto" />
-                          : <CheckCircle2 className="w-3 h-3 text-green-500 mx-auto" />}
+                      <td className="px-3 py-2 text-center" title={row.validationErrors?.join(" ") || (row.duplicate ? "Duplicate contact" : "Ready to import")}>
+                        {row.validationErrors?.length
+                          ? <XCircle className="w-3 h-3 text-red-600 mx-auto" />
+                          : row.duplicate
+                            ? <AlertTriangle className="w-3 h-3 text-amber-500 mx-auto" />
+                            : <CheckCircle2 className="w-3 h-3 text-green-500 mx-auto" />}
                       </td>
                     </tr>
                   ))}
@@ -340,6 +350,17 @@ export default function ImportLeadsPage() {
         )}
 
         {/* Summary footer */}
+        {rejectedPreviewRows.length > 0 && (
+          <div className="rounded-xl border border-red-200 bg-red-50/70 p-4">
+            <h3 className="text-sm font-semibold text-red-900">Rows needing correction ({invalidCount})</h3>
+            <ul className="mt-2 space-y-1 text-xs text-red-800">
+              {rejectedPreviewRows.slice(0, 8).map((row, index) => (
+                <li key={`${row.sheetName}-${row.rowIndex}-${index}`}>{row.sheetName}, row {row.rowIndex}: {row.reasons.join(" ")}</li>
+              ))}
+            </ul>
+            {invalidCount > 8 && <p className="mt-2 text-xs text-red-800">And {invalidCount - 8} more rejected rows.</p>}
+          </div>
+        )}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-card border rounded-xl p-4">
           <div className="flex items-center gap-4 flex-wrap">
             <div>
@@ -353,6 +374,13 @@ export default function ImportLeadsPage() {
             <div>
               <p className="text-[9px] uppercase font-black text-muted-foreground">Duplicates</p>
               <p className="text-2xl font-black text-amber-500">{dupCount}</p>
+            </div>
+            <div>
+              <label htmlFor="default-business-model" className="text-[9px] uppercase font-black text-muted-foreground">Default type</label>
+              <select id="default-business-model" value={defaultBusinessModel} onChange={event => setDefaultBusinessModel(event.target.value as BusinessModel)} className="mt-1 h-9 rounded-md border border-input bg-background px-2 text-sm">
+                <option value="B2C">B2C</option>
+                <option value="B2B">B2B</option>
+              </select>
             </div>
           </div>
 
@@ -382,8 +410,10 @@ export default function ImportLeadsPage() {
         </p>
       </div>
       <div className="w-full space-y-2">
-        <Progress value={progress} className="h-2 rounded-full" id="import-progress-bar" />
-        <p className="text-center text-[10px] font-black uppercase text-muted-foreground">{progress}%</p>
+        <div id="import-progress-bar" role="progressbar" aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.processed} className="h-2 overflow-hidden rounded-full bg-muted">
+          <div className="h-full bg-primary transition-[width]" style={{ width: `${progress.total ? Math.round((progress.processed / progress.total) * 100) : 0}%` }} />
+        </div>
+        <p className="text-center text-[10px] font-black uppercase text-muted-foreground">{progress.processed} of {progress.total} rows · {progress.imported} saved · {progress.skipped} skipped · {progress.errors} rejected</p>
       </div>
     </div>
   );
@@ -396,11 +426,17 @@ export default function ImportLeadsPage() {
           <CheckCircle2 className="w-10 h-10 text-green-600" />
         </div>
         <div className="text-center">
-          <h2 className="text-xl font-black uppercase tracking-tight text-green-700">Import Complete</h2>
+          <h2 className={cn("text-xl font-black uppercase tracking-tight", summary.auditSaved ? "text-green-700" : "text-amber-700")}>
+            {summary.auditSaved ? "Import Complete" : "Import Complete · Audit Warning"}
+          </h2>
           <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest mt-1">
             Batch ID: {summary.batchId.slice(0, 8).toUpperCase()}
           </p>
         </div>
+
+        {!summary.auditSaved && <div role="alert" className="w-full rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+          Leads shown as imported above were saved locally, but this import&apos;s audit record could not be saved. Check the Leads list before retrying.
+        </div>}
 
         <div className="grid grid-cols-3 gap-4 w-full">
           <div className="bg-green-50 rounded-xl p-4 text-center">
@@ -408,6 +444,7 @@ export default function ImportLeadsPage() {
             <p className="text-2xl font-black text-green-700">{summary.imported}</p>
             <p className="text-[8px] font-black uppercase text-green-600">Imported</p>
           </div>
+
           <div className="bg-amber-50 rounded-xl p-4 text-center">
             <SkipForward className="w-5 h-5 text-amber-500 mx-auto mb-1" />
             <p className="text-2xl font-black text-amber-600">{summary.skipped}</p>
@@ -420,10 +457,21 @@ export default function ImportLeadsPage() {
           </div>
         </div>
 
+        {summary.rejectedRows.length > 0 && (
+          <div className="w-full rounded-xl border border-red-200 bg-red-50 p-4 text-left">
+            <h3 className="text-sm font-semibold text-red-900">Rejected rows ({summary.rejectedRows.length})</h3>
+            <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto text-xs text-red-800">
+              {summary.rejectedRows.slice(0, 25).map((row, index) => (
+                <li key={`${row.sheetName}-${row.rowIndex}-${index}`}>{row.sheetName}, row {row.rowIndex}: {row.reasons.join(" ")}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         <div className="flex gap-3">
           <Button
             variant="outline"
-            onClick={() => { setWorkbook(null); setSelectedSheets(new Set()); setSummary(null); setProgress(0); setStep("upload"); }}
+            onClick={() => { setWorkbook(null); setSelectedSheets(new Set()); setSummary(null); setProgress({ processed: 0, total: 0, imported: 0, skipped: 0, errors: 0 }); setStep("upload"); }}
             className="font-black uppercase text-[10px] tracking-widest h-11"
             id="import-another-btn"
           >

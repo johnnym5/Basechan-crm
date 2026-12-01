@@ -4,6 +4,7 @@ export type UserRole =
   | 'teacher' 
   | 'accountant' 
   | 'counselor' 
+  | 'finance'
   | 'agent' 
   | 'sub-agent'
   | 'student' 
@@ -38,6 +39,7 @@ export interface UserProfile {
 }
 
 export type StudentStatus = 'Lead' | 'Contacted' | 'Qualified' | 'Nurturing' | 'Converted' | 'Applied' | 'Reviewing' | 'Accepted' | 'Enrolled' | 'Withdrawn';
+export type LeadStatus = 'New' | 'Contacted' | 'Qualified' | 'Unqualified' | 'Converted';
 export type BusinessModel = 'B2B' | 'B2C';
 
 export interface Application {
@@ -102,6 +104,7 @@ export interface Student {
   biometricsDate?: number;
   visaDecision?: string;
   applications?: Application[];
+  shortlistedProgramIds?: string[];
   notes?: string;
   createdAt: number;
   updatedAt: number;
@@ -122,6 +125,14 @@ export interface AttendanceRecord {
   updatedAt: number;
 }
 
+export interface InvoicePaymentRecord {
+  id: string;
+  amount: number;
+  recordedAt: number;
+  recordedBy: string;
+  reference?: string;
+}
+
 export interface Invoice {
   id: string;
   agencyId: string;
@@ -137,6 +148,7 @@ export interface Invoice {
   createdAt: number;
   updatedAt: number;
   paymentReference?: string;
+  paymentHistory?: InvoicePaymentRecord[];
 }
 
 export interface Notice {
@@ -149,14 +161,16 @@ export interface Notice {
   target: 'all' | 'staff' | 'student' | 'parent';
   author: string;
   createdAt: number;
+  readAt?: number;
 }
 
-export type ActivityType = 'call' | 'email' | 'meeting' | 'status_change' | 'task_created' | 'document_uploaded' | 'note';
+export type ActivityType = 'call' | 'email' | 'meeting' | 'status_change' | 'task_created' | 'task_completed' | 'task_reopened' | 'document_uploaded' | 'reenquiry' | 'note';
 
 export interface Activity {
   id: string;
   agencyId: string;
   studentId: string;
+  taskId?: string;
   type: ActivityType;
   title: string;
   description: string;
@@ -171,9 +185,12 @@ export interface Task {
   title: string;
   description: string;
   assignedTo: string;
+  assignedToId?: string;
   priority: 'Low' | 'Medium' | 'High';
   status: 'pending' | 'completed';
   dueDate: number;
+  completedAt?: number | null;
+  completedBy?: string | null;
   createdAt: number;
   updatedAt: number;
 }
@@ -215,6 +232,7 @@ export interface DocumentRequest {
   status: 'Pending' | 'Submitted' | 'Received' | 'Overdue';
   requestedBy: string;
   createdAt: number;
+  updatedAt?: number;
 }
 
 export interface DocumentAsset {
@@ -273,6 +291,7 @@ export interface CommissionRecord {
   approvedBy?: string;
   paidAt?: number;
   createdAt: number;
+  updatedAt?: number;
 }
 
 export interface Message {
@@ -285,7 +304,7 @@ export interface Message {
   senderRole: string;
   type: 'student-staff' | 'staff-internal';
   channel: 'In-App' | 'WhatsApp' | 'Email';
-  status: 'Sent' | 'Delivered' | 'Read' | 'Failed';
+  status: 'Queued' | 'Sent' | 'Delivered' | 'Read' | 'Failed';
   timestamp: number;
   updatedAt: number;
 }
@@ -383,7 +402,10 @@ export interface ImportRowPreview {
   counselorName: string;
   channel: string;
   notes: string;
-  stage: StudentStatus;
+  stage: LeadStatus;
+  country?: string;
+  businessModel?: BusinessModel;
+  validationErrors?: string[];
   /** Populated during deduplication pass */
   duplicate?: boolean;
 }

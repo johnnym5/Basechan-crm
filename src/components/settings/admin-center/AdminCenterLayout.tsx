@@ -31,6 +31,7 @@ import { cn } from "@/lib/utils";
 import { FinancialSettingsView } from "./FinancialSettingsView";
 import { ManageBankAccountsDialog } from "./ManageBankAccountsDialog";
 import { UserManagementModal } from "@/components/settings/UserManagementModal";
+import { PartnerAgentWhitelistDialog } from "@/components/settings/PartnerAgentWhitelistDialog";
 import { useUIStore } from "@/store/useUIStore";
 
 export type AdminSettingGroupId =
@@ -157,6 +158,7 @@ export const adminSettingGroups: AdminSettingGroup[] = [
     iconClassName: "bg-[#E8DEFF] text-[#5B47A5]",
     items: [
       makeItem("Users & Agents", "Manage system access, agent profiles, roles, and active statuses.", "primary"),
+      makeItem("Partner Agent Whitelist", "Allow specific external-agency emails to join as partner agents.", "success"),
       makeItem("Agent CSV Fields", "Map agent import and export spreadsheet fields.", "neutral"),
     ],
   },
@@ -334,6 +336,7 @@ export function AdminCenterLayout() {
   const [isSettingDialogOpen, setIsSettingDialogOpen] = useState(false);
   const [isBankDialogOpen, setIsBankDialogOpen] = useState(false);
   const [isUserMgmtOpen, setIsUserMgmtOpen] = useState(false);
+  const [isPartnerWhitelistOpen, setIsPartnerWhitelistOpen] = useState(false);
 
   // Search and Filter State
   const [searchQuery, setSearchQuery] = useState("");
@@ -384,6 +387,11 @@ export function AdminCenterLayout() {
 
     if (item.id === "users-and-agents") {
       setIsUserMgmtOpen(true);
+      return;
+    }
+
+    if (item.id === "partner-agent-whitelist") {
+      setIsPartnerWhitelistOpen(true);
       return;
     }
 
@@ -684,6 +692,10 @@ export function AdminCenterLayout() {
       <UserManagementModal
         open={isUserMgmtOpen}
         onOpenChange={setIsUserMgmtOpen}
+      />
+      <PartnerAgentWhitelistDialog
+        open={isPartnerWhitelistOpen}
+        onOpenChange={setIsPartnerWhitelistOpen}
       />
     </div>
   );

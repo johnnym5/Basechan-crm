@@ -10,7 +10,7 @@ export function useSync() {
   const [isSyncing, setIsSyncing] = useState(false);
   const [queueLength, setQueueLength] = useState(0);
   const [failedLength, setFailedLength] = useState(0);
-  const { profile } = useAuth();
+  const { trustedIdentity } = useAuth();
 
   const updateLengths = useCallback(async () => {
     try {
@@ -24,16 +24,16 @@ export function useSync() {
   }, []);
 
   const triggerSync = useCallback(async () => {
-    if (typeof window !== 'undefined' && navigator.onLine) {
+    if (trustedIdentity && typeof window !== 'undefined' && navigator.onLine) {
       setIsSyncing(true);
       try {
-        await processSyncQueue();
+        await processSyncQueue(trustedIdentity);
       } finally {
         setIsSyncing(false);
         updateLengths();
       }
     }
-  }, [updateLengths]);
+  }, [trustedIdentity, updateLengths]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -63,7 +63,7 @@ export function useSync() {
     triggerSync();
 
     // Setup remote listeners for real-time updates from other staff
-    const unsubscribe = setupRemoteListeners(profile);
+    const unsubscribe = setupRemoteListeners(trustedIdentity);
 
     // Periodic sync check
     const interval = setInterval(triggerSync, 60000); // Check every minute instead of 30s
@@ -75,7 +75,7 @@ export function useSync() {
       unsubscribe();
       clearInterval(interval);
     };
-  }, [profile, triggerSync, updateLengths]);
+  }, [trustedIdentity, triggerSync, updateLengths]);
 
   return { isOnline, isSyncing, queueLength, failedLength, triggerSync };
 }

@@ -3,9 +3,9 @@
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 import { Label } from '@/components/ui/label';
-import { Input, type InputProps } from '@/components/ui/input';
+import { Input } from '@/components/ui/input';
 
-interface MaterialFilledInputProps extends InputProps {
+interface MaterialFilledInputProps extends Omit<React.ComponentProps<'input'>, 'prefix'> {
   label: string;
   prefix?: React.ReactNode;
 }

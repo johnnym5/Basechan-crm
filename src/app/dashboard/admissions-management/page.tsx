@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
-import { Plus, GraduationCap, Search, Filter, MoreHorizontal, Trash2 } from "lucide-react";
+import { Plus, GraduationCap, Search, Filter, MoreHorizontal, Trash2, AlertTriangle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -16,6 +16,19 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useUIStore } from "@/store/useUIStore";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/context/AuthContext";
+import { ApplicationDetailsCard } from "@/components/applications/ApplicationDetailsCard";
+import type { ApplicationDashboardRecord } from "@/components/applications/types";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   applicationService,
   type ApplicationWithMeta,
@@ -63,28 +76,60 @@ function StatCard({ label, value, sub }: { label: string; value: string | number
 export default function AdmissionsManagementPage() {
   const [applications, setApplications] = useState<ApplicationWithMeta[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [activeApplicationId, setActiveApplicationId] = useState<string | null>(null);
+  const [deleteIds, setDeleteIds] = useState<string[] | null>(null);
   const { toast } = useToast();
+  const { trustedIdentity } = useAuth();
+  const canDeleteApplications = trustedIdentity?.role === "admin" || trustedIdentity?.role === "superadmin";
+  const canEditApplications = ["admin", "superadmin", "counselor", "operations", "agent", "sub-agent"].includes(trustedIdentity?.role ?? "");
+  const canCreateApplications = ["admin", "superadmin", "counselor", "operations"].includes(trustedIdentity?.role ?? "");
+  const loadGeneration = useRef(0);
   const openModal = useUIStore((s) => s.openModal);
 
   // ── Fetch ──────────────────────────────────────────────────────────────────
   const loadApplications = useCallback(async () => {
+    const generation = ++loadGeneration.current;
+    if (!trustedIdentity) {
+      setApplications([]);
+      setIsLoading(false);
+      return;
+    }
     setIsLoading(true);
+    setLoadError(false);
     try {
       const data = await applicationService.getAllApplications();
-      setApplications(data.sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0)));
+      if (generation === loadGeneration.current) {
+        setApplications(data.sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0)));
+      }
     } catch (err) {
       console.error("[AdmissionsPage] Failed to load applications:", err);
+      if (generation === loadGeneration.current) {
+        setLoadError(true);
+        setApplications([]);
+      }
     } finally {
-      setIsLoading(false);
+      if (generation === loadGeneration.current) setIsLoading(false);
     }
-  }, []);
+  }, [trustedIdentity?.uid, trustedIdentity?.agencyId, trustedIdentity?.role, trustedIdentity?.active]);
 
   useEffect(() => {
-    loadApplications();
+    setApplications([]);
+    setSelectedIds(new Set());
+    void loadApplications();
+    return () => { loadGeneration.current += 1; };
   }, [loadApplications]);
+
+  useEffect(() => {
+    if (!applications.length || activeApplicationId) return;
+    const linkedId = new URLSearchParams(window.location.search).get("applicationId");
+    if (linkedId && applications.some((application) => application.id === linkedId)) {
+      setActiveApplicationId(linkedId);
+    }
+  }, [applications, activeApplicationId]);
 
   // ── Filtered data ──────────────────────────────────────────────────────────
   const filtered = useMemo(() => {
@@ -100,6 +145,36 @@ export default function AdmissionsManagementPage() {
       return matchesSearch && matchesStatus;
     });
   }, [applications, search, statusFilter]);
+  const activeApplication = applications.find((app) => app.id === activeApplicationId) ?? null;
+  const detailRecord = useMemo<ApplicationDashboardRecord | null>(() => {
+    if (!activeApplication) return null;
+    const app = activeApplication as ApplicationWithMeta & Record<string, unknown>;
+    const text = (value: unknown, fallback = "—") => typeof value === "string" && value.trim() ? value : fallback;
+    const intake = text(app.intake, [text(app.intakeMonth, ""), text(app.intakeYear, "")].filter(Boolean).join(" ") || "—");
+    return {
+      id: app.id,
+      applicationId: app.id,
+      studentId: app.studentId,
+      studentName: text(app.studentName, "Student"),
+      studentEmail: text(app.studentEmail, ""),
+      studentPhone: text(app.studentPhone, ""),
+      businessModel: app.businessModel === "B2B" ? "B2B" : "B2C",
+      institution: text(app.university),
+      program: text(app.program),
+      intake,
+      status: app.status,
+      stage: text(app.stage, app.status),
+      vendor: text(app.vendor),
+      leadSource: text(app.leadSource || app.source),
+      leadMedium: text(app.leadMedium || app.medium),
+      agentName: text(app.agentName || app.assignedStaff?.name, "Unassigned"),
+      createdAt: typeof app.createdAt === "number" ? app.createdAt : 0,
+      createdBy: text(app.createdBy),
+      updatedAt: typeof app.updatedAt === "number" ? app.updatedAt : 0,
+      flagged: app.flagged === true || app.isFlagged === true,
+      sourceApplication: activeApplication,
+    };
+  }, [activeApplication]);
 
   // ── Stats ──────────────────────────────────────────────────────────────────
   const stats = useMemo(() => ({
@@ -137,12 +212,19 @@ export default function AdmissionsManagementPage() {
   };
 
   // ── Delete ─────────────────────────────────────────────────────────────────
-  const handleDelete = async (app: ApplicationWithMeta) => {
+  const handleDelete = (app: ApplicationWithMeta) => {
+    setDeleteIds([app.id]);
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteIds?.length) return;
     try {
-      await applicationService.deleteApplication(app.id, app.studentId);
-      setApplications((prev) => prev.filter((a) => a.id !== app.id));
-      setSelectedIds((prev) => { const n = new Set(prev); n.delete(app.id); return n; });
-      toast({ title: "Application Deleted", description: `Application for ${app.university} removed.` });
+      const removedIds = await applicationService.deleteApplications(deleteIds);
+      setApplications((prev) => prev.filter((app) => !removedIds.includes(app.id)));
+      setSelectedIds((prev) => new Set([...prev].filter((id) => !removedIds.includes(id))));
+      setActiveApplicationId((active) => active && removedIds.includes(active) ? null : active);
+      setDeleteIds(null);
+      toast({ title: "Applications deleted", description: `${removedIds.length} application${removedIds.length === 1 ? "" : "s"} removed.` });
     } catch {
       toast({ variant: "destructive", title: "Delete Failed", description: "Could not delete the application." });
     }
@@ -152,9 +234,10 @@ export default function AdmissionsManagementPage() {
   const handleBatchStatusChange = async (newStatus: string) => {
     try {
       const ids = Array.from(selectedIds);
-      await Promise.all(ids.map((id) => applicationService.updateApplicationStatus(id, newStatus)));
+      const updatedApplications = await applicationService.updateApplicationsStatus(ids, newStatus);
+      const updatedById = new Map(updatedApplications.map((application) => [application.id, application]));
       setApplications((prev) =>
-        prev.map((a) => (selectedIds.has(a.id) ? { ...a, status: newStatus } : a))
+        prev.map((application) => updatedById.get(application.id) ?? application)
       );
       setSelectedIds(new Set());
       toast({ title: "Batch Status Updated", description: `${ids.length} application(s) updated to "${newStatus}".` });
@@ -164,23 +247,67 @@ export default function AdmissionsManagementPage() {
   };
 
   const handleBatchDelete = async () => {
-    try {
-      const selectedApps = applications.filter((a) => selectedIds.has(a.id));
-      await Promise.all(selectedApps.map((app) => applicationService.deleteApplication(app.id, app.studentId)));
-      setApplications((prev) => prev.filter((a) => !selectedIds.has(a.id)));
-      setSelectedIds(new Set());
-      toast({ title: "Batch Delete Complete", description: `${selectedApps.length} application(s) deleted.` });
-    } catch {
-      toast({ variant: "destructive", title: "Delete Failed", description: "Could not delete selected applications." });
-    }
+    if (selectedIds.size) setDeleteIds([...selectedIds]);
   };
 
   // ── Open new application modal ────────────────────────────────────────────
   const handleOpenNew = () => {
+    if (!canCreateApplications) return;
     openModal("add-application", {
       // After creation, refresh the list
       onCreate: () => loadApplications(),
     });
+  };
+
+  const handleOpenEdit = (application: ApplicationWithMeta) => {
+    setActiveApplicationId(null);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("applicationId");
+    window.history.replaceState({}, "", url);
+    openModal("edit-application", {
+      application,
+      onUpdate: (updated: ApplicationWithMeta) => setApplications((current) => current.map((item) => item.id === updated.id ? updated : item)),
+    });
+  };
+
+  const handleOpenApplication = (applicationId: string) => {
+    setActiveApplicationId(applicationId);
+    const url = new URL(window.location.href);
+    url.searchParams.set("applicationId", applicationId);
+    window.history.replaceState({}, "", url);
+  };
+
+  const handleCloseApplication = () => {
+    setActiveApplicationId(null);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("applicationId");
+    window.history.replaceState({}, "", url);
+  };
+
+  const handleEscalate = async () => {
+    if (!activeApplication) return;
+    try {
+      const updated = await applicationService.updateApplication(activeApplication.id, { flagged: true });
+      setApplications((current) => current.map((item) => item.id === updated.id ? updated : item));
+      toast({ title: "Application escalated", description: "The flagged status is saved locally and queued to sync." });
+    } catch {
+      toast({ variant: "destructive", title: "Could not escalate", description: "The application was not changed." });
+    }
+  };
+
+  const handleUpdateApplicationDetails = async (changes: Partial<ApplicationWithMeta>) => {
+    if (!activeApplication || !canEditApplications) throw new Error("Application editing is unavailable to this account.");
+    const updated = await applicationService.updateApplication(activeApplication.id, changes);
+    setApplications((current) => current.map((item) => item.id === updated.id ? updated : item));
+  };
+
+  const handleCopyApplicationLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      toast({ title: "Application link copied" });
+    } catch {
+      toast({ variant: "destructive", title: "Could not copy link", description: "Clipboard access is unavailable in this browser." });
+    }
   };
 
   const allSelected = filtered.length > 0 && selectedIds.size === filtered.length;
@@ -197,13 +324,13 @@ export default function AdmissionsManagementPage() {
             Track and manage all student applications across institutions.
           </p>
         </div>
-        <Button
+        {canCreateApplications && <Button
           onClick={handleOpenNew}
           className="rounded-full shadow-md gap-2 pl-4 pr-5 h-11 bg-primary text-on-primary"
         >
           <Plus className="w-5 h-5" />
           New Application
-        </Button>
+        </Button>}
       </div>
 
       {/* ── Stats ── */}
@@ -288,6 +415,20 @@ export default function AdmissionsManagementPage() {
             <GraduationCap className="w-10 h-10 opacity-20 animate-pulse" />
             <p className="text-sm font-semibold">Loading applications…</p>
           </div>
+        ) : loadError ? (
+          <div role="alert" className="mx-auto flex max-w-lg flex-col items-center gap-4 rounded-3xl bg-amber-50 px-8 py-12 text-center text-amber-950">
+            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-amber-100">
+              <AlertTriangle className="h-7 w-7 text-amber-700" aria-hidden="true" />
+            </div>
+            <div>
+              <p className="font-semibold">Applications could not be loaded</p>
+              <p className="mt-1 text-sm text-amber-900/75">Check your connection or try again. Your application data has not been changed.</p>
+            </div>
+            <Button onClick={() => void loadApplications()} variant="outline" className="gap-2 rounded-full border-amber-300 bg-white text-amber-950 hover:bg-amber-100">
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              Try again
+            </Button>
+          </div>
         ) : filtered.length === 0 ? (
           <div className="flex justify-center py-16">
             <div className="bg-background border border-border/40 rounded-[2rem] shadow-lg p-10 flex flex-col items-center gap-4 max-w-sm w-full text-center">
@@ -302,7 +443,7 @@ export default function AdmissionsManagementPage() {
                     : "Create your first application to get started."}
                 </p>
               </div>
-              {!search && !statusFilter && (
+              {!search && !statusFilter && canCreateApplications && (
                 <Button
                   onClick={handleOpenNew}
                   className="rounded-full mt-1 gap-2 px-6 h-10 bg-primary text-primary-foreground shadow-md"
@@ -329,7 +470,7 @@ export default function AdmissionsManagementPage() {
               return (
                 <div
                   key={app.id}
-                  onClick={() => openModal("application-profile", { applicationId: app.id })}
+                  onClick={() => handleOpenApplication(app.id)}
                   className={`
                     grid grid-cols-[2rem_2fr_2fr_1.5fr_1fr_1fr_1fr_2.5rem] gap-3 items-center
                     p-3.5 rounded-[1.75rem] border transition-all duration-200 cursor-pointer group
@@ -383,6 +524,7 @@ export default function AdmissionsManagementPage() {
 
                   {/* Status — clickable badge opens status change menu */}
                   <div onClick={(e) => e.stopPropagation()}>
+                    {canEditApplications ? (
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <button className="w-full text-left">
@@ -403,6 +545,7 @@ export default function AdmissionsManagementPage() {
                         ))}
                       </DropdownMenuContent>
                     </DropdownMenu>
+                    ) : <StatusBadge status={app.status ?? "Submitted"} />}
                   </div>
 
                   {/* Actions ⋯ */}
@@ -421,17 +564,15 @@ export default function AdmissionsManagementPage() {
                         <DropdownMenuLabel>Actions</DropdownMenuLabel>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
-                          onClick={() => openModal("application-profile", { applicationId: app.id })}
+                          onClick={() => handleOpenApplication(app.id)}
                         >
                           View Profile
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem
+                        {canDeleteApplications && <DropdownMenuItem
                           className="text-destructive focus:text-destructive"
                           onClick={() => handleDelete(app)}
-                        >
-                          <Trash2 className="mr-2 h-4 w-4" /> Delete
-                        </DropdownMenuItem>
+                        ><Trash2 className="mr-2 h-4 w-4" /> Delete</DropdownMenuItem>}
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </div>
@@ -458,7 +599,36 @@ export default function AdmissionsManagementPage() {
         onStatusChange={handleBatchStatusChange}
         onDelete={handleBatchDelete}
         onClearSelection={() => setSelectedIds(new Set())}
+        canDelete={canDeleteApplications}
+        canEdit={canEditApplications}
+        onEdit={handleOpenEdit}
       />
+      <ApplicationDetailsCard
+        record={detailRecord}
+        open={!!activeApplicationId}
+        onOpenChange={(open) => !open && handleCloseApplication()}
+        onEdit={activeApplication && canEditApplications ? () => handleOpenEdit(activeApplication) : undefined}
+        onEscalate={canEditApplications ? handleEscalate : undefined}
+        onDelete={activeApplication && canDeleteApplications ? () => {
+          setDeleteIds([activeApplication.id]);
+          handleCloseApplication();
+        } : undefined}
+        canDelete={canDeleteApplications}
+        onDeepLink={handleCopyApplicationLink}
+        onUpdateApplication={canEditApplications ? handleUpdateApplicationDetails : undefined}
+      />
+      <AlertDialog open={!!deleteIds} onOpenChange={(open) => !open && setDeleteIds(null)}>
+        <AlertDialogContent className="rounded-3xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete {deleteIds?.length ?? 0} application{deleteIds?.length === 1 ? "" : "s"}?</AlertDialogTitle>
+            <AlertDialogDescription>This removes the selected application records and unlinks them from their student profiles. This cannot be undone.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction className="bg-destructive text-destructive-foreground" onClick={confirmDelete}>Delete selected</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

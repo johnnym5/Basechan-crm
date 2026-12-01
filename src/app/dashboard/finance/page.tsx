@@ -32,26 +32,32 @@ import { useState, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { AddInvoiceDialog } from "@/components/finance/AddInvoiceDialog";
 import { ConnectExistingDialog } from "@/components/layout/ConnectExistingDialog";
-import { ServicesSelector } from "@/components/finance/ServicesSelector";
+import { RecordPaymentDialog } from "@/components/finance/RecordPaymentDialog";
 import { formatDateSafe, cn } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ContextMenuActionWrapper } from "@/components/ContextMenuActionWrapper";
 import { ContextMenuItem, ContextMenuSeparator, ContextMenuLabel } from "@/components/ui/context-menu";
 import Link from "next/link";
-import { financeService } from "@/services/firebase/financeService";
+import { useAuth } from "@/context/AuthContext";
+import { StudentPaymentsWorkspace } from "@/components/student-portal/StudentPaymentsWorkspace";
+import { canCreateInvoice, canDeleteInvoice, canUpdateInvoice } from "@/lib/security/invoice-access";
+import type { Invoice } from "@/lib/types";
 
 /**
  * Financial Management Hub
  * Terminal for revenue tracking, partner earnings, and student funds.
  */
-export default function FinancePage() {
+function StaffFinanceWorkspace() {
   const { students, updateStudent, loading: studentsLoading } = useStudents();
-  const { invoices, updateInvoice, deleteInvoice, loading: invoicesLoading, refresh: refreshInvoices } = useInvoices();
+  const { invoices, deleteInvoice, loading: invoicesLoading, refresh: refreshInvoices } = useInvoices();
   const { rules, records, updateRecordStatus, loading: commissionsLoading } = useCommissions();
   const [searchQuery, setSearchQuery] = useState("");
   const [isInvoiceDialogOpen, setIsInvoiceDialogOpen] = useState(false);
   const [isConnectOpen, setIsConnectOpen] = useState(false);
+  const [paymentInvoice, setPaymentInvoice] = useState<Invoice | null>(null);
   const { toast } = useToast();
+  const { isAdmin, trustedIdentity } = useAuth();
+  const canCreate = !!trustedIdentity && students.length > 0 && canCreateInvoice(trustedIdentity);
 
   const filteredStudents = students.filter(s => 
     (s.name || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -78,29 +84,15 @@ export default function FinancePage() {
     toast({ title: "Funds Verified", description: `Record updated to: ${nextStatus}.` });
   };
 
-  const handleInvoiceStatus = async (id: string, status: any) => {
-    await updateInvoice(id, { status });
-    toast({ title: "Voucher Updated", description: `Status set to: ${status}.` });
-  };
-
-  const handleRecordPayment = async (id: string) => {
-    const amount = prompt("Enter payment amount to record:");
-    if (!amount) return;
-    const num = parseFloat(amount);
-    if (isNaN(num)) return;
-
-    try {
-      await financeService.recordPayment(id, num);
-      await refreshInvoices();
-      toast({ title: "Payment Saved", description: `Settlement of ${num} processed successfully.` });
-    } catch (e) {
-      toast({ variant: "destructive", title: "Registry Error", description: "Could not record payment." });
-    }
-  };
+  const handleRecordPayment = (invoice: Invoice) => setPaymentInvoice(invoice);
 
   const handleRecordAction = async (id: string, status: any) => {
-    await updateRecordStatus({ id, status });
-    toast({ title: "Payout Processed", description: `Commission updated to ${status}.` });
+    try {
+      await updateRecordStatus({ id, status });
+      toast({ title: status === 'Approved' ? "Commission approved" : "Payout marked paid", description: `Commission updated to ${status}.` });
+    } catch (error) {
+      toast({ variant: "destructive", title: "Commission not updated", description: error instanceof Error ? error.message : "Check your access and try again." });
+    }
   };
 
   const getStudentName = (id: string) => students.find(s => s.id === id)?.name || "Unknown Student";
@@ -116,12 +108,12 @@ export default function FinancePage() {
           <p className="text-muted-foreground text-[10px] md:text-xs font-black uppercase tracking-widest mt-1">Revenue, Payouts, and Fund Status</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-          <Button variant="outline" onClick={() => setIsConnectOpen(true)} className="gap-2 font-black uppercase text-[10px] tracking-widest h-11 px-6 border-border bg-input flex-1 sm:flex-none">
+          {isAdmin && <Button variant="outline" onClick={() => setIsConnectOpen(true)} className="gap-2 font-black uppercase text-[10px] tracking-widest h-11 px-6 border-border bg-input flex-1 sm:flex-none">
             <UserPlus className="w-4 h-4" /> Link Profile
-          </Button>
-          <Button onClick={() => setIsInvoiceDialogOpen(true)} className="gap-2 font-black uppercase text-[10px] tracking-widest shadow-lg h-11 px-6 flex-1 sm:flex-none">
+          </Button>}
+          {canCreate && <Button onClick={() => setIsInvoiceDialogOpen(true)} className="gap-2 font-black uppercase text-[10px] tracking-widest shadow-lg h-11 px-6 flex-1 sm:flex-none">
             <Plus className="w-4 h-4" /> New Voucher
-          </Button>
+          </Button>}
         </div>
       </div>
 
@@ -148,8 +140,6 @@ export default function FinancePage() {
           </Card>
         ))}
       </div>
-
-      <ServicesSelector />
 
       <Tabs defaultValue="invoices" className="w-full">
         <TabsList className="bg-transparent border-b rounded-none h-12 p-0 gap-4 sm:gap-8 mb-6 overflow-x-auto scrollbar-hide flex">
@@ -185,18 +175,15 @@ export default function FinancePage() {
                       content={
                         <>
                           <ContextMenuLabel className="text-[10px] font-black uppercase">Voucher Control</ContextMenuLabel>
-                          <ContextMenuItem onClick={() => handleRecordPayment(inv.id)}>
+                          {trustedIdentity && canUpdateInvoice(inv, trustedIdentity) && <ContextMenuItem onClick={() => handleRecordPayment(inv)}>
                             <Banknote className="w-3.5 h-3.5 mr-2" /> Record Payment
-                          </ContextMenuItem>
-                          {inv.status !== 'Paid' && (
-                            <ContextMenuItem onClick={() => handleInvoiceStatus(inv.id, 'Paid')}>
-                              <CheckCircle2 className="w-3.5 h-3.5 mr-2" /> Force Mark Paid
-                            </ContextMenuItem>
-                          )}
+                          </ContextMenuItem>}
+                          {trustedIdentity && canDeleteInvoice(inv, trustedIdentity) && <>
                           <ContextMenuSeparator />
-                          <ContextMenuItem className="text-destructive" onClick={() => deleteInvoice(inv.id)}>
+                          <ContextMenuItem className="text-destructive" onClick={() => void deleteInvoice(inv.id)}>
                             <Trash2 className="w-3.5 h-3.5 mr-2" /> Delete Voucher
                           </ContextMenuItem>
+                          </>}
                         </>
                       }
                     >
@@ -215,9 +202,9 @@ export default function FinancePage() {
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
-                        <Button size="sm" variant="ghost" className="h-7 text-[8px] font-black uppercase gap-1" onClick={() => handleRecordPayment(inv.id)}>
+                        {trustedIdentity && canUpdateInvoice(inv, trustedIdentity) && <Button size="sm" variant="ghost" className="h-7 text-[8px] font-black uppercase gap-1" onClick={() => handleRecordPayment(inv)}>
                           <Plus className="w-3 h-3" /> Save
-                        </Button>
+                        </Button>}
                       </TableCell>
                     </ContextMenuActionWrapper>
                   ))}
@@ -357,9 +344,29 @@ export default function FinancePage() {
         </TabsContent>
       </Tabs>
 
-      <AddInvoiceDialog open={isInvoiceDialogOpen} onOpenChange={setIsInvoiceDialogOpen} />
+      {canCreate && <AddInvoiceDialog open={isInvoiceDialogOpen} onOpenChange={setIsInvoiceDialogOpen} />}
       <ConnectExistingDialog open={isConnectOpen} onOpenChange={setIsConnectOpen} />
+      <RecordPaymentDialog
+        invoice={paymentInvoice}
+        onOpenChange={(open) => { if (!open) setPaymentInvoice(null); }}
+        onSaved={async () => { await refreshInvoices(); }}
+      />
     </div>
   );
+}
+
+export default function FinancePage() {
+  const { trustedIdentity } = useAuth();
+  const { students, loading } = useStudents();
+  const portalIdentity = trustedIdentity?.role === 'student' || trustedIdentity?.role === 'parent';
+  const linkedStudents = useMemo(() => students.filter((record) => trustedIdentity?.role === 'student'
+    ? record.userId === trustedIdentity.uid
+    : trustedIdentity?.role === 'parent' && record.parentId === trustedIdentity.uid), [students, trustedIdentity]);
+
+  if (!portalIdentity && trustedIdentity && canCreateInvoice(trustedIdentity)) return <StaffFinanceWorkspace />;
+  if (!portalIdentity) return <div className="mx-auto mt-12 max-w-lg rounded-xl border border-slate-200 bg-white p-8 text-center"><WalletCards className="mx-auto size-8 text-slate-400" /><h1 className="mt-3 text-lg font-semibold text-slate-900">Finance access required</h1><p className="mt-2 text-sm text-slate-600">This workspace is available to finance staff and linked student or parent accounts.</p></div>;
+  if (loading) return <div className="flex min-h-[50vh] items-center justify-center text-sm text-slate-500">Loading your payment records…</div>;
+  if (linkedStudents.length === 0) return <div className="mx-auto mt-12 max-w-lg rounded-xl border border-slate-200 bg-white p-8 text-center"><WalletCards className="mx-auto size-8 text-slate-400" /><h1 className="mt-3 text-lg font-semibold text-slate-900">Student profile not linked</h1><p className="mt-2 text-sm text-slate-600">Your account is not linked to a student record yet. Please contact your adviser.</p></div>;
+  return <StudentPaymentsWorkspace students={linkedStudents} />;
 }
 

@@ -5,117 +5,64 @@ import { GraduationCap, NotebookPen, Send } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/hooks/use-toast";
+import type { Application } from "@/lib/types";
 import { formatDateSafe } from "@/lib/utils";
 import type { ApplicationDashboardRecord } from "../types";
 
+interface NoteRecord { id: string; text: string; author: string; createdAt: number; }
 interface ProgramsAndNotesTabProps {
   record: ApplicationDashboardRecord;
+  onUpdateApplication?: (changes: Partial<Application>) => Promise<void>;
+  showProgram?: boolean;
 }
 
-export function ProgramsAndNotesTab({ record }: ProgramsAndNotesTabProps) {
+export function ProgramsAndNotesTab({ record, onUpdateApplication, showProgram = true }: ProgramsAndNotesTabProps) {
   const [note, setNote] = useState("");
+  const [saving, setSaving] = useState(false);
+  const { profile } = useAuth();
   const { toast } = useToast();
+  const notes = Array.isArray(record.sourceApplication.notes)
+    ? record.sourceApplication.notes as NoteRecord[]
+    : [];
 
-  const handleAddNote = () => {
-    if (!note.trim()) return;
-    
-    toast({
-      title: "Note Added",
-      description: "Your note has been successfully attached to the application.",
-    });
-    setNote("");
+  const handleAddNote = async () => {
+    if (!note.trim() || !onUpdateApplication || saving) return;
+    const nextNote: NoteRecord = {
+      id: crypto.randomUUID(),
+      text: note.trim(),
+      author: profile?.fullName || "Staff member",
+      createdAt: Date.now(),
+    };
+    setSaving(true);
+    try {
+      await onUpdateApplication({ notes: [nextNote, ...notes] });
+      setNote("");
+      toast({ title: "Note saved", description: "The note is attached to this application." });
+    } catch (error) {
+      toast({ variant: "destructive", title: "Note not saved", description: error instanceof Error ? error.message : "Please try again." });
+    } finally { setSaving(false); }
   };
 
-  const programs = [
-    {
-      university: record.institution,
-      course: record.program,
-      intake: record.intake,
-      preference: 1,
-    },
-    {
-      university: "Sample Secondary University",
-      course: "MSc Secondary Tech",
-      intake: "Fall 2024",
-      preference: 2,
-    }
-  ];
+  return <div className="space-y-5">
+    {showProgram && <section className="rounded-[28px] bg-white p-5 ring-1 ring-slate-200/70">
+      <div className="mb-4 flex items-center gap-3"><div className="flex size-10 items-center justify-center rounded-full bg-blue-50 text-blue-700"><GraduationCap className="size-5" /></div><div><h3 className="text-lg font-semibold text-slate-950">Academic Program</h3><p className="text-sm text-slate-500">Program details recorded for this application.</p></div></div>
+      <div className="rounded-2xl bg-slate-50 p-4">
+        <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-semibold text-slate-950">{record.institution}</p><p className="mt-1 text-sm text-slate-700">{record.program}</p></div><Badge variant="outline" className="rounded-full">Preference {record.preferenceOrder || 1}</Badge></div>
+        <p className="mt-3 text-xs text-slate-600">Intake: {record.intake}</p>
+      </div>
+    </section>}
 
-  return (
-    <div className="space-y-6">
-      {/* Programs Section */}
-      <section className="rounded-[28px] bg-white p-5 ring-1 ring-slate-200/70">
-        <div className="mb-4 flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EADDFF] text-[#4F378B]">
-            <GraduationCap className="h-5 w-5" />
-          </div>
-          <div>
-            <h3 className="text-lg font-semibold text-slate-950">Academic Programs</h3>
-            <p className="text-sm text-slate-500">Selected universities and courses</p>
-          </div>
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-2">
-          {programs.map((prog, idx) => (
-            <div key={idx} className="relative rounded-[24px] bg-[#F7F2FA] p-5 ring-1 ring-[#E7E0EC]">
-              <Badge className="absolute right-4 top-4 rounded-full bg-[#EADDFF] text-[#4F378B] hover:bg-[#EADDFF]">
-                Preference: {prog.preference}
-              </Badge>
-              <p className="mr-24 font-semibold text-slate-950">{prog.university}</p>
-              <p className="mt-2 text-sm text-slate-600">{prog.course}</p>
-              <div className="mt-4 inline-flex items-center rounded-full bg-white px-3 py-1 text-xs font-medium text-slate-600 ring-1 ring-[#E7E0EC]">
-                Intake: {prog.intake}
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Notes Section */}
-      <section className="rounded-[28px] bg-white p-5 ring-1 ring-slate-200/70">
-        <div className="mb-4 flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EADDFF] text-[#4F378B]">
-            <NotebookPen className="h-5 w-5" />
-          </div>
-          <div>
-            <h3 className="text-lg font-semibold text-slate-950">Agent Notes</h3>
-            <p className="text-sm text-slate-500">Internal discussion and updates</p>
-          </div>
-        </div>
-
-        <div className="mb-6 rounded-[24px] bg-[#F7F2FA] p-2 ring-1 ring-[#E7E0EC] focus-within:ring-2 focus-within:ring-[#4F378B]">
-          <Textarea
-            placeholder="Add a new note..."
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            className="min-h-[80px] resize-none border-0 bg-transparent text-sm placeholder:text-slate-500 focus-visible:ring-0"
-          />
-          <div className="flex justify-end px-2 pb-2">
-            <Button
-              onClick={handleAddNote}
-              disabled={!note.trim()}
-              size="sm"
-              className="rounded-full bg-[#4F378B] px-5 transition-all hover:bg-[#4F378B]/90"
-            >
-              <Send className="mr-2 h-3.5 w-3.5" />
-              Post Note
-            </Button>
-          </div>
-        </div>
-
-        <div className="space-y-4">
-          <div className="rounded-[24px] bg-slate-50 p-4 ring-1 ring-slate-200">
-            <div className="mb-2 flex items-center justify-between text-xs text-slate-500">
-              <span className="font-medium text-slate-900">{record.agentName}</span>
-              <span>{formatDateSafe(Date.now(), "MMM d, yyyy h:mm a")}</span>
-            </div>
-            <p className="text-sm text-slate-700">
-              Student has provided the passport copy. Waiting on the academic transcript to complete the document pack.
-            </p>
-          </div>
-        </div>
-      </section>
-    </div>
-  );
+    <section className="rounded-[28px] bg-white p-5 ring-1 ring-slate-200/70">
+      <div className="mb-4 flex items-center gap-3"><div className="flex size-10 items-center justify-center rounded-full bg-violet-50 text-violet-700"><NotebookPen className="size-5" /></div><div><h3 className="text-lg font-semibold text-slate-950">Application Notes</h3><p className="text-sm text-slate-500">Private staff notes attached to this application.</p></div></div>
+      {onUpdateApplication && <div className="mb-5 rounded-2xl bg-slate-50 p-3 ring-1 ring-slate-200">
+        <Textarea placeholder="Write an internal application note…" value={note} onChange={(event) => setNote(event.target.value)} className="min-h-20 resize-y border-0 bg-transparent focus-visible:ring-0" />
+        <div className="flex justify-end"><Button type="button" onClick={() => void handleAddNote()} disabled={!note.trim() || saving} size="sm" className="rounded-full"><Send className="mr-2 size-4" />{saving ? "Saving…" : "Post note"}</Button></div>
+      </div>}
+      {notes.length === 0 ? <p className="rounded-2xl bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">No notes have been recorded for this application.</p> : <div className="space-y-3">{notes.map((item) => <article key={item.id} className="rounded-2xl bg-slate-50 p-4">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500"><span className="font-medium text-slate-900">{item.author || "Staff member"}</span><time>{formatDateSafe(item.createdAt, "MMM d, yyyy h:mm a")}</time></div><p className="whitespace-pre-wrap text-sm text-slate-700">{item.text}</p>
+      </article>)}</div>}
+    </section>
+  </div>;
 }

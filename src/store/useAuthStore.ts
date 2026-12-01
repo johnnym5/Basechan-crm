@@ -20,7 +20,8 @@ export const useAuthStore = create<AuthState>((set) => ({
   setProfile: (profile) => set({ profile, isLoading: false }),
   setLoading: (isLoading) => set({ isLoading }),
   logout: () => {
-    localStorage.removeItem('bsihub_session_uid');
+    localStorage.removeItem('basechan_session_uid');
+    localStorage.removeItem('basechan_agency_id');
     set({ profile: null, isLoading: false });
   },
 }));

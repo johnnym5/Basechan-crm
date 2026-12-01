@@ -19,6 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { useUIStore } from "@/store/useUIStore";
 import { useSchemaStore, Field } from "@/store/useSchemaStore";
+import type { LeadStatus } from "@/lib/types";
 
 export type Lead = {
   id: string;
@@ -27,7 +28,7 @@ export type Lead = {
   email: string;
   phone?: string;
   country?: string;
-  status: "New" | "Contacted" | "Qualified" | "Unqualified" | "Converted";
+  status: LeadStatus;
   source: string;
   assignedAgentId?: string;
   assignedStaff?: { id: string; name: string; avatar?: string } | null;

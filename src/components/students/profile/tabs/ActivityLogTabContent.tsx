@@ -1,50 +1,36 @@
 "use client";
 
 import { useMemo } from "react";
-import { Student } from "@/lib/types";
+import type { Activity, Student } from "@/lib/types";
 import { FeedItem, TimelineFeed } from "../timeline/TimelineFeed";
 
 interface ActivityLogTabContentProps {
   student: Student;
+  activities: Activity[];
 }
 
-export function ActivityLogTabContent({ student }: ActivityLogTabContentProps) {
-  const items = useMemo<FeedItem[]>(
-    () => [
-      {
-        id: `${student.id}-activity-1`,
-        title: "Status changed from Lead to Applied",
-        description:
-          "The student moved forward in the admissions pipeline after initial qualification.",
-        timestamp: student.updatedAt,
-        author: student.counselorName || "Admissions Desk",
-        type: "status",
-      },
-      {
-        id: `${student.id}-activity-2`,
-        title: "Document uploaded",
-        description: "Academic transcript was added to the document vault for review.",
-        timestamp: Math.max(student.updatedAt - 1000 * 60 * 60 * 4, student.createdAt),
-        author: "Document Team",
-        type: "document",
-      },
-      {
-        id: `${student.id}-activity-3`,
-        title: "Profile created",
-        description: `${student.name} was added to the Student Hub registry.`,
-        timestamp: student.createdAt,
-        author: "System",
-        type: "system",
-      },
-    ],
-    [student]
-  );
+const activityTypes: Record<Activity["type"], FeedItem["type"]> = {
+  call: "phone-call",
+  email: "email",
+  meeting: "system",
+  status_change: "status",
+  task_created: "system",
+  task_completed: "system",
+  task_reopened: "system",
+  document_uploaded: "document",
+  reenquiry: "system",
+  note: "note",
+};
 
-  return (
-    <TimelineFeed
-      title="Activity Log"
-      items={items}
-      emptyMessage="No activity recorded yet."
-    />
-  );
+export function ActivityLogTabContent({ student, activities }: ActivityLogTabContentProps) {
+  const items = useMemo<FeedItem[]>(() => activities.map((activity) => ({
+    id: activity.id,
+    title: activity.title,
+    description: activity.description,
+    timestamp: activity.createdAt,
+    author: activity.createdBy,
+    type: activityTypes[activity.type],
+  })), [activities]);
+
+  return <TimelineFeed title={`${student.name} activity`} items={items} emptyMessage="No activity recorded yet." />;
 }

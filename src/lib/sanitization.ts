@@ -4,20 +4,22 @@ import DOMPurify from 'isomorphic-dompurify';
 /**
  * A helper custom Zod sanitizer that runs the input through DOMPurify to prevent XSS payloads.
  */
-export const sanitizedString = z.string().transform((val) => DOMPurify.sanitize(val.trim()));
+export const sanitizedString = z.string().trim().transform((val) => DOMPurify.sanitize(val));
+const requiredSanitizedString = (message: string) =>
+  z.string().trim().min(1, message).transform((val) => DOMPurify.sanitize(val));
 
 /**
  * Standard schemas for Basechan CRM resources
  */
 export const StudentNoteSchema = z.object({
-  title: sanitizedString.min(1, "Title is required"),
-  content: sanitizedString.min(1, "Content is required"),
+  title: requiredSanitizedString("Title is required"),
+  content: requiredSanitizedString("Content is required"),
   studentId: z.string(),
   createdBy: z.string(),
 });
 
 export const TaskSchema = z.object({
-  title: sanitizedString.min(1, "Title is required"),
+  title: requiredSanitizedString("Title is required"),
   description: sanitizedString,
   studentId: z.string().optional(),
   assignedTo: z.string(),

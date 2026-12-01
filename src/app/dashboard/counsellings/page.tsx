@@ -1,8 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { collection, query, orderBy, onSnapshot } from "firebase/firestore";
-import { db } from "@/lib/firebase";
 import { motion, AnimatePresence } from "framer-motion";
 import { Plus, Users, Calendar, CheckCircle2, BookOpen, Settings, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -12,33 +10,11 @@ import { useCounsellingStore, CounsellingSession } from "@/store/useCounsellingS
 import { BookSessionModal } from "@/components/modals/BookSessionModal";
 import { SessionDetailsModal } from "@/components/modals/SessionDetailsModal";
 import { useUIStore } from "@/store/useUIStore";
-
-interface FirestoreUser {
-  id: string;
-  name?: string;
-  fullName?: string;
-  firstName?: string;
-  lastName?: string;
-  email?: string;
-  role?: string;
-  isActive?: boolean;
-  status?: string;
-}
-
-const COUNSELOR_ROLES = ["counselor", "agent", "manager", "admin", "super admin", "staff", "operations"];
-
-function getUserDisplayName(u: FirestoreUser): string {
-  return u.name ?? u.fullName ?? `${u.firstName ?? ""} ${u.lastName ?? ""}`.trim() || u.email || "Unknown";
-}
-
-function getUserInitials(u: FirestoreUser): string {
-  const name = getUserDisplayName(u);
-  return name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase();
-}
-
-function isUserActive(u: FirestoreUser): boolean {
-  return u.isActive === true || u.status === "Active" || u.status === "active";
-}
+import { useAuth } from "@/context/AuthContext";
+import { StudentCounsellingWorkspace } from "@/components/student-portal/StudentCounsellingWorkspace";
+import { getStaffDisplayName, getStaffInitials, useCounselors, type CounselorRecord } from "@/hooks/useCounselors";
+import { useLinkedPortalStudents } from "@/hooks/useLinkedPortalStudents";
+import { PortalStudentPicker } from "@/components/student-portal/PortalStudentPicker";
 
 // ── Status badge ──────────────────────────────────────────────────────────────
 const statusConfig: Record<CounsellingSession["status"], { label: string; className: string; dot: string }> = {
@@ -84,12 +60,12 @@ function CounselorCard({
   user,
   sessionCount,
 }: {
-  user: FirestoreUser;
+  user: CounselorRecord;
   sessionCount: number;
 }) {
-  const fullName = getUserDisplayName(user);
-  const initials = getUserInitials(user);
-  const active = isUserActive(user);
+  const fullName = getStaffDisplayName(user);
+  const initials = getStaffInitials(user);
+  const active = true;
   const loadPct = Math.min((sessionCount / 10) * 100, 100);
 
   return (
@@ -145,44 +121,35 @@ function CounselorCard({
 
 // ── Page ─────────────────────────────────────────────────────────────────────
 export default function CounsellingManagementPage() {
+  const { trustedIdentity } = useAuth();
+  const { linkedStudents, student: studentRecord, selectedStudentId, setSelectedStudentId, loading: studentsLoading } = useLinkedPortalStudents();
+  const isPortalUser = trustedIdentity?.role === "student" || trustedIdentity?.role === "parent";
+  const { counselors, isLoading: isLoadingUsers } = useCounselors();
   const { sessions } = useCounsellingStore();
+  const loadSessions = useCounsellingStore((state) => state.loadSessions);
   const openModal = useUIStore((s) => s.openModal);
-
-  const [firestoreUsers, setFirestoreUsers] = useState<FirestoreUser[]>([]);
-  const [isLoadingUsers, setIsLoadingUsers] = useState(true);
 
   const [isBookOpen, setIsBookOpen] = useState(false);
   const [selectedSession, setSelectedSession] = useState<CounsellingSession | null>(null);
 
-  // Load real users directly from Firestore
   useEffect(() => {
-    setIsLoadingUsers(true);
-    const q = query(collection(db, "users"), orderBy("createdAt", "desc"));
-    const unsub = onSnapshot(
-      q,
-      (snap) => {
-        setFirestoreUsers(snap.docs.map((d) => ({ id: d.id, ...d.data() } as FirestoreUser)));
-        setIsLoadingUsers(false);
-      },
-      (err) => {
-        console.error("[CounsellingsPage] Firestore error:", err);
-        setIsLoadingUsers(false);
-      }
-    );
-    return () => unsub();
-  }, []);
+    if (!isPortalUser) void loadSessions(trustedIdentity);
+  }, [isPortalUser, loadSessions, trustedIdentity]);
 
-  const counselors = firestoreUsers.filter(
-    (u) => isUserActive(u) && COUNSELOR_ROLES.includes((u.role ?? "").toLowerCase())
-  );
+  if (isPortalUser) {
+    if (studentsLoading) return <div className="flex min-h-[50vh] items-center justify-center"><Loader2 className="size-6 animate-spin text-primary" /></div>;
+    return studentRecord
+      ? <div className="space-y-4"><PortalStudentPicker students={linkedStudents} value={selectedStudentId} onChange={setSelectedStudentId} /><StudentCounsellingWorkspace student={studentRecord} /></div>
+      : <div className="mx-auto mt-12 max-w-lg rounded-xl border border-slate-200 bg-white p-8 text-center"><Calendar className="mx-auto size-8 text-slate-400" /><h1 className="mt-3 text-lg font-semibold text-slate-900">Student profile not linked</h1><p className="mt-2 text-sm text-slate-600">Your sign-in email is not linked to a student record yet. Please contact your adviser.</p></div>;
+  }
 
   // KPI derived values
   const upcoming  = sessions.filter((s) => s.status === "scheduled").length;
   const completed = sessions.filter((s) => s.status === "completed").length;
 
   const getCounselorName = (id: string) => {
-    const u = firestoreUsers.find((u) => u.id === id);
-    return u ? getUserDisplayName(u) : "Unassigned";
+    const user = counselors.find((item) => item.id === id);
+    return user ? getStaffDisplayName(user) : "Unassigned";
   };
 
   const sessionCountForUser = (userId: string) =>

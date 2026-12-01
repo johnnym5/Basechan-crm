@@ -14,9 +14,10 @@ import {
 } from "@/components/ui/select";
 import { X, User, Calendar, Clock, BookOpen, FileText } from "lucide-react";
 import { useCounsellingStore, CounsellingSession } from "@/store/useCounsellingStore";
-import { useUserStore } from "@/store/useUserStore";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/context/AuthContext";
+import { useCounselors } from "@/hooks/useCounselors";
 
 interface SessionDetailsModalProps {
   isOpen: boolean;
@@ -33,13 +34,15 @@ const statusConfig: Record<CounsellingSession["status"], { label: string; classN
 
 export function SessionDetailsModal({ isOpen, onClose, session }: SessionDetailsModalProps) {
   const { updateSessionStatus } = useCounsellingStore();
-  const users = useUserStore((s) => s.users);
   const { toast } = useToast();
+  const { trustedIdentity } = useAuth();
+  const { counselors } = useCounselors();
 
-  const counselorUser = users.find((u) => u.id === session.counselorId);
-  const counselorName = counselorUser
-    ? `${counselorUser.firstName} ${counselorUser.lastName}`
-    : "Unknown Counselor";
+  const counselorUser = counselors.find((user) => user.id === session.counselorId);
+  const counselorName = counselorUser?.fullName || counselorUser?.name
+    || `${counselorUser?.firstName ?? ""} ${counselorUser?.lastName ?? ""}`.trim()
+    || session.counselorName
+    || "Unknown Counselor";
   const counselorRole = counselorUser?.role ?? "";
   const [newStatus, setNewStatus] = useState<CounsellingSession["status"]>(session.status);
   const [notes, setNotes] = useState(session.outcomeNotes ?? "");
@@ -49,11 +52,16 @@ export function SessionDetailsModal({ isOpen, onClose, session }: SessionDetails
 
   const handleSave = async () => {
     setIsSaving(true);
-    await new Promise((r) => setTimeout(r, 400));
-    updateSessionStatus(session.id, newStatus, notes);
-    toast({ title: "Session Updated", description: "Session status and notes have been saved." });
-    setIsSaving(false);
-    onClose();
+    try {
+      await updateSessionStatus(trustedIdentity, session.id, newStatus, notes);
+      toast({ title: "Session Updated", description: "Session details were saved on this device and queued to sync." });
+      onClose();
+    } catch (error) {
+      console.error("Failed to update counselling session:", error);
+      toast({ variant: "destructive", title: "Changes not saved", description: "Could not save session changes on this device. Please try again." });
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const cfg = statusConfig[session.status];

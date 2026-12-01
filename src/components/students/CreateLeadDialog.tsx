@@ -28,7 +28,6 @@ import {
 } from "@/components/ui/select";
 import { useStudents } from "@/hooks/useStudents";
 import { useInstitutes } from "@/hooks/useInstitutes";
-import { useSettings } from "@/hooks/useSettings";
 import { useState, useEffect } from "react";
 import { Application, Branch, UserProfile } from "@/lib/types";
 import { collection, query, getDocs, where } from "firebase/firestore";
@@ -37,6 +36,9 @@ import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
 import { useUIStore } from "@/store/useUIStore";
+import { useAuth } from "@/context/AuthContext";
+
+const STUDENT_STATUS_OPTIONS = ["Lead", "Contacted", "Qualified", "Nurturing", "Converted", "Applied", "Reviewing", "Accepted", "Enrolled", "Withdrawn"] as const;
 
 const formSchema = z.object({
   // Step 1: Core Identity
@@ -67,7 +69,7 @@ const formSchema = z.object({
   // Step 4: Internal Setup
   branch: z.string().optional(),
   counselorId: z.string().optional().or(z.literal("")),
-  status: z.string().min(1, "Status is required"),
+  status: z.enum(STUDENT_STATUS_OPTIONS),
   assignedAgentId: z.string().optional(),
 });
 
@@ -87,8 +89,8 @@ export function CreateLeadDialog({ open, onOpenChange }: { open: boolean; onOpen
 
 function CreateLeadForm({ onOpenChange }: { onOpenChange: (open: boolean) => void }) {
   const { addStudent } = useStudents();
+  const { agencyId } = useAuth();
   const { institutes: schools } = useInstitutes();
-  const { pipelineStages } = useSettings();
   const [step, setStep] = useState(1);
   const [direction, setDirection] = useState(1);
   const { toast } = useToast();
@@ -140,7 +142,11 @@ function CreateLeadForm({ onOpenChange }: { onOpenChange: (open: boolean) => voi
 
   async function onSubmit(values: FormValues) {
     const universityName = schools.find(s => s.id === values.schoolId)?.name || "";
-    const counselorName = staff.find(s => s.uid === values.counselorId)?.name || "Unassigned";
+    const counselorName = staff.find(s => s.uid === values.counselorId)?.fullName || "Unassigned";
+    if (!agencyId) {
+      toast({ title: "Unable to create lead", description: "Your agency access is not ready. Please refresh and try again.", variant: "destructive" });
+      return;
+    }
     
     const initialApp: Application = {
       id: crypto.randomUUID(),
@@ -153,6 +159,8 @@ function CreateLeadForm({ onOpenChange }: { onOpenChange: (open: boolean) => voi
 
     const payload = {
       ...values,
+      agencyId,
+      schoolId: values.schoolId || "",
       university: universityName,
       course: values.program,
       counselorName: counselorName,
@@ -810,7 +818,7 @@ function CreateLeadForm({ onOpenChange }: { onOpenChange: (open: boolean) => voi
                           </FormControl>
                           <SelectContent>
                             {staff.map(s => (
-                              <SelectItem key={s.uid} value={s.uid}>{s.name || "Unknown"}</SelectItem>
+                              <SelectItem key={s.uid} value={s.uid}>{s.fullName || "Unknown"}</SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
@@ -835,7 +843,7 @@ function CreateLeadForm({ onOpenChange }: { onOpenChange: (open: boolean) => voi
                           </div>
                         </FormControl>
                         <SelectContent>
-                          {pipelineStages?.map((s: string) => (
+                          {STUDENT_STATUS_OPTIONS.map((s) => (
                             <SelectItem key={s} value={s}>{s}</SelectItem>
                           ))}
                         </SelectContent>

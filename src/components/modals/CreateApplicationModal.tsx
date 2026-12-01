@@ -33,20 +33,23 @@ import {
 import { useUIStore } from "@/store/useUIStore";
 import { useToast } from "@/hooks/use-toast";
 import { applicationService } from "@/app/dashboard/admissions-management/applicationService";
+import { useStudents } from "@/hooks/useStudents";
 import { cn } from "@/lib/utils";
+import { getNextApplicationIntake } from "@/lib/applications/intake";
+import { APPLICATION_PRIMARY_STAGES } from "@/components/applications/types";
 
 // ─── Form Schema ─────────────────────────────────────────────────────────────
 const createApplicationSchema = z.object({
-  studentName: z.string().min(1, "Student name is required"),
-  destinationCountry: z.string().min(1, "Destination country is required"),
-  university: z.string().min(1, "Institution/University is required"),
+  studentId: z.string().trim().min(1, "Select a student from the registry"),
+  destinationCountry: z.string().trim().min(1, "Destination country is required"),
+  university: z.string().trim().min(1, "Institution/University is required"),
   campus: z.string().optional(),
-  studyLevel: z.string().min(1, "Study level is required"),
-  program: z.string().min(1, "Program name is required"),
-  intakeMonth: z.string().min(1, "Intake month is required"),
-  intakeYear: z.string().min(1, "Intake year is required"),
+  studyLevel: z.string().trim().min(1, "Study level is required"),
+  program: z.string().trim().min(1, "Program name is required"),
+  intakeMonth: z.string().trim().min(1, "Intake month is required"),
+  intakeYear: z.string().trim().min(1, "Intake year is required"),
   applicationOwner: z.string().optional(),
-  stage: z.string().default("Preparing Documents"),
+  stage: z.string().trim().min(1, "Select an application stage"),
 });
 
 type CreateApplicationValues = z.infer<typeof createApplicationSchema>;
@@ -69,6 +72,7 @@ export function CreateApplicationModal({
   const [step, setStep] = useState<number>(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
+  const { students, loading: studentsLoading } = useStudents();
 
   const storeModalType = useUIStore((state) => state.modalType);
   const storeModalData = useUIStore((state) => state.modalData);
@@ -90,24 +94,29 @@ export function CreateApplicationModal({
   const form = useForm<CreateApplicationValues>({
     resolver: zodResolver(createApplicationSchema),
     defaultValues: {
-      studentName: "",
+      studentId: "",
       destinationCountry: "United Kingdom",
       university: "",
       campus: "Main Campus",
       studyLevel: "Postgraduate",
       program: "",
-      intakeMonth: "September",
-      intakeYear: "2026",
+      ...getNextApplicationIntake(),
       applicationOwner: "Admissions Team",
-      stage: "Preparing Documents",
+      stage: "Started & Submitted For Options",
     },
   });
 
   const onSubmit = async (values: CreateApplicationValues) => {
+    const student = students.find((item) => item.id === values.studentId);
+    if (!student) {
+      toast({ variant: "destructive", title: "Student unavailable", description: "Select a student in your agency registry." });
+      return;
+    }
     setIsSubmitting(true);
     try {
       await applicationService.createApplication({
-        studentName: values.studentName,
+        studentId: student.id,
+        studentName: student.name,
         destinationCountry: values.destinationCountry,
         university: values.university,
         campus: values.campus,
@@ -115,13 +124,13 @@ export function CreateApplicationModal({
         program: values.program,
         intakeMonth: values.intakeMonth,
         intakeYear: values.intakeYear,
-        status: "Submitted",
+        status: values.stage,
         stage: values.stage,
       });
 
       toast({
         title: "Application Created",
-        description: `Successfully initiated application for ${values.studentName}.`,
+        description: `Successfully initiated application for ${student.name}.`,
       });
 
       if (storeModalData?.onCreate) {
@@ -143,7 +152,7 @@ export function CreateApplicationModal({
 
   const handleNextStep = async () => {
     if (step === 1) {
-      const valid = await form.trigger(["studentName", "destinationCountry"]);
+      const valid = await form.trigger(["studentId", "destinationCountry"]);
       if (valid) setStep(2);
     } else if (step === 2) {
       const valid = await form.trigger(["university", "studyLevel", "program"]);
@@ -203,24 +212,30 @@ export function CreateApplicationModal({
                     transition={{ duration: 0.2, ease: "easeInOut" }}
                     className="p-6 space-y-6"
                   >
-                    {/* Student Name */}
+                    {/* Student Registry Record */}
                     <FormField
                       control={form.control}
-                      name="studentName"
+                      name="studentId"
                       render={({ field }) => (
                         <FormItem className="flex flex-col gap-1.5">
                           <Label className="text-xs font-medium text-muted-foreground">
-                            Student Name *
+                            Student *
                           </Label>
-                          <FormControl>
-                            <div className="group rounded-t-md border-b-2 border-transparent focus-within:border-primary bg-muted/40 transition-all">
-                              <Input
-                                placeholder="e.g. John Doe"
-                                className="h-12 border-none bg-transparent px-4 py-2 text-sm font-medium focus-visible:ring-0"
-                                {...field}
-                              />
-                            </div>
-                          </FormControl>
+                          <Select onValueChange={field.onChange} value={field.value} disabled={studentsLoading || students.length === 0}>
+                            <FormControl>
+                              <SelectTrigger className="h-12 rounded-t-md border-none border-b-2 border-transparent bg-muted/40 px-4 text-sm font-medium focus:border-primary">
+                                <SelectValue placeholder={studentsLoading ? "Loading student records…" : "Select a student"} />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {students.map((student) => (
+                                <SelectItem key={student.id} value={student.id}>{student.name} · {student.email}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          {students.length === 0 && !studentsLoading && (
+                            <p className="text-xs text-muted-foreground">No accessible student records. Create or assign a student before starting an application.</p>
+                          )}
                           <FormMessage />
                         </FormItem>
                       )}
@@ -395,7 +410,7 @@ export function CreateApplicationModal({
                             </Label>
                             <Select
                               onValueChange={field.onChange}
-                              defaultValue={field.value}
+                              value={field.value}
                             >
                               <FormControl>
                                 <SelectTrigger className="h-12 bg-muted/40 border-none border-b-2 border-transparent focus:border-primary rounded-t-md px-4 text-sm font-medium">
@@ -425,7 +440,7 @@ export function CreateApplicationModal({
                             </Label>
                             <Select
                               onValueChange={field.onChange}
-                              defaultValue={field.value}
+                              value={field.value}
                             >
                               <FormControl>
                                 <SelectTrigger className="h-12 bg-muted/40 border-none border-b-2 border-transparent focus:border-primary rounded-t-md px-4 text-sm font-medium">
@@ -433,9 +448,9 @@ export function CreateApplicationModal({
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
-                                <SelectItem value="2026">2026</SelectItem>
-                                <SelectItem value="2027">2027</SelectItem>
-                                <SelectItem value="2028">2028</SelectItem>
+                              {Array.from({ length: 6 }, (_, index) => String(new Date().getFullYear() + index)).map((year) => (
+                                <SelectItem key={year} value={year}>{year}</SelectItem>
+                              ))}
                               </SelectContent>
                             </Select>
                             <FormMessage />
@@ -478,7 +493,7 @@ export function CreateApplicationModal({
                           </Label>
                           <Select
                             onValueChange={field.onChange}
-                            defaultValue={field.value}
+                            value={field.value}
                           >
                             <FormControl>
                               <SelectTrigger className="h-12 bg-muted/40 border-none border-b-2 border-transparent focus:border-primary rounded-t-md px-4 text-sm font-medium">
@@ -486,9 +501,9 @@ export function CreateApplicationModal({
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              <SelectItem value="Preparing Documents">Preparing Documents</SelectItem>
-                              <SelectItem value="Submitted to University">Submitted to University</SelectItem>
-                              <SelectItem value="Under Assessment">Under Assessment</SelectItem>
+                              {APPLICATION_PRIMARY_STAGES.map((stage) => (
+                                <SelectItem key={stage.id} value={stage.label}>{stage.label}</SelectItem>
+                              ))}
                             </SelectContent>
                           </Select>
                           <FormMessage />

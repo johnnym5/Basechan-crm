@@ -21,6 +21,7 @@ interface ServiceModule {
   icon: LucideIcon;
   tone: string;
   iconTone: string;
+  available: boolean;
 }
 
 const serviceModules: ServiceModule[] = [
@@ -31,6 +32,7 @@ const serviceModules: ServiceModule[] = [
     icon: Building2,
     tone: "bg-[#F7F2FA]",
     iconTone: "bg-[#EADDFF] text-[#4F378B]",
+    available: true,
   },
   {
     id: "accommodations",
@@ -39,6 +41,7 @@ const serviceModules: ServiceModule[] = [
     icon: Home,
     tone: "bg-[#EFF5EF]",
     iconTone: "bg-[#DDEEDC] text-[#2D6A3E]",
+    available: false,
   },
   {
     id: "webinars",
@@ -47,6 +50,7 @@ const serviceModules: ServiceModule[] = [
     icon: CalendarDays,
     tone: "bg-[#EEF6F7]",
     iconTone: "bg-[#D7EEF0] text-[#006A6A]",
+    available: false,
   },
   {
     id: "contracts",
@@ -55,6 +59,7 @@ const serviceModules: ServiceModule[] = [
     icon: FileSignature,
     tone: "bg-[#FFF8E6]",
     iconTone: "bg-[#F8E6B8] text-[#725B00]",
+    available: false,
   },
   {
     id: "inventory",
@@ -63,6 +68,7 @@ const serviceModules: ServiceModule[] = [
     icon: PackageCheck,
     tone: "bg-[#FCEEEE]",
     iconTone: "bg-[#FFDAD6] text-[#8C1D18]",
+    available: false,
   },
 ];
 
@@ -74,7 +80,7 @@ function PlaceholderModule({ module }: { module: ServiceModule }) {
       </div>
       <h2 className="text-xl font-semibold tracking-tight text-slate-950">{module.title}</h2>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-        This module shell is ready for the next implementation pass. The launchpad card already routes staff focus here without leaving the services hub.
+        This module is planned for a later rollout and is not available yet.
       </p>
     </section>
   );
@@ -100,9 +106,6 @@ export function ServicesHubLayout() {
               Launch ancillary services, institutional discovery, event operations, and support workflows from one Material control surface.
             </p>
           </div>
-          <Button type="button" className="w-fit rounded-full bg-[#4F378B] px-5 text-white hover:bg-[#3f2d70]">
-            New Service Record
-          </Button>
         </div>
       </section>
 
@@ -116,8 +119,10 @@ export function ServicesHubLayout() {
               key={module.id}
               type="button"
               onClick={() => setActiveModuleId(module.id)}
+              disabled={!module.available}
+              aria-disabled={!module.available}
               className={cn(
-                "group relative min-h-[220px] overflow-hidden rounded-[32px] p-5 text-left ring-1 ring-black/5 transition-colors",
+                "group relative min-h-[220px] overflow-hidden rounded-[32px] p-5 text-left ring-1 ring-black/5 transition-colors disabled:cursor-not-allowed disabled:opacity-70",
                 module.tone,
                 active && "ring-2 ring-[#4F378B]/30"
               )}
@@ -130,7 +135,7 @@ export function ServicesHubLayout() {
                 <h2 className="text-lg font-semibold leading-tight text-slate-950">{module.title}</h2>
                 <p className="mt-3 text-sm leading-6 text-slate-600">{module.description}</p>
                 <span className="mt-auto inline-flex w-fit rounded-full bg-white/70 px-3 py-1 text-xs font-semibold text-slate-700">
-                  {active ? "Open" : "Launch"}
+                  {module.available ? (active ? "Open" : "Available") : "Planned"}
                 </span>
               </div>
             </button>

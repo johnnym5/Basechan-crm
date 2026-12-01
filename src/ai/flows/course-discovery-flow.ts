@@ -14,10 +14,7 @@ export interface DiscoveryOutput {
 }
 
 export async function discoverCourses(
-  input: DiscoveryInput
+  _input: DiscoveryInput
 ): Promise<DiscoveryOutput> {
-  return {
-    recommendations: [],
-    summary: `Course discovery is disabled in the current static hosting build for "${input.query}".`,
-  };
+  throw new Error("AI course discovery is not configured for static hosting.");
 }

@@ -31,8 +31,8 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const { isOnline, isSyncing } = useSync();
-  const { notices = [], deleteNotice } = useNotices();
-  const { loading: authLoading, profile, user, isSuperAdmin } = useAuth();
+  const { notices = [] } = useNotices();
+  const { loading: authLoading, profile, user, isSuperAdmin, accessState, logout } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const [lastSync, setLastSync] = useState<string>("Just now");
@@ -45,14 +45,14 @@ export default function DashboardLayout({
   useEffect(() => {
     if (authLoading) return;
 
-    const isAuthorized = !!user && !user.isAnonymous && (!!profile || isSuperAdmin);
+    const isAuthorized = accessState === "ready" && !!user && !user.isAnonymous && (!!profile || isSuperAdmin);
 
     if (!isAuthorized) {
       if (pathname !== '/login') {
         router.replace("/login");
       }
     }
-  }, [profile, user, authLoading, isSuperAdmin, router, pathname]);
+  }, [profile, user, authLoading, isSuperAdmin, accessState, router, pathname]);
 
   // Priority: High-Impact Lead Alerts
   const leadAlert = useMemo(() => {
@@ -100,7 +100,7 @@ export default function DashboardLayout({
   };
 
   // Consolidated Loading State
-  if (authLoading || (user && !user.isAnonymous && !profile && !isSuperAdmin)) {
+  if (authLoading || accessState === "claimsLoading" || (user && !user.isAnonymous && accessState === "ready" && !profile && !isSuperAdmin)) {
     return (
       <div className="h-screen w-screen flex flex-col items-center justify-center bg-background">
         <Loader2 className="w-10 h-10 animate-spin text-primary mb-4" />
@@ -112,8 +112,23 @@ export default function DashboardLayout({
     );
   }
 
+  if (user && !user.isAnonymous && accessState === "accessSetupRequired") {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background p-4">
+        <Card className="w-full max-w-lg rounded-3xl border-none bg-muted/40">
+          <CardContent className="space-y-4 p-8 text-center">
+            <ShieldCheck className="mx-auto size-10 text-primary" />
+            <h1 className="text-xl font-semibold">Access setup required</h1>
+            <p className="text-sm text-muted-foreground">Your signed-in account does not have an active CRM access assignment. Ask your administrator to verify your role and agency access. Profile fields cannot activate access.</p>
+            <Button variant="outline" onClick={() => void logout()}>Sign out</Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   // Final Guard to prevent rendering children if redirect is pending or unauthorized
-  const isAuthorized = !!user && !user.isAnonymous && (!!profile || isSuperAdmin);
+  const isAuthorized = accessState === "ready" && !!user && !user.isAnonymous && (!!profile || isSuperAdmin);
   if (!isAuthorized) return null;
 
   return (
@@ -149,7 +164,7 @@ export default function DashboardLayout({
                 <Button
                   onClick={() => {
                     acknowledgeNotice(leadAlert.id);
-                    router.push('/dashboard/leads-management/?view=leads');
+                    router.push('/dashboard/leads');
                   }}
                   className="h-14 font-black uppercase tracking-widest text-[10px] shadow-2xl shadow-primary/20 bg-primary"
                 >
@@ -159,7 +174,7 @@ export default function DashboardLayout({
               </div>
 
               <div className="pt-2">
-                <p className="text-[8px] font-black uppercase text-slate-300 tracking-[0.5em]">BSIhub Registry Monitor</p>
+                <p className="text-[8px] font-black uppercase text-slate-300 tracking-[0.5em]">Basechan CRM Registry</p>
               </div>
             </CardContent>
           </Card>

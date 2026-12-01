@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Dialog,
@@ -25,6 +25,7 @@ import {
   Send,
   X,
   Check,
+  AtSign,
 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
@@ -67,8 +68,14 @@ export interface Lead {
   leadSource?: string;
   comments?: string;
   additionalComments?: string;
-  createdAt?: string;
+  createdAt?: string | number;
+  updatedAt?: string | number;
+  createdBy?: string;
+  createdByName?: string;
   status?: string;
+  assignedAgentId?: string;
+  assigned_staff_id?: string;
+  assignedStaff?: { id?: string; uid?: string; name?: string; fullName?: string };
   [key: string]: any;
 }
 
@@ -82,21 +89,21 @@ export interface LeadProfileModalProps {
 }
 
 const TABS = [
-  { id: "info", label: "Student Info", icon: User },
-  { id: "admissions", label: "Admissions Profile", icon: GraduationCap },
+  { id: "info", label: "Profile Details", icon: User },
   { id: "timeline", label: "Timeline", icon: Clock },
   { id: "staff", label: "Assigned Staff", icon: Users },
-  { id: "reminders", label: "Reminders", icon: Bell },
+  { id: "reminders", label: "Reminder", icon: Bell },
   { id: "notes", label: "Notes", icon: FileText },
   { id: "courses", label: "Shortlisted Courses", icon: GraduationCap },
-  { id: "payments", label: "Payments", icon: CreditCard },
   { id: "counselling", label: "Counselling", icon: MessageSquare },
+  { id: "payments", label: "Payments", icon: CreditCard },
   { id: "documents", label: "Documents", icon: Folder },
-  { id: "calls", label: "Phone Records", icon: PhoneCall },
-  { id: "reenquiries", label: "Re-enquiries", icon: History },
+  { id: "interactions", label: "Messages", icon: Send },
+  { id: "calls", label: "Phone Call Records", icon: PhoneCall },
+  { id: "activity", label: "Activity Logs", icon: Shield },
+  { id: "reenquiries", label: "Re-Enquiries", icon: History },
   { id: "services", label: "Other Services", icon: Briefcase },
-  { id: "activity", label: "Activity Log", icon: Shield },
-  { id: "interactions", label: "Interactions", icon: Send },
+  { id: "admissions", label: "Applications", icon: GraduationCap },
 ];
 
 export function LeadProfileModal({
@@ -116,105 +123,69 @@ export function LeadProfileModal({
   const [activeTab, setActiveTab] = useState("info");
   const [currentLead, setCurrentLead] = useState<Lead>(lead);
 
+  useEffect(() => {
+    setCurrentLead(lead);
+    setActiveTab("info");
+  }, [lead]);
+
   if (!lead) return null;
 
   const fullName = currentLead.name || `${currentLead.firstName || ""} ${currentLead.lastName || ""}`.trim() || "Lead Profile";
   const initials = fullName.split(" ").map(n => n[0]).join("").slice(0, 2).toUpperCase() || "L";
+  const studentId = currentLead.referenceId || `LD-${currentLead.id?.slice(0, 5).toUpperCase()}`;
 
-  const handleUpdate = (updatedData: Partial<Lead>) => {
+  const handleUpdate = async (updatedData: Partial<Lead>) => {
+    if (!currentLead.id) throw new Error("A saved lead is required to update this profile.");
     const updated = { ...currentLead, ...updatedData };
+    await onSave?.(updated);
     setCurrentLead(updated);
-    onSave?.(updated);
   };
 
   return (
     <Dialog open={showModal} onOpenChange={val => !val && handleClose()}>
-      <DialogContent className="flex h-[95vh] w-[95vw] max-w-7xl rounded-[2.5rem] bg-muted/40 dark:bg-muted/10 p-3 overflow-hidden border-none shadow-2xl backdrop-blur-xl">
-        <DialogTitle className="sr-only">{fullName} Master Profile</DialogTitle>
+      <DialogContent className="!left-auto !right-0 !top-0 !translate-x-0 !translate-y-0 flex h-[100dvh] w-screen max-w-none gap-0 overflow-hidden rounded-none border-l border-border/70 bg-white p-0 shadow-2xl backdrop-blur-none sm:!left-auto sm:!top-0 sm:!translate-x-0 sm:!translate-y-0 lg:w-[min(1240px,78vw)]">
+        <DialogTitle className="sr-only">{fullName} Student Profile</DialogTitle>
 
-        {/* ── Left Sidebar Menu ── */}
-        <div className="w-72 shrink-0 bg-background rounded-[2rem] p-3 shadow-sm border border-border/40 flex flex-col justify-between overflow-hidden">
-          {/* Header */}
-          <div className="p-4 border-b border-border/50 flex flex-col gap-2">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-full bg-primary text-primary-foreground font-black flex items-center justify-center text-sm shadow-md shrink-0">
-                {initials}
+        <aside className="hidden w-[288px] shrink-0 flex-col border-r border-border bg-[#f1f3f5] lg:flex">
+          <div className="flex-1 overflow-y-auto px-3 py-3">
+            <nav aria-label="Student profile sections" className="space-y-1">
+              {TABS.map((tab) => {
+                const TabIcon = tab.icon;
+                const isActive = activeTab === tab.id;
+                return <button key={tab.id} onClick={() => setActiveTab(tab.id)} aria-current={isActive ? "page" : undefined} className={cn("flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium transition-colors", isActive ? "bg-[#203d8f] text-white" : "text-slate-800 hover:bg-slate-200")}><TabIcon className="size-[18px] shrink-0" /><span className="truncate">{tab.label}</span></button>;
+              })}
+            </nav>
+          </div>
+          <div className="border-t border-slate-200 px-4 py-3 text-xs text-slate-500">Student ID: {studentId}</div>
+        </aside>
+
+        <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-white">
+          <header className="flex min-h-[82px] items-center gap-3 border-b border-slate-200 px-4 py-3 pr-12 sm:px-6">
+            <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-[#e2e9f6] text-sm font-semibold text-slate-500">{initials}</div>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <h2 className="truncate text-base font-semibold text-slate-900">{fullName}</h2>
+                {currentLead.isHot && <Badge className="rounded-full bg-red-50 px-2.5 text-xs font-medium text-red-700 hover:bg-red-50"><span className="mr-1">🔥</span>Hot</Badge>}
+                {currentLead.status && <Badge variant="outline" className="rounded-full border-blue-200 bg-blue-50 text-blue-700">{currentLead.status}</Badge>}
               </div>
-              <div className="min-w-0 flex-1">
-                <span className="text-[10px] font-mono font-bold text-muted-foreground block">
-                  #{currentLead.referenceId || `LD-${currentLead.id?.slice(0, 5).toUpperCase()}`}
-                </span>
-                <h2 className="text-base font-bold text-foreground truncate">{fullName}</h2>
-                <p className="text-xs text-muted-foreground truncate">{currentLead.email || "No email"}</p>
+              <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
+                <span>Stu. ID: {studentId}</span>
+                {currentLead.email && <span className="inline-flex min-w-0 items-center gap-1.5"><AtSign className="size-3.5 shrink-0" /><span className="truncate">{currentLead.email}</span></span>}
+                {(currentLead.phone || currentLead.mobile) && <span className="inline-flex items-center gap-1.5"><PhoneCall className="size-3.5" />{currentLead.phone || currentLead.mobile}</span>}
               </div>
             </div>
+          </header>
 
-            <div className="flex items-center justify-between gap-2 mt-1">
-              {currentLead.status && (
-                <Badge variant="outline" className="text-[9px] rounded-full uppercase font-extrabold bg-primary/10 text-primary border-primary/20">
-                  {currentLead.status}
-                </Badge>
-              )}
-
-              {/* Staff Assignment Popover */}
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button variant="ghost" size="sm" className="h-6 px-2 text-[10px] font-semibold text-muted-foreground hover:bg-muted rounded-full">
-                    <User className="w-3 h-3 mr-1 text-primary" />
-                    {currentLead.assignedStaff?.name || currentLead.assignedAgentId || "Assign Staff"}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent align="end" className="w-48 p-2 rounded-2xl">
-                  <div className="text-[10px] font-black uppercase text-muted-foreground px-2 py-1">Assign Agent</div>
-                  {["Sarah Jenkins", "Michael Chang", "Alex Vance"].map((staffName) => (
-                    <button
-                      key={staffName}
-                      onClick={() => handleUpdate({ assignedStaff: { id: staffName, name: staffName } })}
-                      className="w-full text-left px-2 py-1.5 text-xs font-semibold rounded-xl hover:bg-muted transition-colors flex items-center justify-between"
-                    >
-                      <span>{staffName}</span>
-                      {(currentLead.assignedStaff?.name === staffName || currentLead.assignedAgentId === staffName) && (
-                        <Check className="w-3 h-3 text-primary" />
-                      )}
-                    </button>
-                  ))}
-                </PopoverContent>
-              </Popover>
-            </div>
+          <div className="border-b border-slate-200 bg-white px-3 py-2 lg:hidden">
+            <nav aria-label="Student profile sections" className="flex gap-1 overflow-x-auto">
+              {TABS.map((tab) => {
+                const TabIcon = tab.icon;
+                const isActive = activeTab === tab.id;
+                return <button key={tab.id} onClick={() => setActiveTab(tab.id)} aria-current={isActive ? "page" : undefined} aria-label={tab.label} title={tab.label} className={cn("flex h-10 shrink-0 items-center gap-2 rounded-md px-3 text-xs font-medium", isActive ? "bg-[#203d8f] text-white" : "text-slate-700 hover:bg-slate-100")}><TabIcon className="size-4" /><span>{tab.label}</span></button>;
+              })}
+            </nav>
           </div>
 
-          {/* 14 Navigation Tabs (Pill shaped) */}
-          <div className="flex-1 overflow-y-auto py-3 px-1 space-y-1.5 scrollbar-thin">
-            {TABS.map(tab => {
-              const TabIcon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={cn(
-                    "w-full flex items-center gap-3 px-4 py-2.5 rounded-full text-xs font-bold transition-all text-left",
-                    isActive
-                      ? "bg-primary text-primary-foreground shadow-md scale-[1.02]"
-                      : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-                  )}
-                >
-                  <TabIcon className="w-4 h-4 shrink-0" />
-                  <span className="truncate">{tab.label}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Footer close info */}
-          <div className="p-3 border-t border-border/50 text-[10px] text-muted-foreground text-center font-medium">
-            Basechan Master Lead Console
-          </div>
-        </div>
-
-        {/* ── Right Content Area (Floating Card Format) ── */}
-        <div className="flex-1 bg-background rounded-[2rem] ml-3 p-0 shadow-sm border border-border/40 overflow-hidden flex flex-col relative">
-          {/* Tab Content Container */}
           <div className="flex-1 overflow-hidden relative">
             <AnimatePresence mode="wait">
               <motion.div
@@ -226,20 +197,20 @@ export function LeadProfileModal({
                 className="h-full"
               >
                 {activeTab === "info" && <StudentInfoTab lead={currentLead} onUpdate={handleUpdate} />}
-                {activeTab === "admissions" && <AdmissionsProfileTab />}
-                {activeTab === "timeline" && <TimelineTab leadId={currentLead.id} />}
-                {activeTab === "staff" && <AssignedStaffTab />}
-                {activeTab === "reminders" && <ReminderTab />}
-                {activeTab === "notes" && <NotesTab />}
-                {activeTab === "courses" && <ShortlistedCoursesTab />}
-                {activeTab === "payments" && <PaymentsTab />}
-                {activeTab === "counselling" && <CounsellingTab />}
-                {activeTab === "documents" && <DocumentsTab />}
-                {activeTab === "calls" && <PhoneCallRecordsTab />}
-                {activeTab === "reenquiries" && <ReEnquiriesTab />}
-                {activeTab === "services" && <OtherServicesTab />}
-                {activeTab === "activity" && <ActivityLogTab />}
-                {activeTab === "interactions" && <InteractionLogsTab />}
+                {activeTab === "admissions" && <AdmissionsProfileTab studentId={currentLead.id} isConverted={currentLead.isConverted === true || currentLead.status === "Converted"} />}
+                {activeTab === "timeline" && <TimelineTab lead={currentLead} />}
+                {activeTab === "staff" && <AssignedStaffTab lead={currentLead} onUpdate={handleUpdate} />}
+                {activeTab === "reminders" && <ReminderTab leadId={currentLead.id} />}
+                {activeTab === "notes" && <NotesTab leadId={currentLead.id} />}
+                {activeTab === "courses" && <ShortlistedCoursesTab leadId={currentLead.id} />}
+                {activeTab === "payments" && <PaymentsTab leadId={currentLead.id} />}
+                {activeTab === "counselling" && <CounsellingTab leadId={currentLead.id} />}
+                {activeTab === "documents" && <DocumentsTab leadId={currentLead.id} />}
+                {activeTab === "calls" && <PhoneCallRecordsTab leadId={currentLead.id} />}
+                {activeTab === "reenquiries" && <ReEnquiriesTab leadId={currentLead.id} />}
+                {activeTab === "services" && <OtherServicesTab leadId={currentLead.id} />}
+                {activeTab === "activity" && <ActivityLogTab lead={currentLead} />}
+                {activeTab === "interactions" && <InteractionLogsTab leadId={currentLead.id} />}
               </motion.div>
             </AnimatePresence>
           </div>

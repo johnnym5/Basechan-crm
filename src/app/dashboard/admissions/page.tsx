@@ -1,40 +1,21 @@
 "use client";
 
 import { useAuth } from "@/context/AuthContext";
-import { useStudents } from "@/hooks/useStudents";
-import { useMemo } from "react";
 import { AdmissionsDashboard } from "@/components/admissions/AdmissionsDashboard";
-import { 
-  Card, 
-  CardContent, 
-  CardHeader, 
-  CardTitle 
-} from "@/components/ui/card";
-import { 
-  Building2, 
-  GraduationCap, 
-  CheckCircle2, 
-  Clock, 
-  FileText,
-  Loader2,
-  LayoutGrid
-} from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Building2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ApplicationsTabContent as StudentApplications } from "@/components/students/profile/tabs/ApplicationsTabContent";
+import { StudentApplicationsWorkspace } from "@/components/student-portal/StudentApplicationsWorkspace";
 import Link from "next/link";
+import { PortalStudentPicker } from "@/components/student-portal/PortalStudentPicker";
+import { useLinkedPortalStudents } from "@/hooks/useLinkedPortalStudents";
 
 /**
  * Student Application Management Portal
  */
 export default function MyApplicationsPage() {
-  const { profile, isStudent } = useAuth();
-  const { students, loading: studentsLoading } = useStudents();
-
-  const studentRecord = useMemo(() => {
-    if (!profile) return null;
-    return students.find(s => s.email?.toLowerCase() === profile.email?.toLowerCase());
-  }, [profile, students]);
+  const { trustedIdentity } = useAuth();
+  const { linkedStudents, student: studentRecord, selectedStudentId, setSelectedStudentId, loading: studentsLoading } = useLinkedPortalStudents();
+  const isPortalUser = trustedIdentity?.role === "student" || trustedIdentity?.role === "parent";
 
   if (studentsLoading) {
     return (
@@ -45,7 +26,7 @@ export default function MyApplicationsPage() {
     );
   }
 
-  if (!isStudent) {
+  if (!isPortalUser) {
     return <AdmissionsDashboard />;
   }
 
@@ -64,87 +45,5 @@ export default function MyApplicationsPage() {
     );
   }
 
-  const apps = studentRecord.applications || [];
-  const offerCount = apps.filter(a => a.status?.includes('Offer')).length;
-  const successRate = apps.length > 0 ? Math.round((offerCount / apps.length) * 100) : 0;
-
-  return (
-    <div className="w-full space-y-8 animate-in fade-in duration-500">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black tracking-tighter text-foreground uppercase flex items-center gap-3">
-            <LayoutGrid className="w-7 h-7 text-primary" />
-            My Applications
-          </h1>
-          <p className="text-muted-foreground text-xs font-black uppercase tracking-widest mt-1">Real-time tracking of institutional admission paths.</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Badge variant="outline" className="bg-card text-primary border-primary/20 h-9 px-4 font-black uppercase text-[10px] tracking-widest gap-2">
-            <Clock className="w-3.5 h-3.5" /> 
-            Admissions Cycle: {studentRecord.intake || 'Active'}
-          </Badge>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2">
-          <StudentApplications student={studentRecord} />
-        </div>
-
-        <div className="space-y-6">
-          <Card className="border-none shadow-xl bg-slate-900 text-white overflow-hidden relative">
-            <div className="absolute top-0 right-0 p-6 opacity-10">
-              <GraduationCap className="w-24 h-24" />
-            </div>
-            <CardHeader>
-              <CardTitle className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Admission Pulse</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div>
-                <div className="flex justify-between items-end mb-2">
-                  <span className="text-2xl font-black uppercase">Offers</span>
-                  <span className="text-xs font-black text-primary">{successRate}% Yield</span>
-                </div>
-                <div className="h-1.5 w-full bg-white/10 rounded-full overflow-hidden">
-                  <div className="h-full bg-primary" style={{ width: `${successRate}%` }} />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-4 pt-4 border-t border-white/5">
-                <div>
-                  <p className="text-[8px] font-black uppercase text-slate-500 tracking-widest">Total Paths</p>
-                  <p className="text-xl font-black">{apps.length}</p>
-                </div>
-                <div>
-                  <p className="text-[8px] font-black uppercase text-slate-500 tracking-widest">Offers Rec.</p>
-                  <p className="text-xl font-black text-green-400">{offerCount}</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="border-none shadow-sm bg-card overflow-hidden">
-            <CardHeader className="bg-muted/30 border-b py-3 px-6">
-              <CardTitle className="text-[10px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2">
-                <FileText className="w-3.5 h-3.5" />
-                Next Milestone
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-6">
-              <div className="p-4 rounded-xl bg-blue-50 border border-blue-100 flex gap-3">
-                <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center text-blue-600 shrink-0">
-                  <CheckCircle2 className="w-5 h-5" />
-                </div>
-                <div>
-                  <p className="text-[10px] font-black uppercase text-blue-900 leading-tight">Accept your offer</p>
-                  <p className="text-[9px] font-bold text-blue-700 uppercase mt-1 leading-relaxed">
-                    Review institutional conditions and finalize your acceptance to trigger the visa protocol.
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    </div>
-  );
+  return <div className="space-y-4"><PortalStudentPicker students={linkedStudents} value={selectedStudentId} onChange={setSelectedStudentId} /><StudentApplicationsWorkspace student={studentRecord} /></div>;
 }

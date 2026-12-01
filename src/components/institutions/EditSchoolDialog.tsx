@@ -34,7 +34,7 @@ const programmeSchema = z.object({
 const formSchema = z.object({
   name: z.string().min(3, "Institution name is required"),
   country: z.string().min(2, "Country is required"),
-  intakeStatus: z.string().min(2, "Intake status is required"),
+  intakeStatus: z.enum(["accepting", "not_accepting", "unknown", "needs_review"]),
   programmes: z.array(programmeSchema),
 });
 
@@ -47,7 +47,7 @@ export function EditSchoolDialog({ school, open, onOpenChange }: { school: any; 
     defaultValues: {
       name: "",
       country: "",
-      intakeStatus: "",
+      intakeStatus: "unknown",
       programmes: [],
     },
   });
@@ -62,7 +62,9 @@ export function EditSchoolDialog({ school, open, onOpenChange }: { school: any; 
       form.reset({
         name: school.name,
         country: school.country,
-        intakeStatus: school.intakeStatus || "Open",
+        intakeStatus: ["accepting", "not_accepting", "unknown", "needs_review"].includes(school.intakeStatus)
+          ? school.intakeStatus
+          : "unknown",
         programmes: school.programmes || [],
       });
     }
@@ -121,7 +123,14 @@ export function EditSchoolDialog({ school, open, onOpenChange }: { school: any; 
               render={({ field }) => (
                 <FormItem>
                   <FormLabel className="text-[10px] font-black uppercase tracking-widest">Intake Status</FormLabel>
-                  <FormControl><Input {...field} /></FormControl>
+                  <FormControl>
+                    <select {...field} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+                      <option value="accepting">Accepting applications</option>
+                      <option value="not_accepting">Not accepting</option>
+                      <option value="unknown">Unknown</option>
+                      <option value="needs_review">Needs review</option>
+                    </select>
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}

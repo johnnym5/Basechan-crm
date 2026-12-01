@@ -8,6 +8,7 @@ import { BaseService } from './baseService';
 import { School, SchoolSearchLog } from '@/lib/types';
 import { dbOps } from '@/lib/db';
 import { discoverSchools } from '@/ai/flows/school-discovery-flow';
+import { AGENCY_ID } from '@/lib/agency';
 
 class SchoolDiscoveryService extends BaseService<SchoolSearchLog> {
   constructor() {
@@ -32,7 +33,7 @@ class SchoolDiscoveryService extends BaseService<SchoolSearchLog> {
         filters: input,
         sourceUrls: result.schools.map(s => s.website),
         status: "success",
-        agencyId: 'BSI_GLOBAL_DEFAULT'
+        agencyId: AGENCY_ID
       };
 
       await this.save(log);
@@ -52,7 +53,7 @@ class SchoolDiscoveryService extends BaseService<SchoolSearchLog> {
         filters: input,
         sourceUrls: [],
         status: "failed",
-        agencyId: 'BSI_GLOBAL_DEFAULT'
+        agencyId: AGENCY_ID
       };
       await this.save(log);
       throw error;
@@ -71,7 +72,7 @@ class SchoolDiscoveryService extends BaseService<SchoolSearchLog> {
       createdBy: userId,
       createdAt: now,
       updatedAt: now,
-      agencyId: 'BSI_GLOBAL_DEFAULT',
+      agencyId: AGENCY_ID,
       programmes: schoolData.programmes || [],
     };
 

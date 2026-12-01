@@ -6,7 +6,6 @@ import { ArrowLeft, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Student } from "@/lib/types";
 import { EditStudentForm } from "./EditStudentForm";
-import { StudentSummaryCard } from "./StudentSummaryCard";
 import { StudentTabs } from "./StudentTabs";
 
 interface StudentProfileLayoutProps {
@@ -48,7 +47,7 @@ export function StudentProfileLayout({
             variant="ghost"
             className="h-9 gap-2 rounded-[8px] px-3 text-sm font-medium text-slate-600 hover:bg-white hover:text-slate-900"
           >
-            <Link href="/dashboard/leads-management">
+            <Link href="/dashboard/students">
               <ArrowLeft className="h-4 w-4" />
               Students
             </Link>
@@ -62,18 +61,9 @@ export function StudentProfileLayout({
           )}
         </div>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[350px_minmax(0,1fr)]">
-          <aside className="lg:sticky lg:top-6 lg:self-start">
-            <StudentSummaryCard
-              student={profile}
-              onEdit={() => setIsEditOpen(true)}
-            />
-          </aside>
-
-          <main className="min-w-0">
-            <StudentTabs student={profile} />
-          </main>
-        </div>
+        <main className="h-[calc(100dvh-8rem)] min-h-[520px] min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
+          <StudentTabs student={profile} onEdit={() => setIsEditOpen(true)} onUpdate={handleSave} />
+        </main>
       </div>
 
       <EditStudentForm

@@ -7,7 +7,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { dbOps } from '@/lib/db';
-import { useAuthStore } from '@/store/useAuthStore';
+import { getCurrentTrustedIdentity } from '@/lib/security/client-identity';
 
 /**
  * Antigravity Base Service
@@ -20,27 +20,27 @@ export class BaseService<T extends { id?: string; uid?: string; agencyId?: strin
    * Fetches all records for the current active agency.
    */
   async getAll(): Promise<T[]> {
-    const agencyId = typeof window !== 'undefined' ? localStorage.getItem('bsihub_agency_id') : null;
+    const identity = await getCurrentTrustedIdentity();
+    if (!identity) return [];
     const all = await dbOps.getAll<T>(this.collectionName);
-    if (!agencyId) return all;
-    return all.filter(item => item.agencyId === agencyId);
+    return all.filter(item => item.agencyId === identity.agencyId);
   }
 
   /**
    * High-Performance Indexed Retrieval with Tenant Check
    */
   async getAllByIndex(indexName: string, key: string): Promise<T[]> {
-    const agencyId = typeof window !== 'undefined' ? localStorage.getItem('bsihub_agency_id') : null;
+    const identity = await getCurrentTrustedIdentity();
+    if (!identity) return [];
     const data = await dbOps.getAllFromIndex<T>(this.collectionName, indexName, key);
-    if (!agencyId) return data;
-    return data.filter(item => item.agencyId === agencyId);
+    return data.filter(item => item.agencyId === identity.agencyId);
   }
 
   async getById(id: string): Promise<T | undefined> {
     const item = await dbOps.getById<T>(this.collectionName, id);
-    const agencyId = typeof window !== 'undefined' ? localStorage.getItem('bsihub_agency_id') : null;
+    const identity = await getCurrentTrustedIdentity();
     
-    if (item && agencyId && item.agencyId !== agencyId) {
+    if (!identity || (item && item.agencyId !== identity.agencyId)) {
       console.warn(`[Security] Unauthorized access attempt to document ${id} across tenant boundaries.`);
       return undefined;
     }
@@ -54,18 +54,23 @@ export class BaseService<T extends { id?: string; uid?: string; agencyId?: strin
     const id = data.id || data.uid;
     if (!id) throw new Error('Entity must have a unique identifier.');
 
-    // Inject agencyId if not present
-    if (!data.agencyId) {
-      const currentAgencyId = typeof window !== 'undefined' ? localStorage.getItem('bsihub_agency_id') : null;
-      if (currentAgencyId) {
-        data.agencyId = currentAgencyId;
+    const identity = await getCurrentTrustedIdentity();
+    if (identity) {
+      if (data.agencyId && data.agencyId !== identity.agencyId) {
+        throw new Error('Record agency does not match the authenticated account.');
       }
+      data.agencyId = identity.agencyId;
     }
 
     await dbOps.save(this.collectionName, data, skipQueue);
   }
 
   async delete(id: string, skipQueue = false): Promise<void> {
+    const item = await dbOps.getById<T>(this.collectionName, id);
+    const identity = await getCurrentTrustedIdentity();
+    if (!identity || (item && item.agencyId !== identity.agencyId)) {
+      throw new Error('Record access is unavailable for the current account.');
+    }
     await dbOps.delete(this.collectionName, id, skipQueue);
   }
 
@@ -80,9 +85,9 @@ export class BaseService<T extends { id?: string; uid?: string; agencyId?: strin
   /**
    * Returns a Firestore query filtered by the current agency for cloud synchronization.
    */
-  protected getAgencyQuery() {
-    const agencyId = typeof window !== 'undefined' ? localStorage.getItem('bsihub_agency_id') : null;
-    if (!agencyId) return query(this.getColRef());
+  protected async getAgencyQuery() {
+    const identity = await getCurrentTrustedIdentity();
+    const agencyId = identity?.agencyId ?? '__access_unavailable__';
     return query(this.getColRef(), where('agencyId', '==', agencyId));
   }
 }

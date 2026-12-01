@@ -1,33 +1,595 @@
-
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Root Collections Protocol
-    
-    match /users/{userId} {
-      allow read: if true;
-      allow write: if true; // Gated by app logic but open for local testing
+    function signedIn() {
+      return request.auth != null;
     }
 
-    match /tracking_tokens/{tokenId} {
-      allow read: if true;
-      allow write: if true;
+    function activeIdentity() {
+      return signedIn()
+        && request.auth.token.active == true
+        && request.auth.token.role is string
+        && request.auth.token.agencyId is string
+        && request.auth.token.agencyId.size() > 0;
+    }
+
+    function roleIs(role) {
+      return activeIdentity() && request.auth.token.role == role;
+    }
+
+    function roleIn(roles) {
+      return activeIdentity() && request.auth.token.role in roles;
+    }
+
+    function isSuperadmin() { return roleIs('superadmin'); }
+    function isAdmin() { return roleIn(['admin', 'superadmin']); }
+    function isOpsAdmin() { return roleIn(['admin', 'superadmin', 'operations']); }
+    function isCounselorStaff() {
+      return roleIn(['admin', 'superadmin', 'counselor', 'operations']);
+    }
+    function isStaff() {
+      return roleIn(['admin', 'superadmin', 'accountant', 'finance', 'counselor', 'agent', 'sub-agent', 'operations']);
+    }
+    function isFinance() {
+      return roleIn(['admin', 'superadmin', 'finance', 'accountant']);
+    }
+    function sameAgency(data) {
+      return activeIdentity() && data.agencyId == request.auth.token.agencyId;
+    }
+    function staffOrSuperadmin(data) {
+      return isStaff() && (isSuperadmin() || sameAgency(data));
+    }
+    function linkedStudent(studentId) {
+      return activeIdentity()
+        && exists(/databases/$(database)/documents/students/$(studentId))
+        && get(/databases/$(database)/documents/students/$(studentId)).data.agencyId == request.auth.token.agencyId
+        && (
+          (roleIs('student') && get(/databases/$(database)/documents/students/$(studentId)).data.userId == request.auth.uid)
+          || (roleIs('parent') && get(/databases/$(database)/documents/students/$(studentId)).data.parentId == request.auth.uid)
+        );
+    }
+    function assignedStudent(studentId) {
+      return activeIdentity()
+        && request.auth.token.role in ['agent', 'sub-agent']
+        && exists(/databases/$(database)/documents/students/$(studentId))
+        && get(/databases/$(database)/documents/students/$(studentId)).data.agencyId == request.auth.token.agencyId
+        && get(/databases/$(database)/documents/students/$(studentId)).data.assignedAgentId == request.auth.uid;
+    }
+    function staffCanAccessStudent(studentId) {
+      return roleIn(['admin', 'superadmin', 'counselor', 'operations', 'finance', 'accountant'])
+        ? exists(/databases/$(database)/documents/students/$(studentId))
+          && get(/databases/$(database)/documents/students/$(studentId)).data.agencyId == request.auth.token.agencyId
+        : assignedStudent(studentId);
+    }
+    function relatedRecordRead(data) {
+      return (isCounselorStaff() && sameAgency(data))
+        || (data.get('studentId', '') is string && linkedStudent(data.get('studentId', '')))
+        || (data.get('studentId', '') is string && assignedStudent(data.get('studentId', '')));
+    }
+    function assignedTaskRead(data) {
+      return isStaff()
+        && sameAgency(data)
+        && data.get('assignedToId', '') == request.auth.uid
+        && data.get('studentId', '') is string
+        && data.get('studentId', '') != ''
+        && exists(/databases/$(database)/documents/students/$(data.get('studentId', '')))
+        && get(/databases/$(database)/documents/students/$(data.get('studentId', ''))).data.agencyId == request.auth.token.agencyId;
+    }
+    function validTaskAssignee(data) {
+      return !data.keys().hasAny(['assignedToId'])
+        || (data.assignedToId is string
+          && data.assignedToId.size() > 0
+          && exists(/databases/$(database)/documents/users/$(data.assignedToId))
+          && get(/databases/$(database)/documents/users/$(data.assignedToId)).data.agencyId == request.auth.token.agencyId
+          && get(/databases/$(database)/documents/users/$(data.assignedToId)).data.status == 'Active'
+          && get(/databases/$(database)/documents/users/$(data.assignedToId)).data.role in ['admin', 'superadmin', 'counselor', 'operations', 'agent', 'sub-agent']);
+    }
+    function validTaskCompletion(data) {
+      return (data.status == 'completed'
+          && data.get('completedAt', null) is int
+          && data.get('completedBy', '') is string
+          && data.get('completedBy', '').size() > 0)
+        || (data.status == 'pending'
+          && data.get('completedAt', null) == null
+          && data.get('completedBy', null) == null);
+    }
+    function immutableAgency() {
+      return request.resource.data.agencyId == resource.data.agencyId;
+    }
+    function validNewAgency() {
+      return activeIdentity() && request.resource.data.agencyId == request.auth.token.agencyId;
+    }
+    function linkRequestMatchesStudent(data) {
+      return data.studentId is string
+        && exists(/databases/$(database)/documents/students/$(data.studentId))
+        && get(/databases/$(database)/documents/students/$(data.studentId)).data.agencyId == data.agencyId
+        && get(/databases/$(database)/documents/students/$(data.studentId)).data.email == request.auth.token.email
+        && get(/databases/$(database)/documents/students/$(data.studentId)).data.get('userId', '') == '';
+    }
+    function verifiedEmailMatches(data) {
+      return signedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email is string
+        && data.email == request.auth.token.email;
+    }
+
+    match /users/{userId} {
+      allow get: if (signedIn() && request.auth.uid == userId)
+        || (isAdmin() && resource.data.agencyId == request.auth.token.agencyId);
+      allow list: if isAdmin() && resource.data.agencyId == request.auth.token.agencyId;
+      allow create: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.uid == userId
+        && request.resource.data.status == 'Pending'
+        && request.resource.data.keys().hasOnly([
+          'uid', 'id', 'fullName', 'email', 'phone', 'organisationName', 'requestedRole', 'status', 'createdAt', 'updatedAt'
+        ])
+        && (!request.resource.data.keys().hasAny(['requestedRole'])
+          || request.resource.data.requestedRole in ['student', 'agent', 'counselor', 'admin'])
+        && !request.resource.data.keys().hasAny(['role', 'active', 'agencyId', 'claims', 'passphrase']);
+      allow update: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'fullName', 'email', 'phone', 'organisationName', 'profilePhotoUrl', 'username', 'updatedAt', 'lastLoginAt'
+        ]);
+      allow delete: if isSuperadmin() && resource.data.agencyId == request.auth.token.agencyId;
     }
 
     match /students/{studentId} {
-      allow read: if true;
-      allow write: if true;
+      allow get, list: if (isCounselorStaff() && sameAgency(resource.data))
+        || (activeIdentity() && request.auth.token.role in ['agent', 'sub-agent']
+          && sameAgency(resource.data) && resource.data.assignedAgentId == request.auth.uid)
+        || (roleIs('student') && resource.data.userId == request.auth.uid)
+        || (roleIs('parent') && resource.data.parentId == request.auth.uid)
+        || verifiedEmailMatches(resource.data);
+      allow create: if validNewAgency() && (
+        isCounselorStaff()
+        || (roleIn(['agent', 'sub-agent']) && request.resource.data.get('assignedAgentId', '') == request.auth.uid)
+      );
+      allow update: if isStaff()
+        && sameAgency(resource.data)
+        && validNewAgency()
+        && (isCounselorStaff() || resource.data.assignedAgentId == request.auth.uid)
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.parentId == resource.data.parentId
+        || (roleIs('student')
+          && sameAgency(resource.data)
+          && request.resource.data.agencyId == resource.data.agencyId
+          && request.resource.data.userId == request.auth.uid
+          && request.resource.data.userId == resource.data.userId
+          && request.resource.data.parentId == resource.data.parentId
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'phone', 'alternateEmail', 'alternateMobile', 'dob', 'gender', 'address', 'city', 'state',
+            'country', 'highestEducation', 'areaOfInterest', 'destinationCountry', 'shortlistedProgramIds', 'updatedAt'
+          ])
+        || (isCounselorStaff()
+          && sameAgency(resource.data)
+          && resource.data.get('userId', '') == ''
+          && request.resource.data.agencyId == resource.data.agencyId
+          && request.resource.data.get('parentId', resource.data.get('parentId', '')) == resource.data.get('parentId', '')
+          && request.resource.data.userId is string
+          && request.resource.data.accountLinkRequestId is string
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'userId', 'accountLinkRequestId', 'accountLinkedAt', 'accountLinkedBy', 'updatedAt'
+          ])
+          && getAfter(/databases/$(database)/documents/studentAccountLinkRequests/$(request.resource.data.accountLinkRequestId)).data.status == 'Approved'
+          && getAfter(/databases/$(database)/documents/studentAccountLinkRequests/$(request.resource.data.accountLinkRequestId)).data.uid == request.resource.data.userId
+          && getAfter(/databases/$(database)/documents/studentAccountLinkRequests/$(request.resource.data.accountLinkRequestId)).data.studentId == studentId
+          && getAfter(/databases/$(database)/documents/studentAccountLinkRequests/$(request.resource.data.accountLinkRequestId)).data.agencyId == resource.data.agencyId
+          && getAfter(/databases/$(database)/documents/studentAccountLinkRequests/$(request.resource.data.accountLinkRequestId)).data.email == resource.data.email
+          && getAfter(/databases/$(database)/documents/studentAccountLinkRequests/$(request.resource.data.accountLinkRequestId)).data.reviewedBy == request.auth.uid
+          && request.resource.data.accountLinkedBy == request.auth.uid
+          && request.resource.data.accountLinkedAt is int));
+      allow delete: if isAdmin() && sameAgency(resource.data);
+    }
+
+    match /studentAccountLinkRequests/{requestId} {
+      allow get: if (isCounselorStaff() && sameAgency(resource.data))
+        || (signedIn() && resource.data.uid == request.auth.uid);
+      allow list: if isCounselorStaff() && sameAgency(resource.data);
+      allow create: if signedIn()
+        && request.auth.token.email_verified == true
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.id == requestId
+        && request.resource.data.status == 'Pending'
+        && request.resource.data.agencyId is string
+        && linkRequestMatchesStudent(request.resource.data)
+        && request.resource.data.keys().hasOnly([
+          'id', 'uid', 'studentId', 'agencyId', 'email', 'fullName', 'status', 'createdAt', 'updatedAt'
+        ]);
+      allow update: if isCounselorStaff()
+        && sameAgency(resource.data)
+        && resource.data.status == 'Pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'reviewedBy', 'reviewedAt', 'updatedAt'
+        ])
+        && request.resource.data.reviewedBy == request.auth.uid
+        && request.resource.data.reviewedAt is int
+        && request.resource.data.updatedAt is int
+        && request.resource.data.status in ['Approved', 'Rejected']
+        && (request.resource.data.status == 'Rejected'
+          || (getAfter(/databases/$(database)/documents/students/$(resource.data.studentId)).data.userId == resource.data.uid
+            && getAfter(/databases/$(database)/documents/students/$(resource.data.studentId)).data.accountLinkRequestId == requestId
+            && getAfter(/databases/$(database)/documents/students/$(resource.data.studentId)).data.agencyId == resource.data.agencyId));
+      allow delete: if isAdmin() && sameAgency(resource.data) && resource.data.status != 'Approved';
+    }
+
+    match /leads/{leadId} {
+      allow get, list: if (isCounselorStaff() && sameAgency(resource.data))
+        || (activeIdentity() && request.auth.token.role in ['agent', 'sub-agent']
+          && sameAgency(resource.data)
+          && (resource.data.get('assignedAgentId', '') == request.auth.uid
+            || resource.data.get('assigned_staff_id', '') == request.auth.uid
+            || resource.data.get('ownerId', '') == request.auth.uid));
+      allow create: if validNewAgency() && (
+        isCounselorStaff()
+        || (roleIn(['agent', 'sub-agent'])
+          && request.resource.data.get('assignedAgentId', '') == request.auth.uid
+          && request.resource.data.get('assigned_staff_id', '') == ''
+          && request.resource.data.get('ownerId', '') == '')
+      );
+      allow update: if isStaff() && sameAgency(resource.data) && validNewAgency()
+        && (isCounselorStaff() || resource.data.get('assignedAgentId', '') == request.auth.uid
+          || resource.data.get('assigned_staff_id', '') == request.auth.uid
+          || resource.data.get('ownerId', '') == request.auth.uid)
+        && request.resource.data.agencyId == resource.data.agencyId
+        && (isCounselorStaff() || (
+          request.resource.data.get('assignedAgentId', '') == resource.data.get('assignedAgentId', '')
+          && request.resource.data.get('assigned_staff_id', '') == resource.data.get('assigned_staff_id', '')
+          && request.resource.data.get('ownerId', '') == resource.data.get('ownerId', '')
+        ));
+      allow delete: if isAdmin() && sameAgency(resource.data);
+
+      match /transferHistory/{eventId} {
+        function canAccessParentLead() {
+          return exists(/databases/$(database)/documents/leads/$(leadId))
+            && get(/databases/$(database)/documents/leads/$(leadId)).data.agencyId == request.auth.token.agencyId
+            && (
+              isCounselorStaff()
+              || (request.auth.token.role in ['agent', 'sub-agent']
+                && (get(/databases/$(database)/documents/leads/$(leadId)).data.get('assignedAgentId', '') == request.auth.uid
+                  || get(/databases/$(database)/documents/leads/$(leadId)).data.get('assigned_staff_id', '') == request.auth.uid
+                  || get(/databases/$(database)/documents/leads/$(leadId)).data.get('ownerId', '') == request.auth.uid))
+            );
+        }
+        allow get, list: if activeIdentity() && canAccessParentLead();
+        allow create: if isStaff()
+          && canAccessParentLead()
+          && request.resource.data.agencyId == request.auth.token.agencyId
+          && request.resource.data.actorId == request.auth.uid;
+        allow update, delete: if false;
+      }
+    }
+
+    match /tasks/{taskId} {
+      allow get: if relatedRecordRead(resource.data) || assignedTaskRead(resource.data);
+      allow list: if relatedRecordRead(resource.data)
+        || (isStaff()
+          && sameAgency(resource.data)
+          && resource.data.assignedToId == request.auth.uid);
+      allow create: if (isCounselorStaff() || roleIn(['agent', 'sub-agent'])) && validNewAgency()
+        && request.resource.data.studentId is string
+        && staffCanAccessStudent(request.resource.data.studentId)
+        && validTaskAssignee(request.resource.data)
+        && validTaskCompletion(request.resource.data);
+      allow update: if sameAgency(resource.data) && immutableAgency()
+        && resource.data.studentId == request.resource.data.studentId
+        && (
+          (((isCounselorStaff() && staffCanAccessStudent(resource.data.studentId))
+            || assignedStudent(resource.data.studentId)
+            || assignedTaskRead(resource.data))
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'title', 'description', 'assignedTo', 'assignedToId', 'priority', 'status', 'dueDate',
+              'completedAt', 'completedBy', 'updatedAt'
+            ])
+            && validTaskAssignee(request.resource.data)
+            && validTaskCompletion(request.resource.data))
+          || (linkedStudent(resource.data.studentId)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'status', 'updatedAt', 'completedAt', 'completedBy'
+            ])
+            && validTaskCompletion(request.resource.data)
+            && (request.resource.data.status != 'completed'
+              || request.resource.data.completedBy == request.auth.uid))
+        );
+      allow delete: if isOpsAdmin() && sameAgency(resource.data);
     }
 
     match /activities/{activityId} {
-      allow read: if true;
-      allow write: if true;
+      allow get, list: if relatedRecordRead(resource.data);
+      allow create: if request.resource.data.studentId is string
+        && validNewAgency()
+        && request.resource.data.createdBy == request.auth.uid
+        && ((isCounselorStaff() || assignedStudent(request.resource.data.studentId))
+          || (request.resource.data.get('type', '') in ['task_created', 'task_completed', 'task_reopened']
+            && request.resource.data.get('taskId', '') is string
+            && exists(/databases/$(database)/documents/tasks/$(request.resource.data.taskId))
+            && get(/databases/$(database)/documents/tasks/$(request.resource.data.taskId)).data.agencyId == request.auth.token.agencyId
+            && get(/databases/$(database)/documents/tasks/$(request.resource.data.taskId)).data.studentId == request.resource.data.studentId
+            && assignedTaskRead(get(/databases/$(database)/documents/tasks/$(request.resource.data.taskId)).data)));
+      allow update, delete: if isAdmin() && sameAgency(resource.data);
     }
 
-    // Catch-all for other logistical collections
-    match /{document=**} {
-      allow read: if true;
-      allow write: if true;
+    match /documents/{documentId} {
+      allow get, list: if relatedRecordRead(resource.data);
+      allow create: if request.resource.data.studentId is string
+        && (isCounselorStaff() || assignedStudent(request.resource.data.studentId))
+        && validNewAgency()
+        && staffCanAccessStudent(request.resource.data.studentId);
+      allow update: if (isCounselorStaff() || assignedStudent(resource.data.studentId))
+        && sameAgency(resource.data) && immutableAgency()
+        && request.resource.data.studentId == resource.data.studentId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.status in ['Uploaded', 'Verified', 'Rejected'];
+      allow delete: if isAdmin() && sameAgency(resource.data);
+    }
+
+    match /documentRequests/{requestId} {
+      allow get, list: if relatedRecordRead(resource.data);
+      allow create: if isCounselorStaff() && validNewAgency()
+        && request.resource.data.studentId is string
+        && request.resource.data.documentType is string
+        && request.resource.data.documentType.size() > 0
+        && request.resource.data.documentType.size() <= 100
+        && request.resource.data.dueDate is number
+        && request.resource.data.status == 'Pending'
+        && request.resource.data.requestedBy == request.auth.uid
+        && staffCanAccessStudent(request.resource.data.studentId);
+      allow update: if sameAgency(resource.data) && immutableAgency()
+        && request.resource.data.studentId == resource.data.studentId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.status in ['Pending', 'Submitted', 'Received', 'Overdue']
+        && (
+          ((isCounselorStaff() || assignedStudent(resource.data.studentId))
+            && staffCanAccessStudent(resource.data.studentId))
+          || (linkedStudent(resource.data.studentId)
+            && request.resource.data.status == 'Submitted'
+            && resource.data.status in ['Pending', 'Overdue'])
+        );
+      allow delete: if isAdmin() && sameAgency(resource.data);
+    }
+
+    match /serviceRequests/{requestId} {
+      allow get, list: if relatedRecordRead(resource.data);
+      allow create: if validNewAgency() && request.resource.data.studentId is string
+        && request.resource.data.type in ['Accommodation', 'Travel', 'Visa']
+        && request.resource.data.status == 'New'
+        && (isStaff() && staffCanAccessStudent(request.resource.data.studentId)
+          || linkedStudent(request.resource.data.studentId));
+      allow update: if isStaff() && sameAgency(resource.data) && immutableAgency()
+        && staffCanAccessStudent(resource.data.studentId)
+        && request.resource.data.studentId == resource.data.studentId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.status in ['New', 'In Progress', 'Fulfilled', 'Cancelled'];
+      allow delete: if isAdmin() && sameAgency(resource.data);
+    }
+
+    match /applications/{applicationId} {
+      allow get, list: if relatedRecordRead(resource.data);
+      allow create: if isCounselorStaff() && validNewAgency()
+        && request.resource.data.studentId is string
+        && staffCanAccessStudent(request.resource.data.studentId);
+      allow update: if (isCounselorStaff() || assignedStudent(resource.data.studentId))
+        && sameAgency(resource.data) && immutableAgency()
+        && request.resource.data.studentId == resource.data.studentId
+        && (isCounselorStaff() || (
+          assignedStudent(resource.data.studentId)
+          && request.resource.data.get('assignedAgentId', '') == resource.data.get('assignedAgentId', '')
+          && request.resource.data.get('assignedStaff', {}) == resource.data.get('assignedStaff', {})
+        ));
+      allow delete: if isAdmin() && sameAgency(resource.data);
+    }
+
+    match /counsellingSessions/{sessionId} {
+      allow get, list: if relatedRecordRead(resource.data);
+      allow create: if validNewAgency() && request.resource.data.studentId is string
+        && request.resource.data.studentName is string
+        && request.resource.data.counselorId is string
+        && request.resource.data.date is string
+        && request.resource.data.time is string
+        && request.resource.data.topic is string
+        && request.resource.data.topic.size() > 0
+        && request.resource.data.topic.size() <= 200
+        && request.resource.data.status == 'scheduled'
+        && isStaff() && staffCanAccessStudent(request.resource.data.studentId);
+      allow update: if (isCounselorStaff() || assignedStudent(resource.data.studentId))
+        && sameAgency(resource.data)
+        && immutableAgency()
+        && request.resource.data.studentId == resource.data.studentId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'outcomeNotes', 'updatedAt'])
+        && request.resource.data.status in ['scheduled', 'completed', 'no-show', 'cancelled']
+        && (!request.resource.data.keys().hasAny(['outcomeNotes']) || request.resource.data.outcomeNotes is string);
+      allow delete: if isOpsAdmin() && sameAgency(resource.data);
+    }
+
+    match /invoices/{invoiceId} {
+      allow get, list: if (isFinance() && sameAgency(resource.data)) || linkedStudent(resource.data.studentId);
+      allow create: if isFinance() && validNewAgency()
+        && request.resource.data.studentId is string
+        && staffCanAccessStudent(request.resource.data.studentId);
+      allow update: if isFinance() && sameAgency(resource.data) && immutableAgency()
+        && request.resource.data.studentId == resource.data.studentId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'amount', 'currency', 'type', 'dueDate', 'description', 'paidAmount', 'status', 'paymentReference', 'paymentHistory', 'updatedAt'
+        ])
+        && request.resource.data.amount is number
+        && request.resource.data.amount > 0
+        && request.resource.data.get('paidAmount', 0) is number
+        && request.resource.data.get('paidAmount', 0) >= resource.data.get('paidAmount', 0)
+        && request.resource.data.get('paidAmount', 0) <= request.resource.data.amount
+        && (
+          (request.resource.data.get('paidAmount', 0) == 0 && request.resource.data.status == 'Unpaid')
+          || (request.resource.data.get('paidAmount', 0) > 0
+            && request.resource.data.get('paidAmount', 0) < request.resource.data.amount
+            && request.resource.data.status == 'Partial')
+          || (request.resource.data.get('paidAmount', 0) == request.resource.data.amount && request.resource.data.status == 'Paid')
+        )
+        && (
+          request.resource.data.diff(resource.data).affectedKeys().hasAny(['paidAmount', 'status', 'paymentReference', 'paymentHistory'])
+            ? request.resource.data.get('paidAmount', 0) > resource.data.get('paidAmount', 0)
+              && request.resource.data.paymentHistory is list
+              && request.resource.data.paymentHistory.size() == resource.data.get('paymentHistory', []).size() + 1
+              && request.resource.data.paymentHistory.hasAll(resource.data.get('paymentHistory', []))
+              && request.resource.data.paymentHistory[resource.data.get('paymentHistory', []).size()].keys().hasAll(['id', 'amount', 'recordedAt', 'recordedBy'])
+              && request.resource.data.paymentHistory[resource.data.get('paymentHistory', []).size()].keys().hasOnly(['id', 'amount', 'recordedAt', 'recordedBy', 'reference'])
+              && request.resource.data.paymentHistory[resource.data.get('paymentHistory', []).size()].id is string
+              && request.resource.data.paymentHistory[resource.data.get('paymentHistory', []).size()].id.size() > 0
+              && request.resource.data.paymentHistory[resource.data.get('paymentHistory', []).size()].amount is number
+              && request.resource.data.paymentHistory[resource.data.get('paymentHistory', []).size()].amount > 0
+              && request.resource.data.paymentHistory[resource.data.get('paymentHistory', []).size()].amount
+                == request.resource.data.get('paidAmount', 0) - resource.data.get('paidAmount', 0)
+              && request.resource.data.paymentHistory[resource.data.get('paymentHistory', []).size()].recordedAt is number
+              && request.resource.data.paymentHistory[resource.data.get('paymentHistory', []).size()].recordedBy == request.auth.uid
+              && (!request.resource.data.paymentHistory[resource.data.get('paymentHistory', []).size()].keys().hasAny(['reference'])
+                || request.resource.data.paymentHistory[resource.data.get('paymentHistory', []).size()].reference is string
+                  && request.resource.data.paymentHistory[resource.data.get('paymentHistory', []).size()].reference.size() <= 120)
+            : request.resource.data.get('paidAmount', 0) == resource.data.get('paidAmount', 0)
+              && request.resource.data.status == resource.data.status
+              && request.resource.data.get('paymentHistory', []) == resource.data.get('paymentHistory', [])
+        );
+      allow delete: if isAdmin() && sameAgency(resource.data);
+    }
+
+    match /commissionRules/{ruleId} {
+      allow get, list: if isFinance() && sameAgency(resource.data);
+      allow create: if roleIn(['admin', 'superadmin', 'finance']) && validNewAgency();
+      allow update: if roleIn(['admin', 'superadmin', 'finance']) && sameAgency(resource.data) && immutableAgency();
+      allow delete: if isAdmin() && sameAgency(resource.data);
+    }
+
+    match /commissionRecords/{recordId} {
+      allow get, list: if (isFinance() && sameAgency(resource.data))
+        || (activeIdentity() && request.auth.token.role in ['agent', 'sub-agent']
+          && sameAgency(resource.data) && resource.data.agentId == request.auth.uid);
+      allow create: if roleIn(['admin', 'superadmin', 'finance']) && validNewAgency();
+      allow update: if roleIn(['admin', 'superadmin', 'finance']) && sameAgency(resource.data) && immutableAgency();
+      allow delete: if isAdmin() && sameAgency(resource.data);
+    }
+
+    match /settings/{settingId} {
+      allow get, list: if isStaff() && sameAgency(resource.data);
+      allow create: if isOpsAdmin() && validNewAgency();
+      allow update: if isOpsAdmin() && sameAgency(resource.data) && immutableAgency();
+      allow delete: if isSuperadmin() && sameAgency(resource.data);
+    }
+
+    match /partnerAgentWhitelist/{entryId} {
+      allow get: if (isAdmin() && sameAgency(resource.data))
+        || (signedIn() && entryId == request.auth.token.email);
+      allow list: if isAdmin() && sameAgency(resource.data);
+      allow create: if isAdmin() && validNewAgency()
+        && request.resource.data.role == 'agent'
+        && request.resource.data.email is string
+        && request.resource.data.organisationName is string;
+      allow update: if isAdmin() && sameAgency(resource.data) && immutableAgency()
+        && request.resource.data.role == 'agent'
+        && request.resource.data.email == resource.data.email;
+      allow delete: if isAdmin() && sameAgency(resource.data);
+    }
+
+    match /schools/{schoolId} {
+      allow get, list: if activeIdentity() && sameAgency(resource.data)
+        && request.auth.token.role in ['superadmin', 'admin', 'operations', 'counselor', 'finance', 'accountant', 'agent', 'sub-agent', 'student', 'parent'];
+      allow create: if isOpsAdmin() && validNewAgency();
+      allow update: if isOpsAdmin() && sameAgency(resource.data) && immutableAgency();
+      allow delete: if isAdmin() && sameAgency(resource.data);
+    }
+
+    match /branches/{branchId} {
+      allow get, list: if activeIdentity() && sameAgency(resource.data);
+      allow create: if isOpsAdmin() && validNewAgency();
+      allow update: if isOpsAdmin() && sameAgency(resource.data) && immutableAgency();
+      allow delete: if isAdmin() && sameAgency(resource.data);
+    }
+
+    match /notices/{noticeId} {
+      allow get, list: if activeIdentity() && sameAgency(resource.data);
+      allow create: if isOpsAdmin() && validNewAgency();
+      allow update: if isOpsAdmin() && sameAgency(resource.data) && immutableAgency();
+      allow delete: if isAdmin() && sameAgency(resource.data);
+    }
+
+    match /messages/{messageId} {
+      allow get, list: if relatedRecordRead(resource.data)
+        || (isStaff() && sameAgency(resource.data) && resource.data.type == 'staff-internal');
+      allow create: if validNewAgency()
+        && request.resource.data.senderId == request.auth.uid
+        && request.resource.data.senderRole == request.auth.token.role
+        && (
+          (request.resource.data.type == 'staff-internal'
+            && isStaff()
+            && !('studentId' in request.resource.data))
+          || (request.resource.data.type == 'student-staff'
+            && request.resource.data.studentId is string
+            && ((isStaff() && staffCanAccessStudent(request.resource.data.studentId))
+              || (roleIn(['student', 'parent']) && linkedStudent(request.resource.data.studentId))))
+        );
+      allow update: if activeIdentity() && sameAgency(resource.data)
+        && request.resource.data.agencyId == resource.data.agencyId
+        && request.resource.data.senderId == resource.data.senderId
+        && request.resource.data.senderRole == resource.data.senderRole
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && (
+          (resource.data.type == 'staff-internal'
+            && request.resource.data.type == 'staff-internal'
+            && isStaff()
+            && request.resource.data.status in ['Sent', 'Delivered', 'Failed', 'Read'])
+          || (resource.data.type == 'student-staff'
+            && request.resource.data.studentId == resource.data.studentId
+            && ((resource.data.senderId == request.auth.uid
+                && request.resource.data.status in ['Sent', 'Delivered', 'Failed'])
+              || (resource.data.senderId != request.auth.uid
+                && linkedStudent(resource.data.studentId)
+                && request.resource.data.status == 'Read')))
+        );
+      allow delete: if isAdmin() && sameAgency(resource.data);
+    }
+
+    match /schoolSearchLogs/{logId} {
+      allow get, list: if isOpsAdmin() && sameAgency(resource.data);
+      allow create: if isStaff() && validNewAgency()
+        && request.resource.data.searchedBy == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    match /attendance/{attendanceId} {
+      allow get, list: if (isCounselorStaff() && sameAgency(resource.data))
+        || linkedStudent(resource.data.studentId);
+      allow create: if isCounselorStaff() && validNewAgency()
+        && request.resource.data.studentId is string
+        && staffCanAccessStudent(request.resource.data.studentId);
+      allow update: if isCounselorStaff() && sameAgency(resource.data) && immutableAgency()
+        && request.resource.data.studentId == resource.data.studentId;
+      allow delete: if isAdmin() && sameAgency(resource.data);
+    }
+
+    match /tracking_tokens/{tokenId} {
+      allow get, list: if isCounselorStaff() && sameAgency(resource.data);
+      allow create: if isCounselorStaff() && validNewAgency();
+      allow update: if isCounselorStaff() && sameAgency(resource.data) && immutableAgency();
+      allow delete: if isCounselorStaff() && sameAgency(resource.data);
+    }
+
+    match /import_batches/{batchId} {
+      allow get, list: if isOpsAdmin() && sameAgency(resource.data);
+      allow create: if isOpsAdmin() && validNewAgency()
+        && request.resource.data.importedBy == request.auth.uid;
+      allow update: if isOpsAdmin() && sameAgency(resource.data) && immutableAgency()
+        && request.resource.data.importedBy == resource.data.importedBy;
+      allow delete: if isAdmin() && sameAgency(resource.data);
+    }
+
+    // These collections have no verified tenant and ownership contract.
+    match /payments/{paymentId} { allow read, write: if false; }
+    match /counselling/{sessionId} { allow read, write: if false; }
+    match /chatRooms/{roomId} { allow read, write: if false; }
+
+    match /system_logs/{logId} {
+      allow get, list: if isAdmin() && sameAgency(resource.data);
+      allow create: if isStaff() && validNewAgency()
+        && request.resource.data.performedByUid == request.auth.uid;
+      allow update, delete: if false;
     }
   }
 }

@@ -68,10 +68,10 @@ export function LeadsManagementDashboard() {
             <div className="p-2.5 bg-primary/10 rounded-2xl text-primary">
               <Users className="w-6 h-6" />
             </div>
-            Leads Registry
+            Student Registry
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Manage your leads, contacts, and admissions pipeline.
+            Manage student records, prospective learners, and admissions progression.
           </p>
         </div>
         <div className="flex items-center gap-3">

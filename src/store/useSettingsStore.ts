@@ -1,6 +1,4 @@
 import { create } from 'zustand';
-import { produce } from 'immer';
-
 // Define the shape of a dropdown option
 export interface DropdownOption {
   value: string;
@@ -37,10 +35,15 @@ export const useSettingsStore = create<SettingsState>((set) => ({
     { value: "PhD", label: "PhD / Doctorate" }, { value: "MBA", label: "MBA" }
   ],
 
-  addOption: (field, newOption) => set(produce((state: SettingsState) => { state[field].push(newOption); })),
-  updateOption: (field, value, updatedLabel) => set(produce((state: SettingsState) => {
-    const optionIndex = state[field].findIndex(opt => opt.value === value);
-    if (optionIndex !== -1) { state[field][optionIndex].label = updatedLabel; }
+  addOption: (field, newOption) => set((state) => ({
+    [field]: [...state[field], newOption],
   })),
-  deleteOption: (field, value) => set(produce((state: SettingsState) => { state[field] = state[field].filter(opt => opt.value !== value); })),
+  updateOption: (field, value, updatedLabel) => set((state) => ({
+    [field]: state[field].map((opt) =>
+      opt.value === value ? { ...opt, label: updatedLabel } : opt
+    ),
+  })),
+  deleteOption: (field, value) => set((state) => ({
+    [field]: state[field].filter((opt) => opt.value !== value),
+  })),
 }));

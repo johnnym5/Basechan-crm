@@ -41,6 +41,7 @@ interface DrawerLink {
   icon: LucideIcon;
   featureId: string;
   auth?: string[];
+  planned?: boolean;
   studentLabel?: string;
   agentLabel?: string;
   subLinks?: DrawerLink[];
@@ -57,7 +58,7 @@ const navigationGroups: DrawerGroup[] = [
       {
         id: "whats-new",
         label: "What's New",
-        href: "/dashboard/whats-new",
+        planned: true,
         icon: Sparkles,
         featureId: "overview",
       },
@@ -78,16 +79,16 @@ const navigationGroups: DrawerGroup[] = [
           },
           {
             id: "lead-dashboard",
-            label: "Lead Dashboard",
-            href: "/dashboard/leads",
+            label: "Lead Reports",
+            href: "/dashboard/reports/leads",
             icon: Target,
             featureId: "leads",
             auth: ["admin", "superadmin", "counselor", "agent", "operations"],
           },
           {
             id: "admissions-dashboard",
-            label: "Admissions Dashboard",
-            href: "/dashboard/admissions",
+            label: "Applications",
+            href: "/dashboard/applications",
             icon: UsersRound,
             featureId: "students",
             auth: ["admin", "superadmin", "counselor", "agent", "operations", "finance"],
@@ -128,8 +129,8 @@ const navigationGroups: DrawerGroup[] = [
       },
       {
         id: "leads-management",
-        label: "Leads Management",
-        href: "/dashboard/leads-management",
+        label: "Leads",
+        href: "/dashboard/leads",
         icon: Target,
         featureId: "leads",
         auth: ["admin", "superadmin", "counselor", "agent", "operations"],
@@ -153,7 +154,7 @@ const navigationGroups: DrawerGroup[] = [
       {
         id: "invoice-management",
         label: "Invoice Management",
-        href: "/dashboard/finance-management",
+        href: "/dashboard/finance",
         icon: HandCoins,
         featureId: "finance",
         auth: ["admin", "superadmin", "finance"],
@@ -161,7 +162,7 @@ const navigationGroups: DrawerGroup[] = [
       {
         id: "marketing",
         label: "Marketing",
-        href: "/dashboard/marketing",
+        planned: true,
         icon: Megaphone,
         featureId: "overview",
         auth: ["admin", "superadmin"],
@@ -257,6 +258,16 @@ function NavItem({ link, onNavigate, isHovered, pathname, currentView }: { link:
   const hasActiveChild = isGroup && link.subLinks?.some(sub => isActiveLink(pathname, currentView, sub.href));
 
   const Icon = link.icon;
+
+  if (link.planned) {
+    return (
+      <div aria-disabled="true" className="flex min-h-12 items-center gap-3 rounded-full px-4 py-3 text-sm font-semibold text-muted-foreground/70">
+        <Icon className="h-5 w-5 shrink-0" />
+        <span className={cn("truncate transition-opacity duration-300", isHovered ? "opacity-100" : "opacity-0 w-0")}>{link.label}</span>
+        {isHovered && <span className="ml-auto rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium">Planned</span>}
+      </div>
+    );
+  }
 
   if (isGroup) {
     return (

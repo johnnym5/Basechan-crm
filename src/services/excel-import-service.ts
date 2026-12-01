@@ -1,21 +1,18 @@
 /**
  * @fileOverview Excel Import Service
  *
- * Client-side pipeline that reads XLSX workbooks (specifically the
- * "TEAM - LEADS SPREADSHEET 2025.xlsx" format used by the BSI team),
- * normalises every data row into a Lead record, deduplicates against
+ * Client-side pipeline that reads Excel workbooks, normalises data rows into
+ * Lead records, deduplicates against
  * the existing IndexedDB store, and batch-writes the clean rows in.
  *
- * Sheet-type auto-detection:
- *   - "counselor"   → per-person sheets (JUMAI, PETER …)
- *   - "campaign"    → RAW SHEET, MID-YEAR 2026, Re-call
- *   - "intake"      → September Leads, Express Offer variants
- *   - "novjan"      → NOVJAN (different header layout)
- *   - "skip"        → KPI summary sheets (Lead Conversion, Individual Report)
+ * Sheet-type detection uses header shape rather than organization, sheet, or staff names.
  */
 
 import * as XLSX from 'xlsx';
-import { Lead, ImportBatch, ImportRowPreview } from '@/lib/types';
+import type { BusinessModel, ImportBatch, ImportRowPreview, LeadStatus } from '@/lib/types';
+import type { Lead } from '@/app/dashboard/leads-management/columns';
+import { leadService } from '@/app/dashboard/leads-management/leadService';
+import { getCurrentTrustedIdentity } from '@/lib/security/client-identity';
 import { dbOps } from '@/lib/db';
 
 // ─── Excel Serial Date → Unix ms ──────────────────────────────────────────────
@@ -29,155 +26,59 @@ function excelSerialToMs(serial: number): number {
 // ─── Phone Sanitiser ──────────────────────────────────────────────────────────
 function sanitisePhone(raw: unknown): string {
   if (!raw) return '';
-  const s = String(raw).replace(/[^\d+]/g, '');
-  // Some rows store numbers as bare integers like 8073430249 → prefix with +234
-  if (/^\d{10}$/.test(s)) return `+234${s}`;
-  if (/^\d{11}$/.test(s) && s.startsWith('0')) return `+234${s.slice(1)}`;
-  return s;
-}
-
-// ─── Sheet-Type Detector ──────────────────────────────────────────────────────
-export type SheetType = 'counselor' | 'campaign' | 'intake' | 'novjan' | 'midyear' | 'skip';
-
-const SKIP_SHEETS = new Set([
-  'Lead Conversion Sheet',
-  'Individual Report',
-  'LEENA',
-  'COLLINS',
-]);
-
-const COUNSELOR_SHEETS = new Set([
-  'JUMAI', 'FAITH', 'PETER', 'EFFIONG', 'FERIDU', 'CLETUS', 'WENDY',
-]);
-
-export function detectSheetType(sheetName: string, headers: unknown[]): SheetType {
-  if (SKIP_SHEETS.has(sheetName)) return 'skip';
-  if (COUNSELOR_SHEETS.has(sheetName)) return 'counselor';
-  if (sheetName === 'NOVJAN') return 'novjan';
-  if (sheetName.toLowerCase().includes('mid-year') || sheetName.toLowerCase().includes('re-call')) return 'midyear';
-  // September Leads / Express Offer variants → "intake" layout
-  const h0 = String(headers[0] ?? '').trim();
-  const h3 = String(headers[3] ?? '').trim().toUpperCase();
-  if (h3 === 'PLATFORM' || h3 === 'NAME') return 'intake';
-  return 'campaign';
-}
-
-// ─── Row Normalisers ──────────────────────────────────────────────────────────
-
-/**
- * Counselor / RAW SHEET layout:
- * [Date, Name, Phone, Email, Course, Funding, (2ndEmail|Assigned), Assigned, Channel, ContactMade, Progress, ServiceCharge, Platform, Remark]
- */
-function normaliseCounselorRow(row: unknown[]): Partial<ImportRowPreview> | null {
-  const name = String(row[1] ?? '').trim();
-  const email = String(row[3] ?? '').trim().toLowerCase();
-  if (!name || name.length < 2) return null;
-
-  const contactMade = String(row[8] ?? '').toUpperCase();
-  const progress = String(row[9] ?? '').toUpperCase();
-  const notes = String(row[9] ?? '').trim(); // keep raw progress as note
-
-  let stage: Lead['stage'] = 'New';
-  if (progress.includes('APPLICATION') || progress.includes('SUBMITTED') || progress.includes('SENT')) {
-    stage = 'Converted'; // will be bumped to Contacted; these are applied
-  } else if (contactMade.startsWith('YES')) {
-    stage = 'Contacted';
+  if (typeof raw === 'number') {
+    if (!Number.isSafeInteger(raw) || raw < 0) return '';
+    return String(raw);
   }
-
-  return {
-    name,
-    email,
-    phone: sanitisePhone(row[2]),
-    course: String(row[4] ?? '').trim(),
-    fundingStatus: String(row[5] ?? '').trim(),
-    counselorName: String(row[7] ?? row[6] ?? '').trim(),
-    channel: String(row[8] ?? '').trim().toLowerCase(),
-    notes,
-    stage,
-  };
+  const input = String(raw).trim();
+  if (/e[+-]?\d+/i.test(input)) return '';
+  const compact = input.replace(/[^\d+]/g, '');
+  if (compact.startsWith('00')) return `+${compact.slice(2).replace(/\D/g, '')}`;
+  if (compact.startsWith('+')) return `+${compact.slice(1).replace(/\D/g, '')}`;
+  return compact.replace(/\D/g, '');
 }
 
-/**
- * MID-YEAR 2026 / Re-call layout:
- * [Date, Name, Email, Phone, Course, Counselor, Notes, …]
- */
-function normaliseMidyearRow(row: unknown[]): Partial<ImportRowPreview> | null {
-  const name = String(row[1] ?? '').trim();
-  const email = String(row[2] ?? '').trim().toLowerCase();
-  if (!name || name.length < 2) return null;
+// ─── Generic header mapping ───────────────────────────────────────────────────
+export type SheetType = 'data' | 'unmapped' | 'skip';
 
-  const notes = String(row[6] ?? row[7] ?? '').trim();
-  const stage: Lead['stage'] = 'New';
+const COLUMN_ALIASES = {
+  name: ['name', 'full name', 'student name', 'lead name', 'applicant name'],
+  email: ['email', 'email address', 'student email', 'lead email'],
+  phone: ['phone', 'phone number', 'mobile', 'mobile number', 'telephone', 'whatsapp'],
+  country: ['country', 'nationality', 'country of residence'],
+  course: ['course', 'program', 'programme', 'course interest', 'area of interest'],
+  fundingStatus: ['funding', 'funding status', 'funding source'],
+  counselorName: ['counselor', 'counsellor', 'assigned counselor', 'assigned counsellor', 'agent', 'assigned staff'],
+  channel: ['source', 'lead source', 'medium', 'lead medium', 'channel', 'campaign'],
+  notes: ['notes', 'comments', 'remarks', 'comment'],
+  stage: ['stage', 'status', 'lead stage', 'lead status'],
+  businessModel: ['business model', 'business type', 'client type'],
+} as const;
 
-  return {
-    name,
-    email,
-    phone: sanitisePhone(row[3]),
-    course: String(row[4] ?? '').trim(),
-    fundingStatus: '',
-    counselorName: String(row[5] ?? '').trim(),
-    channel: '',
-    notes,
-    stage,
-  };
+export function normalizeImportHeader(value: unknown): string {
+  return String(value ?? '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 }
 
-/**
- * September Leads / Express Offer layout:
- * [bracket, label, label2, Platform, Name, Phone, Email, Course, Funding, Email2, link?, Status, Counselor, Comments]
- */
-function normaliseIntakeRow(row: unknown[]): Partial<ImportRowPreview> | null {
-  const name = String(row[4] ?? row[3] ?? '').trim();
-  const email = String(row[6] ?? row[9] ?? '').trim().toLowerCase();
-  if (!name || name.length < 2) return null;
-
-  const status = String(row[11] ?? '').toLowerCase();
-  const comments = String(row[12] ?? row[13] ?? '').trim();
-  let stage: Lead['stage'] = 'New';
-  if (status === 'complete') stage = 'Qualified';
-
-  return {
-    name,
-    email,
-    phone: sanitisePhone(row[5]),
-    course: String(row[7] ?? '').trim(),
-    fundingStatus: String(row[8] ?? '').trim(),
-    counselorName: String(row[12] ?? '').trim(),
-    channel: String(row[3] ?? '').trim().toLowerCase(),
-    notes: comments,
-    stage,
-  };
+export function detectSheetType(_sheetName: string, headers: unknown[]): SheetType {
+  if (!headers.length || headers.every((header) => !String(header ?? '').trim())) return 'skip';
+  const normalized = headers.map(normalizeImportHeader);
+  return normalized.some((header) => (COLUMN_ALIASES.name as readonly string[]).includes(header)) ? 'data' : 'unmapped';
 }
 
-/**
- * NOVJAN layout — first data row is actually the header (no true header row):
- * [date/email, source_channel, Name, Phone, Email, State, Course, funding?, email2, ?, Notes, ?, ?, ?, platform]
- */
-function normaliseNovjanRow(row: unknown[]): Partial<ImportRowPreview> | null {
-  // Skip if the first cell looks like an email (that's the malformed header row)
-  const first = String(row[0] ?? '');
-  if (first.includes('@')) return null;
-
-  const name = String(row[2] ?? '').trim();
-  const email = String(row[4] ?? '').trim().toLowerCase();
-  if (!name || name.length < 2) return null;
-
-  const notes = String(row[10] ?? '').trim();
-
-  return {
-    name,
-    email,
-    phone: sanitisePhone(row[3]),
-    course: String(row[6] ?? '').trim(),
-    fundingStatus: '',
-    counselorName: '',
-    channel: String(row[1] ?? '').trim().toLowerCase(),
-    notes,
-    stage: 'New',
-  };
+function getCell(row: unknown[], index: number | undefined): string {
+  return index === undefined ? '' : String(row[index] ?? '').trim();
 }
 
-// ─── Sheet Parser ─────────────────────────────────────────────────────────────
+function normalizeStage(value: string): LeadStatus | null {
+  const normalized = value.trim().toLowerCase();
+  if (!normalized || normalized === 'new' || normalized === 'lead') return 'New';
+  if (normalized === 'contacted' || normalized === 'in progress') return 'Contacted';
+  if (normalized === 'qualified') return 'Qualified';
+  if (normalized === 'unqualified' || normalized === 'not qualified') return 'Unqualified';
+  if (normalized === 'converted' || normalized === 'applied' || normalized === 'application started') return 'Converted';
+  return null;
+}
+
 export interface SheetPreview {
   sheetName: string;
   type: SheetType;
@@ -185,51 +86,64 @@ export interface SheetPreview {
   totalRawRows: number;
 }
 
+export function mapImportRows(headers: unknown[], rawRows: unknown[][]): ImportRowPreview[] {
+  const type = detectSheetType('', headers);
+  if (type === 'skip') return [];
+  const normalizedHeaders = headers.map(normalizeImportHeader);
+  const indexes = Object.fromEntries(Object.entries(COLUMN_ALIASES).map(([field, aliases]) => [
+    field,
+    normalizedHeaders.findIndex((header) => (aliases as readonly string[]).includes(header)),
+  ])) as Record<keyof typeof COLUMN_ALIASES, number>;
+  const rows: ImportRowPreview[] = [];
+
+  rawRows.forEach((rawRow, index) => {
+    if (!Array.isArray(rawRow) || !rawRow.some((value) => value !== null && value !== '')) return;
+    const name = getCell(rawRow, indexes.name >= 0 ? indexes.name : undefined);
+    const email = getCell(rawRow, indexes.email >= 0 ? indexes.email : undefined).toLowerCase();
+    const rawPhone = indexes.phone >= 0 ? rawRow[indexes.phone] : undefined;
+    const phone = sanitisePhone(rawPhone);
+    const validationErrors: string[] = [];
+    if (type === 'unmapped') validationErrors.push('No recognizable name column was found in the header.');
+    else if (name.length < 2) validationErrors.push('Name must contain at least 2 characters.');
+    if (!email && !phone) validationErrors.push('Add an email address or phone number.');
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) validationErrors.push('Email address is not valid.');
+    if (rawPhone !== undefined && rawPhone !== null && String(rawPhone).trim() && !phone) {
+      validationErrors.push('Phone number is not in a supported format. Format this spreadsheet cell as text and review the number.');
+    }
+
+    const rawStage = getCell(rawRow, indexes.stage >= 0 ? indexes.stage : undefined);
+    const stage = normalizeStage(rawStage);
+    const rawBusinessModel = getCell(rawRow, indexes.businessModel >= 0 ? indexes.businessModel : undefined).toUpperCase();
+    if (rawStage && !stage) validationErrors.push(`Unsupported lead stage: ${rawStage}.`);
+    if (rawBusinessModel && rawBusinessModel !== 'B2B' && rawBusinessModel !== 'B2C') {
+      validationErrors.push(`Unsupported business type: ${rawBusinessModel}. Use B2B or B2C.`);
+    }
+    rows.push({
+      rowIndex: index + 2,
+      name,
+      email,
+      phone,
+      country: getCell(rawRow, indexes.country >= 0 ? indexes.country : undefined),
+      course: getCell(rawRow, indexes.course >= 0 ? indexes.course : undefined),
+      fundingStatus: getCell(rawRow, indexes.fundingStatus >= 0 ? indexes.fundingStatus : undefined),
+      counselorName: getCell(rawRow, indexes.counselorName >= 0 ? indexes.counselorName : undefined),
+      channel: getCell(rawRow, indexes.channel >= 0 ? indexes.channel : undefined),
+      notes: getCell(rawRow, indexes.notes >= 0 ? indexes.notes : undefined),
+      stage: stage || 'New',
+      ...(rawBusinessModel === 'B2B' || rawBusinessModel === 'B2C' ? { businessModel: rawBusinessModel } : {}),
+      validationErrors,
+      duplicate: false,
+    });
+  });
+
+  return rows;
+}
+
 function parseSheet(sheetName: string, ws: XLSX.WorkSheet): SheetPreview {
   const rawData = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, defval: null });
   const headers = rawData[0] ?? [];
   const type = detectSheetType(sheetName, headers);
-
-  if (type === 'skip') {
-    return { sheetName, type, rows: [], totalRawRows: rawData.length };
-  }
-
-  // Start from row index 1 (skip header)
-  const dataRows = rawData.slice(1).filter(
-    (r): r is unknown[] => Array.isArray(r) && r.some(c => c !== null && c !== '')
-  );
-
-  const rows: ImportRowPreview[] = [];
-  dataRows.forEach((row, i) => {
-    let partial: Partial<ImportRowPreview> | null = null;
-
-    if (type === 'counselor' || type === 'campaign') {
-      partial = normaliseCounselorRow(row);
-    } else if (type === 'midyear') {
-      partial = normaliseMidyearRow(row);
-    } else if (type === 'intake') {
-      partial = normaliseIntakeRow(row);
-    } else if (type === 'novjan') {
-      partial = normaliseNovjanRow(row);
-    }
-
-    if (partial && partial.name) {
-      rows.push({
-        rowIndex: i + 1,
-        name: partial.name ?? '',
-        email: partial.email ?? '',
-        phone: partial.phone ?? '',
-        course: partial.course ?? '',
-        fundingStatus: partial.fundingStatus ?? '',
-        counselorName: partial.counselorName ?? '',
-        channel: partial.channel ?? '',
-        notes: partial.notes ?? '',
-        stage: partial.stage ?? 'New',
-        duplicate: false,
-      });
-    }
-  });
-
+  const rows = type === 'skip' ? [] : mapImportRows(headers, rawData.slice(1));
   return { sheetName, type, rows, totalRawRows: rawData.length };
 }
 
@@ -258,6 +172,16 @@ export interface ImportResult {
   skipped: number;
   errors: number;
   batchId: string;
+  auditSaved: boolean;
+  rejectedRows: { sheetName: string; rowIndex: number; reasons: string[] }[];
+}
+
+export interface ImportProgress {
+  processed: number;
+  total: number;
+  imported: number;
+  skipped: number;
+  errors: number;
 }
 
 /**
@@ -272,11 +196,18 @@ export async function importLeads(
   sheets: SheetPreview[],
   agencyId: string,
   importedBy: string,
-  fileName: string
+  fileName: string,
+  defaultBusinessModel: BusinessModel = 'B2C',
+  onProgress?: (progress: ImportProgress) => void,
 ): Promise<ImportResult> {
-  // 1. Build existing-email index from IndexedDB for dedup
-  const existingLeads = await dbOps.getAll<Lead>('leads');
-  const existingEmails = new Set(existingLeads.map(l => l.email.trim().toLowerCase()).filter(Boolean));
+  const identity = await getCurrentTrustedIdentity();
+  if (!identity) throw new Error('Lead import requires an active agency account.');
+  if (agencyId !== identity.agencyId) throw new Error('Import agency does not match the authenticated account.');
+
+  // Use the same agency-scoped service as the Leads page for deduplication and writes.
+  const existingLeads = await leadService.getLeads();
+  const existingEmails = new Set(existingLeads.map(lead => lead.email?.trim().toLowerCase()).filter(Boolean));
+  const existingPhones = new Set(existingLeads.map(lead => sanitisePhone(lead.phone)).filter(Boolean));
 
   let imported = 0;
   let skipped = 0;
@@ -284,18 +215,33 @@ export async function importLeads(
   const now = Date.now();
   const batchId = crypto.randomUUID();
   const sheetsUsed: string[] = [];
+  const rejectedRows: ImportResult['rejectedRows'] = [];
+  const total = sheets.filter((sheet) => sheet.type !== 'skip').reduce((sum, sheet) => sum + sheet.rows.length, 0);
+  let processed = 0;
+
+  const reportProgress = () => onProgress?.({ processed, total, imported, skipped, errors });
+  reportProgress();
 
   for (const sheet of sheets) {
     if (sheet.type === 'skip' || sheet.rows.length === 0) continue;
     sheetsUsed.push(sheet.sheetName);
 
     for (const row of sheet.rows) {
+      if (row.validationErrors?.length) {
+        errors++;
+        rejectedRows.push({ sheetName: sheet.sheetName, rowIndex: row.rowIndex, reasons: row.validationErrors });
+        processed++;
+        reportProgress();
+        continue;
+      }
       try {
         const emailKey = row.email.trim().toLowerCase();
+        const phoneKey = sanitisePhone(row.phone);
 
-        // Skip if already in DB or email is blank
-        if (!emailKey || existingEmails.has(emailKey)) {
+        if ((!emailKey && !phoneKey) || existingEmails.has(emailKey) || existingPhones.has(phoneKey)) {
           skipped++;
+          processed++;
+          reportProgress();
           continue;
         }
 
@@ -303,29 +249,32 @@ export async function importLeads(
         if (row.channel) tags.push(row.channel);
         if (row.fundingStatus) tags.push(row.fundingStatus);
 
-        const lead: Lead = {
-          id: crypto.randomUUID(),
+        const lead: Omit<Lead, 'id'> = {
           agencyId,
           name: row.name,
           email: emailKey,
           phone: row.phone,
-          country: 'Nigeria', // All existing team data is Nigeria-based
+          country: row.country || '',
           studyGoal: row.course,
           source: row.channel || 'Excel Import',
-          stage: (row.stage === 'Converted' ? 'Qualified' : row.stage) as Lead['stage'],
+          status: row.stage as Lead['status'],
           notes: row.notes || undefined,
           counselorName: row.counselorName || undefined,
           createdAt: now,
           updatedAt: now,
-          businessModel: 'B2C',
+          businessModel: row.businessModel || defaultBusinessModel,
         };
 
-        await dbOps.save('leads', lead);
-        existingEmails.add(emailKey); // prevent intra-batch duplicates
+        await leadService.createLead(lead);
+        if (emailKey) existingEmails.add(emailKey);
+        if (phoneKey) existingPhones.add(phoneKey);
         imported++;
       } catch {
         errors++;
+        rejectedRows.push({ sheetName: sheet.sheetName, rowIndex: row.rowIndex, reasons: ['The lead could not be saved.'] });
       }
+      processed++;
+      reportProgress();
     }
   }
 
@@ -335,17 +284,22 @@ export async function importLeads(
     agencyId,
     fileName,
     sheetsImported: sheetsUsed,
-    totalRows: sheets.reduce((s, sh) => s + sh.rows.length, 0),
+    totalRows: sheets.reduce((s, sh) => s + Math.max(0, sh.totalRawRows - 1), 0),
     importedCount: imported,
     skippedCount: skipped,
     errorCount: errors,
-    importedBy,
+    importedBy: identity.uid || importedBy,
     createdAt: now,
   };
 
-  await dbOps.save('import_batches', batch, true); // skipQueue — no need to sync this upstream
+  let auditSaved = true;
+  try {
+    await dbOps.save('import_batches', batch);
+  } catch {
+    auditSaved = false;
+  }
 
-  return { imported, skipped, errors, batchId };
+  return { imported, skipped, errors, batchId, auditSaved, rejectedRows };
 }
 
 /**
@@ -353,15 +307,24 @@ export async function importLeads(
  * Mutates the `duplicate` field on each row in-place.
  */
 export async function markDuplicates(sheets: SheetPreview[]): Promise<void> {
-  const existingLeads = await dbOps.getAll<Lead>('leads');
-  const existingEmails = new Set(existingLeads.map(l => l.email.trim().toLowerCase()).filter(Boolean));
-  const seenInBatch = new Set<string>();
+  const identity = await getCurrentTrustedIdentity();
+  if (!identity) throw new Error('Duplicate checking requires an active agency account.');
+  const existingLeads = await leadService.getLeads();
+  const existingEmails = new Set(existingLeads.map(lead => lead.email?.trim().toLowerCase()).filter(Boolean));
+  const existingPhones = new Set(existingLeads.map(lead => sanitisePhone(lead.phone)).filter(Boolean));
+  const seenEmails = new Set<string>();
+  const seenPhones = new Set<string>();
 
   for (const sheet of sheets) {
     for (const row of sheet.rows) {
-      const key = row.email.trim().toLowerCase();
-      row.duplicate = !key || existingEmails.has(key) || seenInBatch.has(key);
-      if (key) seenInBatch.add(key);
+      const emailKey = row.email.trim().toLowerCase();
+      const phoneKey = sanitisePhone(row.phone);
+      row.duplicate = !row.validationErrors?.length && (
+        (Boolean(emailKey) && (existingEmails.has(emailKey) || seenEmails.has(emailKey))) ||
+        (Boolean(phoneKey) && (existingPhones.has(phoneKey) || seenPhones.has(phoneKey)))
+      );
+      if (emailKey) seenEmails.add(emailKey);
+      if (phoneKey) seenPhones.add(phoneKey);
     }
   }
 }

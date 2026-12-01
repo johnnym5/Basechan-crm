@@ -9,6 +9,7 @@
 
 import { dbOps } from '@/lib/db';
 import { School, SchoolType, IntakeStatus } from '@/lib/types';
+import { AGENCY_ID } from '@/lib/agency';
 
 interface NormalizedSchool {
   id: string;
@@ -31,8 +32,7 @@ const CONCURRENCY_LIMIT = 50;
 function normalizeRecord(raw: any, source: 'UK' | 'CA' | 'OSM'): School {
   const now = Date.now();
   let normalized: Partial<School> = {
-    agencyId: 'BSI_GLOBAL_DEFAULT',
-    lastUpdated: now,
+    agencyId: AGENCY_ID,
     createdAt: now,
     updatedAt: now,
     isVerified: true,

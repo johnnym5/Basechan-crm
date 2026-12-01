@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useStudents } from "@/hooks/useStudents";
 import { attendanceService } from "@/services/firebase/attendanceService";
+import { AGENCY_ID } from "@/lib/agency";
 import { 
   Table, 
   TableBody, 
@@ -93,7 +94,7 @@ export default function AttendancePage() {
           date: startOfSelectedDay,
           schoolId: students.find(s => s.id === studentId)?.schoolId || 'default',
           markedById: profile?.uid || 'system',
-          agencyId: profile?.agencyId || 'BSI_GLOBAL_DEFAULT'
+          agencyId: profile?.agencyId || AGENCY_ID
         })
       );
       await Promise.all(promises);

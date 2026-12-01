@@ -6,9 +6,21 @@ import { Topbar } from "./Topbar";
 import { MaterialErrorBoundary } from "@/components/resilience/MaterialErrorBoundary";
 import { MaterialSkeleton } from "@/components/resilience/MaterialSkeleton";
 import { OfflineIndicator } from "@/components/resilience/OfflineIndicator";
+import { useAuth } from "@/context/AuthContext";
+import { StudentPortalShell } from "@/components/student-portal/StudentPortalShell";
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { trustedIdentity } = useAuth();
+  const isPortalUser = trustedIdentity?.role === "student" || trustedIdentity?.role === "parent";
+
+  if (isPortalUser) {
+    return <StudentPortalShell>
+      <MaterialErrorBoundary moduleName="Student portal">
+        <Suspense fallback={<MaterialSkeleton />}>{children}</Suspense>
+      </MaterialErrorBoundary>
+    </StudentPortalShell>;
+  }
 
   return (
     <div className="min-h-screen bg-background text-foreground">

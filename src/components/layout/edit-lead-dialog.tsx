@@ -29,7 +29,7 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Lead } from "./columns";
+import { Lead } from "@/app/dashboard/leads-management/columns";
 
 const leadSchema = z.object({
     name: z.string().min(2, "Name must be at least 2 characters."),

@@ -10,7 +10,6 @@ import { Providers } from './providers';
 import { GlobalErrorBoundary } from '@/components/GlobalErrorBoundary';
 import { GlobalErrorInterceptor } from '@/components/resilience/GlobalErrorInterceptor';
 import { GlobalStudentProfileDialog } from '@/components/students/GlobalStudentProfileDialog';
-import { GlobalBatchActionDialog } from '@/components/leads/GlobalBatchActionDialog';
 
 // Configure Google Material 3 official font (Roboto) with Next.js font optimization
 const roboto = Roboto({
@@ -49,7 +48,6 @@ export default function RootLayout({
                   <FirebaseErrorListener />
                   <GlobalErrorInterceptor />
                   <GlobalStudentProfileDialog />
-                  <GlobalBatchActionDialog />
                   {children}
                   <Toaster />
                 </TabProvider>

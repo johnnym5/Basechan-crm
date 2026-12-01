@@ -1,6 +1,7 @@
 "use client";
 
-import { Bell, Megaphone, AlertTriangle, Info, X, Clock } from "lucide-react";
+import { Bell, Megaphone, AlertTriangle, Info, X, Clock, Trash2 } from "lucide-react";
+import { useState } from "react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,7 +17,9 @@ import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 export function NotificationDropdown() {
-  const { notices = [], deleteNotice } = useNotices();
+  const { notices = [], deleteNotice, canDeleteNotices } = useNotices();
+  const [dismissedIds, setDismissedIds] = useState<Set<string>>(new Set());
+  const visibleNotices = notices.filter((notice) => !dismissedIds.has(notice.id));
 
   const getNoticeIcon = (type: string) => {
     switch (type) {
@@ -39,7 +42,7 @@ export function NotificationDropdown() {
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" className="relative text-slate-500 hover:text-primary transition-colors">
           <Bell className="w-5 h-5" />
-          {Array.isArray(notices) && notices.length > 0 && (
+          {visibleNotices.length > 0 && (
             <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border-2 border-white animate-pulse"></span>
           )}
         </Button>
@@ -50,18 +53,18 @@ export function NotificationDropdown() {
             <Megaphone className="w-4 h-4 text-primary" />
             <span className="text-[10px] font-black uppercase tracking-widest text-slate-900">Agency Broadcasts</span>
           </div>
-          <Badge variant="secondary" className="text-[8px] font-black uppercase px-1.5 h-4 bg-white shadow-sm">{Array.isArray(notices) ? notices.length : 0} Active</Badge>
+          <Badge variant="secondary" className="text-[8px] font-black uppercase px-1.5 h-4 bg-white shadow-sm">{visibleNotices.length} Active</Badge>
         </DropdownMenuLabel>
         
         <ScrollArea className="h-[350px]">
           <div className="p-2 space-y-1">
-            {(!Array.isArray(notices) || notices.length === 0) ? (
+            {visibleNotices.length === 0 ? (
               <div className="py-12 text-center">
                 <Bell className="w-10 h-10 mx-auto text-slate-100 mb-3" />
                 <p className="text-[10px] font-black uppercase text-slate-400">Portal Quiet</p>
                 <p className="text-[8px] text-slate-300 uppercase mt-1">No active transmissions</p>
               </div>
-            ) : notices.map((notice) => {
+            ) : visibleNotices.map((notice) => {
               const Icon = getNoticeIcon(notice.type);
               return (
                 <div key={notice.id} className="p-3 rounded-xl hover:bg-slate-50 transition-colors group relative border border-transparent hover:border-slate-100">
@@ -80,15 +83,28 @@ export function NotificationDropdown() {
                       </div>
                     </div>
                   </div>
-                  <button 
+                  <button
+                    aria-label="Dismiss notice for this session"
                     onClick={(e) => {
                       e.preventDefault();
-                      deleteNotice(notice.id);
+                      setDismissedIds((previous) => new Set(previous).add(notice.id));
                     }}
-                    className="absolute top-2 right-2 p-1 text-slate-300 hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
+                    className={cn("absolute top-2 p-1 text-slate-300 hover:text-slate-700 opacity-0 group-hover:opacity-100 transition-opacity", canDeleteNotices ? "right-8" : "right-2")}
                   >
                     <X className="w-3 h-3" />
                   </button>
+                  {canDeleteNotices && (
+                    <button
+                      aria-label="Delete notice for this agency"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        void deleteNotice(notice.id);
+                      }}
+                      className="absolute top-2 right-2 p-1 text-slate-300 hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  )}
                 </div>
               );
             })}

@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { UserPlus, Loader2, ShieldCheck, Building2 } from "lucide-react";
 import { doc, setDoc, Timestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { AGENCY_ID } from "@/lib/agency";
 import { useToast } from "@/hooks/use-toast";
 import {
   Select,
@@ -60,7 +61,7 @@ export function AddStaffDialog({ open, onOpenChange, onRefresh }: AddStaffDialog
       email: "",
       role: "counselor",
       organisationName: "",
-      password: "BSIhub" + Math.floor(1000 + Math.random() * 9000),
+      password: "Basechan" + Math.floor(1000 + Math.random() * 9000),
     },
   });
 
@@ -83,7 +84,7 @@ export function AddStaffDialog({ open, onOpenChange, onRefresh }: AddStaffDialog
         organisationName: values.organisationName?.trim() || null,
         passphrase: values.password,
         isActive: true,
-        agencyId: 'BSI_GLOBAL_DEFAULT',
+        agencyId: AGENCY_ID,
         createdAt: Date.now(),
         updatedAt: Date.now(),
       });

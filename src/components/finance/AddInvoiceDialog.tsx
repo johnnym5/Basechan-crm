@@ -30,14 +30,15 @@ import {
 } from "@/components/ui/select";
 import { useInvoices } from "@/hooks/useInvoices";
 import { useStudents } from "@/hooks/useStudents";
+import { useToast } from "@/hooks/use-toast";
 import { Receipt, Loader2 } from "lucide-react";
 import { useState } from "react";
 
 const formSchema = z.object({
   studentId: z.string().min(1, "Please select a student"),
-  amount: z.string().min(1, "Amount is required"),
+  amount: z.string().min(1, "Amount is required").refine((value) => Number.isFinite(Number(value)) && Number(value) > 0, "Amount must be greater than zero"),
   currency: z.string().min(1, "Currency is required"),
-  type: z.enum(["Service Fee", "Tuition Deposit", "Visa Fee", "Other"]),
+  type: z.enum(["Service Fee", "Tuition", "Visa Application Charge", "Other"]),
   description: z.string().optional(),
   dueDate: z.string().min(1, "Due date is required"),
 });
@@ -45,6 +46,7 @@ const formSchema = z.object({
 export function AddInvoiceDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { addInvoice } = useInvoices();
   const { students } = useStudents();
+  const { toast } = useToast();
   const [loading, setLoading] = useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -64,15 +66,18 @@ export function AddInvoiceDialog({ open, onOpenChange }: { open: boolean; onOpen
     try {
       await addInvoice({
         studentId: values.studentId,
-        amount: parseFloat(values.amount),
+        amount: Number(values.amount),
         currency: values.currency,
         type: values.type,
-        status: "Unpaid",
         description: values.description,
         dueDate: new Date(values.dueDate).getTime(),
       });
+      toast({ title: "Invoice created", description: "Saved on this device and queued to sync." });
       form.reset();
       onOpenChange(false);
+    } catch (error) {
+      console.error("Failed to create invoice:", error);
+      toast({ variant: "destructive", title: "Invoice not created", description: "Check the student and amount, then try again." });
     } finally {
       setLoading(false);
     }
@@ -156,8 +161,8 @@ export function AddInvoiceDialog({ open, onOpenChange }: { open: boolean; onOpen
                       <FormControl><SelectTrigger className="h-11"><SelectValue /></SelectTrigger></FormControl>
                       <SelectContent>
                         <SelectItem value="Service Fee">Service Fee</SelectItem>
-                        <SelectItem value="Tuition Deposit">Tuition Deposit</SelectItem>
-                        <SelectItem value="Visa Fee">Visa Fee</SelectItem>
+                        <SelectItem value="Tuition">Tuition</SelectItem>
+                        <SelectItem value="Visa Application Charge">Visa Application Charge</SelectItem>
                         <SelectItem value="Other">Other</SelectItem>
                       </SelectContent>
                     </Select>

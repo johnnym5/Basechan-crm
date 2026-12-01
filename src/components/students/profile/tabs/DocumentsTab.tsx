@@ -1,174 +1,261 @@
 "use client";
 
-import { useCallback } from "react";
-import { useDropzone } from "react-dropzone";
-import { motion } from "framer-motion";
-import { CloudUpload, FileText, Image as ImageIcon, MoreVertical, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
-import { useStudentPortalStore } from "@/store/useStudentPortalStore";
+import { useState } from "react";
+import type { FormEvent, ReactNode } from "react";
+import { CalendarClock, ExternalLink, FileText, Loader2, Plus, Trash2 } from "lucide-react";
+import type { DocumentAsset, DocumentRequest, Student } from "@/lib/types";
+import { useAuth } from "@/context/AuthContext";
+import { useDocuments } from "@/hooks/useDocuments";
+import { useDocumentRequests } from "@/hooks/useDocumentRequests";
+import { useToast } from "@/hooks/use-toast";
+import { canUpdateStudent } from "@/lib/security/student-access";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Progress } from "@/components/ui/progress";
-import { cn } from "@/lib/utils";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { formatDateSafe } from "@/lib/utils";
 
-function formatBytesLocal(bytes: number, decimals = 2) {
-  if (!+bytes) return '0 Bytes';
-  const k = 1024;
-  const dm = decimals < 0 ? 0 : decimals;
-  const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
+interface DocumentsTabProps {
+  student: Student;
 }
 
-export function DocumentsTab() {
-  const { documents, uploadQueue, queueUpload, deleteDocument } = useStudentPortalStore();
+const requestRoles = new Set(["admin", "superadmin", "counselor", "operations"]);
+const adminRoles = new Set(["admin", "superadmin"]);
+const documentTypes = ["Passport", "Transcript", "SOP", "CV", "LOR", "POF", "TB", "English", "Other"] as const;
+const statusStyles: Record<DocumentRequest["status"], string> = {
+  Pending: "bg-amber-100 text-amber-900",
+  Submitted: "bg-sky-100 text-sky-900",
+  Received: "bg-emerald-100 text-emerald-900",
+  Overdue: "bg-rose-100 text-rose-900",
+};
 
-  const onDrop = useCallback((acceptedFiles: File[]) => {
-    if (acceptedFiles.length > 0) {
-      queueUpload(acceptedFiles);
+export function DocumentsTab({ student }: DocumentsTabProps) {
+  const { trustedIdentity } = useAuth();
+  const { documents, loading: documentsLoading, updateDocument } = useDocuments(student.id);
+  const {
+    requests,
+    loading: requestsLoading,
+    error: requestsError,
+    addRequest,
+    updateRequest,
+    deleteRequest,
+  } = useDocumentRequests(student.id);
+  const { toast } = useToast();
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [documentType, setDocumentType] = useState<string>("");
+  const [dueDate, setDueDate] = useState("");
+  const [saving, setSaving] = useState(false);
+  const canCreate = !!trustedIdentity && requestRoles.has(trustedIdentity.role);
+  const canDelete = !!trustedIdentity && adminRoles.has(trustedIdentity.role);
+  const canManageStatus = !!trustedIdentity && canUpdateStudent(student, trustedIdentity);
+  const canMarkOwnRequest = !!trustedIdentity && (
+    (trustedIdentity.role === "student" && student.userId === trustedIdentity.uid)
+    || (trustedIdentity.role === "parent" && student.parentId === trustedIdentity.uid)
+  );
+
+  const submitRequest = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!documentType || !dueDate) return;
+    setSaving(true);
+    try {
+      await addRequest({ studentId: student.id, documentType, dueDate: new Date(`${dueDate}T23:59:59`).getTime() });
+      setDocumentType("");
+      setDueDate("");
+      setDialogOpen(false);
+      toast({ title: "Document requested", description: "The request is saved locally and queued to sync." });
+    } catch (error) {
+      toast({ variant: "destructive", title: "Request not saved", description: error instanceof Error ? error.message : "Try again." });
+    } finally {
+      setSaving(false);
     }
-  }, [queueUpload]);
+  };
 
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({
-    onDrop,
-    accept: {
-      'application/pdf': ['.pdf'],
-      'image/jpeg': ['.jpg', '.jpeg'],
-      'image/png': ['.png']
-    },
-    maxSize: 10 * 1024 * 1024, // 10MB
-  });
+  const changeStatus = async (request: DocumentRequest, status: DocumentRequest["status"]) => {
+    try {
+      await updateRequest(request.id, { status });
+      toast({ title: "Request updated", description: "The status is saved locally and queued to sync." });
+    } catch (error) {
+      toast({ variant: "destructive", title: "Status not changed", description: error instanceof Error ? error.message : "Try again." });
+    }
+  };
+
+  const removeRequest = async (request: DocumentRequest) => {
+    try {
+      await deleteRequest(request.id);
+      toast({ title: "Request deleted", description: "The deletion is saved locally and queued to sync." });
+    } catch (error) {
+      toast({ variant: "destructive", title: "Request not deleted", description: error instanceof Error ? error.message : "Try again." });
+    }
+  };
+
+  const changeDocumentStatus = async (document: DocumentAsset, status: DocumentAsset["status"]) => {
+    try {
+      await updateDocument(document.id, { status });
+      toast({ title: "Document status updated", description: `Marked ${document.fileName} as ${status}.` });
+    } catch (error) {
+      toast({ variant: "destructive", title: "Status not changed", description: error instanceof Error ? error.message : "Try again." });
+    }
+  };
 
   return (
     <div className="space-y-8">
-      {/* Upload Zone */}
-      <motion.div
-        {...getRootProps()}
-        animate={{
-          scale: isDragActive ? 1.02 : 1,
-          backgroundColor: isDragActive ? "rgba(79, 55, 139, 0.1)" : "rgba(79, 55, 139, 0.05)",
-        }}
-        transition={{ type: "spring", stiffness: 300, damping: 20 }}
-        className={cn(
-          "relative flex cursor-pointer flex-col items-center justify-center rounded-[32px] border-2 border-dashed border-[#4F378B]/30 p-12 text-center outline-none transition-colors",
-        )}
-      >
-        <input {...getInputProps()} />
-        <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-white ring-1 ring-[#4F378B]/10 shadow-sm text-[#4F378B]">
-          <CloudUpload className="h-8 w-8" />
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold text-foreground">Document requests</h2>
+            <p className="text-sm text-muted-foreground">Track requested paperwork and its due date.</p>
+          </div>
+          {canCreate && (
+            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+              <DialogTrigger asChild>
+                <Button className="rounded-full" size="sm"><Plus className="mr-2 h-4 w-4" />Request document</Button>
+              </DialogTrigger>
+              <DialogContent className="rounded-2xl sm:max-w-md">
+                <form onSubmit={submitRequest} className="space-y-5">
+                  <DialogHeader>
+                    <DialogTitle>Request a document</DialogTitle>
+                    <DialogDescription>This request will be linked to {student.name} and synced when online.</DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-2">
+                    <Label htmlFor="requested-document-type">Document type</Label>
+                    <Select value={documentType} onValueChange={setDocumentType}>
+                      <SelectTrigger id="requested-document-type"><SelectValue placeholder="Choose a document" /></SelectTrigger>
+                      <SelectContent>{documentTypes.map((type) => <SelectItem key={type} value={type}>{type}</SelectItem>)}</SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="document-due-date">Due date</Label>
+                    <Input id="document-due-date" type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} required />
+                  </div>
+                  <DialogFooter>
+                    <Button type="button" variant="outline" className="rounded-full" onClick={() => setDialogOpen(false)}>Cancel</Button>
+                    <Button type="submit" className="rounded-full" disabled={saving || !documentType}>
+                      {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Save request
+                    </Button>
+                  </DialogFooter>
+                </form>
+              </DialogContent>
+            </Dialog>
+          )}
         </div>
-        <h3 className="text-xl font-semibold text-slate-950">Drag and drop your documents here</h3>
-        <p className="mt-2 mb-6 text-sm text-slate-500">Supported files: PDF, JPG, PNG up to 10MB</p>
-        <Button type="button" className="rounded-full bg-[#4F378B] px-8 hover:bg-[#4F378B]/90 shadow-sm pointer-events-none">
-          Browse Files
-        </Button>
-      </motion.div>
 
-      {/* Upload Queue */}
-      {uploadQueue.length > 0 && (
-        <section className="space-y-4">
-          <h3 className="text-lg font-semibold text-slate-950">Uploading</h3>
-          <div className="grid gap-3">
-            {uploadQueue.map((item) => (
-              <div key={item.id} className="rounded-[24px] bg-[#F7F2FA] p-4 ring-1 ring-[#E7E0EC]">
-                <div className="mb-2 flex items-center justify-between text-sm">
-                  <span className="font-medium text-slate-950 truncate max-w-[70%]">{item.file.name}</span>
-                  <span className="text-slate-500">{item.progress}%</span>
+        {requestsError && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-800">Could not load document requests. Try refreshing the page.</p>}
+        {requestsLoading ? <LoadingRows /> : requests.length === 0 ? (
+          <EmptyState>No document requests yet.</EmptyState>
+        ) : (
+          <div className="divide-y rounded-2xl bg-card px-4 ring-1 ring-border">
+            {requests.map((request) => (
+              <div key={request.id} className="flex flex-wrap items-center gap-3 py-4">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary"><FileText className="h-5 w-5" /></div>
+                <div className="min-w-36 flex-1">
+                  <p className="font-medium text-foreground">{request.documentType}</p>
+                  <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground"><CalendarClock className="h-3.5 w-3.5" />Due {formatDateSafe(request.dueDate, "MMM d, yyyy")}</p>
                 </div>
-                <Progress value={item.progress} className="h-2 rounded-full" />
+                <Badge className={`rounded-full ${statusStyles[request.status]}`}>{request.status}</Badge>
+                {canMarkOwnRequest && (request.status === "Pending" || request.status === "Overdue") ? (
+                  <Button size="sm" variant="outline" className="rounded-full" onClick={() => void changeStatus(request, "Submitted")}>Mark submitted</Button>
+                ) : canManageStatus ? (
+                  <Select value={request.status} onValueChange={(value) => void changeStatus(request, value as DocumentRequest["status"])}>
+                    <SelectTrigger aria-label={`Update ${request.documentType} status`} className="h-9 w-36 rounded-full"><SelectValue /></SelectTrigger>
+                    <SelectContent>{(["Pending", "Submitted", "Received", "Overdue"] as const).map((status) => <SelectItem key={status} value={status}>{status}</SelectItem>)}</SelectContent>
+                  </Select>
+                ) : null}
+                {canDelete && (
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button size="icon" variant="ghost" aria-label={`Delete ${request.documentType} request`} className="rounded-full text-destructive"><Trash2 className="h-4 w-4" /></Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent className="rounded-2xl">
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Delete this request?</AlertDialogTitle>
+                        <AlertDialogDescription>The {request.documentType} request will be removed from the local record and queued for sync.</AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel className="rounded-full">Cancel</AlertDialogCancel>
+                        <AlertDialogAction className="rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => void removeRequest(request)}>Delete request</AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                )}
               </div>
             ))}
           </div>
-        </section>
-      )}
+        )}
+      </section>
 
-      {/* Document Grid */}
       <section className="space-y-4">
-        <h3 className="text-lg font-semibold text-slate-950">Your Documents</h3>
-        {documents.length === 0 ? (
-          <div className="rounded-[24px] bg-slate-50 p-8 text-center text-slate-500 ring-1 ring-slate-200">
-            No documents uploaded yet.
-          </div>
+        <div>
+          <h2 className="text-lg font-semibold text-foreground">Uploaded documents</h2>
+          <p className="text-sm text-muted-foreground">Files already stored for this student.</p>
+        </div>
+        {documentsLoading ? <LoadingRows /> : documents.length === 0 ? (
+          <EmptyState>There are no stored documents for this student.</EmptyState>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {documents.map((doc) => {
-              const isPdf = doc.type.includes("pdf");
-              return (
-                <div key={doc.id} className="group relative flex items-center gap-4 rounded-[24px] bg-white p-4 ring-1 ring-slate-200/70 hover:ring-[#D0C4D8] transition-colors">
-                  <div className={cn(
-                    "flex h-12 w-12 shrink-0 items-center justify-center rounded-full",
-                    isPdf ? "bg-[#F9DEDC] text-[#B3261E]" : "bg-[#D3E4FF] text-[#006874]"
-                  )}>
-                    {isPdf ? <FileText className="h-5 w-5" /> : <ImageIcon className="h-5 w-5" />}
-                  </div>
-                  
-                  <div className="flex-1 min-w-0">
-                    <p className="truncate font-semibold text-slate-950">{doc.name}</p>
-                    <p className="text-sm text-slate-500">{formatBytesLocal(doc.size)}</p>
-                  </div>
-                  
-                  <div className="flex items-center gap-2">
-                    <DocumentStatusBadge status={doc.status} />
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full text-slate-500 hover:bg-slate-100">
-                          <MoreVertical className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="rounded-xl">
-                        <DropdownMenuItem className="rounded-lg cursor-pointer">View / Download</DropdownMenuItem>
-                        <DropdownMenuItem className="rounded-lg cursor-pointer">Replace</DropdownMenuItem>
-                        <DropdownMenuItem 
-                          className="rounded-lg cursor-pointer text-[#B3261E] focus:bg-[#F9DEDC] focus:text-[#B3261E]"
-                          onClick={() => deleteDocument(doc.id)}
-                        >
-                          Delete
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-                </div>
-              );
-            })}
+          <div className="divide-y rounded-2xl bg-card px-4 ring-1 ring-border">
+            {documents.map((document) => <DocumentRow key={document.id} document={document} canUpdate={canManageStatus} onStatusChange={changeDocumentStatus} />)}
           </div>
         )}
+        <p className="text-xs text-muted-foreground">File upload is unavailable until secure file storage is configured.</p>
       </section>
     </div>
   );
 }
 
-function DocumentStatusBadge({ status }: { status: string }) {
-  switch (status) {
-    case 'verified':
-      return (
-        <span className="inline-flex items-center gap-1 rounded-full bg-[#DDEEDC] px-2.5 py-1 text-xs font-medium text-[#2D6A3E]">
-          <CheckCircle2 className="h-3.5 w-3.5" />
-          Verified
-        </span>
-      );
-    case 'reviewing':
-      return (
-        <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF8E6] px-2.5 py-1 text-xs font-medium text-[#725B00]">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          Reviewing
-        </span>
-      );
-    case 'rejected':
-      return (
-        <span className="inline-flex items-center gap-1 rounded-full bg-[#F9DEDC] px-2.5 py-1 text-xs font-medium text-[#B3261E]">
-          <AlertCircle className="h-3.5 w-3.5" />
-          Rejected
-        </span>
-      );
-    default:
-      return (
-        <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600 ring-1 ring-slate-200">
-          Pending
-        </span>
-      );
-  }
+function DocumentRow({ document, canUpdate, onStatusChange }: {
+  document: DocumentAsset;
+  canUpdate: boolean;
+  onStatusChange: (document: DocumentAsset, status: DocumentAsset["status"]) => void;
+}) {
+  const statusTone = document.status === "Verified" ? "bg-emerald-100 text-emerald-900" : document.status === "Rejected" ? "bg-rose-100 text-rose-900" : "bg-slate-100 text-slate-800";
+  return (
+    <div className="flex flex-wrap items-center gap-3 py-4">
+      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-100 text-sky-800"><FileText className="h-5 w-5" /></div>
+      <div className="min-w-36 flex-1">
+        <p className="truncate font-medium text-foreground">{document.fileName}</p>
+        <p className="mt-1 text-xs text-muted-foreground">{document.documentType} · {formatDateSafe(document.createdAt, "MMM d, yyyy")}</p>
+      </div>
+      {canUpdate ? (
+        <Select value={document.status} onValueChange={(value) => onStatusChange(document, value as DocumentAsset["status"])}>
+          <SelectTrigger aria-label={`Update ${document.fileName} verification`} className="h-9 w-32 rounded-full"><SelectValue /></SelectTrigger>
+          <SelectContent>{(["Uploaded", "Verified", "Rejected"] as const).map((status) => <SelectItem key={status} value={status}>{status}</SelectItem>)}</SelectContent>
+        </Select>
+      ) : <Badge className={`rounded-full ${statusTone}`}>{document.status}</Badge>}
+      {document.fileUrl && <Button asChild size="sm" variant="outline" className="rounded-full"><a href={document.fileUrl} target="_blank" rel="noreferrer">Open<ExternalLink className="ml-2 h-3.5 w-3.5" /></a></Button>}
+    </div>
+  );
+}
+
+function LoadingRows() {
+  return <div className="space-y-2" aria-label="Loading documents"><div className="h-16 animate-pulse rounded-2xl bg-muted" /><div className="h-16 animate-pulse rounded-2xl bg-muted" /></div>;
+}
+
+function EmptyState({ children }: { children: ReactNode }) {
+  return <div className="rounded-2xl bg-muted/50 px-5 py-8 text-center text-sm text-muted-foreground">{children}</div>;
 }

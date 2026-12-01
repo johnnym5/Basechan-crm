@@ -1,227 +1,85 @@
 "use client";
 
-import { AlertCircle, CheckCircle2, Clock3, FileCheck2, FileX2, MinusCircle } from "lucide-react";
+import { AlertCircle, Check, CheckCircle2, Clock3, FileCheck2, FileX2, UploadCloud } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
-import type {
-  ApplicationDashboardRecord,
-  DocumentChecklistItem,
-  DocumentChecklistStatus,
-} from "./types";
-import { useToast } from "@/hooks/use-toast";
-import { useState } from "react";
-import { UploadCloud } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useDocuments } from "@/hooks/useDocuments";
+import { useDocumentRequests } from "@/hooks/useDocumentRequests";
+import { formatDateSafe } from "@/lib/utils";
+import { getApplicationDocumentRequestRows, getStudentRequirementStatus, STUDENT_DOCUMENT_REQUIREMENTS } from "@/lib/student-portal/documents";
+import type { ApplicationDashboardRecord } from "./types";
 
-interface DocumentChecklistTabProps {
-  record: ApplicationDashboardRecord;
-}
+interface DocumentChecklistTabProps { record: ApplicationDashboardRecord; }
 
-const statusConfig: Record<
-  DocumentChecklistStatus,
-  { label: string; icon: typeof CheckCircle2; className: string; surface: string }
-> = {
-  provided: {
-    label: "Provided",
-    icon: CheckCircle2,
-    className: "bg-[#DDEEDC] text-[#2D6A3E]",
-    surface: "bg-[#F1F8F4] ring-[#D9F0E3]",
-  },
-  missing: {
-    label: "Missing",
-    icon: FileX2,
-    className: "bg-[#F9DEDC] text-[#B3261E]",
-    surface: "bg-[#FFF4F3] ring-[#F9DEDC]",
-  },
-  review: {
-    label: "Review",
-    icon: Clock3,
-    className: "bg-[#F8E6B8] text-[#725B00]",
-    surface: "bg-[#FFF8E6] ring-[#F8E6B8]",
-  },
-  "not-required": {
-    label: "Not Required",
-    icon: MinusCircle,
-    className: "bg-slate-100 text-slate-600",
-    surface: "bg-slate-50 ring-slate-200",
-  },
+const documentStatus = {
+  Verified: { icon: CheckCircle2, classes: "bg-emerald-50 text-emerald-700" },
+  Uploaded: { icon: Clock3, classes: "bg-amber-50 text-amber-700" },
+  Rejected: { icon: FileX2, classes: "bg-rose-50 text-rose-700" },
 };
 
-function buildChecklist(record: ApplicationDashboardRecord): DocumentChecklistItem[] {
-  const isB2B = record.businessModel === "B2B";
-  const isCasStage = record.stage === "CAS Received" || record.stage === "Visa Approved" || record.stage === "Enrolled & Closed";
-  const isException = record.flagged;
-
-  return [
-    {
-      id: "passport",
-      label: "Passport biodata page",
-      owner: "Student",
-      required: true,
-      status: "provided",
-      notes: "Identity document captured for the application file.",
-    },
-    {
-      id: "transcript",
-      label: "Academic transcript",
-      owner: "Counsellor",
-      required: true,
-      status: isException ? "review" : "provided",
-      notes: isException ? "Needs officer review before resubmission." : "Verified against programme requirement.",
-    },
-    {
-      id: "sop",
-      label: "Statement of purpose",
-      owner: "Processing Officer",
-      required: true,
-      status: record.stage === "Started & Submitted For Options" ? "missing" : "provided",
-      notes: "Required before final institution submission.",
-    },
-    {
-      id: "pof",
-      label: "Proof of funds",
-      owner: "Finance",
-      required: isCasStage,
-      status: isCasStage ? "review" : "not-required",
-      notes: isCasStage ? "Finance review required before visa milestone." : "Required after offer/CAS movement.",
-    },
-    {
-      id: "agent-agreement",
-      label: "Agent agreement",
-      owner: "Agent Desk",
-      required: isB2B,
-      status: isB2B ? "provided" : "not-required",
-      notes: isB2B ? `Linked to ${record.agentName}.` : "Only required for B2B applications.",
-    },
-    {
-      id: "loa",
-      label: "Offer letter / LOA",
-      owner: "Institution",
-      required: record.stage !== "Started & Submitted For Options",
-      status: record.stage === "LOA/OL" || isCasStage ? "provided" : "missing",
-      notes: "Institution-issued offer evidence for downstream milestones.",
-    },
-  ];
-}
-
 export function DocumentChecklistTab({ record }: DocumentChecklistTabProps) {
-  const initialChecklist = buildChecklist(record);
-  const [checklist, setChecklist] = useState<DocumentChecklistItem[]>(initialChecklist);
-  const { toast } = useToast();
+  const { documents, loading, refresh } = useDocuments(record.studentId);
+  const { requests, loading: requestsLoading, error: requestsError, refresh: refreshRequests } = useDocumentRequests(record.studentId);
+  const requestRows = getApplicationDocumentRequestRows(requests);
+  const checklist = STUDENT_DOCUMENT_REQUIREMENTS.map((requirement) => ({
+    ...requirement,
+    status: getStudentRequirementStatus(documents, requirement.type),
+  }));
+  const verified = checklist.filter((item) => item.status === "verified").length;
+  const needsReview = checklist.filter((item) => item.status === "uploaded").length;
+  const rejected = checklist.filter((item) => item.status === "attention").length;
+  const missing = checklist.filter((item) => item.status === "missing").length;
 
-  const missingCount = checklist.filter((item) => item.status === "missing").length;
-  const reviewCount = checklist.filter((item) => item.status === "review").length;
-
-  const handleStatusChange = (id: string, newStatus: DocumentChecklistStatus) => {
-    setChecklist(checklist.map(item => item.id === id ? { ...item, status: newStatus } : item));
-    toast({
-      title: "Document Updated",
-      description: `Document status changed to ${newStatus}.`,
-    });
-  };
-
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement> | React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    toast({
-      title: "File Uploaded",
-      description: "Document successfully securely uploaded to the student file.",
-    });
-  };
-
-  return (
-    <div className="space-y-6">
-      <div className="rounded-[28px] border-2 border-dashed border-[#E7E0EC] bg-[#F7F2FA] p-8 text-center transition-colors hover:border-[#4F378B]/50 hover:bg-[#EADDFF]/20"
-        onDragOver={(e) => e.preventDefault()}
-        onDrop={handleFileUpload}
-      >
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-white ring-1 ring-[#E7E0EC] mb-4 text-[#4F378B]">
-          <UploadCloud className="h-6 w-6" />
-        </div>
-        <h4 className="text-base font-semibold text-slate-950">Upload a new document</h4>
-        <p className="mt-1 text-sm text-slate-500 mb-4">Drag and drop files here, or click to browse</p>
-        <div className="relative mx-auto w-max">
-          <Button variant="outline" className="rounded-full bg-white px-6">
-            Browse Files
-          </Button>
-          <input
-            type="file"
-            className="absolute inset-0 cursor-pointer opacity-0"
-            onChange={handleFileUpload}
-          />
-        </div>
+  return <div className="space-y-5">
+    <section className="rounded-[28px] bg-white p-5 ring-1 ring-slate-200/70">
+      <div className="flex flex-wrap items-start justify-between gap-4"><div className="flex items-start gap-3"><div className="flex size-10 items-center justify-center rounded-full bg-blue-50 text-blue-700"><FileCheck2 className="size-5" /></div><div><h3 className="text-lg font-semibold text-slate-950">Student Documents</h3><p className="mt-1 text-sm text-slate-600">Common preparation checklist and stored files for {record.studentName}.</p></div></div>
+        <div className="flex flex-wrap gap-2"><Badge className="rounded-full bg-emerald-50 text-emerald-700 hover:bg-emerald-50">{verified} verified</Badge><Badge className="rounded-full bg-amber-50 text-amber-800 hover:bg-amber-50">{needsReview} awaiting review</Badge><Badge className="rounded-full bg-slate-100 text-slate-700 hover:bg-slate-100">{missing} missing</Badge>{rejected > 0 && <Badge className="rounded-full bg-rose-50 text-rose-700 hover:bg-rose-50">{rejected} needs attention</Badge>}</div>
       </div>
+      <p className="mt-3 text-xs leading-5 text-slate-500">General study-abroad guidance only. Requirements vary by institution, program, and visa route.</p>
+    </section>
 
-      <div className="rounded-[28px] bg-[#F7F2FA] p-5 ring-1 ring-[#E7E0EC]">
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div className="flex items-start gap-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-[20px] bg-[#EADDFF] text-[#4F378B]">
-              <FileCheck2 className="h-5 w-5" />
-            </div>
-            <div>
-              <h3 className="text-lg font-semibold text-slate-950">Document Checklist</h3>
-              <p className="mt-1 text-sm leading-6 text-slate-600">
-                Verification grid for {record.studentName}'s {record.institution} application.
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Badge className="rounded-full border-0 bg-[#F9DEDC] px-3 py-1 text-[#B3261E]">
-              {missingCount} missing
-            </Badge>
-            <Badge className="rounded-full border-0 bg-[#F8E6B8] px-3 py-1 text-[#725B00]">
-              {reviewCount} review
-            </Badge>
-          </div>
-        </div>
-      </div>
-
-      <div className="grid gap-3 lg:grid-cols-2">
+    <section className="rounded-[28px] bg-white p-5 ring-1 ring-slate-200/70">
+      <div className="mb-3"><h4 className="text-sm font-semibold text-slate-900">Preparation checklist</h4><p className="mt-1 text-xs text-slate-500">Status is based on the latest stored document of each type.</p></div>
+      <div className="grid gap-2 sm:grid-cols-2">
         {checklist.map((item) => {
-          const config = statusConfig[item.status];
+          const config = {
+            missing: { label: "Not on record", icon: AlertCircle, classes: "bg-slate-100 text-slate-600" },
+            uploaded: { label: "Uploaded", icon: Clock3, classes: "bg-amber-50 text-amber-700" },
+            verified: { label: "Verified", icon: Check, classes: "bg-emerald-50 text-emerald-700" },
+            attention: { label: "Needs attention", icon: FileX2, classes: "bg-rose-50 text-rose-700" },
+          }[item.status];
           const Icon = config.icon;
-
-          return (
-            <article
-              key={item.id}
-              className={cn("rounded-[28px] p-4 ring-1", config.surface)}
-            >
-              <div className="mb-4 flex items-start justify-between gap-4">
-                <div>
-                  <h4 className="font-semibold text-slate-950">{item.label}</h4>
-                  <p className="mt-1 text-xs font-medium text-slate-500">
-                    Owner: {item.owner}
-                  </p>
-                </div>
-                <Badge className={cn("rounded-full border-0 px-3 py-1", config.className)}>
-                  <Icon className="mr-1 h-3.5 w-3.5" />
-                  {config.label}
-                </Badge>
-              </div>
-
-              <div className="flex items-start gap-3 rounded-[20px] bg-white/70 p-3">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-                <p className="text-sm leading-6 text-slate-600">{item.notes}</p>
-              </div>
-
-              <div className="mt-4 flex items-center gap-1 rounded-full bg-slate-100 p-1">
-                {(["missing", "review", "provided"] as DocumentChecklistStatus[]).map((status) => (
-                  <button
-                    key={status}
-                    onClick={() => handleStatusChange(item.id, status)}
-                    className={cn(
-                      "flex-1 rounded-full py-1.5 text-xs font-semibold capitalize transition-all",
-                      item.status === status
-                        ? "bg-white text-slate-900 shadow-sm"
-                        : "text-slate-500 hover:text-slate-700"
-                    )}
-                  >
-                    {status}
-                  </button>
-                ))}
-              </div>
-            </article>
-          );
+          return <div key={item.type} className="flex items-center gap-3 rounded-2xl bg-slate-50 px-3 py-3">
+            <span className={`flex size-8 shrink-0 items-center justify-center rounded-full ${config.classes}`}><Icon className="size-4" /></span>
+            <span className="min-w-0 flex-1 text-sm text-slate-800">{item.label}</span>
+            <span className="shrink-0 text-xs font-medium text-slate-600">{config.label}</span>
+          </div>;
         })}
       </div>
-    </div>
-  );
+    </section>
+
+    <section className="rounded-[28px] bg-white p-5 ring-1 ring-slate-200/70">
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3"><div><h4 className="text-sm font-semibold text-slate-900">Requested documents</h4><p className="mt-1 text-xs text-slate-500">Requirements requested by staff for this student record.</p></div><div className="flex items-center gap-2"><Badge className="rounded-full bg-slate-100 text-slate-700">{requestRows.length} requests</Badge><Button variant="outline" size="sm" onClick={() => { void refresh(); void refreshRequests(); }} className="rounded-full">Refresh</Button></div></div>
+      {requestsLoading ? <div className="space-y-2">{[0, 1].map((item) => <div key={item} className="h-14 animate-pulse rounded-2xl bg-slate-100" />)}</div>
+        : requestsError ? <p role="alert" className="rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-800">Document requests could not be loaded. Refresh to try again.</p>
+          : requestRows.length === 0 ? <p className="rounded-2xl bg-slate-50 px-4 py-7 text-center text-sm text-slate-500">No document requests have been added for this student.</p>
+            : <div className="divide-y divide-slate-100">{requestRows.map((request) => {
+              const requestClass = request.effectiveStatus === "Received" ? "bg-emerald-50 text-emerald-800" : request.effectiveStatus === "Overdue" ? "bg-rose-50 text-rose-800" : request.effectiveStatus === "Submitted" ? "bg-sky-50 text-sky-800" : "bg-amber-50 text-amber-800";
+              return <article key={request.id} className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0"><span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-700"><FileCheck2 className="size-4" /></span><div className="min-w-0 flex-1"><p className="text-sm font-medium text-slate-900">{request.documentType}</p><p className="mt-1 text-xs text-slate-500">Due {formatDateSafe(request.dueDate, "MMM d, yyyy")} · Requested by {request.requestedBy}</p></div><Badge className={`rounded-full ${requestClass}`}>{request.effectiveStatus}</Badge></article>;
+            })}</div>}
+    </section>
+
+    <div className="flex items-center justify-between"><h4 className="text-sm font-semibold text-slate-900">Documents on file</h4></div>
+    {loading ? <p className="rounded-2xl bg-white px-4 py-8 text-center text-sm text-slate-500 ring-1 ring-slate-200">Loading documents…</p> : documents.length === 0 ? <p className="rounded-2xl bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">No stored documents are linked to this student.</p> : <div className="space-y-2">{documents.map((document) => {
+      const config = documentStatus[document.status];
+      const Icon = config.icon;
+      return <article key={document.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 ring-1 ring-slate-200">
+        <div className="flex min-w-0 items-center gap-3"><div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-700"><FileCheck2 className="size-4" /></div><div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-900">{document.fileName}</p><p className="mt-1 text-xs text-slate-500">{document.documentType} · Added {formatDateSafe(document.createdAt, "MMM d, yyyy")} · {document.uploadedBy}</p></div></div>
+        <Badge className={`rounded-full ${config.classes}`}><Icon className="mr-1 size-3.5" />{document.status}</Badge>
+      </article>;
+    })}</div>}
+
+    <div className="flex items-start gap-3 rounded-2xl bg-slate-50 p-4 text-sm text-slate-600"><UploadCloud className="mt-0.5 size-4 shrink-0" /><span>Uploads are unavailable until a file-storage provider is configured. No file is accepted or marked uploaded here.</span></div>
+    <p className="flex items-center gap-2 text-xs text-slate-500"><AlertCircle className="size-3.5" />File upload is not configured in this static-hosted version. Request files through the approved agency process.</p>
+  </div>;
 }

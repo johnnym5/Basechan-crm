@@ -1,51 +1,21 @@
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { dbOps } from '@/lib/db';
-import { Invoice, Activity } from '@/lib/types';
 import { useAuth } from '@/context/AuthContext';
+import { createInvoice, deleteInvoice, listInvoices, updateInvoice, type InvoiceCreationInput, type InvoiceUpdateInput } from '@/services/invoice-service';
 
 export function useInvoices(studentId?: string) {
   const queryClient = useQueryClient();
-  const { profile } = useAuth();
+  const { trustedIdentity } = useAuth();
 
-  const { data: invoices = [], isLoading: loading, refetch: refresh } = useQuery({
-    queryKey: ['invoices', studentId],
-    queryFn: async () => {
-      // Optimized Index-based Fetching
-      const data = studentId 
-        ? await dbOps.getAllFromIndex<Invoice>('invoices', 'studentId', studentId)
-        : await dbOps.getAll<Invoice>('invoices');
-        
-      return data.sort((a, b) => b.createdAt - a.createdAt);
-    },
+  const { data: invoices = [], isLoading: loading, error, refetch: refresh } = useQuery({
+    queryKey: ['invoices', trustedIdentity?.uid, trustedIdentity?.agencyId, trustedIdentity?.role, studentId],
+    queryFn: () => listInvoices(trustedIdentity, studentId),
+    enabled: !!trustedIdentity,
   });
 
   const addInvoiceMutation = useMutation({
-    mutationFn: async (invoiceData: Omit<Invoice, 'id' | 'updatedAt' | 'createdAt' | 'paidAmount'>) => {
-      const now = Date.now();
-      const newInvoice: Invoice = {
-        ...invoiceData,
-        id: crypto.randomUUID(),
-        paidAmount: 0,
-        createdAt: now,
-        updatedAt: now,
-      };
-      await dbOps.save('invoices', newInvoice);
-
-      const activity: Activity = {
-        id: crypto.randomUUID(),
-        studentId: newInvoice.studentId,
-        type: 'status_change',
-        title: 'Financial Voucher Generated',
-        description: `New invoice for ${newInvoice.type} initialized. Magnitude: ${newInvoice.currency}${newInvoice.amount.toLocaleString()}.`,
-        createdBy: profile?.name || 'System',
-        createdAt: now
-      };
-      await dbOps.save('activities', activity);
-
-      return newInvoice;
-    },
+    mutationFn: (invoiceData: InvoiceCreationInput) => createInvoice(trustedIdentity, invoiceData),
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['invoices'] });
       queryClient.invalidateQueries({ queryKey: ['activities'] });
@@ -53,32 +23,21 @@ export function useInvoices(studentId?: string) {
   });
 
   const updateInvoiceMutation = useMutation({
-    mutationFn: async ({ id, updates }: { id: string; updates: Partial<Invoice> }) => {
-      const existing = await dbOps.getById<Invoice>('invoices', id);
-      if (!existing) throw new Error('Invoice not found');
-      const updated = { ...existing, ...updates, updatedAt: Date.now() };
-      await dbOps.save('invoices', updated);
-      return updated;
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['invoices'] });
-    },
+    mutationFn: ({ id, updates }: { id: string; updates: InvoiceUpdateInput }) => updateInvoice(trustedIdentity, id, updates),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['invoices'] }),
   });
 
   const deleteInvoiceMutation = useMutation({
-    mutationFn: async (id: string) => {
-      await dbOps.delete('invoices', id);
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['invoices'] });
-    },
+    mutationFn: (id: string) => deleteInvoice(trustedIdentity, id),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['invoices'] }),
   });
 
   return {
     invoices,
     loading,
+    error,
     addInvoice: addInvoiceMutation.mutateAsync,
-    updateInvoice: (id: string, updates: Partial<Invoice>) => updateInvoiceMutation.mutateAsync({ id, updates }),
+    updateInvoice: (id: string, updates: InvoiceUpdateInput) => updateInvoiceMutation.mutateAsync({ id, updates }),
     deleteInvoice: deleteInvoiceMutation.mutateAsync,
     refresh,
   };

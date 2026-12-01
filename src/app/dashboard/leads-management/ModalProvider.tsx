@@ -10,10 +10,13 @@ import { StandardSettingModal } from '@/components/modals/StandardSettingModal';
 import { CustomFieldsManagerModal } from '@/components/modals/CustomFieldsManagerModal';
 import { SchemaConfigurationModal } from '@/components/modals/SchemaConfigurationModal';
 import { CreateApplicationModal } from '@/components/modals/CreateApplicationModal';
+import { EditApplicationModal } from '@/components/modals/EditApplicationModal';
 import { LeadProfileModal } from '@/components/modals/LeadProfileModal';
 import { UserManagementModal } from '@/components/settings/UserManagementModal';
 import { BookSessionModal } from '@/components/modals/BookSessionModal';
 import { SessionDetailsModal } from '@/components/modals/SessionDetailsModal';
+import { leadService, type LeadWithAgent } from './leadService';
+import { useLeadStore } from './useLeadStore';
 
 export function ModalProvider() {
   const { modalType, modalData, closeModal } = useUIStore();
@@ -26,7 +29,16 @@ export function ModalProvider() {
     switch (modalType) {
       case 'student-profile':
       case 'lead-profile':
-        return <LeadProfileModal isOpen={true} onClose={closeModal} lead={modalData?.lead} />;
+        return <LeadProfileModal
+          isOpen={true}
+          onClose={closeModal}
+          lead={modalData?.lead}
+          onSave={async (updatedLead) => {
+            if (!updatedLead.id) return;
+            await leadService.updateLead(updatedLead.id, updatedLead as Partial<LeadWithAgent>);
+            useLeadStore.getState().updateLead(updatedLead.id, updatedLead as Partial<LeadWithAgent>);
+          }}
+        />;
       case 'convert-lead':
         return (
           <ConvertLeadModal
@@ -57,10 +69,26 @@ export function ModalProvider() {
           />
         );
       case 'add-lead':
-        return <AddLeadModal isOpen={true} onClose={closeModal} />;
+        return (
+          <AddLeadModal
+            isOpen={true}
+            onClose={closeModal}
+            onLeadCreate={async (leadData) => {
+              const created = await leadService.createLead(leadData as Omit<LeadWithAgent, 'id'>);
+              useLeadStore.getState().setLeads([created, ...useLeadStore.getState().leads]);
+            }}
+          />
+        );
       case 'add-application':
       case 'create-application':
         return <CreateApplicationModal isOpen={true} onClose={closeModal} />;
+      case 'edit-application':
+        return modalData?.application ? <EditApplicationModal
+          application={modalData.application}
+          open={true}
+          onOpenChange={(open) => !open && closeModal()}
+          onSave={(application) => modalData?.onUpdate?.(application)}
+        /> : null;
       case 'user-management':
         return <UserManagementModal open={true} onOpenChange={(open) => !open && closeModal()} />;
       case 'schema-config':

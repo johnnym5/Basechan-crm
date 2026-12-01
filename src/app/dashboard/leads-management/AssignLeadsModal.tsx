@@ -60,7 +60,7 @@ const assignLeadsSchema = z.object({
 });
 
 function getUserDisplayName(u: FirestoreUser): string {
-  return u.name ?? u.fullName ?? `${u.firstName ?? ""} ${u.lastName ?? ""}`.trim() || u.email || "Unknown";
+  return u.name ?? u.fullName ?? (`${u.firstName ?? ""} ${u.lastName ?? ""}`.trim() || u.email || "Unknown");
 }
 
 function isUserActive(u: FirestoreUser): boolean {

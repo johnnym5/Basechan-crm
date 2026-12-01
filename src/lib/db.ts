@@ -1,7 +1,7 @@
 import { openDB, IDBPDatabase } from 'idb';
 
 const DB_NAME = 'basechan_crm_db';
-const DB_VERSION = 19; // Added applications store
+const DB_VERSION = 20; // Added counselling sessions store
 
 /**
  * basechan crm Offline-First Persistence Hub
@@ -40,7 +40,8 @@ export const getDB = () => {
           { name: 'sync_logs', key: 'id', indices: ['source', 'status'] },
           { name: 'tracking_tokens', key: 'id', indices: ['studentId'] },
           { name: 'import_batches', key: 'id', indices: ['agencyId'] },
-          { name: 'applications', key: 'id', indices: ['studentId'] }
+          { name: 'applications', key: 'id', indices: ['studentId'] },
+          { name: 'counsellingSessions', key: 'id', indices: ['studentId'] }
         ];
 
         stores.forEach(s => {

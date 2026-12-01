@@ -1,56 +1,29 @@
-
 "use client";
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { dbOps } from '@/lib/db';
-import { DocumentRequest, Activity } from '@/lib/types';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/context/AuthContext';
+import {
+  createDocumentRequest,
+  deleteDocumentRequest,
+  listDocumentRequests,
+  updateDocumentRequest,
+  type DocumentRequestCreationInput,
+} from '@/services/document-request-service';
+import type { DocumentRequest } from '@/lib/types';
 
-/**
- * Document Request Engine
- * Manages targeted credential requests from counselors to students.
- */
 export function useDocumentRequests(studentId?: string) {
   const queryClient = useQueryClient();
-  const { profile } = useAuth();
+  const { trustedIdentity } = useAuth();
+  const queryKey = ['documentRequests', trustedIdentity?.uid, trustedIdentity?.agencyId, trustedIdentity?.role, studentId];
 
-  const { data: requests = [], isLoading: loading, refetch: refresh } = useQuery({
-    queryKey: ['documentRequests', studentId],
-    queryFn: async () => {
-      const all = await dbOps.getAll<DocumentRequest>('documentRequests');
-      let filtered = all;
-      if (studentId) {
-        filtered = all.filter(r => r.studentId === studentId);
-      }
-      return filtered.sort((a, b) => b.createdAt - a.createdAt);
-    },
+  const { data: requests = [], isLoading: loading, error, refetch: refresh } = useQuery({
+    queryKey,
+    queryFn: () => listDocumentRequests(trustedIdentity, studentId),
+    enabled: !!trustedIdentity,
   });
 
   const addRequestMutation = useMutation({
-    mutationFn: async (requestData: Omit<DocumentRequest, 'id' | 'createdAt' | 'status'>) => {
-      const now = Date.now();
-      const newRequest: DocumentRequest = {
-        ...requestData,
-        id: crypto.randomUUID(),
-        status: 'Pending',
-        createdAt: now,
-      };
-      await dbOps.save('documentRequests', newRequest);
-
-      // Log Activity: Request Initialized
-      const activity: Activity = {
-        id: crypto.randomUUID(),
-        studentId: newRequest.studentId,
-        type: 'note',
-        title: 'Document Requested',
-        description: `New request initialized: ${newRequest.documentType}. Due: ${new Date(newRequest.dueDate).toLocaleDateString()}`,
-        createdBy: profile?.name || 'System',
-        createdAt: now
-      };
-      await dbOps.save('activities', activity);
-
-      return newRequest;
-    },
+    mutationFn: (input: DocumentRequestCreationInput) => createDocumentRequest(trustedIdentity, input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['documentRequests'] });
       queryClient.invalidateQueries({ queryKey: ['activities'] });
@@ -58,32 +31,21 @@ export function useDocumentRequests(studentId?: string) {
   });
 
   const updateRequestMutation = useMutation({
-    mutationFn: async ({ id, updates }: { id: string; updates: Partial<DocumentRequest> }) => {
-      const existing = await dbOps.getById<DocumentRequest>('documentRequests', id);
-      if (!existing) throw new Error('Request node not found.');
-      const updated = { ...existing, ...updates };
-      await dbOps.save('documentRequests', updated);
-      return updated;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['documentRequests'] });
-    },
+    mutationFn: ({ id, updates }: { id: string; updates: Partial<Pick<DocumentRequest, 'status'>> }) => updateDocumentRequest(trustedIdentity, id, updates),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['documentRequests'] }),
   });
 
   const deleteRequestMutation = useMutation({
-    mutationFn: async (id: string) => {
-      await dbOps.delete('documentRequests', id);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['documentRequests'] });
-    },
+    mutationFn: (id: string) => deleteDocumentRequest(trustedIdentity, id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['documentRequests'] }),
   });
 
   return {
     requests,
     loading,
+    error,
     addRequest: addRequestMutation.mutateAsync,
-    updateRequest: (id: string, updates: Partial<DocumentRequest>) => updateRequestMutation.mutateAsync({ id, updates }),
+    updateRequest: (id: string, updates: Partial<Pick<DocumentRequest, 'status'>>) => updateRequestMutation.mutateAsync({ id, updates }),
     deleteRequest: deleteRequestMutation.mutateAsync,
     refresh,
   };

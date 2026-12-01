@@ -1,4 +1,4 @@
-import type { BusinessModel } from "@/lib/types";
+import type { Application, BusinessModel } from "@/lib/types";
 
 export type ApplicationBusinessFilter = "all" | BusinessModel;
 
@@ -31,6 +31,10 @@ export interface ApplicationDashboardRecord {
   createdBy: string;
   updatedAt: number;
   flagged: boolean;
+  preferenceOrder?: number;
+  uiTag?: string;
+  taTag?: string;
+  sourceApplication: Application;
 }
 
 export type DocumentChecklistStatus = "provided" | "missing" | "review" | "not-required";

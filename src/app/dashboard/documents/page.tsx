@@ -2,35 +2,20 @@
 "use client";
 
 import { useAuth } from "@/context/AuthContext";
-import { useStudents } from "@/hooks/useStudents";
-import { useMemo } from "react";
-import { 
-  ShieldCheck, 
-  FileText, 
-  Loader2,
-  Clock,
-  AlertCircle
-} from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { DocumentChecklist } from "@/components/students/DocumentChecklist";
-import { DocumentsTab as StudentDocuments } from "@/components/students/profile/tabs/DocumentsTab";
+import { useLinkedPortalStudents } from "@/hooks/useLinkedPortalStudents";
+import { ShieldCheck, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { StudentDocumentsWorkspace } from "@/components/student-portal/StudentDocumentsWorkspace";
 import Link from "next/link";
+import { getDocumentsPageMode } from "@/lib/student-portal/documents";
+import { PortalStudentPicker } from "@/components/student-portal/PortalStudentPicker";
 
-/**
- * Student Document Vault Portal
- * Standalone page optimized for all devices.
- */
-export default function MyDocumentsPage() {
-  const { isStudent, profile } = useAuth();
-  const { students, loading: studentsLoading } = useStudents();
+function StudentDocumentsPage() {
+  const { linkedStudents, student: studentRecord, selectedStudentId, setSelectedStudentId, loading: studentsLoading } = useLinkedPortalStudents();
 
-  const studentRecord = useMemo(() => {
-    if (!profile) return null;
-    return students.find(s => s.email.toLowerCase() === profile.email.toLowerCase());
-  }, [profile, students]);
+  const mode = getDocumentsPageMode({ isStudent: true, loading: studentsLoading, hasStudent: Boolean(studentRecord) });
 
-  if (studentsLoading) {
+  if (mode === "loading") {
     return (
       <div className="h-[70vh] flex flex-col items-center justify-center gap-4">
         <Loader2 className="w-10 h-10 animate-spin text-primary" />
@@ -39,7 +24,7 @@ export default function MyDocumentsPage() {
     );
   }
 
-  if (!studentRecord) {
+  if (mode === "unlinked") {
     return (
       <div className="h-[70vh] flex items-center justify-center text-center p-4">
         <div className="max-w-md space-y-4">
@@ -54,54 +39,26 @@ export default function MyDocumentsPage() {
     );
   }
 
-  return (
-    <div className="w-full space-y-8 animate-in fade-in duration-500">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black tracking-tighter text-foreground uppercase flex items-center gap-3">
-            <ShieldCheck className="w-7 h-7 text-primary" />
-            Document Vault
-          </h1>
-          <p className="text-muted-foreground text-xs font-black uppercase tracking-widest mt-1">Authorized academic and identity asset registry.</p>
-        </div>
-        <Badge variant="outline" className="bg-card text-primary border-primary/20 h-9 px-4 font-black uppercase text-[10px] tracking-widest gap-2">
-          <FileText className="w-3.5 h-3.5" />
-          Encryption Record Active
-        </Badge>
-      </div>
+  return studentRecord ? <div className="space-y-4"><PortalStudentPicker students={linkedStudents} value={selectedStudentId} onChange={setSelectedStudentId} /><StudentDocumentsWorkspace student={studentRecord} /></div> : null;
+}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2 space-y-8">
-          <DocumentChecklist studentName={studentRecord.name} />
-          <StudentDocuments studentId={studentRecord.id} />
-        </div>
+function StaffDocumentsLanding() {
+  return <div className="mx-auto mt-12 max-w-lg rounded-xl border border-slate-200 bg-white p-8 text-center">
+    <ShieldCheck className="mx-auto size-8 text-slate-400" />
+    <h1 className="mt-3 text-lg font-semibold text-slate-900">Student document records</h1>
+    <p className="mt-2 text-sm text-slate-600">Open a student profile to review and manage its documents.</p>
+    <Button asChild variant="outline" className="mt-4 rounded-lg">
+      <Link href="/dashboard/students">Open students</Link>
+    </Button>
+  </div>;
+}
 
-        <div className="space-y-6">
-          <div className="p-6 bg-blue-50 border border-blue-100 rounded-2xl space-y-4">
-            <div className="flex items-center gap-2 text-blue-700">
-              <AlertCircle className="w-4 h-4" />
-              <span className="text-[10px] font-black uppercase tracking-widest">Protocol Warning</span>
-            </div>
-            <p className="text-xs font-bold text-blue-900 uppercase leading-relaxed">
-              Naming Standard Enforcement:
-            </p>
-            <p className="text-[10px] font-medium text-blue-700 uppercase leading-loose">
-              All files are automatically renamed to "[Full Name] [Category].pdf" upon ingestion to maintain clinical filing standards for embassy and school audits.
-            </p>
-          </div>
+export default function MyDocumentsPage() {
+  const { trustedIdentity } = useAuth();
+  const isPortalUser = trustedIdentity?.role === "student" || trustedIdentity?.role === "parent";
+  const mode = getDocumentsPageMode({ isStudent: isPortalUser, loading: false, hasStudent: false });
 
-          <div className="p-6 bg-slate-50 border border-slate-200 rounded-2xl space-y-4">
-            <div className="flex items-center gap-2 text-slate-600">
-              <Clock className="w-4 h-4" />
-              <span className="text-[10px] font-black uppercase tracking-widest">Audit Schedule</span>
-            </div>
-            <p className="text-[10px] font-bold text-slate-500 uppercase leading-relaxed">
-              Personnel review uploaded assets within 24-48 business hours. You will receive a system broadcast once your credentials are verified.
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+  if (mode === "staff") return <StaffDocumentsLanding />;
+  return <StudentDocumentsPage />;
 }
 

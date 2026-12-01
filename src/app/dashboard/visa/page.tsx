@@ -25,7 +25,7 @@ import {
   Clock,
   UserPlus
 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { formatDateSafe } from "@/lib/utils";
 import {
@@ -37,31 +37,36 @@ import {
 } from "@/components/ui/select";
 import { ConnectExistingDialog } from "@/components/layout/ConnectExistingDialog";
 import Link from "next/link";
+import { useAuth } from "@/context/AuthContext";
+import { StudentVisaWorkspace } from "@/components/student-portal/StudentVisaWorkspace";
 
 /**
  * Visa Tracker
  * Tracks immigration milestones for students in the final recruitment stages.
  * Optimized for testing phase with responsive adaptation.
  */
-export default function VisaPage() {
+function StaffVisaWorkspace() {
   const { students, updateStudent, loading } = useStudents();
+  const { isAdmin } = useAuth();
   const [searchQuery, setSearchQuery] = useState("");
   const [isConnectOpen, setIsConnectOpen] = useState(false);
   const { toast } = useToast();
 
   const filteredStudents = students.filter(s => {
-    const matchesSearch = s.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                         s.email.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesSearch = (s.name || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
+                         (s.email || "").toLowerCase().includes(searchQuery.toLowerCase());
     const isRelevant = ['Accepted', 'Enrolled'].includes(s.status) || s.casStatus || s.visaDecision;
     return matchesSearch && isRelevant;
   });
 
-  const handleUpdateMilestone = async (studentId: string, field: string, value: any) => {
-    await updateStudent(studentId, { [field]: value });
-    toast({
-      title: "Update Successful",
-      description: `Visa field updated in registry.`,
-    });
+  const handleUpdateMilestone = async (studentId: string, field: 'casStatus' | 'ihsStatus' | 'biometricsDate' | 'visaDecision', value: string | number) => {
+    try {
+      await updateStudent(studentId, { [field]: value });
+      toast({ title: "Milestone saved", description: "Saved on this device and queued to sync." });
+    } catch (error) {
+      console.error("Failed to save visa milestone:", error);
+      toast({ variant: "destructive", title: "Milestone not saved", description: "You may not have permission to update this student." });
+    }
   };
 
   const getStatusBadge = (status: string | undefined) => {
@@ -73,6 +78,8 @@ export default function VisaPage() {
       case 'Pending':
         return "bg-amber-100 text-amber-700 border-none";
       case 'Refused':
+      case 'Rejected':
+      case 'Denied':
         return "bg-red-100 text-red-700 border-none";
       default:
         return "bg-slate-100 text-slate-500 border-none";
@@ -89,9 +96,9 @@ export default function VisaPage() {
           </h1>
           <p className="text-muted-foreground text-[10px] font-black uppercase tracking-widest mt-1">Immigration Status and Appointments</p>
         </div>
-        <Button onClick={() => setIsConnectOpen(true)} className="gap-2 font-black uppercase text-[10px] tracking-widest h-11 px-6 shadow-lg w-full sm:w-auto">
+          {isAdmin && <Button onClick={() => setIsConnectOpen(true)} className="gap-2 font-black uppercase text-[10px] tracking-widest h-11 px-6 shadow-lg w-full sm:w-auto">
           <UserPlus className="w-4 h-4" /> Link Profile
-        </Button>
+          </Button>}
       </div>
 
       <div className="flex flex-col sm:flex-row items-center gap-4">
@@ -158,7 +165,7 @@ export default function VisaPage() {
                       type="date" 
                       defaultValue={student.biometricsDate ? new Date(student.biometricsDate).toISOString().split('T')[0] : ''}
                       className="h-8 w-32 text-[10px] font-black uppercase"
-                      onChange={(e) => handleUpdateMilestone(student.id, 'biometricsDate', new Date(e.target.value).getTime())}
+                      onChange={(e) => void handleUpdateMilestone(student.id, 'biometricsDate', e.target.value ? new Date(e.target.value).getTime() : 0)}
                     />
                   </TableCell>
                   <TableCell>
@@ -168,6 +175,8 @@ export default function VisaPage() {
                         <SelectItem value="Pending" className="text-[9px] font-black uppercase">Pending</SelectItem>
                         <SelectItem value="Approved" className="text-[9px] font-black uppercase text-green-600">Approved</SelectItem>
                         <SelectItem value="Refused" className="text-[9px] font-black uppercase text-red-600">Refused</SelectItem>
+                        <SelectItem value="Rejected" className="text-[9px] font-black uppercase text-red-600">Rejected</SelectItem>
+                        <SelectItem value="Denied" className="text-[9px] font-black uppercase text-red-600">Denied</SelectItem>
                       </SelectContent>
                     </Select>
                   </TableCell>
@@ -219,8 +228,23 @@ export default function VisaPage() {
         </div>
       </div>
 
-      <ConnectExistingDialog open={isConnectOpen} onOpenChange={setIsConnectOpen} />
+      {isAdmin && <ConnectExistingDialog open={isConnectOpen} onOpenChange={setIsConnectOpen} />}
     </div>
   );
+}
+
+export default function VisaPage() {
+  const { trustedIdentity } = useAuth();
+  const { students, loading } = useStudents();
+  const portalIdentity = trustedIdentity?.role === 'student' || trustedIdentity?.role === 'parent';
+  const linkedStudents = useMemo(() => students.filter((record) => trustedIdentity?.role === 'student'
+    ? record.userId === trustedIdentity.uid
+    : trustedIdentity?.role === 'parent' && record.parentId === trustedIdentity.uid), [students, trustedIdentity]);
+
+  if (!portalIdentity && trustedIdentity && ['admin', 'superadmin', 'counselor', 'operations', 'agent', 'sub-agent'].includes(trustedIdentity.role)) return <StaffVisaWorkspace />;
+  if (!portalIdentity) return <div className="mx-auto mt-12 max-w-lg rounded-xl border border-slate-200 bg-white p-8 text-center"><Plane className="mx-auto size-8 text-slate-400" /><h1 className="mt-3 text-lg font-semibold text-slate-900">Visa workspace unavailable</h1><p className="mt-2 text-sm text-slate-600">This workspace is available to visa-processing staff and linked student or parent accounts.</p></div>;
+  if (loading) return <div className="flex min-h-[50vh] items-center justify-center text-sm text-slate-500">Loading your visa milestones…</div>;
+  if (linkedStudents.length === 0) return <div className="mx-auto mt-12 max-w-lg rounded-xl border border-slate-200 bg-white p-8 text-center"><Plane className="mx-auto size-8 text-slate-400" /><h1 className="mt-3 text-lg font-semibold text-slate-900">Student profile not linked</h1><p className="mt-2 text-sm text-slate-600">Your account is not linked to a student record yet. Please contact your adviser.</p></div>;
+  return <StudentVisaWorkspace students={linkedStudents} />;
 }
 

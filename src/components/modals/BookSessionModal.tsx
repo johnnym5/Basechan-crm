@@ -1,8 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { collection, query, orderBy, onSnapshot } from "firebase/firestore";
-import { db } from "@/lib/firebase";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,80 +15,35 @@ import {
 import { X, CalendarDays, Clock, BookOpen, User, Loader2 } from "lucide-react";
 import { useCounsellingStore } from "@/store/useCounsellingStore";
 import { useToast } from "@/hooks/use-toast";
+import { useStudents } from "@/hooks/useStudents";
+import { getStaffDisplayName, getStaffInitials, useCounselors } from "@/hooks/useCounselors";
+import { useAuth } from "@/context/AuthContext";
 
 interface BookSessionModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-interface FirestoreUser {
-  id: string;
-  name?: string;
-  fullName?: string;
-  firstName?: string;
-  lastName?: string;
-  email?: string;
-  role?: string;
-  isActive?: boolean;
-  status?: string;
-}
-
-// Roles that can act as counselors
-const COUNSELOR_ROLES = ["counselor", "agent", "manager", "admin", "super admin", "staff", "operations"];
-
-function getUserDisplayName(u: FirestoreUser): string {
-  return u.name ?? u.fullName ?? `${u.firstName ?? ""} ${u.lastName ?? ""}`.trim() || u.email || "Unknown";
-}
-
-function getUserInitials(u: FirestoreUser): string {
-  const name = getUserDisplayName(u);
-  return name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase();
-}
-
-function isUserActive(u: FirestoreUser): boolean {
-  return u.isActive === true || u.status === "Active" || u.status === "active";
-}
-
 export function BookSessionModal({ isOpen, onClose }: BookSessionModalProps) {
   const { bookSession } = useCounsellingStore();
   const { toast } = useToast();
+  const { students } = useStudents();
+  const { trustedIdentity } = useAuth();
+  const { counselors: availableCounselors, isLoading: isLoadingUsers } = useCounselors();
 
-  const [firestoreUsers, setFirestoreUsers] = useState<FirestoreUser[]>([]);
-  const [isLoadingUsers, setIsLoadingUsers] = useState(true);
-
-  const [studentName, setStudentName] = useState("");
+  const [studentId, setStudentId] = useState("");
   const [counselorId, setCounselorId] = useState("");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const [topic, setTopic] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // ── Load real users from Firestore ────────────────────────────────────────
   useEffect(() => {
-    if (!isOpen) return;
-    setIsLoadingUsers(true);
-    const q = query(collection(db, "users"), orderBy("createdAt", "desc"));
-    const unsub = onSnapshot(
-      q,
-      (snap) => {
-        setFirestoreUsers(snap.docs.map((d) => ({ id: d.id, ...d.data() } as FirestoreUser)));
-        setIsLoadingUsers(false);
-      },
-      (err) => {
-        console.error("[BookSession] Firestore error:", err);
-        setIsLoadingUsers(false);
-      }
-    );
-    return () => unsub();
-  }, [isOpen]);
-
-  // Active users with counselor-capable roles
-  const availableCounselors = firestoreUsers.filter(
-    (u) => isUserActive(u) && COUNSELOR_ROLES.includes((u.role ?? "").toLowerCase())
-  );
+    if (isOpen && availableCounselors.length === 1) setCounselorId(availableCounselors[0].id);
+  }, [availableCounselors, isOpen]);
 
   const reset = () => {
-    setStudentName("");
+    setStudentId("");
     setCounselorId("");
     setDate("");
     setTime("");
@@ -100,30 +53,39 @@ export function BookSessionModal({ isOpen, onClose }: BookSessionModalProps) {
   const handleClose = () => { reset(); onClose(); };
 
   const handleSubmit = async () => {
-    if (!studentName.trim() || !counselorId || !date || !time || !topic.trim()) {
+    const selectedStudent = students.find((student) => student.id === studentId);
+    if (!selectedStudent || !counselorId || !date || !time || !topic.trim()) {
       toast({ variant: "destructive", title: "Missing Fields", description: "Please fill in all required fields." });
       return;
     }
 
     setIsSubmitting(true);
-    await new Promise((r) => setTimeout(r, 400));
 
-    const selectedCounselor = availableCounselors.find((u) => u.id === counselorId);
-    const counselorDisplayName = selectedCounselor ? getUserDisplayName(selectedCounselor) : "the selected counselor";
+    const selectedCounselor = availableCounselors.find((user) => user.id === counselorId);
+    const counselorDisplayName = selectedCounselor ? getStaffDisplayName(selectedCounselor) : "the selected counselor";
 
-    bookSession({
-      studentName: studentName.trim(),
-      counselorId,
-      date,
-      time,
-      topic: topic.trim(),
-      status: "scheduled",
-      outcomeNotes: "",
-    });
+    try {
+      await bookSession(trustedIdentity, {
+        studentId: selectedStudent.id,
+        leadId: selectedStudent.id,
+        studentName: selectedStudent.name,
+        counselorId,
+        counselorName: counselorDisplayName,
+        date,
+        time,
+        topic: topic.trim(),
+        status: "scheduled",
+        outcomeNotes: "",
+      });
 
-    toast({ title: "Session Booked", description: `Session for ${studentName.trim()} with ${counselorDisplayName} has been scheduled.` });
-    setIsSubmitting(false);
-    handleClose();
+      toast({ title: "Session Saved", description: `Session for ${selectedStudent.name} with ${counselorDisplayName} was saved on this device and queued to sync.` });
+      handleClose();
+    } catch (error) {
+      console.error("Failed to save counselling session:", error);
+      toast({ variant: "destructive", title: "Session not saved", description: "Could not save this session on this device. Please try again." });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const timeSlots = [
@@ -132,7 +94,8 @@ export function BookSessionModal({ isOpen, onClose }: BookSessionModalProps) {
     "02:00 PM","02:30 PM","03:00 PM","03:30 PM","04:00 PM","04:30 PM","05:00 PM",
   ];
 
-  const today = new Date().toISOString().split("T")[0];
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 
   return (
     <Dialog open={isOpen} onOpenChange={(o) => !o && handleClose()}>
@@ -156,17 +119,19 @@ export function BookSessionModal({ isOpen, onClose }: BookSessionModalProps) {
         {/* Form */}
         <div className="flex-1 overflow-y-auto px-6 pb-4 space-y-5">
 
-          {/* Student Name */}
+          {/* Student record */}
           <div className="space-y-2">
             <Label className="text-xs font-black uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
               <User className="w-3 h-3" /> Student Name
             </Label>
-            <Input
-              placeholder="e.g. Amara Osei"
-              value={studentName}
-              onChange={(e) => setStudentName(e.target.value)}
-              className="h-12 rounded-2xl bg-muted/40 border-border/40 font-medium focus:bg-background transition-colors"
-            />
+            <Select value={studentId} onValueChange={setStudentId}>
+              <SelectTrigger className="h-12 rounded-2xl bg-muted/40 border-border/40 font-medium">
+                <SelectValue placeholder="Select a student record..." />
+              </SelectTrigger>
+              <SelectContent className="rounded-2xl max-h-64">
+                {students.map((student) => <SelectItem key={student.id} value={student.id} className="rounded-xl">{student.name} · {student.email || "No email"}</SelectItem>)}
+              </SelectContent>
+            </Select>
           </div>
 
           {/* Counselor — from Firestore */}
@@ -192,9 +157,9 @@ export function BookSessionModal({ isOpen, onClose }: BookSessionModalProps) {
                     <SelectItem key={u.id} value={u.id} className="rounded-xl">
                       <div className="flex items-center gap-2.5">
                         <div className="w-6 h-6 rounded-full bg-primary/10 text-primary font-black text-[10px] flex items-center justify-center shrink-0">
-                          {getUserInitials(u)}
+                          {getStaffInitials(u)}
                         </div>
-                        <span className="font-medium">{getUserDisplayName(u)}</span>
+                        <span className="font-medium">{getStaffDisplayName(u)}</span>
                         <span className="text-xs text-muted-foreground capitalize">· {u.role}</span>
                       </div>
                     </SelectItem>
@@ -258,7 +223,7 @@ export function BookSessionModal({ isOpen, onClose }: BookSessionModalProps) {
           </Button>
           <Button
             onClick={handleSubmit}
-            disabled={isSubmitting || isLoadingUsers || availableCounselors.length === 0}
+            disabled={isSubmitting || isLoadingUsers || availableCounselors.length === 0 || !studentId}
             className="flex-1 h-12 rounded-full font-bold bg-primary text-primary-foreground shadow-md hover:opacity-90 disabled:opacity-40 transition-opacity"
           >
             {isSubmitting ? "Booking…" : "Confirm Booking"}

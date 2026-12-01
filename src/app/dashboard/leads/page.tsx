@@ -1,8 +1,8 @@
 
 "use client";
 
-import { LeadsDashboard } from "@/components/leads/LeadsDashboard";
+import { LeadsWorkspace } from "@/components/leads/LeadsWorkspace";
 
 export default function LeadsPage() {
-  return <LeadsDashboard />;
+  return <LeadsWorkspace />;
 }

@@ -4,6 +4,7 @@ import { getAuth, createUserWithEmailAndPassword, signOut } from "firebase/auth"
 import { firebaseConfig } from "@/firebase/config";
 import { doc, setDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { AGENCY_ID } from "@/lib/agency";
 
 /**
  * Derives a clean Full Name and Username from a basechan email.
@@ -47,7 +48,7 @@ export async function createBatchStaffAccount(email: string, password: string = 
       status: 'Active',
       isActive: true,
       passphrase: password,
-      agencyId: 'BSI_GLOBAL_DEFAULT',
+      agencyId: AGENCY_ID,
       createdAt: Date.now(),
       updatedAt: Date.now(),
     };

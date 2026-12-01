@@ -9,16 +9,21 @@ import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { useMessages } from "@/hooks/useMessages";
 import { useAuth } from "@/context/AuthContext";
+import { useToast } from "@/hooks/use-toast";
 
 export function StudentChat({ studentId }: { studentId: string }) {
   const { messages, loading, sendMessage } = useMessages(studentId, 'student-staff');
   const { profile } = useAuth();
+  const { toast } = useToast();
   const [inputText, setInputText] = useState("");
 
   const handleSend = async () => {
     if (!inputText.trim()) return;
-    await sendMessage(inputText);
-    setInputText("");
+    const result = await sendMessage(inputText);
+    if (result.success) setInputText("");
+    else if (result.reason === "unavailable") {
+      toast({ variant: "destructive", title: "Unable to send", description: "The conversation is unavailable. Please try again." });
+    }
   };
 
   if (loading) {

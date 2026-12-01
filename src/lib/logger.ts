@@ -1,8 +1,9 @@
 import { collection, addDoc, Timestamp } from "firebase/firestore";
 import { db } from "./firebase";
+import { getCurrentTrustedIdentity } from "@/lib/security/client-identity";
 
 /**
- * Robust Clinical Logger for the BSIhub Terminal.
+ * Operational logger for the Basechan CRM audit trail.
  * Synchronizes mission-critical operations to the global audit trail.
  */
 export async function logSystemAction(
@@ -12,6 +13,9 @@ export async function logSystemAction(
   type: 'info' | 'warning' | 'critical' | 'error' = 'info'
 ) {
   try {
+    const identity = await getCurrentTrustedIdentity();
+    if (!identity) return;
+
     // Standardize "System" identification
     const actor = performedBy === "System" ? "Automated Protocol" : performedBy;
     
@@ -20,9 +24,11 @@ export async function logSystemAction(
       action,
       details,
       performedBy: actor,
+      performedByUid: identity.uid,
+      agencyId: identity.agencyId,
       type,
       createdAt: Timestamp.now(),
-      terminalId: "BSI_CORE_HUB",
+      terminalId: "BASECHAN_CRM",
       platform: typeof window !== 'undefined' ? window.navigator.userAgent : 'Server'
     });
   } catch (e) {

@@ -9,6 +9,7 @@ import { Loader2, Link2, Copy, Check, ShieldAlert, Power, Calendar } from "lucid
 import { useToast } from "@/hooks/use-toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import { AGENCY_ID } from "@/lib/agency";
 
 interface TrackingTabContentProps {
   studentId: string;
@@ -85,7 +86,7 @@ export function TrackingTabContent({ studentId, agencyId }: TrackingTabContentPr
       await setDoc(firestoreDoc(db, "tracking_tokens", tokenId), {
         id: tokenId,
         studentId,
-        agencyId: agencyId || "BSI_GLOBAL_DEFAULT",
+        agencyId: agencyId || AGENCY_ID,
         createdAt: now,
         expiresAt,
         active: true,

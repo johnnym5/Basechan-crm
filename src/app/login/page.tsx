@@ -1,281 +1,183 @@
-
 "use client";
 
-import { useState, useEffect } from "react";
-import Image from "next/image";
-import { collection, query, where, getDocs } from "firebase/firestore";
-import { signInWithEmailAndPassword } from "firebase/auth";
-import { auth, db } from "@/lib/firebase";
+import { useEffect, useState } from "react";
+import { GoogleAuthProvider, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup } from "firebase/auth";
+import { doc, getDoc, setDoc } from "firebase/firestore";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { ArrowRight, Loader2 } from "lucide-react";
+import { auth, db } from "@/lib/firebase";
+import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Loader2, ShieldCheck, Building2, UserCircle, Handshake, ArrowRight, ArrowLeft } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import Link from "next/link";
-import { useAuth } from "@/context/AuthContext";
 import { isRateLimited } from "@/lib/utils";
-import { Badge } from "@/components/ui/badge";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { cn } from "@/lib/utils";
+import { buildPendingProfile, resolveTrustedIdentity } from "@/lib/security/auth-claims";
+import { classifySignupAccount, isTrustedAccountRoleAllowed, normalizeAccountEmail } from "@/lib/security/account-classification";
 
 export default function LoginPage() {
-  const [identifier, setIdentifier] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [userFound, setUserFound] = useState<any>(null);
-  const [hasError, setHasError] = useState(false);
-  
-  // Multi-step Login State
-  const [loginStep, setLoginStep] = useState<"role" | "org" | "credentials">("role");
-  const [selectedRole, setSelectedRole] = useState<"staff" | "partner" | null>(null);
-  const [availableOrgs, setAvailableOrgs] = useState<string[]>([]);
-  const [selectedOrg, setSelectedOrg] = useState<string | null>(null);
-  
+  const [resetting, setResetting] = useState(false);
+  const [error, setError] = useState("");
   const router = useRouter();
   const { toast } = useToast();
-  const { user, profile, loading: authLoading, isSuperAdmin } = useAuth();
+  const { user, profile, loading: authLoading, isSuperAdmin, accessState } = useAuth();
 
   useEffect(() => {
-    if (!authLoading && user && !user.isAnonymous) {
-      const isAuthorized = !!profile || isSuperAdmin;
-      if (isAuthorized) {
-        router.replace("/dashboard");
-      }
+    if (!authLoading && user && !user.isAnonymous && accessState === "ready" && (profile || isSuperAdmin)) {
+      router.replace("/dashboard");
     }
-  }, [user, profile, authLoading, isSuperAdmin, router]);
+  }, [user, profile, authLoading, isSuperAdmin, accessState, router]);
 
-  // Fetch unique organizations for partner login
-  useEffect(() => {
-    const fetchOrgs = async () => {
-      if (selectedRole === 'partner') {
-        setLoading(true);
-        try {
-          const q = query(collection(db, "users"), where("role", "in", ["agent", "sub-agent"]));
-          const snap = await getDocs(q);
-          const orgs = Array.from(new Set(snap.docs.map(d => d.data().organisationName).filter(Boolean))) as string[];
-          setAvailableOrgs(orgs);
-        } catch (e) {
-          console.error("Org fetch fault:", e);
-        } finally {
-          setLoading(false);
-        }
-      }
-    };
-    fetchOrgs();
-  }, [selectedRole]);
-
-  const checkUserStatus = async () => {
-    const val = identifier.trim().toLowerCase();
-    if (!val) return;
-    const isEmail = val.includes('@');
-    const field = isEmail ? 'email' : 'username';
-    try {
-      const q = query(collection(db, "users"), where(field, "==", val));
-      const snap = await getDocs(q);
-      if (!snap.empty) setUserFound(snap.docs[0].data());
-      else setUserFound(null);
-    } catch (e) {
-      console.warn("Registry lookup check postponed.");
+  const finishSignIn = async (firebaseUser: typeof auth.currentUser) => {
+    if (!firebaseUser) throw new Error("Sign-in could not be completed.");
+    const normalizedEmail = normalizeAccountEmail(firebaseUser.email || "");
+    let partnerEntry: Record<string, unknown> | null = null;
+    if (normalizedEmail) {
+      const partnerSnapshot = await getDoc(doc(db, "partnerAgentWhitelist", normalizedEmail));
+      if (partnerSnapshot.exists() && partnerSnapshot.data().active === true) partnerEntry = partnerSnapshot.data();
     }
+    const requestedRole = classifySignupAccount(normalizedEmail, partnerEntry ? [normalizedEmail] : []);
+    const token = await firebaseUser.getIdTokenResult(true);
+    const identity = resolveTrustedIdentity(token.claims as Record<string, unknown>, null, firebaseUser.uid);
+    if (identity.state === "ready") {
+      const roleMatches = isTrustedAccountRoleAllowed(normalizedEmail, identity.identity.role,
+        typeof partnerEntry?.agencyId === "string" ? partnerEntry.agencyId : undefined,
+        identity.identity.agencyId);
+      if ((!firebaseUser.emailVerified && requestedRole !== "student") || !roleMatches) {
+        await auth.signOut();
+        throw new Error("This account's access type is not approved. Contact your administrator if you believe this is an error.");
+      }
+      router.replace("/dashboard");
+      return;
+    }
+
+    const profileRef = doc(db, "users", firebaseUser.uid);
+    const profileSnapshot = await getDoc(profileRef);
+    if (!profileSnapshot.exists()) {
+      await setDoc(profileRef, {
+        ...buildPendingProfile(firebaseUser.uid, {
+          fullName: firebaseUser.displayName || "",
+          email: normalizedEmail,
+          organisationName: typeof partnerEntry?.organisationName === "string" ? partnerEntry.organisationName : "",
+        }, Date.now()),
+        requestedRole,
+      });
+    }
+    if (requestedRole === "student") {
+      if (!firebaseUser.emailVerified) {
+        await sendEmailVerification(firebaseUser);
+        await auth.signOut();
+        toast({ title: "Verify your email", description: "We sent a verification link. After verifying, sign in again to request a student profile link." });
+        return;
+      }
+      router.replace("/link-student");
+      return;
+    }
+    await auth.signOut();
+    const title = requestedRole === "admin" ? "Initial admin setup required" : "Account setup pending";
+    const description = requestedRole === "admin"
+        ? "This account is recognized as the initial admin, but Firebase access has not been provisioned yet. Complete the one-time local admin setup, then sign in again."
+        : `Your ${requestedRole} account is recognized, but its Firebase access has not been provisioned yet. Ask the project administrator to complete account setup.`;
+    toast({ title, description });
   };
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (loading) return;
-    if (isRateLimited('login_attempt', 10, 60000)) {
-      toast({ variant: "destructive", title: "Access Throttled", description: "Too many attempts. Please wait." });
+  const handleEmailSignIn = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (loading || isRateLimited("login_attempt", 10, 60000)) {
+      if (!loading) toast({ variant: "destructive", title: "Please wait", description: "Too many sign-in attempts. Try again shortly." });
       return;
     }
     setLoading(true);
+    setError("");
     try {
-      let emailToUse = identifier.trim().toLowerCase();
-      
-      // Clinical Role & Org Verification
-      const field = emailToUse.includes('@') ? 'email' : 'username';
-      const q = query(collection(db, "users"), where(field, "==", emailToUse));
-      const snap = await getDocs(q);
-      
-      if (snap.empty) throw new Error("Registry ID not identified.");
-      
-      const userData = snap.docs[0].data();
-      emailToUse = userData.email;
-
-      // Ensure user matches the path they selected
-      const userRole = userData.role;
-      if (selectedRole === 'staff' && !['admin', 'superadmin', 'counselor', 'operations', 'finance'].includes(userRole)) {
-        throw new Error("Profile mismatch: Staff entry path required.");
-      }
-      if (selectedRole === 'partner') {
-        if (!['agent', 'sub-agent'].includes(userRole)) throw new Error("Profile mismatch: Partner entry path required.");
-        if (userData.organisationName !== selectedOrg) throw new Error("Organization protocol mismatch.");
-      }
-
-      await signInWithEmailAndPassword(auth, emailToUse, password);
-    } catch (error: any) {
+      const credentials = await signInWithEmailAndPassword(auth, normalizeAccountEmail(email), password);
+      await finishSignIn(credentials.user);
+    } catch (cause) {
+      const code = (cause as { code?: string }).code;
+      const message = code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found"
+        ? "Email or password is incorrect."
+        : (cause as Error).message || "Sign-in failed. Please try again.";
+      setError(message);
+      toast({ variant: "destructive", title: "Unable to sign in", description: message });
+    } finally {
       setLoading(false);
-      setHasError(true);
-      toast({ variant: "destructive", title: "Entry Denied", description: "Wrong input or password" });
     }
   };
 
-  const handleRoleSelect = (role: "staff" | "partner") => {
-    setSelectedRole(role);
-    if (role === 'partner') setLoginStep("org");
-    else setLoginStep("credentials");
+  const handleGoogleSignIn = async () => {
+    if (loading) return;
+    setLoading(true);
+    setError("");
+    try {
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+      const result = await signInWithPopup(auth, provider);
+      await finishSignIn(result.user);
+    } catch (cause) {
+      const code = (cause as { code?: string }).code;
+      if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return;
+      const message = code === "auth/operation-not-allowed"
+        ? "Google sign-in is not enabled for this Firebase project."
+        : (cause as Error).message || "Google sign-in failed. Please try again.";
+      setError(message);
+      toast({ variant: "destructive", title: "Unable to sign in", description: message });
+    } finally {
+      setLoading(false);
+    }
   };
 
-  if (authLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <Loader2 className="w-10 h-10 animate-spin text-primary" />
-      </div>
-    );
-  }
+  const handlePasswordReset = async () => {
+    const normalizedEmail = normalizeAccountEmail(email);
+    if (!normalizedEmail) {
+      setError("Enter your email address first.");
+      return;
+    }
+    setResetting(true);
+    try {
+      await sendPasswordResetEmail(auth, normalizedEmail);
+    } catch {
+      // Keep the response identical whether or not the email is registered.
+    } finally {
+      setResetting(false);
+      toast({ title: "Check your inbox", description: "If an account exists for that email, reset instructions will arrive shortly." });
+    }
+  };
+
+  if (authLoading) return <div className="flex min-h-screen items-center justify-center bg-slate-50"><Loader2 className="size-8 animate-spin text-primary" /></div>;
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F9FAFB] p-4">
-      <Card className="w-full max-w-md shadow-2xl border-none overflow-hidden animate-in fade-in zoom-in-95 duration-500">
-        <div className="h-1.5 bg-primary"></div>
-        <CardHeader className="space-y-4 text-center">
-          <div className="mx-auto flex items-center justify-center bg-primary rounded-xl text-white font-black text-3xl w-16 h-16">
-            B
-          </div>
+    <main className="flex min-h-screen items-center justify-center bg-[#F5F7FA] p-4">
+      <Card className="w-full max-w-md overflow-hidden rounded-3xl border-0 bg-white shadow-xl shadow-slate-900/10">
+        <div className="h-1.5 bg-primary" />
+        <CardHeader className="space-y-4 pt-9 text-center">
+          <div className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-primary text-3xl font-bold text-white">B</div>
           <div>
-            <CardTitle className="text-3xl font-black tracking-tighter text-slate-900 uppercase">basechan crm</CardTitle>
-            <CardDescription className="text-slate-500 font-bold uppercase text-[10px] tracking-widest mt-1">
-              {loginStep === 'role' ? 'Select Entry Protocol' : 'Authorized Verification'}
-            </CardDescription>
+            <CardTitle className="text-2xl font-bold tracking-tight text-slate-900">Welcome to Basechan</CardTitle>
+            <CardDescription className="mt-2">Sign in to continue to your account</CardDescription>
           </div>
         </CardHeader>
-
-        <CardContent>
-          {loginStep === 'role' && (
-            <div className="grid grid-cols-1 gap-3 animate-in slide-in-from-bottom-2">
-              {[
-                { id: 'staff', label: 'Agency Staff', icon: ShieldCheck, desc: 'Personnel & Admins' },
-                { id: 'partner', label: 'Recruitment Partner', icon: Handshake, desc: 'External Agencies' },
-              ].map((role) => (
-                <button
-                  key={role.id}
-                  onClick={() => handleRoleSelect(role.id as any)}
-                  className="flex items-center gap-4 p-4 rounded-2xl border-2 border-transparent bg-slate-50 hover:bg-primary hover:text-white transition-all group text-left"
-                >
-                  <div className="size-12 rounded-xl bg-white flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
-                    <role.icon className="size-6" />
-                  </div>
-                  <div className="flex-1">
-                    <p className="font-black uppercase text-xs tracking-tight">{role.label}</p>
-                    <p className="text-[10px] font-bold opacity-60 uppercase">{role.desc}</p>
-                  </div>
-                  <ArrowRight className="size-4 opacity-0 group-hover:opacity-100 transition-opacity" />
-                </button>
-              ))}
-            </div>
-          )}
-
-          {loginStep === 'org' && (
-            <div className="space-y-6 animate-in slide-in-from-right-4">
-               <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Select Authorized Organization</Label>
-                  <Select onValueChange={setSelectedOrg} value={selectedOrg}>
-                     <SelectTrigger className="h-14 font-black uppercase text-[10px] border-slate-200">
-                        <SelectValue placeholder="Choose Organization..." />
-                     </SelectTrigger>
-                     <SelectContent>
-                        {availableOrgs.map(org => (
-                           <SelectItem key={org} value={org} className="text-[10px] font-black uppercase">{org}</SelectItem>
-                        ))}
-                     </SelectContent>
-                  </Select>
-               </div>
-               <div className="flex gap-2">
-                  <Button variant="ghost" onClick={() => setLoginStep("role")} className="h-12 px-4 uppercase font-black text-[10px]">
-                     <ArrowLeft className="size-4 mr-2" /> Back
-                  </Button>
-                  <Button 
-                    disabled={!selectedOrg || loading} 
-                    onClick={() => setLoginStep("credentials")}
-                    className="flex-1 h-12 uppercase font-black text-[10px] tracking-widest shadow-lg"
-                  >
-                    Proceed to Verify
-                  </Button>
-               </div>
-            </div>
-          )}
-
-          {loginStep === 'credentials' && (
-            <form onSubmit={handleLogin} className="space-y-5 animate-in slide-in-from-right-4">
-              <div className="flex items-center justify-between p-3 rounded-xl bg-primary/5 border border-primary/10">
-                 <div className="flex items-center gap-2">
-                    <ShieldCheck className="size-4 text-primary" />
-                    <span className="text-[10px] font-black uppercase text-primary">Protocol: {selectedRole?.toUpperCase()}</span>
-                 </div>
-                 {selectedOrg && <Badge className="text-[8px] font-black bg-primary uppercase h-4">{selectedOrg}</Badge>}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="identifier" className="text-[10px] font-black uppercase tracking-widest flex justify-between">
-                  Username or Email
-                  {userFound && <Badge className="bg-green-100 text-green-700 border-none text-[8px] h-4">ID Verified</Badge>}
-                </Label>
-                <Input 
-                  id="identifier" 
-                  placeholder="Registry ID" 
-                  value={identifier} 
-                  onChange={(e) => { setIdentifier(e.target.value); setHasError(false); }} 
-                  onBlur={checkUserStatus} 
-                  required 
-                  disabled={loading} 
-                  className={cn("h-12 border-slate-200 font-bold transition-all", hasError && "wrong-input-pulse border-red-500 bg-red-50/10")} 
-                />
-              </div>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="password" className="text-[10px] font-black uppercase tracking-widest">Password</Label>
-                </div>
-                <Input 
-                  id="password" 
-                  type="password" 
-                  placeholder="••••••••" 
-                  value={password} 
-                  onChange={(e) => { setPassword(e.target.value); setHasError(false); }} 
-                  required 
-                  disabled={loading} 
-                  className={cn("h-12 border-slate-200 transition-all", hasError && "wrong-input-pulse border-red-500 bg-red-50/10")} 
-                />
-              </div>
-
-              {hasError && (
-                <div className="text-[10px] font-black text-red-500 uppercase tracking-widest text-center py-2 px-3 bg-red-50 rounded-xl border border-red-100 animate-pulse">
-                  Wrong input or password
-                </div>
-              )}
-              
-              <div className="flex gap-2 pt-2">
-                 <Button type="button" variant="ghost" onClick={() => setLoginStep(selectedRole === 'partner' ? 'org' : 'role')} className="h-14 px-4 uppercase font-black text-[10px]">
-                    <ArrowLeft className="size-4" />
-                 </Button>
-                 <Button type="submit" className="flex-1 h-14 font-black uppercase tracking-widest shadow-lg bg-primary" disabled={loading}>
-                   {loading ? <Loader2 className="animate-spin w-5 h-5 mr-2" /> : "Authorize Entry"}
-                 </Button>
-              </div>
-            </form>
-          )}
+        <CardContent className="space-y-5">
+          <Button type="button" variant="outline" onClick={() => void handleGoogleSignIn()} disabled={loading} className="h-12 w-full rounded-xl border-slate-200 bg-white font-semibold text-slate-700">
+            {loading ? <Loader2 className="mr-2 size-4 animate-spin" /> : <span aria-hidden="true" className="mr-3 font-bold text-blue-600">G</span>}
+            Continue with Google
+          </Button>
+          <div className="relative"><div className="absolute inset-0 flex items-center"><span className="w-full border-t border-slate-200" /></div><div className="relative flex justify-center"><span className="bg-white px-3 text-xs text-slate-400">or sign in with email</span></div></div>
+          <form onSubmit={handleEmailSignIn} className="space-y-4">
+            <div className="space-y-2"><Label htmlFor="email">Email</Label><Input id="email" type="email" autoComplete="email" required value={email} onChange={(event) => { setEmail(event.target.value); setError(""); }} disabled={loading} placeholder="you@example.com" className="h-11 rounded-xl" /></div>
+            <div className="space-y-2"><div className="flex items-center justify-between"><Label htmlFor="password">Password</Label><button type="button" onClick={() => void handlePasswordReset()} disabled={resetting || loading} className="text-xs font-medium text-primary hover:underline">{resetting ? "Sending…" : "Forgot password?"}</button></div><Input id="password" type="password" autoComplete="current-password" required value={password} onChange={(event) => { setPassword(event.target.value); setError(""); }} disabled={loading} placeholder="Enter your password" className="h-11 rounded-xl" /></div>
+            {error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+            <Button type="submit" disabled={loading} className="h-12 w-full rounded-xl font-semibold">{loading ? <Loader2 className="size-4 animate-spin" /> : <>Sign in <ArrowRight className="ml-2 size-4" /></>}</Button>
+          </form>
         </CardContent>
-
-        <CardFooter className="flex flex-col gap-4 text-center border-t bg-slate-50/50 p-6">
-          <p className="text-xs text-slate-500 font-medium">Don't have an account? <Link href="/signup" className="text-primary font-bold hover:underline">Request Access</Link></p>
-          <p className="text-[9px] text-slate-400 font-black uppercase tracking-[0.3em]">basechan crm Secure Portal</p>
+        <CardFooter className="justify-center border-t border-slate-100 bg-slate-50/70 px-6 py-5 text-sm text-slate-600">
+          New to Basechan? <Link href="/signup" className="ml-1 font-semibold text-primary hover:underline">Create an account</Link>
         </CardFooter>
       </Card>
-    </div>
+    </main>
   );
 }

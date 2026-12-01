@@ -1,57 +1,42 @@
-
 "use client";
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { dbOps } from '@/lib/db';
-import { Notice } from '@/lib/types';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/context/AuthContext';
+import type { Notice } from '@/lib/types';
+import { createNotice, deleteNotice, listNotices, type NoticeInput } from '@/services/notice-service';
 
 export function useNotices() {
   const queryClient = useQueryClient();
-  const { profile } = useAuth();
+  const { trustedIdentity } = useAuth();
+  const queryKey = ['notices', trustedIdentity?.agencyId, trustedIdentity?.uid, trustedIdentity?.role];
 
   const { data: notices = [], isLoading: loading, refetch: refresh } = useQuery({
-    queryKey: ['notices'],
-    queryFn: async () => {
-      const all = await dbOps.getAll<Notice>('notices');
-      // Filter based on user role (student vs staff)
-      const isStudent = profile?.role === 'student';
-      return all.filter(n => {
-        if (isStudent) return n.target === 'all' || n.target === 'student';
-        return n.target === 'all' || n.target === 'staff';
-      }).sort((a, b) => b.createdAt - a.createdAt);
-    },
-    enabled: !!profile,
+    queryKey,
+    queryFn: () => listNotices(trustedIdentity),
+    enabled: !!trustedIdentity,
   });
 
   const addNoticeMutation = useMutation({
-    mutationFn: async (noticeData: Omit<Notice, 'id' | 'createdAt' | 'author'>) => {
-      const newNotice: Notice = {
-        ...noticeData,
-        id: crypto.randomUUID(),
-        author: profile?.name || 'Authorized Admin',
-        createdAt: Date.now(),
-      };
-      await dbOps.save('notices', newNotice);
-      return newNotice;
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['notices'] });
+    mutationFn: (input: NoticeInput) => createNotice(trustedIdentity, input),
+    onSuccess: (notice: Notice) => {
+      queryClient.setQueryData<Notice[]>(queryKey, (current = []) => [notice, ...current.filter((item) => item.id !== notice.id)]);
+      void queryClient.invalidateQueries({ queryKey: ['notices', trustedIdentity?.agencyId] });
     },
   });
 
   const deleteNoticeMutation = useMutation({
-    mutationFn: async (id: string) => {
-      await dbOps.delete('notices', id);
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['notices'] });
+    mutationFn: (id: string) => deleteNotice(trustedIdentity, id),
+    onSuccess: (_result, id) => {
+      queryClient.setQueryData<Notice[]>(queryKey, (current = []) => current.filter((item) => item.id !== id));
+      void queryClient.invalidateQueries({ queryKey: ['notices', trustedIdentity?.agencyId] });
     },
   });
 
   return {
     notices,
     loading,
+    canManageNotices: trustedIdentity?.role === 'admin' || trustedIdentity?.role === 'superadmin' || trustedIdentity?.role === 'operations',
+    canDeleteNotices: trustedIdentity?.role === 'admin' || trustedIdentity?.role === 'superadmin',
     addNotice: addNoticeMutation.mutateAsync,
     deleteNotice: deleteNoticeMutation.mutateAsync,
     refresh,

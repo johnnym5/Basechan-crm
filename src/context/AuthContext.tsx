@@ -2,13 +2,14 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { doc, onSnapshot, updateDoc, setDoc, getDoc } from "firebase/firestore";
-import { onAuthStateChanged, User, signOut } from "firebase/auth";
+import { doc, onSnapshot } from "firebase/firestore";
+import { onIdTokenChanged, User, signOut } from "firebase/auth";
 import { auth, db } from "@/lib/firebase";
 import { UserProfile, UserRole } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
 import { logSystemAction } from "@/lib/logger";
+import { resolveTrustedIdentity, type TrustedIdentity } from "@/lib/security/auth-claims";
 
 interface AuthContextType {
   user: User | null;
@@ -21,6 +22,9 @@ interface AuthContextType {
   isStudent: boolean;
   isAgent: boolean;
   isOperations: boolean;
+  active: boolean;
+  accessState: "claimsLoading" | "ready" | "accessSetupRequired";
+  trustedIdentity: TrustedIdentity | null;
   agencyId: string | null;
   theme: 'light' | 'dark' | 'amoled';
   setTheme: (theme: 'light' | 'dark' | 'amoled') => void;
@@ -40,6 +44,9 @@ const AuthContext = createContext<AuthContextType>({
   isStudent: false,
   isAgent: false,
   isOperations: false,
+  active: false,
+  accessState: "claimsLoading",
+  trustedIdentity: null,
   agencyId: null,
   theme: 'light',
   setTheme: () => {},
@@ -48,12 +55,12 @@ const AuthContext = createContext<AuthContextType>({
   logout: () => {},
 });
 
-const ADMIN_EMAIL_BYPASS = "jegbase@gmail.com";
-
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [accessState, setAccessState] = useState<AuthContextType["accessState"]>("claimsLoading");
+  const [trustedIdentity, setTrustedIdentity] = useState<TrustedIdentity | null>(null);
   const [theme, setThemeState] = useState<'light' | 'dark' | 'amoled'>('light');
   const [viewAs, setViewAs] = useState<UserRole | null>(null);
   const { toast } = useToast();
@@ -62,7 +69,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const setTheme = (newTheme: 'light' | 'dark' | 'amoled') => {
     setThemeState(newTheme);
     if (typeof window !== 'undefined') {
-      localStorage.setItem('bsihub-theme', newTheme);
+      localStorage.setItem('basechan_theme', newTheme);
       const root = window.document.documentElement;
       root.classList.remove('light', 'dark', 'amoled');
       if (newTheme === 'dark' || newTheme === 'amoled') {
@@ -77,11 +84,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const logout = async () => {
     try {
       const currentName = profile?.fullName || user?.email || "User";
-      await logSystemAction("Session Terminated", "User disconnected from portal.", currentName);
+      await logSystemAction("Session Terminated", "User disconnected from portal.", currentName).catch((error) => {
+        console.warn("Session ended without a remote audit record:", error);
+      });
       
       if (typeof window !== 'undefined') {
-        localStorage.removeItem('bsihub_session_uid');
-        localStorage.removeItem('bsihub_agency_id');
+        localStorage.removeItem('basechan_session_uid');
+        localStorage.removeItem('basechan_agency_id');
       }
 
       await signOut(auth);
@@ -96,87 +105,110 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      const savedTheme = localStorage.getItem('bsihub-theme') as any;
+      const savedTheme = localStorage.getItem('basechan_theme') as any;
       if (savedTheme) setTheme(savedTheme);
     }
 
-    const unsubscribeAuth = onAuthStateChanged(auth, async (firebaseUser) => {
+    let unsubscribeProfile: (() => void) | undefined;
+    const unsubscribeAuth = onIdTokenChanged(auth, async (firebaseUser) => {
+      unsubscribeProfile?.();
+      unsubscribeProfile = undefined;
       setUser(firebaseUser);
-      
       if (firebaseUser && !firebaseUser.isAnonymous) {
-        const userRef = doc(db, "users", firebaseUser.uid);
-        const userEmail = firebaseUser.email?.toLowerCase();
-        const isAdminBypass = userEmail === ADMIN_EMAIL_BYPASS.toLowerCase();
-
-        const unsubscribeProfile = onSnapshot(userRef, (docSnap) => {
-          if (docSnap.exists()) {
-            const data = docSnap.data() as UserProfile;
-            
-            if (typeof window !== 'undefined') {
-              localStorage.setItem('bsihub_session_uid', firebaseUser.uid);
-              localStorage.setItem('bsihub_agency_id', data.agencyId || 'BSI_GLOBAL_DEFAULT');
-            }
-            setProfile({ ...data, id: docSnap.id, uid: firebaseUser.uid });
+        setLoading(true);
+        setAccessState("claimsLoading");
+        try {
+          const token = await firebaseUser.getIdTokenResult();
+          const resolution = resolveTrustedIdentity(token.claims as Record<string, unknown>, null, firebaseUser.uid);
+          if (resolution.state !== "ready") {
+            setTrustedIdentity(null);
+            setProfile(null);
+            setAccessState("accessSetupRequired");
             setLoading(false);
+            return;
+          }
 
-            // One-time heartbeat for successful login
-            if (!data.lastLoginAt || (Date.now() - data.lastLoginAt > 300000)) {
-               updateDoc(userRef, { lastLoginAt: Date.now() }).catch(() => {});
+          setTrustedIdentity(resolution.identity);
+          setAccessState("ready");
+          if (typeof window !== "undefined") {
+            localStorage.setItem("basechan_session_uid", firebaseUser.uid);
+            localStorage.setItem("basechan_agency_id", resolution.identity.agencyId);
+          }
+
+          const userRef = doc(db, "users", firebaseUser.uid);
+          unsubscribeProfile = onSnapshot(userRef, (docSnap) => {
+            if (docSnap.exists()) {
+              const data = docSnap.data() as Partial<UserProfile>;
+              setProfile({
+                ...data,
+                id: firebaseUser.uid,
+                uid: firebaseUser.uid,
+                role: resolution.identity.role,
+                agencyId: resolution.identity.agencyId,
+                status: "Active",
+                fullName: typeof data.fullName === "string" ? data.fullName : "",
+                email: firebaseUser.email || "",
+                createdAt: typeof data.createdAt === "number" ? data.createdAt : 0,
+                updatedAt: typeof data.updatedAt === "number" ? data.updatedAt : 0,
+              } as UserProfile);
+            } else {
+              setProfile({
+                id: firebaseUser.uid,
+                uid: firebaseUser.uid,
+                agencyId: resolution.identity.agencyId,
+                fullName: "",
+                email: firebaseUser.email || "",
+                role: resolution.identity.role,
+                status: "Active",
+                createdAt: 0,
+                updatedAt: 0,
+              });
             }
-          } else if (isAdminBypass) {
-            const syntheticProfile: UserProfile = {
+            setLoading(false);
+          }, (err) => {
+            console.error("Profile sync error:", err);
+            setProfile({
               id: firebaseUser.uid,
               uid: firebaseUser.uid,
-              fullName: "Master Administrator",
-              email: ADMIN_EMAIL_BYPASS,
-              role: 'superadmin',
-              status: 'Active',
-              agencyId: 'BSI_GLOBAL_DEFAULT',
-              createdAt: Date.now(),
-              updatedAt: Date.now(),
-              username: 'admin'
-            };
-            
-            if (typeof window !== 'undefined') {
-              localStorage.setItem('bsihub_session_uid', firebaseUser.uid);
-              localStorage.setItem('bsihub_agency_id', 'BSI_GLOBAL_DEFAULT');
-            }
-
-            setProfile(syntheticProfile);
+              agencyId: resolution.identity.agencyId,
+              fullName: "",
+              email: firebaseUser.email || "",
+              role: resolution.identity.role,
+              status: "Active",
+              createdAt: 0,
+              updatedAt: 0,
+            });
             setLoading(false);
-            setDoc(userRef, syntheticProfile).catch(console.error);
-          } else {
-            setProfile(null);
-            setLoading(false);
-          }
-        }, (err) => {
-          console.error("Profile sync error:", err);
-          if (isAdminBypass) {
-            setLoading(false); // Let bypass handle it
-          } else {
-            setLoading(false);
-          }
-        });
-
-        return () => unsubscribeProfile();
+          });
+        } catch (error) {
+          console.error("Unable to validate authenticated access claims:", error);
+          setTrustedIdentity(null);
+          setProfile(null);
+          setAccessState("accessSetupRequired");
+          setLoading(false);
+        }
       } else {
         setProfile(null);
+        setTrustedIdentity(null);
+        setAccessState(firebaseUser?.isAnonymous ? "accessSetupRequired" : "claimsLoading");
         setLoading(false);
         if (typeof window !== 'undefined') {
-          localStorage.removeItem('bsihub_session_uid');
-          localStorage.removeItem('bsihub_agency_id');
+          localStorage.removeItem('basechan_session_uid');
+          localStorage.removeItem('basechan_agency_id');
         }
       }
     });
 
-    return () => unsubscribeAuth();
+    return () => {
+      unsubscribeProfile?.();
+      unsubscribeAuth();
+    };
   }, []);
 
-  const realRole = profile?.role || 'student';
-  const effectiveRole = viewAs || realRole;
-  
-  const isSuperAdmin = realRole === 'superadmin' || user?.email?.toLowerCase() === ADMIN_EMAIL_BYPASS.toLowerCase();
-  const isAdmin = ['admin', 'superadmin'].includes(realRole) || isSuperAdmin;
+  const realRole = trustedIdentity?.role;
+  const isSuperAdmin = realRole === 'superadmin';
+  const effectiveRole = isSuperAdmin && viewAs ? viewAs : realRole ?? "";
+  const isAdmin = ['admin', 'superadmin'].includes(realRole ?? "") || isSuperAdmin;
   
   const isFinance = ['finance', 'admin', 'superadmin'].includes(effectiveRole) || isSuperAdmin;
   const isCounselor = ['counselor', 'admin', 'superadmin'].includes(effectiveRole) || isSuperAdmin;
@@ -184,7 +216,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const isAgent = ['agent', 'sub-agent'].includes(effectiveRole);
   const isStudent = effectiveRole === 'student' && !isSuperAdmin;
   
-  const agencyId = profile?.agencyId || (isSuperAdmin ? 'BSI_GLOBAL_DEFAULT' : null);
+  const agencyId = trustedIdentity?.agencyId || null;
 
   return (
     <AuthContext.Provider value={{ 
@@ -198,6 +230,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       isStudent, 
       isAgent, 
       isOperations,
+      active: trustedIdentity?.active === true,
+      accessState,
+      trustedIdentity,
       agencyId,
       theme,
       setTheme,

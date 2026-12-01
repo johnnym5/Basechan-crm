@@ -7,12 +7,11 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  type SelectProps,
 } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 
-interface MaterialFilledSelectProps extends SelectProps {
+interface MaterialFilledSelectProps extends React.ComponentProps<typeof Select> {
   label: string;
   placeholder: string;
   items: { value: string; label: string }[];

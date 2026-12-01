@@ -1,4 +1,4 @@
-# **App Name**: BSIhub
+# **App Name**: Basechan CRM
 
 ## Core Features:
 

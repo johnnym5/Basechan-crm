@@ -33,8 +33,8 @@ import { formatDateSafe, cn } from "@/lib/utils";
  * Transparent payout ledger for authorized Recruitment Partners.
  */
 export default function AgentCommissionsPage() {
-  const { profile } = useAuth();
-  const { records, loading: commissionsLoading } = useCommissions(profile?.uid);
+  const { trustedIdentity } = useAuth();
+  const { records, loading: commissionsLoading } = useCommissions(trustedIdentity?.role === 'agent' || trustedIdentity?.role === 'sub-agent' ? trustedIdentity.uid : undefined);
   const { students } = useStudents();
   const [searchQuery, setSearchQuery] = useState("");
 

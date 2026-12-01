@@ -1,8 +1,6 @@
 "use client";
 
 import {
-  Archive,
-  Bot,
   CalendarClock,
   ChevronRight,
   ClipboardList,
@@ -26,15 +24,14 @@ import {
   MaterialPopUpCardBody,
   MaterialPopUpCardContent,
   MaterialPopUpCardDescription,
-  MaterialPopUpCardFooter,
   MaterialPopUpCardHeader,
   MaterialPopUpCardTitle,
 } from "@/components/ui/material-pop-up-card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import React, { Suspense } from "react";
-import { TimelineFeed, type FeedItem } from "@/components/students/profile/timeline/TimelineFeed";
 import { cn, formatDateSafe } from "@/lib/utils";
-import { ApplicationTags } from "./ApplicationTags";
+import { useMessages } from "@/hooks/useMessages";
+import type { Application } from "@/lib/types";
 import { MaterialLoadingState } from "@/components/ui/data-state-wrapper";
 import type { ApplicationDashboardRecord } from "./types";
 
@@ -49,6 +46,12 @@ interface ApplicationDetailsCardProps {
   record: ApplicationDashboardRecord | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onEdit?: () => void;
+  onEscalate?: () => void;
+  onDelete?: () => void;
+  canDelete?: boolean;
+  onDeepLink?: () => void;
+  onUpdateApplication?: (changes: Partial<Application>) => Promise<void>;
 }
 
 const detailTabs = [
@@ -62,38 +65,6 @@ const detailTabs = [
   { id: "calls", label: "Call Logs & AI Call Logs", icon: Phone },
   { id: "actions", label: "View Actions", icon: MoreHorizontal },
 ];
-
-function buildTimelineItems(record: ApplicationDashboardRecord): FeedItem[] {
-  const createdAt = record.createdAt || Date.now();
-  const day = 24 * 60 * 60 * 1000;
-
-  return [
-    {
-      id: "created",
-      title: "Application record created",
-      description: `Estimated start and actual creation aligned on ${formatDateSafe(createdAt, "MMM d, yyyy")}.`,
-      timestamp: createdAt,
-      author: record.createdBy,
-      type: "status",
-    },
-    {
-      id: "review",
-      title: "Review benchmark",
-      description: `Estimated: ${formatDateSafe(createdAt + day * 3, "MMM d")} | Actual: ${record.stage === "Started & Submitted For Options" ? "Pending" : formatDateSafe(record.updatedAt, "MMM d")}.`,
-      timestamp: createdAt + day * 3,
-      author: "Processing Team",
-      type: "document",
-    },
-    {
-      id: "next",
-      title: "Next milestone",
-      description: `${record.stage} is the current benchmark. Officer should confirm missing documents and next fee/document action.`,
-      timestamp: record.updatedAt || createdAt + day * 7,
-      author: record.agentName,
-      type: record.flagged ? "system" : "status",
-    },
-  ];
-}
 
 function InfoPanel({
   title,
@@ -115,140 +86,108 @@ function InfoPanel({
   );
 }
 
+function ApplicationChatTab({ record }: { record: ApplicationDashboardRecord }) {
+  const { messages, loading, refresh } = useMessages(record.studentId);
+  return <InfoPanel title="Student messages" description="Conversation history linked to this student's portal. This view does not imply that an external email or WhatsApp was sent.">
+    <div className="mb-3 flex justify-end"><Button variant="outline" size="sm" className="rounded-full" onClick={() => void refresh()}>Refresh</Button></div>
+    {loading ? <p className="py-8 text-center text-sm text-slate-500">Loading messages…</p> : messages.length === 0 ? <p className="rounded-2xl bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">No messages are recorded for this student.</p> : <div className="space-y-3">{messages.map((message) => <article key={message.id} className={cn("max-w-[88%] rounded-2xl p-4", message.senderRole === "student" ? "bg-blue-50" : "ml-auto bg-emerald-50")}>
+      <div className="mb-2 flex flex-wrap justify-between gap-2 text-xs text-slate-500"><span className="font-medium text-slate-800">{message.senderName} · {message.channel}</span><time>{formatDateSafe(message.timestamp, "MMM d, yyyy h:mm a")}</time></div><p className="whitespace-pre-wrap text-sm text-slate-800">{message.text}</p><p className="mt-2 text-right text-[11px] text-slate-500">{message.status}</p>
+    </article>)}</div>}
+  </InfoPanel>;
+}
+
 export function ApplicationDetailsCard({
   record,
   open,
   onOpenChange,
+  onEdit,
+  onEscalate,
+  onDelete,
+  canDelete = false,
+  onDeepLink,
+  onUpdateApplication,
 }: ApplicationDetailsCardProps) {
   if (!record) return null;
 
-  const timelineItems = buildTimelineItems(record);
-
   return (
     <MaterialPopUpCard open={open} onOpenChange={onOpenChange}>
-      <MaterialPopUpCardContent size="full" className="max-h-[92vh] max-w-[1180px]">
-        <MaterialPopUpCardHeader className="bg-[#F7F2FA] pr-16">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-            <div className="flex items-start gap-4">
-              <div className="flex h-14 w-14 items-center justify-center rounded-[22px] bg-[#EADDFF] text-[#4F378B]">
-                <FileText className="h-6 w-6" />
-              </div>
-              <div>
-                <MaterialPopUpCardTitle>{record.studentName}</MaterialPopUpCardTitle>
-                <MaterialPopUpCardDescription>
-                  {record.institution} / {record.program}
-                </MaterialPopUpCardDescription>
-                
-                <div className="mt-3">
-                  <ApplicationTags recordId={record.id} />
-                </div>
-                
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <Badge className="rounded-full border-0 bg-[#EADDFF] px-3 py-1 text-[#4F378B]">
-                    {record.businessModel}
-                  </Badge>
-                  <Badge
-                    className={cn(
-                      "rounded-full border-0 px-3 py-1",
-                      record.flagged
-                        ? "bg-[#F9DEDC] text-[#B3261E]"
-                        : "bg-[#DDEEDC] text-[#2D6A3E]"
-                    )}
-                  >
-                    {record.stage}
-                  </Badge>
-                </div>
-              </div>
-            </div>
-
-            <div className="grid gap-2 rounded-[24px] bg-white/70 p-4 text-sm ring-1 ring-[#E7E0EC] sm:grid-cols-2 lg:w-[420px]">
-              <span className="text-slate-500">Vendor</span>
-              <span className="font-semibold text-slate-950">{record.vendor}</span>
-              <span className="text-slate-500">Agent</span>
-              <span className="font-semibold text-slate-950">{record.agentName}</span>
-              <span className="text-slate-500">Created</span>
-              <span className="font-semibold text-slate-950">
-                {formatDateSafe(record.createdAt, "MMM d, yyyy")}
-              </span>
+      <MaterialPopUpCardContent size="full" className="!left-auto !right-0 !top-0 !translate-x-0 !translate-y-0 !h-[100dvh] !w-[min(950px,58vw)] max-sm:!w-screen !max-w-none !flex !flex-col !overflow-hidden !rounded-none border-l border-slate-200 bg-white">
+        <MaterialPopUpCardHeader className="min-h-[82px] justify-center border-b border-slate-200 bg-white py-3 pr-16">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-[#e2e9f6] text-slate-500"><FileText className="size-5" /></div>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2"><MaterialPopUpCardTitle className="truncate text-base">{record.studentName}</MaterialPopUpCardTitle><Badge className="rounded-full border-0 bg-[#e8f1ff] text-blue-700">● {record.stage}</Badge></div>
+              <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600"><MaterialPopUpCardDescription>Application ID: {record.applicationId}</MaterialPopUpCardDescription><span>Student ID: {record.studentId.slice(0, 8)}</span>{record.studentEmail && <span className="truncate">{record.studentEmail}</span>}{record.studentPhone && <span>{record.studentPhone}</span>}</div>
             </div>
           </div>
         </MaterialPopUpCardHeader>
 
-        <MaterialPopUpCardBody className="max-h-[68vh] bg-[#FFFBFE] p-4 sm:p-6">
-          <Tabs defaultValue="chat" className="space-y-5">
-            <div className="overflow-x-auto rounded-full bg-[#FFFBFE] p-1 border-b border-[#E7E0EC] pb-2">
-              <TabsList className="h-auto min-w-max gap-2 rounded-full bg-transparent p-0">
+        <MaterialPopUpCardBody className="!flex !h-full !max-h-none min-h-0 flex-1 !p-0">
+          <Tabs defaultValue="timeline" className="flex min-h-0 w-full">
+            <div className="w-[220px] shrink-0 overflow-y-auto border-r border-slate-200 bg-[#f1f3f5] p-3 max-sm:hidden">
+              <TabsList className="flex h-auto w-full flex-col items-stretch gap-1 bg-transparent p-0">
                 {detailTabs.map((tab) => {
                   const Icon = tab.icon;
                   return (
                     <TabsTrigger
                       key={tab.id}
                       value={tab.id}
-                      className="h-10 rounded-full px-5 text-sm font-semibold text-slate-600 transition-all data-[state=active]:bg-[#EADDFF] data-[state=active]:text-[#4F378B] data-[state=active]:shadow-none hover:bg-slate-100"
+                      className="h-11 w-full justify-start rounded-md px-3 text-sm font-medium text-slate-800 data-[state=active]:bg-[#203d8f] data-[state=active]:text-white data-[state=active]:shadow-none"
                     >
-                      <Icon className="mr-2 h-4 w-4" />
+                      <Icon className="mr-3 size-[18px] shrink-0" />
                       {tab.label}
                     </TabsTrigger>
                   );
                 })}
               </TabsList>
             </div>
-
+            <div className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-white p-4 sm:p-6">
+              <TabsList className="mb-4 flex h-auto w-full gap-1 overflow-x-auto bg-transparent p-0 sm:hidden">
+                {detailTabs.map((tab) => { const Icon = tab.icon; return <TabsTrigger key={tab.id} value={tab.id} aria-label={tab.label} className="h-10 shrink-0 rounded-md px-3 text-xs data-[state=active]:bg-[#203d8f] data-[state=active]:text-white"><Icon className="mr-2 size-4" />{tab.label}</TabsTrigger>; })}
+              </TabsList>
             <TabsContent value="chat" className="mt-0">
-              <InfoPanel
-                title="CHAT"
-                description="Real-time application communication shell for student, agent, and processing team messages."
-              >
-                <div className="space-y-3">
-                  <div className="max-w-[80%] rounded-[24px] bg-[#EADDFF] p-4 text-sm text-[#21005D]">
-                    Missing SOP was requested from the student. Waiting for upload confirmation.
-                  </div>
-                  <div className="ml-auto max-w-[80%] rounded-[24px] bg-[#DDEEDC] p-4 text-sm text-[#1B3F25]">
-                    Agent notified. Follow-up reminder scheduled for tomorrow morning.
-                  </div>
-                </div>
-              </InfoPanel>
+              <ApplicationChatTab record={record} />
             </TabsContent>
 
             <TabsContent value="timeline" className="mt-0">
-              <Suspense fallback={<MaterialLoadingState message="Loading timeline..." />}>
+              <Suspense fallback={<MaterialLoadingState />}>
                 <TimelineTab record={record} />
               </Suspense>
             </TabsContent>
 
             <TabsContent value="staff" className="mt-0">
-              <Suspense fallback={<MaterialLoadingState message="Loading staff..." />}>
-                <AssignedStaffTab record={record} />
+              <Suspense fallback={<MaterialLoadingState />}>
+                <AssignedStaffTab record={record} onUpdateApplication={onUpdateApplication} />
               </Suspense>
             </TabsContent>
 
             <TabsContent value="programs" className="mt-0">
-              <Suspense fallback={<MaterialLoadingState message="Loading programs..." />}>
-                <ProgramsAndNotesTab record={record} />
+              <Suspense fallback={<MaterialLoadingState />}>
+                <ProgramsAndNotesTab record={record} onUpdateApplication={onUpdateApplication} showProgram />
               </Suspense>
             </TabsContent>
 
             <TabsContent value="notes" className="mt-0">
-              <Suspense fallback={<MaterialLoadingState message="Loading notes..." />}>
-                <ProgramsAndNotesTab record={record} />
+              <Suspense fallback={<MaterialLoadingState />}>
+                <ProgramsAndNotesTab record={record} onUpdateApplication={onUpdateApplication} showProgram={false} />
               </Suspense>
             </TabsContent>
 
             <TabsContent value="payments" className="mt-0">
-              <Suspense fallback={<MaterialLoadingState message="Loading payments..." />}>
+              <Suspense fallback={<MaterialLoadingState />}>
                 <RemindersAndPaymentsTab record={record} />
               </Suspense>
             </TabsContent>
 
             <TabsContent value="checklist" className="mt-0">
-              <Suspense fallback={<MaterialLoadingState message="Loading checklist..." />}>
+              <Suspense fallback={<MaterialLoadingState />}>
                 <DocumentChecklistTab record={record} />
               </Suspense>
             </TabsContent>
 
             <TabsContent value="calls" className="mt-0">
-              <Suspense fallback={<MaterialLoadingState message="Loading calls..." />}>
-                <CallLogsTab record={record} />
+              <Suspense fallback={<MaterialLoadingState />}>
+                <CallLogsTab record={record} onUpdateApplication={onUpdateApplication} />
               </Suspense>
             </TabsContent>
 
@@ -259,10 +198,11 @@ export function ApplicationDetailsCard({
               >
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   {[
-                    { label: "Escalate", icon: ShieldAlert, className: "bg-[#F8E6B8] text-[#725B00]" },
-                    { label: "Archive", icon: Archive, className: "bg-slate-100 text-slate-700" },
-                    { label: "Delete", icon: Trash2, className: "bg-[#F9DEDC] text-[#B3261E]" },
-                    { label: "Deep-link", icon: ExternalLink, className: "bg-[#EADDFF] text-[#4F378B]" },
+                    { label: "Edit", icon: NotebookPen, className: "bg-[#E8EAF6] text-[#303F9F]", onClick: onEdit, disabled: !onEdit },
+                    { label: record.flagged ? "Escalated" : "Escalate", icon: ShieldAlert, className: "bg-[#F8E6B8] text-[#725B00]", onClick: onEscalate, disabled: !onEscalate || record.flagged },
+                    { label: "Archive", icon: MoreHorizontal, className: "bg-slate-100 text-slate-500", disabled: true },
+                    { label: "Delete", icon: Trash2, className: "bg-[#F9DEDC] text-[#B3261E]", onClick: onDelete, disabled: !canDelete || !onDelete },
+                    { label: "Copy link", icon: ExternalLink, className: "bg-[#EADDFF] text-[#4F378B]", onClick: onDeepLink, disabled: !onDeepLink },
                   ].map((action) => {
                     const Icon = action.icon;
                     return (
@@ -270,6 +210,9 @@ export function ApplicationDetailsCard({
                         key={action.label}
                         type="button"
                         variant="ghost"
+                        onClick={action.onClick}
+                        disabled={action.disabled}
+                        title={action.disabled ? "Unavailable" : action.label}
                         className={cn("h-14 justify-between rounded-full px-5", action.className)}
                       >
                         <span className="flex items-center gap-2">
@@ -283,19 +226,9 @@ export function ApplicationDetailsCard({
                 </div>
               </InfoPanel>
             </TabsContent>
+            </div>
           </Tabs>
         </MaterialPopUpCardBody>
-
-        <MaterialPopUpCardFooter className="bg-[#FFFBFE]">
-          <Button
-            type="button"
-            variant="ghost"
-            className="rounded-full"
-            onClick={() => onOpenChange(false)}
-          >
-            Close
-          </Button>
-        </MaterialPopUpCardFooter>
       </MaterialPopUpCardContent>
     </MaterialPopUpCard>
   );

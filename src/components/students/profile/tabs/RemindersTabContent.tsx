@@ -30,11 +30,10 @@ export function RemindersTabContent({ studentId }: RemindersTabContentProps) {
 
     try {
       await addTask({
-        agencyId: profile?.agencyId || "default",
         studentId,
         title,
         description,
-        assignedTo: profile?.name || "Unassigned",
+        assignedTo: profile?.fullName || "Unassigned",
         priority: "Medium",
         dueDate,
       });

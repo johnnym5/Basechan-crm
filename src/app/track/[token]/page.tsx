@@ -9,11 +9,12 @@ export function generateStaticParams() {
 
 export const dynamicParams = false;
 
-export default function PublicTrackingPage({
+export default async function PublicTrackingPage({
   params,
 }: {
-  params: { token: string };
+  params: Promise<{ token: string }>;
 }) {
+  const { token } = await params;
   return (
     <div className="min-h-screen bg-[#F9FAFB] px-4 py-10">
       <div className="mx-auto flex min-h-[80vh] w-full max-w-2xl items-center justify-center">
@@ -42,7 +43,7 @@ export default function PublicTrackingPage({
                 Placeholder Token
               </div>
               <p className="mt-2 break-all text-sm font-medium text-slate-700">
-                {params.token}
+                {token}
               </p>
             </div>
 

@@ -81,7 +81,7 @@ On wide screens, show the expanded information groups seen in the reference. As 
 - Staff can update a lead's stage from its card without opening the profile.
 - Right-click on desktop opens a context menu containing **Select**; the keyboard context-menu key or Shift+F10 provides an accessible equivalent. Long-press on touch devices opens the equivalent menu. Selection affordances remain hidden until selection mode is used.
 - With one selected lead, show a page-level action bar with **Edit**, **Delete**, and **Compare**. Compare enters a compare-pick flow so the selected lead can be paired with another lead.
-- With multiple leads selected, show a page-level bulk action bar with selection count and actions: **Select all on page**, **Select all matching leads**, **Batch edit**, **Batch delete**, and **Delete all**.
+- With multiple leads selected, show a page-level bulk action bar with selection count and actions: **Select all on page**, **Select all matching leads**, **Batch edit**, **Batch delete**, and **Delete all**. Delete all is visible only as a disabled **Planned** action until the Security Foundation gate is met.
 - “Select all matching leads” means the full filtered result set, not only the visible page. Display the scope and count before destructive confirmation.
 - Batch delete and Delete all require a confirmation dialog. Delete all is permission-gated, states that it affects the entire lead dataset, and requires an explicit second confirmation. Do not make it a row-level action.
 - Pagination includes visible record range, total count, page controls, and page-size selection. Filtering resets or clamps the current page so it cannot point beyond the result set.
@@ -90,6 +90,7 @@ On wide screens, show the expanded information groups seen in the reference. As 
 ### Data and Persistence
 
 - Retain static export hosting for the initial phases.
+- Protected remote access and destructive lead actions depend on the separate Security Foundation. Until its rules are emulator-tested and production rollout is separately approved, **Delete all** must be shown only as Planned/disabled; local role checks are not authorization.
 - Supported CRUD writes save to IndexedDB first and enqueue Firebase Firestore synchronization through the existing client-side sync layer.
 - Surface pending, synced, and failed-sync states without blocking local lead work. Imports use the same local-first persistence path.
 - External paid/API lead acquisition is Planned. Do not put credentials or privileged integration logic in the static client.
@@ -122,6 +123,7 @@ The existing student portal is outside this staff-CRM redesign phase, but it is 
 - All and Organic source tabs work; In Organic is clearly marked Planned and cannot be mistaken for a working filter.
 - Stage updates, create/import/export entry points, and contextual actions are visible and permission-appropriate.
 - Right-click/long-press selection reveals the agreed single- and multi-selection workflows, with clear page-vs-filtered scope and guarded destructive actions.
+- Delete all remains unavailable until the Security Foundation acceptance criteria pass and production rules rollout receives separate explicit approval.
 - Local-first writes remain usable offline and synchronize through the existing background queue when online.
 - Existing lead IDs and history survive migration; old links remain compatible until their destinations are redesigned.
 - No planned sidebar item navigates to a broken or misleading page.

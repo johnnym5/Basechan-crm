@@ -1,79 +1,61 @@
 "use client";
 
-import { Bot, Phone, ChevronDown } from "lucide-react";
+import { useState } from "react";
+import { Bot, Phone, Send } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { useAuth } from "@/context/AuthContext";
+import { useToast } from "@/hooks/use-toast";
+import type { Application } from "@/lib/types";
 import { formatDateSafe } from "@/lib/utils";
 import type { ApplicationDashboardRecord } from "../types";
 
+interface ApplicationCall { id: string; summary: string; duration?: string; createdAt: number; createdBy: string; }
 interface CallLogsTabProps {
   record: ApplicationDashboardRecord;
+  onUpdateApplication?: (changes: Partial<Application>) => Promise<void>;
 }
 
-export function CallLogsTab({ record }: CallLogsTabProps) {
-  const callLogs = [
-    {
-      id: 1,
-      type: "manual",
-      agent: record.agentName,
-      date: Date.now() - 1000 * 60 * 60 * 24 * 2, // 2 days ago
-      duration: "04:23",
-      summary: "Student called to ask about the LOA processing time. Informed them it usually takes 2-3 weeks.",
-    },
-    {
-      id: 2,
-      type: "ai",
-      agent: "AI Assistant (Voice)",
-      date: Date.now() - 1000 * 60 * 60 * 24 * 5, // 5 days ago
-      duration: "02:15",
-      summary: "Routine check-in regarding document submission. Intent: progress update. Sentiment: neutral-positive.",
-      transcript: "AI: Hello, this is the Basechan CRM virtual assistant calling to check on your application for the MSc program. \n\nStudent: Hi, yes I'm just waiting for my previous university to send the final transcript. \n\nAI: Understood. Please upload it to your portal as soon as you receive it so we can proceed with your application. Have a great day.",
-    },
-  ];
+export function CallLogsTab({ record, onUpdateApplication }: CallLogsTabProps) {
+  const [summary, setSummary] = useState("");
+  const [duration, setDuration] = useState("");
+  const [saving, setSaving] = useState(false);
+  const { profile } = useAuth();
+  const { toast } = useToast();
+  const callLogs = Array.isArray(record.sourceApplication.callLogs)
+    ? record.sourceApplication.callLogs as ApplicationCall[]
+    : [];
 
-  return (
-    <div className="rounded-[28px] bg-white p-5 ring-1 ring-slate-200/70">
-      <div className="mb-6">
-        <h3 className="text-lg font-semibold text-slate-950">Call Logs</h3>
-        <p className="mt-1 text-sm leading-6 text-slate-600">
-          History of all manual and AI-driven telephone interactions.
-        </p>
-      </div>
+  const addCall = async () => {
+    if (!summary.trim() || !onUpdateApplication || saving) return;
+    const entry: ApplicationCall = {
+      id: crypto.randomUUID(),
+      summary: summary.trim(),
+      ...(duration.trim() ? { duration: duration.trim() } : {}),
+      createdAt: Date.now(),
+      createdBy: profile?.fullName || "Staff member",
+    };
+    setSaving(true);
+    try {
+      await onUpdateApplication({ callLogs: [entry, ...callLogs] });
+      setSummary(""); setDuration("");
+      toast({ title: "Call logged", description: "The record is attached to this application." });
+    } catch (error) {
+      toast({ variant: "destructive", title: "Call not saved", description: error instanceof Error ? error.message : "Please try again." });
+    } finally { setSaving(false); }
+  };
 
-      <div className="space-y-4 relative before:absolute before:inset-0 before:ml-5 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-slate-200 before:to-transparent">
-        {callLogs.map((log) => (
-          <div key={log.id} className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group is-active">
-            {/* Timeline Dot */}
-            <div className="flex items-center justify-center w-10 h-10 rounded-full border-4 border-white bg-slate-200 text-slate-500 shadow shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 z-10 relative">
-              {log.type === "ai" ? <Bot className="h-4 w-4 text-[#006A6A]" /> : <Phone className="h-4 w-4 text-[#4F378B]" />}
-            </div>
-
-            {/* Content Card */}
-            <div className="w-[calc(100%-4rem)] md:w-[calc(50%-2.5rem)] p-4 rounded-[24px] bg-[#F7F2FA] ring-1 ring-[#E7E0EC] hover:ring-[#D0C4D8] transition-colors">
-              <div className="flex items-center justify-between mb-2">
-                <Badge variant="outline" className="rounded-full bg-white text-xs text-slate-600 font-medium">
-                  {log.agent}
-                </Badge>
-                <div className="text-xs font-medium text-slate-400">
-                  {formatDateSafe(log.date, "MMM d")} • {log.duration}
-                </div>
-              </div>
-              <p className="text-sm text-slate-700">{log.summary}</p>
-
-              {log.type === "ai" && log.transcript && (
-                <Collapsible className="mt-3">
-                  <CollapsibleTrigger className="flex items-center text-xs font-semibold text-[#006A6A] hover:underline">
-                    View Transcript <ChevronDown className="ml-1 h-3 w-3" />
-                  </CollapsibleTrigger>
-                  <CollapsibleContent className="mt-2 rounded-[16px] bg-white p-3 text-xs text-slate-600 ring-1 ring-slate-200 whitespace-pre-wrap">
-                    {log.transcript}
-                  </CollapsibleContent>
-                </Collapsible>
-              )}
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+  return <section className="rounded-[28px] bg-white p-5 ring-1 ring-slate-200/70">
+    <div className="mb-5"><h3 className="text-lg font-semibold text-slate-950">Call Logs</h3><p className="mt-1 text-sm text-slate-600">Manual call notes saved with this application. AI calling is not configured.</p></div>
+    {onUpdateApplication && <div className="mb-5 space-y-3 rounded-2xl bg-slate-50 p-4">
+      <div className="grid gap-3 sm:grid-cols-[1fr_150px]"><Textarea rows={2} value={summary} onChange={(event) => setSummary(event.target.value)} placeholder="Call outcome and summary" className="rounded-xl bg-white" /><Input value={duration} onChange={(event) => setDuration(event.target.value)} placeholder="Duration (optional)" className="rounded-xl bg-white" /></div>
+      <div className="flex justify-end"><Button type="button" size="sm" onClick={() => void addCall()} disabled={!summary.trim() || saving} className="rounded-full"><Send className="mr-2 size-4" />{saving ? "Saving…" : "Log call"}</Button></div>
+    </div>}
+    {callLogs.length === 0 ? <p className="rounded-2xl bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">No call records have been saved for this application.</p> : <div className="space-y-3">{callLogs.map((log) => <article key={log.id} className="flex gap-3 rounded-2xl bg-slate-50 p-4">
+      <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-violet-100 text-violet-700"><Phone className="size-4" /></div><div className="min-w-0 flex-1"><div className="flex flex-wrap justify-between gap-2"><p className="text-sm font-semibold text-slate-900">{log.createdBy}</p><span className="text-xs text-slate-500">{formatDateSafe(log.createdAt, "MMM d, yyyy h:mm a")}{log.duration ? ` · ${log.duration}` : ""}</span></div><p className="mt-2 whitespace-pre-wrap text-sm text-slate-700">{log.summary}</p></div>
+    </article>)}</div>}
+    <div className="mt-5 flex items-center gap-3 rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-600"><Bot className="size-4 shrink-0 text-slate-500" /><span>AI call records will appear here when an AI calling provider is configured.</span><Badge variant="outline" className="ml-auto rounded-full">Unavailable</Badge></div>
+  </section>;
 }

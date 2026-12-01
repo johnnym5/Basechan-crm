@@ -1,133 +1,74 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, Clock, CreditCard, ListTodo } from "lucide-react";
+import { CheckCircle2, Clock, CreditCard, ListTodo, Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { Input } from "@/components/ui/input";
+import { useAuth } from "@/context/AuthContext";
+import { useInvoices } from "@/hooks/useInvoices";
+import { useTasks } from "@/hooks/useTasks";
+import { useToast } from "@/hooks/use-toast";
+import { formatDateSafe } from "@/lib/utils";
 import type { ApplicationDashboardRecord } from "../types";
 
-interface RemindersAndPaymentsTabProps {
-  record: ApplicationDashboardRecord;
+interface RemindersAndPaymentsTabProps { record: ApplicationDashboardRecord; }
+
+function money(amount: number, currency: string) {
+  try { return new Intl.NumberFormat(undefined, { style: "currency", currency }).format(amount); }
+  catch { return `${currency} ${amount.toLocaleString()}`; }
 }
 
 export function RemindersAndPaymentsTab({ record }: RemindersAndPaymentsTabProps) {
-  const [reminders, setReminders] = useState([
-    { id: 1, text: "Verify missing SOP document", due: "Today", overdue: true, done: false },
-    { id: 2, text: "Check tuition fee payment status", due: "Tomorrow", overdue: false, done: false },
-    { id: 3, text: "Send LOA to student", due: "Last week", overdue: false, done: true },
-  ]);
+  const { tasks, loading: tasksLoading, addTask, updateTask } = useTasks(record.studentId);
+  const { invoices, loading: invoicesLoading } = useInvoices(record.studentId);
+  const { trustedIdentity } = useAuth();
+  const { toast } = useToast();
+  const [title, setTitle] = useState("");
+  const [dueDate, setDueDate] = useState("");
+  const [saving, setSaving] = useState(false);
+  const canSeeFinance = ["admin", "superadmin", "finance", "accountant"].includes(trustedIdentity?.role ?? "");
 
-  const toggleReminder = (id: number) => {
-    setReminders(reminders.map(r => r.id === id ? { ...r, done: !r.done } : r));
+  const createReminder = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!title.trim() || !dueDate || !trustedIdentity || saving) return;
+    setSaving(true);
+    try {
+      await addTask({
+        studentId: record.studentId,
+        title: title.trim(),
+        description: `Application follow-up for ${record.institution} · ${record.program}`,
+        assignedTo: trustedIdentity.uid,
+        priority: "Medium",
+        dueDate: new Date(dueDate).getTime(),
+      });
+      setTitle(""); setDueDate("");
+      toast({ title: "Reminder created", description: "The follow-up is saved to the linked student's task list." });
+    } catch (error) {
+      toast({ variant: "destructive", title: "Reminder not saved", description: error instanceof Error ? error.message : "Please try again." });
+    } finally { setSaving(false); }
   };
 
-  const payments = [
-    { name: "Application Fee", amountDue: "$150", amountPaid: "$150", status: "Cleared" },
-    { name: "Tuition Deposit", amountDue: "$5,000", amountPaid: "$0", status: "Pending" },
-  ];
+  const toggleTask = async (id: string, completed: boolean) => {
+    try { await updateTask(id, { status: completed ? "pending" : "completed" }); }
+    catch (error) { toast({ variant: "destructive", title: "Reminder not updated", description: error instanceof Error ? error.message : "Please try again." }); }
+  };
 
-  return (
-    <div className="space-y-6">
-      {/* Reminders Section */}
-      <section className="rounded-[28px] bg-white p-5 ring-1 ring-slate-200/70">
-        <div className="mb-4 flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EADDFF] text-[#4F378B]">
-            <ListTodo className="h-5 w-5" />
-          </div>
-          <div>
-            <h3 className="text-lg font-semibold text-slate-950">Reminders</h3>
-            <p className="text-sm text-slate-500">Tasks and follow-ups for this application</p>
-          </div>
-        </div>
+  return <div className="space-y-5">
+    <section className="rounded-[28px] bg-white p-5 ring-1 ring-slate-200/70">
+      <div className="mb-4 flex items-center gap-3"><div className="flex size-10 items-center justify-center rounded-full bg-violet-50 text-violet-700"><ListTodo className="size-5" /></div><div><h3 className="text-lg font-semibold text-slate-950">Student Follow-ups</h3><p className="text-sm text-slate-500">Tasks attached to the linked student profile.</p></div></div>
+      <form onSubmit={createReminder} className="mb-4 grid gap-2 sm:grid-cols-[1fr_190px_auto]"><Input required value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Follow-up task" className="rounded-full bg-slate-50" /><Input required type="datetime-local" value={dueDate} onChange={(event) => setDueDate(event.target.value)} className="rounded-full bg-slate-50" /><Button type="submit" disabled={!title.trim() || !dueDate || saving} className="rounded-full"><Plus className="mr-2 size-4" />{saving ? "Saving…" : "Add"}</Button></form>
+      {tasksLoading ? <p className="py-6 text-center text-sm text-slate-500">Loading tasks…</p> : tasks.length === 0 ? <p className="rounded-2xl bg-slate-50 px-4 py-7 text-center text-sm text-slate-500">No follow-up tasks are linked to this student.</p> : <div className="space-y-2">{tasks.map((task) => <div key={task.id} className="flex items-center gap-3 rounded-2xl bg-slate-50 p-3">
+        <button type="button" aria-label={task.status === "completed" ? "Reopen reminder" : "Complete reminder"} onClick={() => void toggleTask(task.id, task.status === "completed")} className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white text-emerald-700 ring-1 ring-slate-200">{task.status === "completed" ? <CheckCircle2 className="size-4" /> : <Clock className="size-4 text-slate-500" />}</button>
+        <div className="min-w-0 flex-1"><p className={`text-sm font-medium ${task.status === "completed" ? "text-slate-500 line-through" : "text-slate-900"}`}>{task.title}</p><p className="mt-0.5 text-xs text-slate-500">Due {formatDateSafe(task.dueDate, "MMM d, yyyy h:mm a")} · {task.assignedTo}</p></div><Badge variant="outline" className="rounded-full capitalize">{task.status}</Badge>
+      </div>)}</div>}
+    </section>
 
-        <div className="space-y-3">
-          {reminders.map((reminder) => (
-            <div
-              key={reminder.id}
-              className={cn(
-                "flex items-center justify-between rounded-[24px] p-4 transition-colors",
-                reminder.done
-                  ? "bg-slate-50 opacity-60"
-                  : reminder.overdue
-                  ? "bg-[#FFF4F3] ring-1 ring-[#F9DEDC]"
-                  : "bg-[#F7F2FA] ring-1 ring-[#E7E0EC]"
-              )}
-            >
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={() => toggleReminder(reminder.id)}
-                  className={cn(
-                    "flex h-6 w-6 items-center justify-center rounded-full border-2 transition-colors",
-                    reminder.done
-                      ? "border-[#2D6A3E] bg-[#DDEEDC] text-[#2D6A3E]"
-                      : "border-slate-300 bg-white"
-                  )}
-                >
-                  {reminder.done && <CheckCircle2 className="h-4 w-4" />}
-                </button>
-                <span className={cn("text-sm font-medium", reminder.done && "line-through text-slate-500")}>
-                  {reminder.text}
-                </span>
-              </div>
-              <Badge
-                className={cn(
-                  "rounded-full border-0 px-3 py-1 text-xs",
-                  reminder.done
-                    ? "bg-slate-200 text-slate-600"
-                    : reminder.overdue
-                    ? "bg-[#F9DEDC] text-[#B3261E]"
-                    : "bg-white text-slate-600 ring-1 ring-slate-200"
-                )}
-              >
-                <Clock className="mr-1.5 h-3.5 w-3.5" />
-                {reminder.due}
-              </Badge>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Payments Section */}
-      <section className="rounded-[28px] bg-white p-5 ring-1 ring-slate-200/70">
-        <div className="mb-4 flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EADDFF] text-[#4F378B]">
-            <CreditCard className="h-5 w-5" />
-          </div>
-          <div>
-            <h3 className="text-lg font-semibold text-slate-950">Financial Tracking</h3>
-            <p className="text-sm text-slate-500">Payments and invoices for this application</p>
-          </div>
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-2">
-          {payments.map((payment, idx) => (
-            <div key={idx} className="rounded-[24px] bg-[#F7F2FA] p-5 ring-1 ring-[#E7E0EC]">
-              <div className="mb-4 flex items-center justify-between">
-                <p className="font-semibold text-slate-950">{payment.name}</p>
-                <Badge
-                  className={cn(
-                    "rounded-full border-0 px-3 py-1",
-                    payment.status === "Cleared"
-                      ? "bg-[#DDEEDC] text-[#2D6A3E]"
-                      : "bg-[#FFF8E6] text-[#725B00]"
-                  )}
-                >
-                  {payment.status}
-                </Badge>
-              </div>
-              <div className="flex items-center justify-between text-sm">
-                <div className="text-slate-500">
-                  Amount Due: <span className="font-medium text-slate-900">{payment.amountDue}</span>
-                </div>
-                <div className="text-slate-500">
-                  Amount Paid: <span className="font-medium text-slate-900">{payment.amountPaid}</span>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-    </div>
-  );
+    <section className="rounded-[28px] bg-white p-5 ring-1 ring-slate-200/70">
+      <div className="mb-4 flex items-center gap-3"><div className="flex size-10 items-center justify-center rounded-full bg-emerald-50 text-emerald-700"><CreditCard className="size-5" /></div><div><h3 className="text-lg font-semibold text-slate-950">Student Invoices</h3><p className="text-sm text-slate-500">Financial records linked to this student.</p></div></div>
+      {!canSeeFinance ? <p className="rounded-2xl bg-slate-50 px-4 py-7 text-center text-sm text-slate-600">Invoice details are restricted to Finance and Administrator roles.</p> : invoicesLoading ? <p className="py-6 text-center text-sm text-slate-500">Loading invoices…</p> : invoices.length === 0 ? <p className="rounded-2xl bg-slate-50 px-4 py-7 text-center text-sm text-slate-500">No invoices are recorded for this student.</p> : <div className="space-y-2">{invoices.map((invoice) => <article key={invoice.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-50 p-4">
+        <div><p className="text-sm font-semibold text-slate-900">{invoice.description || invoice.type}</p><p className="mt-1 text-xs text-slate-500">Due {formatDateSafe(invoice.dueDate, "MMM d, yyyy")}</p></div><div className="text-right"><p className="text-sm font-semibold text-slate-900">{money(invoice.paidAmount, invoice.currency)} / {money(invoice.amount, invoice.currency)}</p><Badge variant="outline" className="mt-1 rounded-full">{invoice.status}</Badge></div>
+      </article>)}</div>}
+    </section>
+  </div>;
 }

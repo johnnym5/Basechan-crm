@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useStudents } from "@/hooks/useStudents";
 import { useServiceRequests } from "@/hooks/useServiceRequests";
@@ -25,6 +25,8 @@ import {
 import { cn, formatDateSafe } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { ServicesHubLayout } from "@/components/services/ServicesHubLayout";
+import { getServiceRequestState, getStudentServiceRequests } from "@/lib/student-portal/services";
+import type { ServiceRequest } from "@/lib/types";
 import {
   Select,
   SelectContent,
@@ -38,51 +40,73 @@ import {
  * Unified node for Accommodation, Travel, and Visa guidance requests.
  */
 export default function StudentServicesPage() {
-  const { isStudent, profile } = useAuth();
-  const { students } = useStudents();
-  const { requests, addRequest, loading: reqsLoading } = useServiceRequests();
+  const { trustedIdentity, loading: authLoading, accessState } = useAuth();
+  const { students, loading: studentsLoading } = useStudents();
   const { toast } = useToast();
-  
-  const [, setActiveTab] = useState<"accommodation" | "travel" | "visa">("accommodation");
   const [loading, setLoading] = useState(false);
+  const [selectedStudentId, setSelectedStudentId] = useState("");
+  const isPortalAccount = trustedIdentity?.role === "student" || trustedIdentity?.role === "parent";
 
   // Identify Student Profile
-  const studentRecord = useMemo(() => {
-    if (!profile) return null;
-    return students.find(s => s.email.toLowerCase() === profile.email.toLowerCase());
-  }, [profile, students]);
+  const linkedStudents = useMemo(() => students.filter((student) => trustedIdentity?.role === "student"
+    ? student.userId === trustedIdentity.uid
+    : trustedIdentity?.role === "parent" && student.parentId === trustedIdentity.uid), [students, trustedIdentity]);
+  const studentRecord = linkedStudents.find((student) => student.id === selectedStudentId) || linkedStudents[0] || null;
+
+  useEffect(() => {
+    if (studentRecord && !linkedStudents.some((student) => student.id === selectedStudentId)) setSelectedStudentId(studentRecord.id);
+  }, [linkedStudents, selectedStudentId, studentRecord]);
+
+  const { requests, addRequest, loading: reqsLoading } = useServiceRequests(isPortalAccount ? studentRecord?.id : undefined, false);
 
   const studentRequests = useMemo(() => {
     if (!studentRecord) return [];
-    return requests.filter(r => r.studentId === studentRecord.id);
+    return getStudentServiceRequests(requests, studentRecord.id, studentRecord.agencyId);
   }, [studentRecord, requests]);
 
-  const handleRequest = async (type: string, data: any) => {
-    if (!studentRecord) return;
+  const handleRequest = async (type: ServiceRequest["type"], data: Record<string, unknown>): Promise<boolean> => {
+    if (!studentRecord) return false;
     setLoading(true);
     try {
       await addRequest({
-        studentId: studentRecord.id,
+        ...data,
         type,
-        ...data
       });
       toast({
-        title: "Request Transmitted",
-        description: `Your ${type.toLowerCase()} assistance record has been initialized.`,
+        title: "Request saved",
+        description: `Your ${type.toLowerCase()} request was saved on this device and queued to sync.`,
       });
+      return true;
     } catch (error) {
       toast({
         variant: "destructive",
-        title: "Transmission Error",
-        description: "Could not establish service record.",
+        title: "Request not saved",
+        description: "We could not save this request locally. Please try again.",
       });
+      return false;
     } finally {
       setLoading(false);
     }
   };
 
-  if (!isStudent) {
+  if (authLoading || studentsLoading) {
+    return <div className="flex min-h-[40vh] items-center justify-center text-sm text-muted-foreground">Loading services…</div>;
+  }
+  if (accessState !== "ready" || !trustedIdentity) {
+    return <div className="mx-auto mt-12 max-w-lg rounded-3xl bg-muted/50 p-8 text-center"><h1 className="text-xl font-semibold">Services unavailable</h1><p className="mt-2 text-sm text-muted-foreground">Sign in with an active CRM account to view service options.</p></div>;
+  }
+
+  if (!isPortalAccount) {
     return <ServicesHubLayout />;
+  }
+
+  if (!studentRecord) {
+    return (
+      <div className="mx-auto max-w-2xl rounded-3xl bg-muted/50 p-8 text-center">
+        <h1 className="text-xl font-semibold">Student record not linked</h1>
+        <p className="mt-2 text-sm text-muted-foreground">Your portal account is not linked to a student record yet. Contact your adviser to request access to services.</p>
+      </div>
+    );
   }
 
   return (
@@ -93,18 +117,24 @@ export default function StudentServicesPage() {
             <ShieldCheck className="w-8 h-8 text-primary" />
             Logistical Support Portal
           </h1>
-          <p className="text-muted-foreground text-xs md:text-sm font-bold uppercase tracking-widest mt-1">Coordinate accommodation, travel, and visa milestones.</p>
+          <p className="text-muted-foreground text-xs md:text-sm font-bold uppercase tracking-widest mt-1">Submit and track accommodation, travel, and visa support requests.</p>
         </div>
-        <Badge variant="outline" className="w-fit bg-primary/5 text-primary border-primary/20 py-1.5 px-4 gap-2">
-          <Clock className="w-3.5 h-3.5" />
-          <span className="text-[10px] font-black uppercase tracking-widest">Global Support Queue Active</span>
-        </Badge>
+        <div className="flex flex-wrap items-center gap-2">
+          {trustedIdentity?.role === "parent" && linkedStudents.length > 1 && <Select value={studentRecord?.id} onValueChange={setSelectedStudentId}>
+            <SelectTrigger className="h-9 w-full rounded-lg bg-white text-xs sm:w-56"><SelectValue placeholder="Choose student" /></SelectTrigger>
+            <SelectContent>{linkedStudents.map((student) => <SelectItem key={student.id} value={student.id}>{student.name}</SelectItem>)}</SelectContent>
+          </Select>}
+          <Badge variant="outline" className="w-fit bg-primary/5 text-primary border-primary/20 py-1.5 px-4 gap-2">
+            <Clock className="w-3.5 h-3.5" />
+            <span className="text-[10px] font-black uppercase tracking-widest">Requests save offline and sync when connected</span>
+          </Badge>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* REQUEST CENTER */}
         <div className="lg:col-span-2 space-y-8">
-          <Tabs defaultValue="accommodation" className="w-full" onValueChange={(v: any) => setActiveTab(v)}>
+          <Tabs defaultValue="accommodation" className="w-full">
             <TabsList className="w-full justify-start bg-transparent border-b rounded-none h-14 p-0 gap-8 mb-8 overflow-x-auto scrollbar-hide">
               <TabsTrigger value="accommodation" className="border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary rounded-none px-0 h-full font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
                 <Home className="w-4 h-4 mr-2" />
@@ -124,14 +154,15 @@ export default function StudentServicesPage() {
               <Card className="border-none shadow-xl bg-card overflow-hidden">
                 <div className="h-1 bg-primary/20"></div>
                 <CardHeader>
-                  <CardTitle className="text-lg font-black uppercase tracking-widest">Accommodation Protocol</CardTitle>
-                  <CardDescription className="text-[10px] font-bold uppercase">Initialize housing discovery and university proximity search.</CardDescription>
+                  <CardTitle className="text-lg font-black uppercase tracking-widest">Accommodation Request</CardTitle>
+                  <CardDescription className="text-[10px] font-bold uppercase">Tell your adviser what housing support you need. This is a request, not a booking or reservation.</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <form onSubmit={(e) => {
                     e.preventDefault();
-                    const formData = new FormData(e.currentTarget);
-                    handleRequest("Accommodation", Object.fromEntries(formData));
+                    const form = e.currentTarget;
+                    const formData = new FormData(form);
+                    void handleRequest("Accommodation", Object.fromEntries(formData)).then(saved => saved && form.reset());
                   }} className="space-y-6">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div className="space-y-2">
@@ -161,11 +192,11 @@ export default function StudentServicesPage() {
                       </div>
                       <div className="space-y-2">
                         <Label className="text-[10px] font-black uppercase text-slate-400">Target Arrival Date</Label>
-                        <Input name="arrivalDate" type="date" className="h-11 bg-muted/30 border-none font-bold" required />
+                      <Input name="arrivalDate" type="date" min={new Date().toISOString().slice(0, 10)} className="h-11 bg-muted/30 border-none font-bold" required />
                       </div>
                     </div>
-                    <Button type="submit" className="w-full h-12 font-black uppercase text-[10px] tracking-widest shadow-lg shadow-primary/20" disabled={loading}>
-                      {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Transmit Housing Request"}
+                    <Button type="submit" className="w-full h-12 font-black uppercase text-[10px] tracking-widest shadow-lg shadow-primary/20" disabled={loading || reqsLoading}>
+                      {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Send Accommodation Request"}
                     </Button>
                   </form>
                 </CardContent>
@@ -182,8 +213,9 @@ export default function StudentServicesPage() {
                 <CardContent>
                   <form onSubmit={(e) => {
                     e.preventDefault();
-                    const formData = new FormData(e.currentTarget);
-                    handleRequest("Travel", Object.fromEntries(formData));
+                    const form = e.currentTarget;
+                    const formData = new FormData(form);
+                    void handleRequest("Travel", Object.fromEntries(formData)).then(saved => saved && form.reset());
                   }} className="space-y-6">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div className="space-y-2">
@@ -192,7 +224,7 @@ export default function StudentServicesPage() {
                       </div>
                       <div className="space-y-2">
                         <Label className="text-[10px] font-black uppercase text-slate-400">Flight Arrival Date</Label>
-                        <Input name="arrivalDate" type="date" className="h-11 bg-muted/30 border-none font-bold" required />
+                      <Input name="arrivalDate" type="date" min={new Date().toISOString().slice(0, 10)} className="h-11 bg-muted/30 border-none font-bold" required />
                       </div>
                     </div>
                     <div className="flex gap-6 items-center p-4 bg-muted/20 rounded-xl">
@@ -205,8 +237,8 @@ export default function StudentServicesPage() {
                         <Label htmlFor="insurance" className="text-[10px] font-black uppercase cursor-pointer">Travel Insurance Guidance</Label>
                       </div>
                     </div>
-                    <Button type="submit" className="w-full h-12 font-black uppercase text-[10px] tracking-widest bg-blue-600 hover:bg-blue-700 shadow-lg shadow-blue-600/20" disabled={loading}>
-                      {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Transmit Travel Profile"}
+                    <Button type="submit" className="w-full h-12 font-black uppercase text-[10px] tracking-widest bg-blue-600 hover:bg-blue-700 shadow-lg shadow-blue-600/20" disabled={loading || reqsLoading}>
+                      {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Send Travel Request"}
                     </Button>
                   </form>
                 </CardContent>
@@ -217,33 +249,34 @@ export default function StudentServicesPage() {
               <Card className="border-none shadow-xl bg-card overflow-hidden">
                 <div className="h-1 bg-amber-500/20"></div>
                 <CardHeader>
-                  <CardTitle className="text-lg font-black uppercase tracking-widest">Visa Guidance Protocol</CardTitle>
-                  <CardDescription className="text-[10px] font-bold uppercase">Initialize mandatory embassy checklist and documentation review.</CardDescription>
+                  <CardTitle className="text-lg font-black uppercase tracking-widest">Visa Support Request</CardTitle>
+                  <CardDescription className="text-[10px] font-bold uppercase">Ask your adviser for general preparation support. This does not submit a visa application or provide legal advice.</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <form onSubmit={(e) => {
                     e.preventDefault();
-                    const formData = new FormData(e.currentTarget);
-                    handleRequest("Visa", Object.fromEntries(formData));
+                    const form = e.currentTarget;
+                    const formData = new FormData(form);
+                    void handleRequest("Visa", Object.fromEntries(formData)).then(saved => saved && form.reset());
                   }} className="space-y-6">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div className="space-y-2">
                         <Label className="text-[10px] font-black uppercase text-slate-400">Destination Authority</Label>
-                        <Input name="destinationCountry" defaultValue={studentRecord?.country || "United Kingdom"} className="h-11 bg-muted/30 border-none font-bold" />
+                        <Input name="destinationCountry" defaultValue={studentRecord.destinationCountry || ""} className="h-11 bg-muted/30 border-none font-bold" />
                       </div>
                       <div className="space-y-2">
                         <Label className="text-[10px] font-black uppercase text-slate-400">Current Phase</Label>
-                        <Badge className="h-11 w-full bg-muted/30 text-slate-600 border-none font-black text-[10px] uppercase flex justify-start px-4">Initializing Checklist</Badge>
+                          <Badge className="h-11 w-full bg-muted/30 text-slate-600 border-none font-black text-[10px] uppercase flex justify-start px-4">Request only</Badge>
                       </div>
                     </div>
                     <div className="p-4 bg-amber-50 border border-amber-100 rounded-xl flex gap-3">
                       <AlertCircle className="w-5 h-5 text-amber-600 shrink-0" />
-                      <p className="text-[9px] text-amber-700 font-bold uppercase leading-relaxed">
-                        Requesting visa guidance initiates a manual audit of your document vault by an authorized compliance officer. Ensure your passport and financial proofs are uploaded.
+                        <p className="text-[9px] text-amber-700 font-bold uppercase leading-relaxed">
+                          This request records that you would like adviser support. It does not check documents, contact an embassy, or replace official immigration guidance.
                       </p>
                     </div>
-                    <Button type="submit" className="w-full h-12 font-black uppercase text-[10px] tracking-widest bg-amber-600 hover:bg-amber-700 shadow-lg shadow-amber-600/20" disabled={loading}>
-                      {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Initiate Guidance Path"}
+                    <Button type="submit" className="w-full h-12 font-black uppercase text-[10px] tracking-widest bg-amber-600 hover:bg-amber-700 shadow-lg shadow-amber-600/20" disabled={loading || reqsLoading}>
+                      {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Send Visa Support Request"}
                     </Button>
                   </form>
                 </CardContent>
@@ -260,7 +293,7 @@ export default function StudentServicesPage() {
             </div>
             <CardHeader className="relative z-10">
               <CardTitle className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Transmission Queue</CardTitle>
-              <CardDescription className="text-[9px] text-slate-400 uppercase font-bold">Active Support Records</CardDescription>
+              <CardDescription className="text-[9px] text-slate-400 uppercase font-bold">Your submitted requests</CardDescription>
             </CardHeader>
             <CardContent className="relative z-10 space-y-4">
               {reqsLoading ? (
@@ -270,7 +303,7 @@ export default function StudentServicesPage() {
               ) : studentRequests.length === 0 ? (
                 <div className="py-12 text-center border-2 border-dashed border-white/10 rounded-2xl">
                   <Plus className="w-8 h-8 text-white/10 mx-auto mb-2" />
-                  <p className="text-[9px] font-black uppercase text-slate-500">No active transmissions</p>
+                  <p className="text-[9px] font-black uppercase text-slate-500">No service requests yet</p>
                 </div>
               ) : (
                 studentRequests.map(req => (
@@ -282,7 +315,10 @@ export default function StudentServicesPage() {
                       </div>
                       <Badge variant="outline" className={cn(
                         "text-[7px] font-black uppercase px-1.5 h-4 border-none",
-                        req.status === 'New' ? "bg-blue-500/20 text-blue-400" : "bg-green-500/20 text-green-400"
+                        getServiceRequestState(req.status) === "submitted" && "bg-blue-500/20 text-blue-400",
+                        getServiceRequestState(req.status) === "in-progress" && "bg-amber-500/20 text-amber-300",
+                        getServiceRequestState(req.status) === "complete" && "bg-green-500/20 text-green-400",
+                        getServiceRequestState(req.status) === "cancelled" && "bg-slate-500/20 text-slate-300"
                       )}>
                         {req.status}
                       </Badge>
@@ -319,6 +355,21 @@ export default function StudentServicesPage() {
                     studentRecord?.pofStatus === 'Verified' ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"
                   )}>{studentRecord?.pofStatus || 'Pending'}</Badge>
                 </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="border-none bg-muted/40">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm">More services</CardTitle>
+              <CardDescription>These modules are not available in the current portal.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm">
+              <div className="flex items-center justify-between gap-3 rounded-xl bg-background/70 px-4 py-3">
+                <span>Webinar listings</span><Badge variant="secondary">Not available yet</Badge>
+              </div>
+              <div className="flex items-center justify-between gap-3 rounded-xl bg-background/70 px-4 py-3">
+                <span>Paid or partner services</span><Badge variant="secondary">Not connected</Badge>
               </div>
             </CardContent>
           </Card>

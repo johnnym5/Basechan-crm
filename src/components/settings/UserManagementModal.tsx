@@ -8,7 +8,7 @@ import {
   updateDoc,
   deleteDoc,
   query,
-  orderBy,
+  where,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import {
@@ -56,6 +56,8 @@ import { useToast } from "@/hooks/use-toast";
 import { AddStaffDialog } from "./AddStaffDialog";
 import { EditStaffDialog } from "./EditStaffDialog";
 import { cn } from "@/lib/utils";
+import { StudentAccountLinkRequestsPanel } from "./StudentAccountLinkRequestsPanel";
+import { useAuth } from "@/context/AuthContext";
 
 // ─── Role Config ──────────────────────────────────────────────────────────────
 
@@ -97,19 +99,21 @@ export function UserManagementModal({ open, onOpenChange }: UserManagementModalP
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<any | null>(null);
+  const [showLinkRequests, setShowLinkRequests] = useState(false);
   const { toast } = useToast();
+  const { trustedIdentity } = useAuth();
 
   // ── Realtime listener ────────────────────────────────────────────────────
   useEffect(() => {
-    if (!open) return;
+    if (!open || !trustedIdentity) return;
 
     setIsLoading(true);
-    const q = query(collection(db, "users"), orderBy("createdAt", "desc"));
+    const q = query(collection(db, "users"), where("agencyId", "==", trustedIdentity.agencyId));
 
     const unsub = onSnapshot(
       q,
       (snap) => {
-        setUsers(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+        setUsers(snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a: any, b: any) => (b.createdAt || 0) - (a.createdAt || 0)));
         setIsLoading(false);
       },
       (err) => {
@@ -119,7 +123,7 @@ export function UserManagementModal({ open, onOpenChange }: UserManagementModalP
     );
 
     return () => unsub();
-  }, [open]);
+  }, [open, trustedIdentity]);
 
   // ── Filtered list ────────────────────────────────────────────────────────
   const filtered = useMemo(() => {
@@ -192,13 +196,14 @@ export function UserManagementModal({ open, onOpenChange }: UserManagementModalP
                   </DialogDescription>
                 </div>
               </div>
-              <Button
-                onClick={() => setIsAddOpen(true)}
-                className="shrink-0 rounded-full gap-2 bg-[#5B47A5] text-white hover:bg-[#4a3894]"
-              >
-                <UserPlus className="h-4 w-4" />
-                Add User
-              </Button>
+              <div className="flex shrink-0 flex-wrap gap-2">
+                <Button variant={showLinkRequests ? "secondary" : "outline"} onClick={() => setShowLinkRequests((value) => !value)} className="rounded-full gap-2">
+                  <ShieldCheck className="h-4 w-4" />{showLinkRequests ? "Users" : "Student link requests"}
+                </Button>
+                {!showLinkRequests && <Button onClick={() => setIsAddOpen(true)} className="rounded-full gap-2 bg-[#5B47A5] text-white hover:bg-[#4a3894]">
+                  <UserPlus className="h-4 w-4" />Add User
+                </Button>}
+              </div>
             </div>
 
             {/* Stats Row */}
@@ -251,6 +256,7 @@ export function UserManagementModal({ open, onOpenChange }: UserManagementModalP
 
           {/* Table */}
           <div className="flex-1 overflow-y-auto">
+            {showLinkRequests ? <StudentAccountLinkRequestsPanel /> : <>
             {isLoading ? (
               <div className="flex flex-col items-center justify-center h-full gap-3 text-slate-400">
                 <Loader2 className="h-8 w-8 animate-spin" />
@@ -361,10 +367,11 @@ export function UserManagementModal({ open, onOpenChange }: UserManagementModalP
                 </TableBody>
               </Table>
             )}
+            </>}
           </div>
 
           {/* Footer */}
-          {!isLoading && filtered.length > 0 && (
+          {!showLinkRequests && !isLoading && filtered.length > 0 && (
             <div className="px-6 py-3 border-t shrink-0 flex justify-between items-center">
               <p className="text-xs text-slate-500">
                 Showing {filtered.length} of {users.length} user{users.length !== 1 ? "s" : ""}

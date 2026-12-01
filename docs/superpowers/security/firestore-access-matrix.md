@@ -1,0 +1,59 @@
+# Firestore Access Matrix
+
+Status: local implementation allowlist derived from the approved Security Foundation design. It is not a production rules rollout authorization.
+
+## Authorization Invariants
+
+- A protected operation requires a signed-in Firebase Auth token with `active == true`, a recognized `role`, and a non-empty `agencyId` claim. Profile fields and localStorage never establish authorization.
+- The local rules currently constrain `superadmin` to the claimed agency as a deliberate fail-closed deviation; cross-agency access is not enabled pending explicit tests and operational review.
+- `student` access is limited to records linked by the record's `studentId` to a student whose `userId` equals the caller UID. `parent` access is limited to a student whose `parentId` equals the caller UID. Related records must match that verified student and agency.
+- `agent` and `sub-agent` access is assignment-limited by a UID field on the record; display names are not identity fields.
+- Unlisted roles, fields, paths, and operations are denied. `teacher` has no CRM access until a separate workflow is approved.
+- `users.requestedRole` is non-authoritative signup metadata only; trusted role, agency, and active state still require Firebase Auth claims.
+- `sync_queue`, `failed_syncs`, and `sync_logs` are IndexedDB-only. They are not Firestore paths.
+
+Roles below are literal Firebase Auth claim values. Any role not named in a cell is denied that operation.
+
+| Path | Data / operation rationale | Get / list | Create | Update | Delete | Required scope and immutable fields | Disposition |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `users` | Auth profiles; no public directory lookup | own UID; same-agency admin/superadmin | own UID, Pending and non-privileged only | own display fields; same-agency admin display fields | superadmin only | UID path must equal auth UID for self; agency claim; role, active, agencyId and claims never client-editable | Allow only named cases; pre-auth list denied |
+| `students` | Student and lead records | same-agency admin/counselor/operations; assigned agent/sub-agent; own student; linked parent | same-agency admin/counselor/operations/agent | assigned staff only; student/parent self-service updates are disabled until an explicit field allowlist is approved | same-agency admin only | agencyId fixed to claim; userId/parentId and assignment fields writable only by authorized staff | Allow named scope; all else deny |
+| `tasks` | Student and staff reminders | same-agency admin/counselor/operations; assigned agent/sub-agent by student or `assignedToId`; linked student/parent read | same-agency admin/counselor/operations/agent | authorized staff; linked student may update completion status and actor metadata only | same-agency admin/operations | agencyId and studentId immutable; `assignedToId` must reference an active same-agency staff UID | Allow named scope; all else deny |
+| `activities` | Operational audit feed | same-agency admin/counselor/operations; assigned staff; linked student/parent read | same-agency authorized staff; linked student for own service-request activity; direct task assignee for a task-linked completion event | admin only; otherwise append-only | admin only | agencyId and studentId must match authorized record; task-linked activity must reference the caller's same-agency task | Allow constrained append/read |
+| `documents` | Student document metadata | same-agency admin/counselor/operations; assigned agent; linked student/parent read | staff only until verified upload persistence is enabled | staff only | same-agency admin only | agencyId/studentId immutable; no public file URL access is implied | Allow scoped metadata; storage access not covered |
+| `settings` | Agency configuration | same-agency staff; superadmin | same-agency admin/superadmin | same-agency admin/superadmin | superadmin only | document agencyId must equal claim; privileged settings fields admin-only | Allow named scope |
+| `partnerAgentWhitelist` | Agency-approved external agent email classification | same-agency admin/superadmin; exact email may get only its own entry | same-agency admin/superadmin; role fixed to `agent` | same-agency admin/superadmin; email and agency immutable | same-agency admin/superadmin | exact normalized email doc ID; same agency; whitelist membership classifies pending signup only and does not issue claims | Allow scoped admin management and self-get; all else deny |
+| `schools` | Institution/program registry | active same-agency CRM roles including student/parent | same-agency admin/operations | same-agency admin/operations | same-agency admin only | agencyId fixed; no cross-agency writes | Allow tenant read; admin maintenance |
+| `invoices` | Student billing | same-agency admin/finance/accountant; linked student/parent own invoice read | same-agency admin/finance/accountant | same-agency admin/finance/accountant | same-agency admin only | agencyId/studentId immutable; students cannot write financial state | Allow scoped finance and owner read |
+| `notices` | Agency notices | same-agency active CRM roles | same-agency admin/operations | same-agency admin/operations | same-agency admin only | agencyId immutable; targets cannot expand access beyond agency | Allow same-agency |
+| `messages` | Student/staff conversations | same-agency staff; linked student/parent conversation only | same-agency staff for linked student; student/parent only for own thread | sender may update own delivery-safe fields; recipient may update read state only | admin only | agencyId, studentId, senderId and senderRole immutable after creation | Allow constrained thread access |
+| `branches` | Agency branches | same-agency active CRM roles | same-agency admin/operations | same-agency admin/operations | same-agency admin only | agencyId immutable | Allow tenant scope |
+| `system_logs` | Security/administrative audit | same-agency admin; superadmin | authenticated app writes only from same-agency staff paths | never from client | never from client | actor UID and agency claim must match; append-only | Allow read to admins and validated append only |
+| `leads` | Recruitment pipeline | same-agency admin/counselor/operations; assigned agent/sub-agent | same-agency admin/counselor/operations/agent | same agency, assignment- or role-scoped | same-agency admin only | agencyId and ownership changes restricted to admin/authorized transfer workflow | Allow named scope |
+| `documentRequests` | Requested student documents | same-agency staff; linked student/parent own | same-agency admin/counselor/operations | staff; owner may update submission status on own request | same-agency admin only | agencyId/studentId immutable; student cannot change request owner/type | Allow named scope |
+| `serviceRequests` | Accommodation/travel/visa support requests | same-agency staff; linked student own | same-agency staff or linked student own | same-agency staff | same-agency admin only | agencyId/studentId/type immutable to student; status is staff-managed | Allow named scope |
+| `commissionRules` | Agent commission configuration | same-agency admin/finance/accountant; superadmin | same-agency admin/finance | same-agency admin/finance | same-agency admin only | agencyId immutable; agent/student cannot modify rules | Allow finance scope |
+| `commissionRecords` | Agent commission ledger | same-agency admin/finance/accountant; agent/sub-agent own records | same-agency admin/finance | same-agency admin/finance | same-agency admin only | agencyId/agentId/studentId immutable to agent; payout fields finance-only | Allow finance and owner read |
+| `payments` | Payment records; exact write workflow not verified | Deny pending schema/workflow review | Deny | Deny | Deny | No verified field/ownership contract | Deny until mapped |
+| `schoolSearchLogs` | Institution discovery audit | same-agency admin/operations | same-agency authenticated CRM staff | never from client | never from client | agencyId and searchedBy must match caller | Allow constrained append/read |
+| `attendance` | Student attendance | same-agency admin/counselor/operations; linked student/parent own | same-agency admin/counselor/operations | same-agency admin/counselor/operations | same-agency admin only | agencyId/studentId immutable to student/parent | Allow named scope |
+| `tracking_tokens` | Sensitive tracking credentials; portal token flow is unavailable | same-agency admin/counselor/operations | same-agency admin/counselor/operations | same-agency admin/counselor/operations | same-agency admin/counselor/operations | never anonymous; token is never a student-record authorization claim | Allow authenticated staff only; public token validation denied |
+| `import_batches` | Lead/student import audit | same-agency admin/operations | same-agency admin/operations | same-agency admin/operations | same-agency admin only | agencyId/importedBy fixed to caller context | Allow named scope |
+| `applications` | Application records, whether separate or embedded source | same-agency admin/counselor/operations; assigned agent/sub-agent; linked student/parent own | same-agency admin/counselor/operations | same agency/assignment staff | same-agency admin only | agencyId/studentId immutable to non-admin; stage changes are staff-only | Allow named scope |
+| `counsellingSessions` | Persisted counselling appointments | same-agency staff; linked student own | same-agency staff; linked student may request own session only if request schema is valid | same-agency staff | same-agency admin/operations | agencyId/studentId immutable; appointment assignee must be same-agency staff | Allow named scope; validate fields in rules/tests |
+| `counselling` | Legacy collection with incomplete record contract | Deny | Deny | Deny | Deny | No verified tenant/ownership fields | Deny until migrated/mapped |
+| `chatRooms` | Legacy lead chat rooms | same-agency admin/counselor/operations and assigned agent | same-agency staff | same-agency staff | same-agency admin only | agencyId required; participant IDs must be same-agency identities | Allow only after validating record shape |
+| `leads/{leadId}/transferHistory` | Append-only lead assignment history | authorized staff on same-agency parent lead | authorized lead transfer actor only | never | never | parent lead must exist in caller agency; actor UID must equal caller | Allow constrained read/append |
+
+## Unmapped Paths
+
+Any Firestore root or nested path not listed above, any `teacher`/unknown role, any operation not explicitly allowed, and any record missing a verifiable tenant/ownership field is denied. The rules test suite must include an unknown path assertion. A path marked “Deny until mapped” remains denied even if a UI currently attempts to use it.
+
+## Known Contract Gaps To Resolve Before Rules
+
+- `students` and `leads` overlap in current UI, but their write schemas and assignment UIDs differ. `students.userId` and `parentId` are the only currently defined owner links; confirm these are populated consistently before owner rules are enabled.
+- Legacy tasks without `assignedToId` remain visible through the linked student's existing assignment rules; new direct-assignment reads use the UID field, never the display string.
+- `messages` sender and student identifiers need to be checked against actual stored records before recipient-only updates are granted.
+- `payments`, `counselling`, and `chatRooms` are denied until their active record shapes are verified.
+- Student uploads are not backed by Firebase Storage in this design; document metadata rules do not authorize file reads or writes.
+- API routes using Admin SDK bypass Firestore rules. Tracking API routes are not used by the active static site and must not be treated as protected by this matrix.

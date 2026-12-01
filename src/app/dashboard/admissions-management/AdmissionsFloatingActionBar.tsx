@@ -18,7 +18,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useUIStore } from "@/store/useUIStore";
+import type { ApplicationWithMeta } from "./applicationService";
 
 interface AdmissionsFloatingActionBarProps {
   selectedCount: number;
@@ -28,6 +28,9 @@ interface AdmissionsFloatingActionBarProps {
   onStatusChange: (status: string) => void;
   onDelete: () => void;
   onClearSelection: () => void;
+  canDelete: boolean;
+  canEdit: boolean;
+  onEdit: (application: ApplicationWithMeta) => void;
 }
 
 export function AdmissionsFloatingActionBar({
@@ -38,13 +41,16 @@ export function AdmissionsFloatingActionBar({
   onStatusChange,
   onDelete,
   onClearSelection,
+  canDelete,
+  canEdit,
+  onEdit,
 }: AdmissionsFloatingActionBarProps) {
   const isSingle = selectedCount === 1;
   const singleApp = isSingle ? selectedApps[0] : null;
 
   const handleEdit = () => {
     if (isSingle && singleApp) {
-      useUIStore.getState().openModal("edit-application", { application: singleApp });
+      onEdit(singleApp);
     }
   };
 
@@ -83,7 +89,7 @@ export function AdmissionsFloatingActionBar({
 
             {/* Actions: Single vs Batch */}
             <div className="flex items-center gap-2">
-              {isSingle ? (
+              {canEdit && (isSingle ? (
                 <>
                   {/* SINGLE APPLICATION ACTIONS */}
                   <Button
@@ -134,7 +140,7 @@ export function AdmissionsFloatingActionBar({
                     </DropdownMenuContent>
                   </DropdownMenu>
 
-                  <Button
+                  {canDelete && <Button
                     variant="ghost"
                     size="sm"
                     onClick={onDelete}
@@ -142,7 +148,7 @@ export function AdmissionsFloatingActionBar({
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     Delete
-                  </Button>
+                  </Button>}
                 </>
               ) : (
                 <>
@@ -185,7 +191,7 @@ export function AdmissionsFloatingActionBar({
                     Batch Enroll
                   </Button>
 
-                  <Button
+                  {canDelete && <Button
                     variant="ghost"
                     size="sm"
                     onClick={onDelete}
@@ -193,9 +199,9 @@ export function AdmissionsFloatingActionBar({
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     Batch Delete
-                  </Button>
+                  </Button>}
                 </>
-              )}
+              ))}
             </div>
           </div>
         </motion.div>

@@ -2,8 +2,9 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { dbOps } from '@/lib/db';
-import { Student, Activity, Task, Notice } from '@/lib/types';
+import type { Student, Activity, Task, Notice } from '@/lib/types';
 import { useAuth } from '@/context/AuthContext';
+import { canCreateStudent, canDeleteStudent, canReadStudent, canUpdateStudent, canUpdateStudentProfile } from '@/lib/security/student-access';
 
 /**
  * Hook to manage Student Profiles.
@@ -12,21 +13,33 @@ import { useAuth } from '@/context/AuthContext';
  */
 export function useStudents() {
   const queryClient = useQueryClient();
-  const { profile } = useAuth();
+  const { profile, trustedIdentity } = useAuth();
 
   const { data: students = [], isLoading: loading, refetch: refresh } = useQuery({
-    queryKey: ['students'],
+    queryKey: ['students', trustedIdentity?.uid, trustedIdentity?.agencyId, trustedIdentity?.role],
     queryFn: async () => {
+      if (!trustedIdentity) return [];
       const data = await dbOps.getAll<Student>('students');
-      return data.sort((a, b) => b.updatedAt - a.updatedAt);
+      return data.filter((student) => canReadStudent(student, trustedIdentity))
+        .sort((a, b) => b.updatedAt - a.updatedAt);
     },
   });
 
   const addStudentMutation = useMutation({
     mutationFn: async (studentData: Omit<Student, 'id' | 'updatedAt' | 'createdAt' | 'stage'>) => {
+      if (!trustedIdentity || !canCreateStudent(trustedIdentity)) {
+        throw new Error('Student creation is unavailable for the active account.');
+      }
+      if (studentData.agencyId && studentData.agencyId !== trustedIdentity.agencyId) {
+        throw new Error('Student agency does not match the authenticated account.');
+      }
       const now = Date.now();
       const newStudent: Student = {
         ...studentData,
+        agencyId: trustedIdentity.agencyId,
+        assignedAgentId: trustedIdentity.role === 'agent' || trustedIdentity.role === 'sub-agent'
+          ? trustedIdentity.uid
+          : studentData.assignedAgentId,
         id: crypto.randomUUID(),
         stage: studentData.status,
         createdAt: now,
@@ -37,11 +50,12 @@ export function useStudents() {
       // Auto-Activity: Student Created (Deterministic)
       const activity: Activity = {
         id: crypto.randomUUID(),
+        agencyId: newStudent.agencyId,
         studentId: newStudent.id,
         type: 'status_change',
         title: 'Profile Initialized',
-        description: `Student record established by ${profile?.name || 'Authorized Personnel'}. Registry record active.`,
-        createdBy: profile?.name || 'System',
+        description: `Student record established by ${profile?.fullName || 'Authorized Personnel'}. Registry record active.`,
+        createdBy: trustedIdentity.uid,
         createdAt: now
       };
       await dbOps.save('activities', activity);
@@ -56,8 +70,20 @@ export function useStudents() {
 
   const updateStudentMutation = useMutation({
     mutationFn: async ({ id, updates }: { id: string; updates: Partial<Student> }) => {
+      if (!trustedIdentity) throw new Error('Student update requires an active agency account.');
       const existing = await dbOps.getById<Student>('students', id);
       if (!existing) throw new Error('Student Profile not identified in registry.');
+      const permitted = trustedIdentity.role === 'student'
+        ? canUpdateStudentProfile(existing, trustedIdentity, updates)
+        : canUpdateStudent(existing, trustedIdentity);
+      if (!permitted) throw new Error('Student is unavailable to the active account.');
+      if (updates.agencyId && updates.agencyId !== trustedIdentity.agencyId) {
+        throw new Error('Student agency does not match the authenticated account.');
+      }
+      if (('userId' in updates && updates.userId !== existing.userId)
+        || ('parentId' in updates && updates.parentId !== existing.parentId)) {
+        throw new Error('Student account links cannot be changed through profile editing.');
+      }
       
       const now = Date.now();
       const stageUpdate = updates.status ? { stage: updates.status } : {};
@@ -73,6 +99,7 @@ export function useStudents() {
       const updated = { 
         ...existing, 
         ...updates, 
+        agencyId: trustedIdentity.agencyId,
         ...stageUpdate,
         updatedAt: now 
       };
@@ -82,11 +109,12 @@ export function useStudents() {
       if (updates.status && updates.status !== existing.status) {
         const activity: Activity = {
           id: crypto.randomUUID(),
+          agencyId: existing.agencyId,
           studentId: id,
           type: 'status_change',
           title: 'Status Protocol Updated',
           description: `Recruitment stage transitioned from ${existing.status} to ${updates.status}.`,
-          createdBy: profile?.name || 'System',
+          createdBy: trustedIdentity.uid,
           createdAt: now
         };
         await dbOps.save('activities', activity);
@@ -118,6 +146,7 @@ export function useStudents() {
         if (automatedTask) {
           const newTask: Task = {
             id: crypto.randomUUID(),
+            agencyId: existing.agencyId,
             studentId: id,
             title: automatedTask.title!,
             description: `Automated directive triggered by ${updates.status} milestone.`,
@@ -134,6 +163,7 @@ export function useStudents() {
         if (milestoneNotice) {
           const newNotice: Notice = {
             id: crypto.randomUUID(),
+            agencyId: existing.agencyId,
             title: milestoneNotice.title!,
             content: milestoneNotice.content!,
             type: milestoneNotice.type as any,
@@ -145,15 +175,20 @@ export function useStudents() {
         }
       } else if (changedFields.length > 0) {
         // Log Clinical Metadata Update
-        await dbOps.save('activities', {
-          id: crypto.randomUUID(),
-          studentId: id,
-          type: 'note',
-          title: 'Profile Metadata Synchronized',
-          description: `Authorized update to clinical fields: ${changedFields.join(', ')}.`,
-          createdBy: profile?.name || 'Authorized Personnel',
-          createdAt: now
-        });
+        try {
+          await dbOps.save('activities', {
+            id: crypto.randomUUID(),
+            agencyId: existing.agencyId,
+            studentId: id,
+            type: 'note',
+            title: 'Profile Metadata Synchronized',
+            description: `Authorized update to profile fields: ${changedFields.join(', ')}.`,
+            createdBy: trustedIdentity.uid,
+            createdAt: now
+          });
+        } catch (error) {
+          console.warn('Student profile saved, but the activity log could not be written:', error);
+        }
       }
 
       return updated;
@@ -168,6 +203,11 @@ export function useStudents() {
 
   const deleteStudentMutation = useMutation({
     mutationFn: async (id: string) => {
+      if (!trustedIdentity) throw new Error('Student deletion requires an active agency account.');
+      const existing = await dbOps.getById<Student>('students', id);
+      if (!existing || !canDeleteStudent(existing, trustedIdentity)) {
+        throw new Error('Student deletion is unavailable for the active account.');
+      }
       await dbOps.delete('students', id);
     },
     onSuccess: () => {

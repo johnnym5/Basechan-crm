@@ -34,7 +34,7 @@ const programmeSchema = z.object({
 const formSchema = z.object({
   name: z.string().min(3, "Institution name is required"),
   country: z.string().min(2, "Country is required"),
-  intakeStatus: z.string().min(2, "Intake status is required"),
+  intakeStatus: z.enum(["accepting", "not_accepting", "unknown", "needs_review"]),
   programmes: z.array(programmeSchema).min(1, "At least one programme is required"),
 });
 
@@ -47,7 +47,7 @@ export function AddSchoolDialog({ open, onOpenChange }: { open: boolean; onOpenC
     defaultValues: {
       name: "",
       country: "",
-      intakeStatus: "Open",
+      intakeStatus: "accepting",
       programmes: [{ name: "", requirement: "Standard", tuition: "TBD", status: "Active" }],
     },
   });
@@ -110,7 +110,14 @@ export function AddSchoolDialog({ open, onOpenChange }: { open: boolean; onOpenC
               render={({ field }) => (
                 <FormItem>
                   <FormLabel className="text-[10px] font-black uppercase tracking-widest">Global Intake Status</FormLabel>
-                  <FormControl><Input placeholder="Sept 2025 Open" {...field} /></FormControl>
+                  <FormControl>
+                    <select {...field} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+                      <option value="accepting">Accepting applications</option>
+                      <option value="not_accepting">Not accepting</option>
+                      <option value="unknown">Unknown</option>
+                      <option value="needs_review">Needs review</option>
+                    </select>
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}

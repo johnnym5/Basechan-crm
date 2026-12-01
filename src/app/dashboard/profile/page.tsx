@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -18,32 +18,32 @@ import {
   Lock, 
   Eye,
   Activity,
-  EyeOff,
   Loader2
 } from "lucide-react";
 import { db } from "@/lib/firebase";
 import { doc, updateDoc } from "firebase/firestore";
 import { cn } from "@/lib/utils";
 import { logSystemAction } from "@/lib/logger";
+import { useStudents } from "@/hooks/useStudents";
+import { StudentProfileWorkspace } from "@/components/student-portal/StudentProfileWorkspace";
+import { StudentProfileUnavailable } from "@/components/student-portal/StudentProfileUnavailable";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 /**
  * User Profile Page
  */
-export default function ProfilePage() {
+function StaffProfileSettings() {
   const { profile, theme, setTheme } = useAuth();
   const { toast } = useToast();
   
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
-  const [passphrase, setPassphrase] = useState("");
-  const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (profile) {
-      setName(profile.fullName || (profile as any).name || "");
+      setName(profile.fullName || "");
       setUsername(profile.username || "");
-      setPassphrase(profile.passphrase || "");
     }
   }, [profile]);
 
@@ -56,14 +56,13 @@ export default function ProfilePage() {
       await updateDoc(userRef, {
         fullName: name.trim(),
         username: username.trim().toLowerCase(),
-        passphrase: passphrase.trim(),
         updatedAt: Date.now()
       });
 
       await logSystemAction(
         "Profile Updated", 
         `User updated personal profile info.`, 
-        profile.fullName || (profile as any).name || "User"
+        profile.fullName || "User"
       );
 
       toast({
@@ -124,23 +123,8 @@ export default function ProfilePage() {
                   />
                 </div>
               </div>
-              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Password</Label>
-                <div className="relative">
-                  <Input 
-                    type={showPass ? "text" : "password"}
-                    value={passphrase} 
-                    onChange={(e) => setPassphrase(e.target.value)} 
-                    className="h-12 border-slate-200 dark:border-slate-800 pr-12 font-mono"
-                  />
-                  <button 
-                    type="button"
-                    onClick={() => setShowPass(!showPass)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-primary transition-colors p-2"
-                  >
-                    {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
+              <div className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600 dark:bg-slate-900 dark:text-slate-300">
+                Password changes are managed by your sign-in provider and are not stored in your CRM profile.
               </div>
               <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Email (Read-Only)</Label>
@@ -246,4 +230,32 @@ export default function ProfilePage() {
       </div>
     </div>
   );
+}
+
+function StudentProfileRoute() {
+  const { trustedIdentity, loading: authLoading } = useAuth();
+  const { students, loading: studentsLoading } = useStudents();
+  const [selectedStudentId, setSelectedStudentId] = useState("");
+  const linkedStudents = useMemo(() => students.filter((record) => trustedIdentity?.role === "student"
+    ? record.userId === trustedIdentity.uid
+    : trustedIdentity?.role === "parent" && record.parentId === trustedIdentity.uid), [students, trustedIdentity]);
+  const student = linkedStudents.find((record) => record.id === selectedStudentId) || linkedStudents[0] || null;
+
+  useEffect(() => {
+    if (student && !linkedStudents.some((record) => record.id === selectedStudentId)) setSelectedStudentId(student.id);
+  }, [linkedStudents, selectedStudentId, student]);
+
+  if (authLoading || studentsLoading) return <StudentProfileUnavailable loading />;
+  if (!student) return <StudentProfileUnavailable />;
+  return <div className="space-y-4">
+    {trustedIdentity?.role === "parent" && linkedStudents.length > 1 && <div className="flex justify-end"><Select value={student.id} onValueChange={setSelectedStudentId}><SelectTrigger className="h-9 w-full rounded-lg border-slate-200 bg-white text-xs sm:w-64"><SelectValue placeholder="Choose student" /></SelectTrigger><SelectContent>{linkedStudents.map((record) => <SelectItem key={record.id} value={record.id}>{record.name}</SelectItem>)}</SelectContent></Select></div>}
+    <StudentProfileWorkspace student={student} readOnly={trustedIdentity?.role !== "student"} />
+  </div>;
+}
+
+export default function ProfilePage() {
+  const { trustedIdentity, loading } = useAuth();
+  if (loading) return <div className="flex min-h-[50vh] items-center justify-center text-sm text-slate-500">Loading profile…</div>;
+  if (trustedIdentity?.role === "student" || trustedIdentity?.role === "parent") return <StudentProfileRoute />;
+  return <StaffProfileSettings />;
 }

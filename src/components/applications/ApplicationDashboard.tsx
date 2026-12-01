@@ -1,15 +1,21 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle,
   ArrowDownToLine,
+  ChevronLeft,
+  ChevronRight,
   Building2,
   CalendarDays,
   CheckCircle2,
   FilePlus2,
   Flag,
   GraduationCap,
+  LayoutGrid,
+  List,
   Mail,
   Plus,
   Search,
@@ -22,7 +28,6 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
 import {
   MaterialPopUpCard,
   MaterialPopUpCardBody,
@@ -42,7 +47,8 @@ import {
   APPLICATION_PIPELINE_STAGES,
 } from "./types";
 import { useToast } from "@/hooks/use-toast";
-import { useStudents } from "@/hooks/useStudents";
+import { useAuth } from "@/context/AuthContext";
+import { applicationService, type ApplicationWithMeta } from "@/app/dashboard/admissions-management/applicationService";
 import {
   Select,
   SelectContent,
@@ -56,11 +62,11 @@ interface ApplicationDashboardProps {
   students: Student[];
 }
 
-const vendorFallbacks = ["CRIZAC", "SIUK", "ApplyBoard", "Direct", "Internal"];
-const sourceFallbacks = ["Website", "Referral", "Agent Portal", "Walk-in", "Campaign"];
-
 function normalizeStage(status?: string) {
   const value = (status || "").toLowerCase();
+
+  const exact = APPLICATION_PIPELINE_STAGES.find((stage) => stage.label.toLowerCase() === value);
+  if (exact) return exact.label;
 
   if (value.includes("withdraw")) return "Cancel Withdrawn";
   if (value.includes("refund") && value.includes("closed")) return "Refund & Closed";
@@ -88,23 +94,20 @@ function getNumber(value: unknown, fallback: number) {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }
 
-function flattenApplications(students: Student[]): ApplicationDashboardRecord[] {
-  return students.flatMap((student, studentIndex) => {
-    const applications = student.applications ?? [];
-
-    return applications.map((application: Application, appIndex) => {
+function flattenApplications(students: Student[], applications: ApplicationWithMeta[]): ApplicationDashboardRecord[] {
+  const studentById = new Map(students.map((student) => [student.id, student]));
+  return applications.flatMap((application, appIndex) => {
+      const student = studentById.get(application.studentId);
+      if (!student) return [];
       const appAny = application as Record<string, unknown>;
       const status = getString(application.status, "Pending");
       const stage = getString(appAny.stage, normalizeStage(status));
-      const createdAt = getNumber(appAny.createdAt, student.createdAt || application.updatedAt || Date.now());
+      const createdAt = getNumber(appAny.createdAt, student.createdAt || application.updatedAt || 0);
       const updatedAt = getNumber(application.updatedAt, student.updatedAt || createdAt);
       const businessModel: BusinessModel = student.businessModel === "B2B" ? "B2B" : "B2C";
-      const flagged =
-        Boolean(appAny.flagged) ||
-        APPLICATION_EXCEPTION_STAGE_LABELS.has(stage) ||
-        stage === "Review And Course Finalization";
+      const flagged = Boolean(appAny.flagged) || APPLICATION_EXCEPTION_STAGE_LABELS.has(stage);
 
-      return {
+      return [{
         id: `${student.id}-${application.id}`,
         applicationId: application.id,
         studentId: student.id,
@@ -114,22 +117,25 @@ function flattenApplications(students: Student[]): ApplicationDashboardRecord[] 
         businessModel,
         institution: getString(application.university, student.university || "Institution pending"),
         program: getString(application.program, student.program || student.course || "Program pending"),
-        intake: getString(appAny.intake, student.intake || student.preferredIntakeYear || "Next Intake"),
+        intake: getString(appAny.intake, student.intake || student.preferredIntakeYear || "—"),
         status,
         stage,
-        vendor: getString(appAny.vendor, vendorFallbacks[(studentIndex + appIndex) % vendorFallbacks.length]),
-        leadSource: getString(appAny.leadSource, student.utmSource || sourceFallbacks[studentIndex % sourceFallbacks.length]),
+        vendor: getString(appAny.vendor, "—"),
+        leadSource: getString(appAny.leadSource, student.utmSource || "—"),
         leadMedium: getString(
-          appAny.leadMedium,
-          businessModel === "B2B" ? "Partner Referral" : "Direct Web"
+          appAny.leadMedium || appAny.utmMedium,
+          "—"
         ),
-        agentName: getString(appAny.agentName, student.counselorName || student.assignedAgentId || "Unassigned Agent"),
+        agentName: getString(appAny.agentName, student.counselorName || student.assignedAgentId || "Unassigned"),
         createdAt,
-        createdBy: getString(appAny.createdBy, student.counselorName || "Admissions Team"),
+        createdBy: getString(appAny.createdBy, student.counselorName || "—"),
         updatedAt,
         flagged,
-      };
-    });
+        preferenceOrder: getNumber(appAny.preferenceOrder, appIndex + 1),
+        uiTag: typeof appAny.uiTag === "string" ? appAny.uiTag : undefined,
+        taTag: typeof appAny.taTag === "string" ? appAny.taTag : undefined,
+        sourceApplication: application,
+      }];
   });
 }
 
@@ -193,7 +199,7 @@ function AddApplicationShell({
   onOpenChange: (open: boolean) => void;
   students: Student[];
 }) {
-  const { updateStudent } = useStudents();
+  const queryClient = useQueryClient();
   const { toast } = useToast();
   const [selectedStudentId, setSelectedStudentId] = useState("");
   const [university, setUniversity] = useState("");
@@ -215,22 +221,16 @@ function AddApplicationShell({
     const student = students.find((s) => s.id === selectedStudentId);
     if (!student) return;
 
-    const newApp: Application = {
-      id: crypto.randomUUID(),
-      university,
-      program,
-      status,
-      stage: normalizeStage(status),
-      intake: intake || "Next Intake",
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    };
-
     try {
-      const existingApps = student.applications || [];
-      await updateStudent(student.id, {
-        applications: [...existingApps, newApp],
+      await applicationService.createApplication(student.id, {
+        university,
+        program,
+        status,
+        stage: normalizeStage(status),
+        intake: intake || "Next Intake",
       });
+      await queryClient.invalidateQueries({ queryKey: ["students"] });
+      await queryClient.invalidateQueries({ queryKey: ["applications"] });
 
       toast({
         title: "Application Added",
@@ -350,14 +350,25 @@ function AddApplicationShell({
 }
 
 export function ApplicationDashboard({ students }: ApplicationDashboardProps) {
+  const queryClient = useQueryClient();
+  const { trustedIdentity } = useAuth();
+  const { data: applications = [], isLoading: applicationsLoading, isError: applicationsFailed, refetch: refreshApplications } = useQuery({
+    queryKey: ["applications", trustedIdentity?.uid, trustedIdentity?.agencyId, trustedIdentity?.role],
+    queryFn: () => applicationService.getAllApplications(),
+    enabled: Boolean(trustedIdentity),
+  });
+  const { toast } = useToast();
+  const canCreateApplications = ["admin", "superadmin", "counselor", "operations"].includes(trustedIdentity?.role ?? "");
   const [businessFilter, setBusinessFilter] = useState<ApplicationBusinessFilter>("all");
   const [activeStage, setActiveStage] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [flaggedOnly, setFlaggedOnly] = useState(false);
   const [selectedRecord, setSelectedRecord] = useState<ApplicationDashboardRecord | null>(null);
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [compactView, setCompactView] = useState(false);
+  const [page, setPage] = useState(1);
 
-  const records = useMemo(() => flattenApplications(students), [students]);
+  const records = useMemo(() => flattenApplications(students, applications), [students, applications]);
 
   const counts = useMemo(
     () => ({
@@ -399,152 +410,78 @@ export function ApplicationDashboard({ students }: ApplicationDashboardProps) {
         .includes(query);
     });
   }, [activeStage, businessFilter, flaggedOnly, records, searchQuery]);
+  const pageSize = 25;
+  const pageCount = Math.max(1, Math.ceil(filteredRecords.length / pageSize));
+  const visibleRecords = filteredRecords.slice((page - 1) * pageSize, page * pageSize);
 
-  const hasFilters = businessFilter !== "all" || activeStage !== "all" || flaggedOnly || searchQuery;
+  useEffect(() => setPage(1), [activeStage, businessFilter, flaggedOnly, searchQuery]);
+
+  const handleStageChange = async (record: ApplicationDashboardRecord, stage: string) => {
+    try {
+      const saved = await applicationService.updateApplicationStatus(record.applicationId, stage);
+      await queryClient.invalidateQueries({ queryKey: ["students"] });
+      await queryClient.invalidateQueries({ queryKey: ["applications"] });
+      if (selectedRecord?.id === record.id) setSelectedRecord({
+        ...selectedRecord,
+        status: saved.status,
+        stage: typeof saved.stage === "string" ? saved.stage : stage,
+        sourceApplication: saved,
+        flagged: APPLICATION_EXCEPTION_STAGE_LABELS.has(stage),
+      });
+      toast({ title: "Application stage updated", description: `Moved to ${stage}.` });
+    } catch {
+      toast({ variant: "destructive", title: "Stage update failed", description: "The application was not changed." });
+    }
+  };
+
+  const handleApplicationUpdate = async (record: ApplicationDashboardRecord, changes: Partial<Application>) => {
+    const updatedApplication = await applicationService.updateApplication(record.applicationId, changes);
+    await queryClient.invalidateQueries({ queryKey: ["students"] });
+    await queryClient.invalidateQueries({ queryKey: ["applications"] });
+    const updatedAt = updatedApplication.updatedAt;
+    setSelectedRecord((current) => current?.id !== record.id ? current : {
+      ...current,
+      sourceApplication: updatedApplication,
+      updatedAt,
+      agentName: typeof changes.assignedStaff === "object" && changes.assignedStaff && "name" in changes.assignedStaff
+        ? String(changes.assignedStaff.name)
+        : current.agentName,
+    });
+  };
 
   return (
-    <div className="min-h-screen bg-[#F7F2FA] px-4 py-5 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl space-y-5">
+    <div className="min-h-screen bg-[#f7f8fa] px-4 py-3 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[1800px] space-y-4">
         <div className="sticky top-0 z-30 -mx-4 bg-[#F7F2FA]/95 px-4 pb-4 pt-2 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-          <header className="rounded-[32px] bg-[#FFFBFE] p-5 ring-1 ring-[#E7E0EC]">
-            <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
-              <div>
-                <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-[#EADDFF] px-4 py-2 text-xs font-semibold text-[#4F378B]">
-                  <Sparkles className="h-4 w-4" />
-                  Application Management
-                </div>
-                <h1 className="text-3xl font-semibold tracking-tight text-slate-950">
-                  Processing Dashboard
-                </h1>
-                <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
-                  Track applications from submission to enrollment with Material pipeline filters, metadata, and pop-up card details.
-                </p>
-              </div>
-
-              <div className="flex flex-wrap gap-2 rounded-full bg-[#F1ECF4] p-1">
-                {[
-                  { value: "all" as const, label: "All Applications", count: counts.all },
-                  { value: "B2B" as const, label: "B2B Applications", count: counts.B2B },
-                  { value: "B2C" as const, label: "B2C Applications", count: counts.B2C },
-                ].map((item) => (
-                  <button
-                    key={item.value}
-                    type="button"
-                    onClick={() => setBusinessFilter(item.value)}
-                    className={cn(
-                      "rounded-full px-4 py-2 text-sm font-semibold transition",
-                      businessFilter === item.value
-                        ? "bg-white text-[#4F378B] ring-1 ring-[#E7E0EC]"
-                        : "text-slate-600 hover:bg-white/60"
-                    )}
-                  >
-                    {item.label} ({item.count})
-                  </button>
-                ))}
+          <header className="border-b border-slate-200 bg-white px-4 py-3 sm:px-5">
+            <h1 className="text-2xl font-medium text-slate-900">Applications</h1>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <div className="relative min-w-[220px] flex-1 sm:max-w-[360px]"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500" /><Input value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search" className="h-10 rounded-md border-slate-300 bg-slate-50 pl-10" /></div>
+              <select aria-label="Filter by application stage" value={activeStage} onChange={(event) => setActiveStage(event.target.value)} className="h-10 max-w-[240px] rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-700"><option value="all">Filter by Application Stage</option>{APPLICATION_PIPELINE_STAGES.map((stage) => <option key={stage.id} value={stage.label}>{stage.label}</option>)}</select>
+              <Button type="button" variant={flaggedOnly ? "secondary" : "ghost"} size="icon" className="size-10 rounded-md" aria-label="Flagged only" aria-pressed={flaggedOnly} onClick={() => setFlaggedOnly((value) => !value)}><Flag className="size-4" /></Button>
+              <div className="ml-auto flex items-center gap-2">
+                <Button type="button" variant="outline" size="icon" className="size-10 rounded-md" aria-label={compactView ? "Show full cards" : "Show compact cards"} title={compactView ? "Show full cards" : "Show compact cards"} onClick={() => setCompactView((value) => !value)}>{compactView ? <LayoutGrid className="size-4" /> : <List className="size-4" />}</Button>
+                <Button type="button" variant="outline" className="h-10 rounded-md" onClick={() => downloadRecords(filteredRecords)}><ArrowDownToLine className="mr-2 size-4" /><span className="hidden sm:inline">Download CSV</span></Button>
+                {canCreateApplications && <Button type="button" className="h-10 rounded-md bg-blue-600 px-4 text-white hover:bg-blue-700" onClick={() => setIsAddOpen(true)}><Plus className="mr-2 size-4" />New application</Button>}
               </div>
             </div>
-
-            <div className="mt-5 flex gap-2 overflow-x-auto pb-1">
-              <button
-                type="button"
-                onClick={() => setActiveStage("all")}
-                className={cn(
-                  "shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition",
-                  activeStage === "all"
-                    ? "bg-[#21005D] text-white"
-                    : "bg-[#F7F2FA] text-slate-700 hover:bg-[#EADDFF]"
-                )}
-              >
-                All Stages ({records.length})
-              </button>
-              {APPLICATION_PIPELINE_STAGES.map((stage) => {
-                const isActive = activeStage === stage.label;
-                const count = stageCounts.get(stage.label) ?? 0;
-                return (
-                  <button
-                    key={stage.id}
-                    type="button"
-                    onClick={() => setActiveStage(stage.label)}
-                    className={cn(
-                      "shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition",
-                      stage.kind === "exception"
-                        ? isActive
-                          ? "bg-[#B3261E] text-white"
-                          : "bg-[#F9DEDC] text-[#B3261E] hover:bg-[#F2B8B5]"
-                        : isActive
-                          ? "bg-[#4F378B] text-white"
-                          : "bg-[#F7F2FA] text-slate-700 hover:bg-[#EADDFF]"
-                    )}
-                  >
-                    {stage.label} ({count})
-                  </button>
-                );
-              })}
+            <div className="mt-2 flex items-end gap-1 overflow-x-auto border-b border-slate-200">
+              {[
+                { value: "all" as const, label: "All", count: counts.all },
+                { value: "B2B" as const, label: "B2B", count: counts.B2B },
+                { value: "B2C" as const, label: "B2C", count: counts.B2C },
+              ].map((item) => <button key={item.value} type="button" onClick={() => setBusinessFilter(item.value)} className={cn("flex h-10 shrink-0 items-center gap-2 border-b-2 px-4 text-sm", businessFilter === item.value ? "border-blue-600 font-medium text-blue-700" : "border-transparent text-slate-600")}>{item.label}<span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{item.count}</span></button>)}
+              {activeStage !== "all" && <span className="mb-1 ml-auto rounded-full bg-slate-100 px-3 py-1 text-xs text-slate-600">{activeStage} · {stageCounts.get(activeStage) || 0}</span>}
             </div>
           </header>
         </div>
 
-        <section className="rounded-[32px] bg-[#FFFBFE] p-4 ring-1 ring-[#E7E0EC]">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div className="relative min-w-0 flex-1">
-              <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <Input
-                value={searchQuery}
-                onChange={(event) => setSearchQuery(event.target.value)}
-                placeholder="Search student, institution, program, vendor, source, medium, or agent"
-                className="h-12 rounded-full border-0 bg-[#F7F2FA] pl-11 pr-4 text-sm ring-1 ring-[#E7E0EC] focus-visible:ring-[#4F378B]"
-              />
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3">
-              <label className="flex h-12 items-center gap-3 rounded-full bg-[#F7F2FA] px-4 text-sm font-semibold text-slate-700 ring-1 ring-[#E7E0EC]">
-                <Flag className="h-4 w-4 text-[#B3261E]" />
-                Flagged Only
-                <Switch checked={flaggedOnly} onCheckedChange={setFlaggedOnly} />
-              </label>
-
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => downloadRecords(filteredRecords)}
-                className="h-12 rounded-full border-[#E7E0EC] bg-white px-4"
-                aria-label="Download CSV"
-              >
-                <ArrowDownToLine className="h-4 w-4" />
-                <span className="hidden sm:inline">Download CSV</span>
-              </Button>
-
-              {hasFilters && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => {
-                    setBusinessFilter("all");
-                    setActiveStage("all");
-                    setFlaggedOnly(false);
-                    setSearchQuery("");
-                  }}
-                  className="h-12 rounded-full px-4"
-                >
-                  <X className="h-4 w-4" />
-                  Clear
-                </Button>
-              )}
-
-              <Button
-                type="button"
-                onClick={() => setIsAddOpen(true)}
-                className="h-14 w-14 rounded-full bg-[#4F378B] p-0 text-white hover:bg-[#3D286F]"
-                aria-label="Add New Application"
-              >
-                <Plus className="h-6 w-6" />
-              </Button>
-            </div>
-          </div>
-        </section>
-
         <section className="grid gap-4 xl:grid-cols-3">
-          {filteredRecords.length === 0 ? (
+          {applicationsLoading ? (
+            <div className="col-span-full rounded-[28px] bg-white p-10 text-center text-sm text-slate-600 ring-1 ring-slate-200">Loading application records…</div>
+          ) : applicationsFailed ? (
+            <div className="col-span-full space-y-3 rounded-[28px] bg-white p-10 text-center ring-1 ring-slate-200"><p className="text-sm text-slate-600">Applications could not be loaded.</p><Button variant="outline" onClick={() => void refreshApplications()} className="rounded-full">Retry</Button></div>
+          ) : filteredRecords.length === 0 ? (
             <div className="col-span-full rounded-[32px] bg-[#FFFBFE] p-10 text-center ring-1 ring-[#E7E0EC]">
               <SlidersHorizontal className="mx-auto mb-4 h-10 w-10 text-slate-300" />
               <h2 className="text-xl font-semibold text-slate-950">No applications found</h2>
@@ -554,20 +491,32 @@ export function ApplicationDashboard({ students }: ApplicationDashboardProps) {
             </div>
           ) : (
             <div className="col-span-full grid gap-4 lg:grid-cols-1">
-              {filteredRecords.map((record) => (
+              {visibleRecords.map((record) => (
                 <ApplicationTrackerCard
                   key={record.id}
                   record={record}
                   onClick={() => setSelectedRecord(record)}
+                  onStageChange={handleStageChange}
+                  compact={compactView}
                 />
               ))}
             </div>
           )}
         </section>
+        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
+          <span>Showing {filteredRecords.length ? (page - 1) * pageSize + 1 : 0}–{Math.min(page * pageSize, filteredRecords.length)} of {filteredRecords.length.toLocaleString()}</span>
+          <div className="flex items-center gap-1">
+            <Button variant="outline" size="icon" className="size-9 rounded-md" disabled={page <= 1} aria-label="Previous page" onClick={() => setPage((value) => Math.max(1, value - 1))}><ChevronLeft className="size-4" /></Button>
+            <span className="min-w-16 text-center">{page} / {pageCount}</span>
+            <Button variant="outline" size="icon" className="size-9 rounded-md" disabled={page >= pageCount} aria-label="Next page" onClick={() => setPage((value) => Math.min(pageCount, value + 1))}><ChevronRight className="size-4" /></Button>
+            <span className="ml-2 rounded-md border border-slate-200 px-3 py-2 text-xs">{pageSize}</span>
+          </div>
+        </footer>
       </div>
 
       <ApplicationDetailsCard
         record={selectedRecord}
+        onUpdateApplication={selectedRecord ? (changes) => handleApplicationUpdate(selectedRecord, changes) : undefined}
         open={Boolean(selectedRecord)}
         onOpenChange={(open) => {
           if (!open) setSelectedRecord(null);

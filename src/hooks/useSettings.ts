@@ -1,47 +1,26 @@
 "use client";
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { dbOps } from '@/lib/db';
-import { AgencySettings } from '@/lib/types';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '@/context/AuthContext';
+import type { AgencySettings } from '@/lib/types';
+import { getAgencySettings, updateAgencySettings } from '@/services/agency-settings-service';
 
-/**
- * Hook to manage Global Agency Protocols.
- * Accesses the 'settings' root collection for deterministic configuration.
- */
 export function useSettings() {
   const queryClient = useQueryClient();
+  const { trustedIdentity } = useAuth();
+  const queryKey = ['settings', trustedIdentity?.agencyId];
 
   const { data: settings, isLoading: loading } = useQuery({
-    queryKey: ['settings'],
-    queryFn: async () => {
-      const data = await dbOps.getById<AgencySettings>('settings', 'global_config');
-      return data || {
-        id: 'global_config',
-        pipelineStages: ['Lead', 'Contacted', 'Applied', 'Reviewing', 'Accepted', 'Enrolled'],
-        customFields: [],
-        routingMode: 'manual',
-        intakeCapEnabled: false,
-        conflictResolutionMode: 'crm-wins',
-        immutableLoggingEnabled: false,
-        anonymizationDays: 365,
-        paymentGateway: 'paystack'
-      };
-    },
+    queryKey,
+    queryFn: () => getAgencySettings(trustedIdentity),
+    enabled: !!trustedIdentity,
   });
 
   const updateSettingsMutation = useMutation({
-    mutationFn: async (updates: Partial<AgencySettings>) => {
-      const existing = await dbOps.getById<AgencySettings>('settings', 'global_config');
-      const updated = {
-        ...(existing || { id: 'global_config', pipelineStages: [], customFields: [] }),
-        ...updates,
-        updatedAt: Date.now()
-      };
-      await dbOps.save('settings', updated);
-      return updated;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['settings'] });
+    mutationFn: (updates: Partial<AgencySettings>) => updateAgencySettings(trustedIdentity, updates),
+    onSuccess: (updatedSettings) => {
+      queryClient.setQueryData(queryKey, updatedSettings);
+      void queryClient.invalidateQueries({ queryKey: ['settings', trustedIdentity?.agencyId] });
     },
   });
 

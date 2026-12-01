@@ -26,6 +26,10 @@ import { format } from "date-fns";
 import { useMessages } from "@/hooks/useMessages";
 import { useAuth } from "@/context/AuthContext";
 import { useStudents } from "@/hooks/useStudents";
+import { StudentConversationsWorkspace } from "@/components/student-portal/StudentConversationsWorkspace";
+import { Loader2 } from "lucide-react";
+import { useLinkedPortalStudents } from "@/hooks/useLinkedPortalStudents";
+import { PortalStudentPicker } from "@/components/student-portal/PortalStudentPicker";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -46,7 +50,7 @@ const MESSAGE_TEMPLATES = [
  * Advanced Communication Hub
  * Multi-thread inbox for internal collaboration and student engagement.
  */
-export default function StaffChatPage() {
+function StaffChatWorkspace() {
   const [activeTab, setActiveTab] = useState<'internal' | 'students'>('internal');
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
   const [activeChannel, setActiveChannel] = useState<'In-App' | 'WhatsApp' | 'Email'>('In-App');
@@ -69,9 +73,13 @@ export default function StaffChatPage() {
   const handleSend = async () => {
     if (!inputText.trim()) return;
     if (activeTab === 'internal') {
-      await sendInternal(inputText, activeChannel);
+      const result = await sendInternal(inputText, activeChannel);
+      if (!result.success) return;
     } else if (selectedStudentId) {
-      await sendStudent(inputText, activeChannel);
+      const result = await sendStudent(inputText, activeChannel);
+      if (!result.success) return;
+    } else {
+      return;
     }
     setInputText("");
   };
@@ -287,9 +295,12 @@ export default function StaffChatPage() {
                 <button 
                   key={ch.id}
                   onClick={() => setActiveChannel(ch.id as any)}
+                  disabled={ch.id !== 'In-App'}
+                  title={ch.id === 'In-App' ? 'In-app messaging is available' : `${ch.id} delivery is not connected yet`}
                   className={cn(
                     "flex items-center gap-2 px-3 py-1.5 rounded-full text-[9px] font-black uppercase transition-all",
-                    activeChannel === ch.id ? "bg-background shadow-sm ring-1 ring-border" : "opacity-40 grayscale hover:opacity-100 hover:grayscale-0"
+                    activeChannel === ch.id ? "bg-background shadow-sm ring-1 ring-border" : "opacity-40 grayscale",
+                    ch.id !== 'In-App' && "cursor-not-allowed"
                   )}
                 >
                   <ch.icon className={cn("w-3 h-3", ch.color)} />
@@ -354,7 +365,7 @@ export default function StaffChatPage() {
             <div className="p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800 rounded-xl flex gap-3">
               <Info className="w-4 h-4 text-blue-600 shrink-0" />
               <p className="text-[9px] text-blue-700 dark:text-blue-400 font-bold uppercase leading-relaxed">
-                Messages via WhatsApp or Email are simulated for this portal session.
+                Only in-app delivery is currently connected. Email and WhatsApp are unavailable until their providers are configured.
               </p>
             </div>
           </div>
@@ -362,5 +373,16 @@ export default function StaffChatPage() {
       </div>
     </div>
   );
+}
+
+export default function MessagesPage() {
+  const { trustedIdentity } = useAuth();
+  const { linkedStudents, student, selectedStudentId, setSelectedStudentId, loading } = useLinkedPortalStudents();
+  const isPortalUser = trustedIdentity?.role === "student" || trustedIdentity?.role === "parent";
+
+  if (!isPortalUser) return <StaffChatWorkspace />;
+  if (loading) return <div className="flex min-h-[50vh] items-center justify-center gap-2 text-sm text-slate-500"><Loader2 className="size-4 animate-spin" />Loading your conversation…</div>;
+  if (!student) return <div className="mx-auto mt-12 max-w-lg rounded-xl border border-slate-200 bg-white p-8 text-center"><MessageSquare className="mx-auto size-8 text-slate-400" /><h1 className="mt-3 text-lg font-semibold text-slate-900">Student profile not linked</h1><p className="mt-2 text-sm text-slate-600">Your account is not linked to a student record yet. Please contact your adviser.</p></div>;
+  return <div className="space-y-4"><PortalStudentPicker students={linkedStudents} value={selectedStudentId} onChange={setSelectedStudentId} /><StudentConversationsWorkspace student={student} /></div>;
 }
 

@@ -15,6 +15,7 @@ import {
   FileUp,
   AlertCircle,
   CheckCircle2,
+  History,
   MoreVertical,
   UserCircle,
   Activity as PulseIcon
@@ -44,7 +45,10 @@ export function TimelineTabContent({ activities, compact, onLogActivity }: Timel
       case 'meeting': return Users;
       case 'status_change': return RefreshCw;
       case 'task_created': return PlusCircle;
+      case 'task_completed': return CheckCircle2;
+      case 'task_reopened': return RefreshCw;
       case 'document_uploaded': return FileUp;
+      case 'reenquiry': return History;
       case 'note': return FileText;
       default: return MessageSquare;
     }
@@ -57,7 +61,10 @@ export function TimelineTabContent({ activities, compact, onLogActivity }: Timel
       case 'meeting': return 'bg-green-100 text-green-600 border-green-200';
       case 'status_change': return 'bg-amber-100 text-amber-600 border-amber-200';
       case 'task_created': return 'bg-indigo-100 text-indigo-600 border-indigo-200';
+      case 'task_completed': return 'bg-green-100 text-green-600 border-green-200';
+      case 'task_reopened': return 'bg-amber-100 text-amber-600 border-amber-200';
       case 'document_uploaded': return 'bg-slate-100 text-slate-600 border-slate-200';
+      case 'reenquiry': return 'bg-cyan-100 text-cyan-700 border-cyan-200';
       default: return 'bg-slate-100 text-slate-400 border-slate-200';
     }
   };
@@ -138,7 +145,7 @@ export function TimelineTabContent({ activities, compact, onLogActivity }: Timel
 
         {activities.map((activity) => {
           const Icon = getActivityIcon(activity.type);
-          const isAuto = ['status_change', 'task_created', 'document_uploaded'].includes(activity.type);
+          const isAuto = ['status_change', 'task_created', 'task_completed', 'task_reopened', 'document_uploaded'].includes(activity.type);
           
           return (
             <div key={activity.id} className="relative z-10 flex gap-6 group">

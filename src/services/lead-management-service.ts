@@ -16,6 +16,7 @@ import {
   orderBy
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { getCurrentTrustedIdentity } from '@/lib/security/client-identity';
 
 // ==========================================
 // 1. LEAD ACTION FUNCTIONS
@@ -25,6 +26,11 @@ import { db } from '@/lib/firebase';
  * Updates the lead's owner fields and logs the transfer in a history sub-collection.
  */
 export const transferLead = async (leadId: string, currentOwnerId: string, newOwnerId: string, agencyId: string) => {
+  const identity = await getCurrentTrustedIdentity();
+  if (!identity || identity.agencyId !== agencyId) {
+    throw new Error('Lead transfer is unavailable for the current account.');
+  }
+
   const leadRef = doc(db, 'leads', leadId);
   const transferLogRef = collection(db, `leads/${leadId}/transferHistory`);
 
@@ -40,6 +46,7 @@ export const transferLead = async (leadId: string, currentOwnerId: string, newOw
     from: currentOwnerId,
     to: newOwnerId,
     agencyId,
+    actorId: identity.uid,
     transferredAt: serverTimestamp()
   });
 };

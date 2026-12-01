@@ -20,6 +20,7 @@ import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { useMessages } from "@/hooks/useMessages";
 import { Message, Student } from "@/lib/types";
 import { TimelineFeed, type FeedItem } from "../timeline/TimelineFeed";
+import { AGENCY_ID } from "@/lib/agency";
 
 type MessageChannel = "Email" | "WhatsApp";
 
@@ -118,7 +119,7 @@ export function MessagesTabContent({ student }: MessagesTabContentProps) {
       const senderId = profile?.uid ?? "system";
       const senderName = profile?.fullName ?? "System";
       const senderRole = profile?.role ?? "counselor";
-      const agencyId = student.agencyId || profile?.agencyId || "BSI_GLOBAL_DEFAULT";
+      const agencyId = student.agencyId || profile?.agencyId || AGENCY_ID;
 
       const result =
         channel === "Email"

@@ -19,7 +19,7 @@ const FUNNEL_STAGES = [
   { stage: "CONVERTED", count: 310, conversion: 24, color: "bg-emerald-500" },
 ];
 
-export function LeadsDashboard() {
+export function LeadsAnalyticsDashboard() {
   return (
     <div className="flex flex-col gap-6 p-4 md:p-8 max-w-7xl mx-auto w-full">
       {/* 1. Dashboard Header & Global Actions */}

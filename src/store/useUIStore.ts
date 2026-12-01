@@ -27,7 +27,6 @@ interface UIState {
   activeModule: string;
   theme: 'light' | 'dark' | 'amoled';
   activeStudentId: string | null;
-  activeBatchAction: 'edit' | 'convert' | 'delete' | null;
   activeAdminSetting: string | null;
 
   // Modal system
@@ -39,8 +38,6 @@ interface UIState {
   setTheme: (theme: 'light' | 'dark' | 'amoled') => void;
   openStudentProfile: (id: string) => void;
   closeStudentProfile: () => void;
-  openBatchAction: (type: 'edit' | 'convert' | 'delete') => void;
-  closeBatchAction: () => void;
   openAdminSetting: (setting: string) => void;
   closeAdminSetting: () => void;
 
@@ -54,7 +51,6 @@ export const useUIStore = create<UIState>((set) => ({
   activeModule: 'dashboard',
   theme: 'light',
   activeStudentId: null,
-  activeBatchAction: null,
   activeAdminSetting: null,
 
   modalType: null,
@@ -65,8 +61,6 @@ export const useUIStore = create<UIState>((set) => ({
   setTheme: (theme) => set({ theme }),
   openStudentProfile: (id) => set({ activeStudentId: id }),
   closeStudentProfile: () => set({ activeStudentId: null }),
-  openBatchAction: (type) => set({ activeBatchAction: type }),
-  closeBatchAction: () => set({ activeBatchAction: null }),
   openAdminSetting: (setting) => set({ activeAdminSetting: setting }),
   closeAdminSetting: () => set({ activeAdminSetting: null }),
 

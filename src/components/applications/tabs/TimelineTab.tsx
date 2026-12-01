@@ -9,43 +9,29 @@ interface TimelineTabProps {
 }
 
 function buildTimelineItems(record: ApplicationDashboardRecord): FeedItem[] {
-  const createdAt = record.createdAt || Date.now();
-  const day = 24 * 60 * 60 * 1000;
-
-  return [
-    {
-      id: "created",
-      title: "Application record created",
-      description: `Estimated start and actual creation aligned on ${formatDateSafe(createdAt, "MMM d, yyyy")}.`,
-      timestamp: createdAt,
-      author: record.createdBy,
+  const stages = Array.isArray(record.sourceApplication.stageHistory)
+    ? record.sourceApplication.stageHistory as { stage?: unknown; changedAt?: unknown; changedBy?: unknown }[]
+    : [];
+  const items: FeedItem[] = stages.flatMap((entry, index) => {
+    if (typeof entry.stage !== "string" || typeof entry.changedAt !== "number") return [];
+    return [{
+      id: `stage-${index}-${entry.changedAt}`,
+      title: `Stage changed to ${entry.stage}`,
+      description: "Application stage updated.",
+      timestamp: entry.changedAt,
+      author: typeof entry.changedBy === "string" ? entry.changedBy : record.agentName,
       type: "status",
-    },
-    {
-      id: "review",
-      title: "Review benchmark",
-      description: `Estimated: ${formatDateSafe(createdAt + day * 3, "MMM d")} | Actual: ${record.stage === "Started & Submitted For Options" ? "Pending" : formatDateSafe(record.updatedAt, "MMM d")}.`,
-      timestamp: createdAt + day * 3,
-      author: "Processing Team",
-      type: "document",
-    },
-    {
-      id: "note-1",
-      title: "Processing Note Added",
-      description: "Followed up with student regarding the missing SOP.",
-      timestamp: createdAt + day * 4,
-      author: record.agentName,
-      type: "note",
-    },
-    {
-      id: "next",
-      title: "Next milestone",
-      description: `${record.stage} is the current benchmark. Officer should confirm missing documents and next fee/document action.`,
-      timestamp: record.updatedAt || createdAt + day * 7,
-      author: record.agentName,
-      type: record.flagged ? "system" : "status",
-    },
-  ];
+    }];
+  });
+  if (record.createdAt > 0) items.push({
+    id: "created",
+    title: "Application record created",
+    description: `Created ${formatDateSafe(record.createdAt, "MMM d, yyyy")}.`,
+    timestamp: record.createdAt,
+    author: record.createdBy,
+    type: "status",
+  });
+  return items.sort((a, b) => b.timestamp - a.timestamp);
 }
 
 export function TimelineTab({ record }: TimelineTabProps) {
@@ -56,7 +42,7 @@ export function TimelineTab({ record }: TimelineTabProps) {
       <div className="mb-6">
         <h3 className="text-lg font-semibold text-slate-950">Activity Feed</h3>
         <p className="mt-1 text-sm leading-6 text-slate-600">
-          Timeline of all status changes, notes, and communications for this application.
+          Recorded creation and stage changes for this application. Estimated dates are shown only when configured.
         </p>
       </div>
       <TimelineFeed
